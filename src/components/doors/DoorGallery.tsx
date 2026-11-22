@@ -83,7 +83,8 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
     void Promise.all([import('./scene'), Promise.race([fonts, timeout])]).then(([module]) => {
       clearTimeout(timer.id);
       if (cancelled || !canvas.current || !stage.current || !veil.current) return;
-      local = module.createDoorScene({ canvas: canvas.current, container: stage.current, veil: veil.current, labels: labels.current, ids, mood: latest.current.mood, reducedMotion: latest.current.reduced, maxPixelRatio,
+      local = module.createDoorScene({
+        canvas: canvas.current, container: stage.current, veil: veil.current, labels: labels.current, ids, mood: latest.current.mood, reducedMotion: latest.current.reduced, maxPixelRatio,
         onSelect: id => { void selectRef.current(id); },
         onHover: id => { if (mounted.current) setHovered(id); },
         onError: error => { if (mounted.current) { setSceneError(error.message); latest.current.onError?.(error); } },
@@ -113,7 +114,6 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
       {status === 'loading' && <div className="hds-loading" role="status"><span className="hds-loading-door" /><p>Entering the home…</p></div>}
       {!!sceneError && <p className="hds-fallback-message" role="status">{sceneError}</p>}
     </div>
-    <div className="hds-caption"><span aria-hidden="true">✳</span><p id={descriptionId} role="status" aria-live="polite">{status === 'entering' && selected ? `Entering ${DOOR_DETAILS[selected].name.toLowerCase()}…` : selected && mode === 'preview' ? DOOR_DETAILS[selected].glimpse : ids.length === 4 ? 'Four doors. Different parts of me. All connected.' : 'Make yourself at home.'}</p>{selected && mode === 'preview' && <button onClick={close}>Close the door ×</button>}</div>
     <div ref={veil} className="hds-entry-veil" aria-hidden="true" />
     {busy && <div className="hds-entry-status" role="status" aria-live="polite"><p>{status === 'error' ? navigationError : status === 'arrived' && selected ? `${DOOR_DETAILS[selected].name} is ready.` : selected ? `Entering ${DOOR_DETAILS[selected].name.toLowerCase()}…` : ''}</p><button onClick={close}>{status === 'entering' ? 'Cancel' : 'Back to the doors'}</button></div>}
   </section>;

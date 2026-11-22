@@ -854,3 +854,27 @@
 .hds-gallery[data-status="loading"] .hds-labels {
   visibility: hidden;
 }
+
+/* About — playful */
+.hds-label[data-door="about"] .hds-name {
+  font-family: "Shantell Sans", cursive;
+  color: #774c65;
+}
+
+/* Work — professional */
+.hds-label[data-door="work"] .hds-name {
+  font-family: "IBM Plex Sans", sans-serif;
+  color: #343b39;
+}
+
+/* Library — literary */
+.hds-label[data-door="library"] .hds-name {
+  font-family: "Literata", serif;
+  color: #49392f;
+}
+
+/* Garden — organic */
+.hds-label[data-door="garden"] .hds-name {
+  font-family: "Bricolage Grotesque", sans-serif;
+  color: #4d654b;
+}
