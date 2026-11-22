@@ -9,6 +9,10 @@ function App() {
             Hassan's Digital Space
           </a>
         </h1>
+
+        <nav>
+
+        </nav>
       </header>
       <DoorGallery
         mood="day"
