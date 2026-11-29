@@ -76,14 +76,14 @@ export function createDoorScene(options: SceneOptions) {
     const before = moodColors.map(color => color.clone());
     const numbersBefore = moodNumbers();
     const night = mood === 'night';
-    (scene.background as THREE.Color).set(night ? '#202e38' : '#eee6d7');
-    sun.color.set(night ? '#b4c2c0' : '#f4ecdd');
-    sun.intensity = night ? 1.05 : 2.7;
+    (scene.background as THREE.Color).set(night ? '#122b34' : '#f5f0e2');
+    sun.color.set(night ? '#d2e6ed' : '#f4ecdd');
+    sun.intensity = night ? 1.65 : 2.7;
     hemisphere.color.set(night ? '#b4c2c0' : '#eee6d7');
     hemisphere.groundColor.set(night ? '#2d3d46' : '#dfd3bf');
-    hemisphere.intensity = night ? 1.25 : 1.8;
-    fill.color.set(night ? '#ead5ac' : '#d9e2dc');
-    fill.intensity = night ? .9 : .7;
+    hemisphere.intensity = night ? 1.55 : 1.8;
+    fill.color.set(night ? '#ffce84' : '#d9e2dc');
+    fill.intensity = night ? 1.15 : .7;
     floor.material.color.set(night ? '#172f30' : '#343b39');
     floor.material.opacity = night ? .35 : .17;
     for (const { model } of models) model.root.traverse(object => {

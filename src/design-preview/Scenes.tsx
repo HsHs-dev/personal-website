@@ -17,7 +17,7 @@ export function AboutScene() {
       <g stroke="#486c7b" strokeWidth="5" transform="rotate(-12 527 355)"><rect x="479" y="332" width="43" height="30" rx="12"/><rect x="535" y="332" width="43" height="30" rx="12"/><path d="M522 343h13m-56 0-18-11m117 11 15-10"/></g>
       <g transform="translate(45 370) rotate(8)"><path d="M20 0h91q15 0 23 39l7 27q-5 22-25 7L96 54H34L12 73Q-8 84 0 61L7 22Q9 0 20 0" fill="#343b39"/><path d="M24 17v26m-13-13h26" stroke="#b4c2c0" strokeWidth="8"/>{[[102,17],[114,29],[102,41],[90,29]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r="4" fill={['#884958','#c6a15b','#b4c8aa','#486c7b'][i]}/>)}</g>
       <path d="m601 186-37 134" stroke="#774c65" strokeWidth="10"/><path d="m564 320-7 20 15-17" fill="#49392f"/>
-    </svg><span className="dp-handwritten scene-note">a room full of little clues ↗</span>
+    </svg>
   </div>;
 }
 

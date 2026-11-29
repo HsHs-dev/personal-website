@@ -8,11 +8,9 @@ Open [the identity board](proofs/identity-board.png) first. The colophon at `/co
 | [Brand and components](BRAND.md) | Type, colors, composition, controls and room interactions |
 | [Tokens](tokens.json) | Palette, type roles, spacing, motion and target dimensions |
 | [Distribution](DISTRIBUTION.md) | Favicons, avatar, header and link preview |
-| [Research](research/REFERENCES.md) | Design decisions and their sources |
-| [Mobile header](proofs/header-day.png) and [night header](proofs/header-night.png) | Actual production components with the room selector open |
+| [Research](research/IDENTITY.md) | Design decisions and their sources |
+| [Mobile header](proofs/mobile-day.png) and [night header](proofs/mobile-night.png) | Actual production components with the room selector open |
 
 The four doors remain the entrance. The key identifies Home at every size. The existing pixel portrait belongs inside the hidden Home interaction. The owner writes the notebook entries.
 
-[Desktop header and doors](proofs/desktop-day.png) · [Distribution sizes](DISTRIBUTION.md) · [Portfolio references](research/IDENTITY.md) · [Maggie Appleton garden study](research/GARDEN.md) · [Mobile day](proofs/mobile-day.png) · [Mobile night](proofs/mobile-night.png)
-
-[Social crop and icon sizes](proofs/distribution.png) · [Desktop entrance](proofs/desktop-day.png)
+[Desktop entrance](proofs/desktop-day.png) | [Social crops and icons](proofs/distribution.png) | [Garden research](research/GARDEN.md)

@@ -8,11 +8,11 @@ import { entries } from '../src/content/house.ts';
 // Cloudflare Pages serves these HTML files directly and uses 404.html for unknown paths.
 const dist = 'dist';
 const template = await readFile(join(dist, 'index.html'), 'utf8');
+const origin = process.env.CF_PAGES_BRANCH === 'codex/full-website' ? 'https://hshsdev.pages.dev' : process.env.CF_PAGES_URL || 'https://hshsdev.pages.dev';
 const house = 'Hassan’s Digital Space';
 const routes = [
   { path: '/', title: house, description: 'Explore Hassan’s projects, books and field notes.' },
   ...entries,
-  { path: '/search', title: 'Search the house', description: 'Find a project, book, room or field note.' },
 ];
 function escape(text) {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -22,6 +22,9 @@ async function render(App, route, file) {
   const markup = renderToString(createElement(App, {initialPath: route.path === '/' ? '' : route.path || '/404'}));
   const html = template.replace(/<title>.*?<\/title>/s, '<title>' + escape(title) + '</title>')
     .replace(/<meta name="description"\s+content="[^"]*"/, '<meta name="description" content="' + escape(route.description) + '"')
+    .replace('content="https://hshsdev.pages.dev/brand/link-card.png"', 'content="' + escape(new URL('/brand/link-card.png', origin).href) + '"')
+    .replace('<meta property="og:title" content="Hassan’s Digital Space"', '<meta property="og:title" content="' + escape(title) + '"')
+    .replace('</head>', '<meta property="og:description" content="' + escape(route.description) + '"/></head>')
     .replace('<div id="root"></div>', '<div id="root">' + markup + '</div>');
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, html);

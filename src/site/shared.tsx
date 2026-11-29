@@ -10,8 +10,8 @@ export function CopyButton({ text, label = 'Copy link' }: {text:string | (() => 
   return <span className="dp-copy"><button className="dp-button" onClick={()=>void copy()}><Icon name={state==='Copied'?'check':'copy'} size={18}/>{state==='Copied'?'Copied':label}</button><span role="status" className="dp-meta">{state === 'Copied' ? <span className="sr-only">Copied</span> : state}</span></span>;
 }
 
-export function Hero({ eyebrow, title, children, art }: {eyebrow:string;title:string;children?:ReactNode;art?:ReactNode}) {
-  return <section className={`dp-hero ${art?'split':''}`}><div><Eyebrow>{eyebrow}</Eyebrow><h1 tabIndex={-1}>{title}</h1>{children}</div>{art && <div className="dp-hero-art">{art}</div>}</section>;
+export function Hero({ eyebrow, title, children, art }: {eyebrow?:string;title:string;children?:ReactNode;art?:ReactNode}) {
+  return <section className={`dp-hero ${art?'split':''}`}><div>{eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}<h1 tabIndex={-1}>{title}</h1>{children}</div>{art && <div className="dp-hero-art">{art}</div>}</section>;
 }
 
 export function BookCover({ book }: {book:typeof books[number]}) { return <div className="dp-book-cover" style={{'--book-color':book.color,'--book-ink':book.ink} as CSSProperties}><span className="book-border"/><span className="book-author">{book.author}</span><strong>{book.title}</strong><span className="book-ornament" aria-hidden="true">{book.ornament}</span><small>HASSAN’S SHELF</small></div>; }

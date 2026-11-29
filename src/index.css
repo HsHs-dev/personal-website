@@ -3,8 +3,22 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "./design-preview/fonts.css";
 @import "./design-preview/styles.css" layer(components);
+@import "./site/house.css";
 
 :root {
+  --brand-vellum: #F5F0E2;
+  --brand-linen: #FFFAEE;
+  --brand-ink: #203931;
+  --brand-spruce: #21483E;
+  --brand-fern: #52665B;
+  --brand-honey: #EBC878;
+  --brand-mint: #C8DCCE;
+  --brand-ocean: #122B34;
+  --brand-tide: #203C44;
+  --brand-foam: #F2F0DB;
+  --brand-seaglass: #BBD2CD;
+  --brand-copper: #A44831;
+
   --color-plaster: oklch(92.7174% 0.021806 83.263);
   --color-paper: oklch(94.5306% 0.021705 83.264);
   --color-oat: oklch(87.1186% 0.030046 80.646);

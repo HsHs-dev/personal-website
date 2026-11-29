@@ -14,7 +14,7 @@ npm run dev -- --host 127.0.0.1 --port 5175
 - `/` — the public house. Enter a door or use Rooms for direct navigation.
 - `/door-preview.html` — complete house design preview. Use **All pages** to browse templates and **Design system** to inspect tokens and controls.
 
-The public rooms use ordinary paths such as `/work/gitlet` and `/library/deep-work`. The production build renders each published route to its own HTML file and supplies a 404 document. Library selections and search queries live in the URL.
+The public rooms use ordinary paths such as `/work/gitlet` and `/library/deep-work`. The production build renders each published route to its own HTML file and supplies a 404 document. Library categories and shelf views live in the URL.
 
 ### Styling a section
 
@@ -27,7 +27,7 @@ The public rooms use ordinary paths such as `/work/gitlet` and `/library/deep-wo
 </section>
 ```
 
-Public rooms and reading pages live in `src/site/`. The published content index in `src/content/house.ts` feeds navigation, search, and the static build. Preview-only writing stays in `src/design-preview/`.
+Public rooms and reading pages live in `src/site/`. The published content index in `src/content/house.ts` feeds navigation and the static build. Preview-only writing stays in `src/design-preview/`.
 
 ## Checks and production build
 
@@ -44,7 +44,8 @@ The lazy-loaded Three.js chunk exceeds Vite’s 500 kB advisory threshold. The b
 
 ## Design and implementation references
 
-- [Design system](docs/DESIGN_SYSTEM.md) — identity, page specifications, and research.
+- [Brand handoff and visual proofs](docs/design/README.md) — current public identity, reference studies and share assets.
+- [Original design system](docs/DESIGN_SYSTEM.md) — identity, page specifications, and research.
 - [Preview guide](docs/DESIGN_PREVIEW.md) — routes, file map, interaction refinements, and sources.
 - [Door integration](docs/DOOR_COMPONENTS.md) — reusable React door components and callbacks.
 - [Design-frame guide](docs/design-frames/README.md) — offline PNG gallery and measurements.

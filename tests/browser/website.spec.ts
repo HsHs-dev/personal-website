@@ -7,7 +7,7 @@ test('every public page opens directly on phone and desktop', async ({ page }) =
   page.on('pageerror', error => errors.push(error.message));
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({width, height: 900});
-    for (const path of ['/', ...entries.map(e => e.path), '/search', '/missing']) {
+    for (const path of ['/', ...entries.map(e => e.path), '/missing']) {
       await page.goto(path);
       await expect(page.locator('main h1')).toBeVisible();
       expect(await page.locator('.dp-preview-bar').count()).toBe(0);
@@ -17,7 +17,7 @@ test('every public page opens directly on phone and desktop', async ({ page }) =
   expect(errors).toEqual([]);
 });
 
-test('door entry, history, shareable filters, search and reading preferences', async ({page}) => {
+test('door entry, history, shareable filters and reading preferences', async ({page}) => {
   await page.emulateMedia({reducedMotion: 'reduce'});
   await page.goto('/');
   await page.locator('[data-door=library]').click();
@@ -32,8 +32,7 @@ test('door entry, history, shareable filters, search and reading preferences', a
   await expect(page.locator('h1')).toHaveText('Crime and Punishment');
   await page.goBack();
   await expect(page.locator('.dp-book-list .dp-book')).toHaveCount(1);
-  await page.goto('/search?q=habits');
-  await expect(page.locator('.dp-result')).toHaveCount(2);
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
   await page.goto('/garden/colors-that-travel');
   await page.getByRole('button', {name:'Preferences', exact:true}).click();
   await page.getByLabel('Paper reading in Garden').check();
@@ -43,11 +42,29 @@ test('door entry, history, shareable filters, search and reading preferences', a
   await expect(page.locator('.house')).toHaveAttribute('data-paper','true');
 });
 
-test('search leads to a real project screenshot with keyboard zoom and focus return', async ({page}) => {
-  await page.goto('/search');
-  await page.getByRole('searchbox', {name: 'Search the house'}).fill('Brutal Tomato');
-  await page.getByRole('button', {name: 'Search', exact: true}).click();
-  await expect(page).toHaveURL(/q=Brutal\+Tomato/);
+test('Rooms, notebook and hidden cartridge support keyboard navigation', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  const rooms=page.locator('.key-header summary');
+  await rooms.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.room-sheet').getByRole('link',{name:'Colophon'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(rooms).toBeFocused();
+  for(const key of ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a']) {
+    await page.keyboard.press(key);
+  }
+  await expect(page.getByRole('dialog',{name:'Bonus cartridge'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.goto('/about');
+  await page.getByRole('button',{name:'Hassan’s notebook'}).click();
+  await expect(page.locator('.journal-page h2')).toHaveText('About me');
+  await page.getByRole('button',{name:'Turn page'}).click();
+  await expect(page.locator('.journal-page h2')).toHaveText('At my desk');
+});
+
+test('work leads to a real project screenshot with keyboard zoom and focus return', async ({page}) => {
+  await page.goto('/work');
   await page.getByRole('link', {name:'Brutal Tomato', exact:true}).click();
   const zoom = page.getByRole('button', {name:'Enlarge screenshot of Brutal Tomato'});
   await zoom.click();
