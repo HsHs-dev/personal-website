@@ -1,19 +1,181 @@
-@import "tailwindcss";
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./design-preview/fonts.css";
+@import "./design-preview/styles.css" layer(components);
 
 :root {
-
-  /* Home Day */
   --color-plaster: oklch(92.7174% 0.021806 83.263);
   --color-paper: oklch(94.5306% 0.021705 83.264);
+  --color-oat: oklch(87.1186% 0.030046 80.646);
   --color-ink: oklch(34.5034% 0.010038 176.695);
   --color-muted: oklch(50.1553% 0.01296 123.676);
+  --color-dusk: oklch(29.3043% 0.026298 239.864);
+  --color-dusk-panel: oklch(34.9797% 0.026034 233.114);
+  --color-moon: oklch(90.4242% 0.012574 156.98);
+  --color-mist: oklch(80.2673% 0.015641 186.596);
+  --color-plum: oklch(47.3357% 0.067957 344.227);
+  --color-clay: oklch(53.2195% 0.092461 36.886);
+  --color-chalk-blue: oklch(50.9964% 0.047392 225.996);
+  --color-ochre: oklch(72.7854% 0.09887 82.082);
+  --color-desk: oklch(91.8098% 0.014734 110.895);
   --color-petrol: oklch(45.0907% 0.04652 189.628);
+  --color-walnut: oklch(35.8971% 0.028266 53.584);
+  --color-tea: oklch(88.0102% 0.058711 83.978);
+  --color-amber: oklch(73.8106% 0.094673 78.234);
+  --color-pond: oklch(28.6175% 0.030082 199.08);
+  --color-reed: oklch(35.9945% 0.03592 198.422);
+  --color-leaf: oklch(80.9425% 0.046686 135.124);
+  --color-firefly: oklch(85.3119% 0.090814 98.264);
+  --color-moss: oklch(47.9559% 0.050089 142.803);
+  --color-rose: oklch(85.6258% 0.052062 31.571);
+  --color-berry: oklch(48.5898% 0.086912 5.595);
+  --house-gutter: 20px;
+  --house-width: 1200px;
+  --house-header: 64px;
 }
 
-@theme inline {
-  --color-page: var(--color-plaster);
-  --color-surface: var(--color-paper);
-  --color-primary: var(--color-ink);
-  --color-secondary: var(--color-muted);
-  --color-focus: var(--color-petrol)
+@media (max-width: 360px) { :root { --house-gutter: 16px; } }
+@media (min-width: 640px) { :root { --house-gutter: 32px; --house-header: 72px; } }
+@media (min-width: 1024px) { :root { --house-gutter: 48px; --house-header: 80px; } }
+
+:root, .house, [data-room="day"], [data-room="utility"] {
+  --dp-bg: var(--color-plaster);
+  --dp-surface: var(--color-paper);
+  --dp-ink: var(--color-ink);
+  --dp-muted: var(--color-muted);
+  --dp-accent: var(--color-petrol);
+  --dp-on-accent: var(--color-paper);
+  --dp-display: HDSLora, Georgia, serif;
+  --dp-body: HDSBody, system-ui, sans-serif;
 }
+
+[data-room="night"] {
+  --dp-bg: var(--color-dusk);
+  --dp-surface: var(--color-dusk-panel);
+  --dp-ink: var(--color-moon);
+  --dp-muted: var(--color-mist);
+  --dp-accent: var(--color-firefly);
+  --dp-on-accent: var(--color-dusk);
+  --dp-body: HDSBody, system-ui, sans-serif;
+}
+
+[data-room="about"] {
+  --dp-bg: var(--color-paper);
+  --dp-surface: var(--color-plaster);
+  --dp-ink: var(--color-ink);
+  --dp-muted: var(--color-muted);
+  --dp-accent: var(--color-plum);
+  --dp-on-accent: var(--color-paper);
+  --dp-display: "Shantell Sans", cursive;
+  --dp-body: HDSBody, system-ui, sans-serif;
+}
+
+[data-room="work"] {
+  --dp-bg: var(--color-desk);
+  --dp-surface: var(--color-paper);
+  --dp-ink: var(--color-ink);
+  --dp-muted: var(--color-muted);
+  --dp-accent: var(--color-petrol);
+  --dp-on-accent: var(--color-paper);
+  --dp-display: "IBM Plex Sans", system-ui, sans-serif;
+  --dp-body: "IBM Plex Sans", system-ui, sans-serif;
+}
+
+[data-room="library"] {
+  --dp-bg: var(--color-walnut);
+  --dp-surface: var(--color-walnut);
+  --dp-ink: var(--color-tea);
+  --dp-muted: var(--color-tea);
+  --dp-accent: var(--color-amber);
+  --dp-on-accent: var(--color-walnut);
+  --dp-display: Literata, Georgia, serif;
+  --dp-body: HDSBody, system-ui, sans-serif;
+}
+
+[data-room="garden"] {
+  --dp-bg: var(--color-pond);
+  --dp-surface: var(--color-reed);
+  --dp-ink: var(--color-moon);
+  --dp-muted: var(--color-leaf);
+  --dp-accent: var(--color-firefly);
+  --dp-on-accent: var(--color-pond);
+  --dp-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --dp-body: HDSBody, system-ui, sans-serif;
+}
+
+.dp-reading-sheet {
+  --dp-bg: var(--color-tea);
+  --dp-surface: var(--color-tea);
+  --dp-ink: var(--color-walnut);
+  --dp-muted: var(--color-walnut);
+  --dp-accent: var(--color-walnut);
+  --dp-on-accent: var(--color-tea);
+  --dp-body: HDSBody, system-ui, sans-serif;
+}
+
+.house[data-paper="true"] .dp-garden-paper {
+  --dp-bg: var(--color-paper);
+  --dp-surface: var(--color-paper);
+  --dp-ink: var(--color-ink);
+  --dp-muted: var(--color-muted);
+  --dp-accent: var(--color-moss);
+  --dp-on-accent: var(--color-paper);
+  --dp-body: HDSBody, system-ui, sans-serif;
+}
+
+
+@theme inline {
+  --color-page: var(--dp-bg);
+  --color-surface: var(--dp-surface);
+  --color-primary: var(--dp-ink);
+  --color-secondary: var(--dp-muted);
+  --color-focus: var(--dp-accent);
+  --color-on-focus: var(--dp-on-accent);
+  --font-display: var(--dp-display);
+  --font-body: var(--dp-body);
+}
+
+.house .dp-header, .house .dp-main, .house .dp-footer {
+  max-width: calc(var(--house-width) + 2 * var(--house-gutter));
+  padding-inline: var(--house-gutter);
+}
+.house .dp-header { min-height: var(--house-header); padding-block: 8px; }
+.house .dp-home { padding-inline: 0; }
+.house .hds-heading { text-align: center; padding-inline: var(--house-gutter); }
+.house .hds-heading h1 { font-variation-settings: 'SOFT' 50, 'WONK' 1; letter-spacing: -.025em; }
+.house :focus-visible { outline-offset: 3px; }
+.house-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-block: 16px; }
+.house-filters a { display: inline-flex; align-items: center; padding: 8px 16px; min-height: 44px; border: 1px solid currentColor; border-radius: 3px; text-decoration: none; }
+.house-filters [aria-current] { background: var(--dp-accent); color: var(--dp-on-accent); }
+.house .dp-garden-paper, .house .dp-reading-sheet { background: var(--dp-surface); color: var(--dp-ink); padding: clamp(20px, 4vw, 48px); }
+.house .dp-garden-paper { font-family: Literata, Georgia, serif; max-width: 68ch; margin-inline: auto; }
+.house .dp-prose h2:not(:first-child) { margin-top: 32px; }
+.house .dp-main { overflow-wrap: anywhere; }
+.house .dp-header nav > a { min-width: 44px; }
+.house .dp-search select { background: var(--dp-surface); color: var(--dp-ink); padding: 8px; }
+@media (max-width: 639px) {
+  .house .dp-header { flex-wrap: wrap; gap: 4px; }
+  .house .dp-header nav { flex-wrap: wrap; gap: 4px; }
+  .house .dp-header nav > a.dp-header-direct { display: none; }
+  .house .dp-room-menu > div { position: absolute; min-width: min(270px, 85vw); right: auto; left: 0; }
+  .house .dp-header:has(details[open]) .dp-room-menu { position: static; }
+  .house .dp-header:has(details[open]) .dp-room-menu > div { top: 100%; left: var(--house-gutter); }
+}
+
+.project-thumbnail { width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: var(--dp-surface); }
+.project-figure { margin: 32px 0; }
+.project-figure > button { width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.project-figure img { display: block; max-width: 100%; margin: auto; }
+.project-figure figcaption { font-size: .9em; color: var(--dp-muted); }
+.project-zoom { width: min(92vw, 1200px); max-width: 92vw; }
+.project-zoom img { max-height: 72dvh; object-fit: contain; }
+.project-zoom form { text-align: right; margin-bottom: 12px; }
+.house .hds-label { text-decoration: none; }
+.house .hds-heading { padding-bottom: 24px; }
+.house .dp-header .dp-wordmark { min-height: 44px; min-width: 44px; }
+.house .dp-header nav > button { min-width: 44px; }
+@media (max-width: 360px) {
+  .house .dp-header nav > button[aria-label="Environmental sound"] { display: none; }
+}
+.house .dp-room-menu > div a > span:last-child { margin-left: 0; }

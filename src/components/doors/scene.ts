@@ -7,7 +7,7 @@ import type { DoorId, DoorMood } from './types';
 interface SceneOptions {
   canvas: HTMLCanvasElement;
   container: HTMLDivElement;
-  labels: Map<DoorId, HTMLButtonElement>;
+  labels: Map<DoorId, HTMLElement>;
   ids: readonly DoorId[];
   veil: HTMLDivElement;
   mood: DoorMood;

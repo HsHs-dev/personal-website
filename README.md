@@ -11,10 +11,23 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 5175
 ```
 
-- `/` — current portfolio application.
+- `/` — the public house. Enter a door or use Rooms for direct navigation.
 - `/door-preview.html` — complete house design preview. Use **All pages** to browse templates and **Design system** to inspect tokens and controls.
 
-The two entries are separate so the design can be implemented gradually in the portfolio. Sample biography and Garden writing are labelled in the preview.
+The public rooms use ordinary paths such as `/work/gitlet` and `/library/deep-work`. The production build renders each published route to its own HTML file and supplies a 404 document. Library selections and search queries live in the URL.
+
+### Styling a section
+
+`src/index.css` defines the palette, typography, and semantic Tailwind utilities. A room supplies the palette once. Children can use the same classes throughout the site.
+
+```tsx
+<section data-room="garden" className="bg-page text-primary font-body">
+  <h2 className="font-display">Beside the pond</h2>
+  <article className="bg-surface text-secondary">...</article>
+</section>
+```
+
+Public rooms and reading pages live in `src/site/`. The published content index in `src/content/house.ts` feeds navigation, search, and the static build. Preview-only writing stays in `src/design-preview/`.
 
 ## Checks and production build
 

@@ -12,6 +12,8 @@ export interface DoorGalleryProps {
   interaction?: DoorInteraction;
   /** Called once, after the doorway fills the view and the veil is opaque. */
   onEnter?: (door: DoorId) => void | Promise<void>;
+  /** Provide native link destinations for enter mode. */
+  hrefForDoor?: (door: DoorId) => string;
   /** A router can preload the destination here while the animation plays. */
   onEnterStart?: (door: DoorId) => void;
   onError?: (error: Error) => void;

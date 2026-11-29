@@ -13,14 +13,14 @@ export const DoorGallery = forwardRef<DoorGalleryHandle, DoorGalleryProps>(funct
   return <DoorGalleryScene key={JSON.stringify([idsKey, maxPixelRatio])} {...props} idsKey={idsKey} maxPixelRatio={maxPixelRatio} ref={ref} />;
 });
 
-const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, onEnterStart, onError, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, resetKey, className = '', style }, ref) {
+const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, hrefForDoor, onEnterStart, onError, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, resetKey, className = '', style }, ref) {
   const ids = useMemo(() => idsKey.split(',') as DoorId[], [idsKey]);
   const systemReduced = useSystemReducedMotion();
   const reduced = reducedMotion ?? systemReduced;
   const mode = interaction ?? (onEnter ? 'enter' : 'preview');
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), veil = useRef<HTMLDivElement>(null);
-  const labels = useRef(new Map<DoorId, HTMLButtonElement>());
+  const labels = useRef(new Map<DoorId, HTMLElement>());
   const engine = useRef<DoorScene | null>(null);
   const generation = useRef(0), mounted = useRef(false), busyRef = useRef(false);
   const [status, setStatus] = useState<Status>('loading');
@@ -107,9 +107,28 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
     <div className="hds-stage" ref={stage}>
       <canvas ref={canvas} className="hds-canvas" aria-hidden="true" />
       <div className="hds-labels">
-        {ids.map(id => <button key={id} ref={element => { if (element) labels.current.set(id, element); else labels.current.delete(id); }} className={`hds-label ${hovered === id ? 'is-hovered' : ''}`} data-door={id} disabled={status === 'loading' || busy} aria-expanded={mode === 'preview' ? selected === id : undefined} aria-describedby={descriptionId} onClick={() => void choose(id)} onPointerEnter={event => { if (event.pointerType !== 'touch') hover(id); }} onPointerLeave={() => hover(null)} onFocus={event => { if (event.currentTarget.matches(':focus-visible')) hover(id); }} onBlur={() => hover(null)}>
-          <span className="hds-number">0{DOOR_IDS.indexOf(id) + 1}</span><span className="hds-name">{DOOR_DETAILS[id].name}</span><span className="hds-description">{DOOR_DETAILS[id].description}</span><span className="hds-invitation">{mode === 'preview' && selected === id ? 'Close the door ×' : `${DOOR_DETAILS[id].invitation} ↗`}</span>
-        </button>)}
+        {ids.map(id => {
+          const href = mode === 'enter' ? hrefForDoor?.(id) : undefined;
+          const Control = href ? 'a' : 'button';
+          return <Control key={id} href={href}
+            ref={(element: HTMLButtonElement | HTMLAnchorElement | null) => { if (element) labels.current.set(id, element); else labels.current.delete(id); }}
+            className={`hds-label ${hovered === id ? 'is-hovered' : ''}`} data-door={id}
+            disabled={href ? undefined : status === 'loading' || busy}
+            aria-disabled={href && busy ? true : undefined}
+            aria-expanded={mode === 'preview' ? selected === id : undefined} aria-describedby={descriptionId}
+            onClick={event => {
+              if (href && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+              if (href && status === 'loading') return;
+              event.preventDefault();
+              void choose(id);
+            }}
+            onPointerEnter={event => { if (event.pointerType !== 'touch') hover(id); }}
+            onPointerLeave={() => hover(null)}
+            onFocus={event => { if (event.currentTarget.matches(':focus-visible')) hover(id); }}
+            onBlur={() => hover(null)}>
+            <span className="hds-number">0{DOOR_IDS.indexOf(id) + 1}</span><span className="hds-name">{DOOR_DETAILS[id].name}</span><span className="hds-description">{DOOR_DETAILS[id].description}</span><span className="hds-invitation">{mode === 'preview' && selected === id ? 'Close the door ×' : `${DOOR_DETAILS[id].invitation} ↗`}</span>
+          </Control>;
+        })}
       </div>
       {status === 'loading' && <div className="hds-loading" role="status"><span className="hds-loading-door" /><p>Entering the home…</p></div>}
       {!!sceneError && <p className="hds-fallback-message" role="status">{sceneError}</p>}
