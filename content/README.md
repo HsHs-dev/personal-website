@@ -28,3 +28,5 @@ Categories have their own URLs before the first post. Entries without an order a
 ## Preview and publish
 
 Run `npm run build` and then `npm run preview` to inspect the static release. The build validates entries and generates room listings, individual pages, social metadata and the sitemap. Commit the records and images together. Push a topic branch for a Cloudflare preview. Merging into `codex/full-website` publishes to hshsdev.pages.dev.
+
+ISBN lookup checks Open Library and then Google Books for an exact edition. In an interactive terminal, you can fill in missing details during the same command. Titles written entirely in Arabic use the ISBN for the URL and keep their original lettering on the shelf.

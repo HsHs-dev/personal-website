@@ -1,3 +1,4 @@
+import { lookupBook } from './book-lookup.mjs';
 import { parsePost } from '../src/content/parsePost.ts';
 import {
   readFile,
@@ -150,34 +151,24 @@ async function run() {
     const repository = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/?$/.exec(
       title,
     );
+    let coverUrl;
     let imported;
     if (kind === 'book' && /^(?:\d{9}[\dX]|\d{13})$/i.test(isbn)) {
-      const response = await fetch(
-        'https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=ISBN:' +
-          isbn,
-        { signal: AbortSignal.timeout(15000) },
-      );
-      const book = response.ok && (await response.json())['ISBN:' + isbn];
-      if (!book?.title)
+      const group = args.shift() || 'General';
+      const book = await lookupBook(isbn);
+      if ((!book.title || !book.author) && !terminal)
         throw new Error(
-          'No Open Library record for this ISBN. Add the book by title and author.',
-        );
-      title = book.title;
-      let author = book.authors?.map((a) => a.name).join(', ');
-      if (!author) {
-        const search = await fetch(
-          'https://openlibrary.org/search.json?isbn=' +
+          'Incomplete catalog record for ' +
             isbn +
-            '&fields=author_name&limit=1',
-          { signal: AbortSignal.timeout(15000) },
+            '. Run in a terminal to fill in the missing fields.',
         );
-        if (search.ok)
-          author = (await search.json()).docs?.[0]?.author_name?.join(', ');
-      }
+      title = book.title || (await field('Book title'));
       imported = {
-        author: author || (await field('Author')),
-        group: args.shift() || 'General',
+        isbn,
+        author: book.author || (await field('Author')),
+        group,
       };
+      coverUrl = book.coverUrl;
     } else if (kind === 'project' && repository) {
       const response = await fetch(
         'https://api.github.com/repos/' + repository[1] + '/' + repository[2],
@@ -209,7 +200,9 @@ async function run() {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
     const slug =
-      generated || (await field('URL slug (Latin letters and numbers)'));
+      generated ||
+      (imported?.isbn && 'isbn-' + isbn) ||
+      (await field('URL slug (Latin letters and numbers)'));
     let data = { title, ...imported };
     let markdown;
     if (kind === 'book' && !imported) {
@@ -262,9 +255,10 @@ async function run() {
     if (kind === 'book' && imported) {
       try {
         const cover = await fetch(
-          'https://covers.openlibrary.org/b/isbn/' +
-            isbn +
-            '-L.jpg?default=false',
+          coverUrl ||
+            'https://covers.openlibrary.org/b/isbn/' +
+              isbn +
+              '-L.jpg?default=false',
           { signal: AbortSignal.timeout(12000) },
         );
         if (
