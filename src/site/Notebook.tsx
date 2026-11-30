@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { AboutScene } from '../design-preview/Scenes';
 const pages = [
-  ['Notebook', 'About me', 'My name is Hassan. This is where my introduction will go.'],
-  ['Working desk', 'At my desk', 'A page for what I’m building and learning.'],
-  ['Bookshelf', 'On my shelf', 'A page for the books I keep coming back to.'],
+  ['Notebook', 'About me', 'I’m Hassan. I study medicine and computer science.'],
+  ['Working desk', 'At my desk', 'My projects range from browser games to a web server written in x86-64 assembly.'],
+  ['Bookshelf', 'On my shelf', 'My shelf includes novels by Dostoevsky and books on creative work by Austin Kleon and Cal Newport.'],
 ];
 export function Notebook({ turn }: { turn: () => void }) {
   const [page, setPage] = useState(0),
@@ -53,7 +53,7 @@ export function Notebook({ turn }: { turn: () => void }) {
               <br />
               notebook
             </span>
-            <img alt="" src="/brand/room-key.svg" width="64" height="64" />
+            <img alt="" src="/brand/threshold.svg" width="64" height="64" />
           </button>
           {open && (
             <article key={page} className="journal-page" aria-live="polite">

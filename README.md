@@ -62,3 +62,7 @@ npm run design:export
 Open `docs/design-frames/index.html` for the offline gallery. Generated PNGs, thumbnails, and measurements remain local and can be regenerated; the exporter and guide are tracked. Journals under `docs/STORY.md` and `docs/JOURNEY.md` remain ignored.
 
 Font licenses live beside their assets. Recording credits and source URLs are in `src/design-preview/assets/audio-manifest.json`. Audio is opt-in; local recordings are audition assets rather than final mastered loops.
+
+## Publishing
+
+Run `npm run add` to add a book, project, garden category, or post. [Content guide](content/README.md)

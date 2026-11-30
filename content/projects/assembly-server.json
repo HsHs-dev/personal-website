@@ -1,0 +1,21 @@
+{
+  "title": "An x86-64 HTTP server",
+  "kind": "Educational project",
+  "category": "Systems",
+  "tech": [
+    "x86-64",
+    "Linux",
+    "HTTP"
+  ],
+  "description": "A concurrent web server written in assembly, using Linux system calls directly.",
+  "challenge": "Following a request from a socket to file I/O and back, with explicit process and resource management.",
+  "source": "https://github.com/HsHs-dev/x86-64-webserver",
+  "live": "",
+  "visual": "server",
+  "order": 3,
+  "detail": {
+    "heading": "Follow one connection",
+    "explanation": "Networking, request handling, and file operations live in separate assembly files. The accept loop passes a connection to a child process. From there, a reader can follow a GET from the request handler to the file read and back to the response.",
+    "screenshot": "The welcome page served by the assembly HTTP server, from its repository."
+  }
+}

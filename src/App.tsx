@@ -1,7 +1,8 @@
+import { metadata } from './content/metadata';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DoorGallery, DOOR_IDS } from './components/doors';
 import { useSystemReducedMotion } from './components/doors/useSystemReducedMotion';
-import { books, entries, notes, projects, rooms } from './content/house';
+import { books, notes, projects, rooms, topics } from './content/house';
 import {HouseHeader} from './site/HouseHeader';
 import {Konami} from './site/Konami';
 import {Notebook} from './site/Notebook';
@@ -60,9 +61,22 @@ export default function App({initialPath}: {initialPath?: string} = {}) {
   }, [prefs.volume, source, sound, room]);
   useLayoutEffect(() => {
     const heading = main.current?.querySelector('h1');
-    document.title = path ? (heading?.textContent || 'Page') + ' · Hassan’s Digital Space' : 'Hassan’s Digital Space';
-    const description = main.current?.querySelector('.dp-lead')?.textContent || entries.find(e => e.path === path)?.description || 'Explore Hassan’s projects, books, and field notes.';
-    document.querySelector('meta[name="description"]')?.setAttribute('content', description);
+    const meta = metadata(path, document.documentElement.dataset.imageOrigin);
+    document.title = meta.title;
+    document.head.querySelectorAll('[data-page-meta]').forEach(el => el.remove());
+    for (const attributes of meta.tags) {
+      const tag = document.createElement('meta');
+      tag.dataset.pageMeta = '';
+      for (const [key,value] of Object.entries(attributes)) tag.setAttribute(key,value);
+      document.head.append(tag);
+    }
+    if (meta.canonical) {
+      const link = document.createElement('link');
+      link.dataset.pageMeta = '';
+      link.rel = 'canonical';
+      link.href = meta.canonical;
+      document.head.append(link);
+    }
     if (last.current === place.url) return;
     last.current = place.url;
     window.scrollTo(0, place.scroll);
@@ -108,8 +122,8 @@ export default function App({initialPath}: {initialPath?: string} = {}) {
     if (book) return <Book book={book}/>;
     const note = notes.find(n => path === '/garden/' + n.slug);
     if (note) return <Note note={note}/>;
-    const topic = notes.find(n => path === '/garden/topics/' + n.topicSlug);
-    return topic ? <Garden topic={topic.topicSlug}/> : <Missing/>;
+    const topic = topics.find(t => path === '/garden/topics/' + t.slug);
+    return topic ? <Garden topic={topic.slug}/> : <Missing/>;
   }
 
   return <div className={'dp-app house theme-' + theme} data-room={theme} data-reduced={reduced} data-paused={prefs.paused} data-paper={prefs.paper}

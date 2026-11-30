@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { join } from 'node:path';
 
 const root = 'docs/design';
-const master = await readFile(join(root, 'assets/logos/room-key.svg'), 'utf8');
+const master = await readFile(join(root, 'assets/logos/threshold.svg'), 'utf8');
 const key = master.slice(master.indexOf('<g '), master.lastIndexOf('</svg>'));
 const tokens = JSON.parse(await readFile(join(root, 'tokens.json'), 'utf8'));
 const font = await readFile('src/components/doors/assets/fraunces-latin.woff2');
@@ -26,16 +26,16 @@ const svg = (width, height, art) =>
 function symbol(color) {
   return key.replace('#21483e', color);
 }
-const compactKey =
-  '<g fill="#ebc878" transform="rotate(-38 40 40)"><path fill-rule="evenodd" d="M21 27a19 19 0 0 1 38 0v12H21zm10 1h18v-2a9 9 0 0 0-18 0z"/><path d="M35 36h10v34H35zm9 14h12v8H44zm0 13h9v7h-9z"/></g>';
+const compactKey = symbol('#ebc878');
 const stamp = svg(
   80,
   80,
   '<rect x="1" y="1" width="78" height="78" rx="18" fill="#21483e"/>' + compactKey,
 );
-await writeFile(join(root, 'assets/logos/room-key-small.svg'), stamp);
+await writeFile(join(root, 'assets/logos/threshold-small.svg'), stamp);
 await writeFile('public/favicon.svg', stamp);
-await writeFile('public/brand/room-key.svg', master);
+await writeFile('public/brand/threshold.svg', master);
+await writeFile('public/brand/room-key.svg', master); // Keep the original download URL working.
 for (const [name, color] of [
   ['spruce', '#21483e'],
   ['cream', '#fffaee'],
@@ -99,6 +99,27 @@ try {
       n,
     );
   }
+  const iconSizes = [16, 32, 48];
+  const images = [];
+  for (const size of iconSizes) {
+    await page.setViewportSize({width:size,height:size});
+    await page.setContent('<style>*{margin:0}svg{width:100vw;height:100vh}</style>'+stamp);
+    images.push(await page.screenshot());
+  }
+  const header = Buffer.alloc(6 + images.length * 16);
+  header.writeUInt16LE(1,2);
+  header.writeUInt16LE(images.length,4);
+  let offset = header.length;
+  images.forEach((image,i) => {
+    const entry = 6 + i * 16;
+    header[entry] = header[entry+1] = iconSizes[i];
+    header.writeUInt16LE(1,entry+4);
+    header.writeUInt16LE(32,entry+6);
+    header.writeUInt32LE(image.length,entry+8);
+    header.writeUInt32LE(offset,entry+12);
+    offset += image.length;
+  });
+  await writeFile('public/favicon.ico',Buffer.concat([header,...images]));
   for (const [name, w, h] of [
     ['link-card', 1200, 630],
     ['profile-banner', 1500, 500],

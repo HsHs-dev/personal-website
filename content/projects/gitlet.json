@@ -1,0 +1,20 @@
+{
+  "title": "Gitlet",
+  "kind": "Coursework · CS61B",
+  "category": "Systems",
+  "tech": [
+    "Java",
+    "Persistence",
+    "Data structures"
+  ],
+  "description": "A Git-like version-control system. Snapshots, branches, and the decisions that connect them.",
+  "challenge": "Representing persistent history while keeping working files, staging, and branch references consistent.",
+  "source": "https://github.com/HsHs-dev/gitlet",
+  "live": "",
+  "visual": "git",
+  "order": 2,
+  "detail": {
+    "heading": "From a staged file to a branch",
+    "explanation": "Add captures a file for the next commit. Commit saves a snapshot, and checkout can restore a file from an earlier one. Branch and merge exercise the same history from two lines of development. The repository includes a command reference for trying each step."
+  }
+}

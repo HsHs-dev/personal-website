@@ -2,10 +2,10 @@
 
 | Reference | Observation | Decision in this house |
 | --- | --- | --- |
-| Figmouse, local designer handoff | Separate symbol, compact icon, light/dark lockups, social exports and actual-size proofs all come from a small set of masters. | Keep the key geometry in one editable SVG. Render browser icons, avatar, banner and link previews from it. Compare at tab size and in the real header. |
+| Figmouse, local designer handoff | Separate symbol, compact icon, light/dark lockups, social exports and actual-size proofs all come from a small set of masters. | Keep the symbol geometry in one editable SVG. Render browser icons, avatar, banner and link previews from it. Compare at tab size and in the real header. |
 | [Hassan’s GitHub profile](https://github.com/HsHs-dev) | The pixel mascot, spark, sprout and rotating cube connect the person to the engineering projects. | Keep the mascot as an unlockable cartridge. Surface the actual public systems, application and graphics work in Work. |
 | [Josh Comeau’s raised button](https://www.joshwcomeau.com/animation/3d-button/) | A face moving relative to its edge suggests physical travel. | Give a small depth change to the controller bank and postcard actions. Room links and text links stay flat. |
-| [dqnamo’s Kitchen](https://www.dqnamo.com/kitchen) | The tactile button, stamp and cassette studies give each interaction one legible physical object. | Use a key, perforated stamp and notebook hinge. The sound toggle stays at the edge of the page and has its own 44 px target. |
+| [dqnamo’s Kitchen](https://www.dqnamo.com/kitchen) | The tactile button, stamp and cassette studies give each interaction one legible physical object. | Use a doorway monogram, perforated stamp and notebook hinge. The sound toggle stays at the edge of the page and has its own 44 px target. |
 | [A24 film index](https://a24.raviklaassens.com/) | Each film has a distinct object plus a textual index; the object is more memorable because the title stays readable. | Give edition covers a page block and side-scroll shelf. Keep shelf and list backed by the same six records. |
 | [Fraunces](https://fraunces.undercase.xyz/) and [Shantell Sans](https://shantellsans.com/process) | Fraunces offers optical character at sign size. Shantell comes from drawn marker lettering. | Keep Fraunces for the name. Limit marker lettering to the notebook and postcard salutation. Instrument Sans remains the quiet control face. |
 | [Appleton’s Garden](https://maggieappleton.com/garden) | Topic and format serve different reading intentions. | Give topics real addresses and link each note to the object it describes. See the [garden study](GARDEN.md). |
@@ -16,7 +16,7 @@ Reviewed the public repository list and the projects Hassan features in his prof
 
 ## Artwork and audio sources
 
-The key, lockups, instrument glyphs and hillside print are original vector drawings. Cover images identify editions and remain their publishers’ artwork. They were fetched once from Open Library’s ISBN endpoint and exported as local WebP images. [Open Library Covers API](https://openlibrary.org/dev/docs/api/covers)
+The monogram, lockups, instrument glyphs and hillside print are original vector drawings. Cover images identify editions and remain their publishers’ artwork. They were fetched once from Open Library’s ISBN endpoint and exported as local WebP images. [Open Library Covers API](https://openlibrary.org/dev/docs/api/covers)
 
 | Cover | ISBN |
 | --- | --- |

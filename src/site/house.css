@@ -555,7 +555,7 @@
 .dp-bookshelf .edition {
   width: 100%;
   height: clamp(205px, 28vw, 286px);
-  object-fit: fill;
+  object-fit: contain;
   transform: perspective(650px) rotateY(-13deg);
   transform-origin: left center;
   border-radius: 2px 5px 5px 2px;

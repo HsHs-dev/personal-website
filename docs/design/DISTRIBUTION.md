@@ -10,6 +10,6 @@
 | Square post | [square](assets/social/square.png) | 1080 × 1080 |
 | Story | [story](assets/social/story.png) | 1080 × 1920 |
 
-SVG masters sit beside the social PNGs. The public copy of the link card is under `public/brand`. Each static document includes its own share title and description. Cloudflare preview builds use the deployment origin for the card so it can be reviewed before release.
+SVG masters sit beside the social PNGs. The public copy of the link card is under `public/brand`. Each static document includes its own share title and description. Canonical addresses and Open Graph URLs use the production domain. Cloudflare previews serve their own copy of the share image.
 
-Regenerate the board, logo lockups, icons and social artwork from the repository root with `node docs/design/export-brand.mjs`. The exporter uses the project’s Playwright and installed Chrome. For a refreshed ICO, use Pillow to export the 512 px PNG at 16, 32 and 48 px. Mobile proofs capture the actual working menu at 390 px. Social accounts and the production deployment are managed separately.
+Regenerate the board, logo lockups, icons and social artwork from the repository root with `node docs/design/export-brand.mjs`. The exporter uses the project’s Playwright and installed Chrome. The same exporter writes the multi-size ICO. Mobile proofs capture the actual working menu at 390 px. Social accounts and the production deployment are managed separately.

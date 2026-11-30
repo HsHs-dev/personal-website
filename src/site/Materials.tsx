@@ -15,12 +15,11 @@ export function Materials() {
         />
       </figure>
       <section>
-        <h2>The room key</h2>
+        <h2>The mark</h2>
         <p>
-          A doorway cut into the bow of a key. The small brass key on spruce is the favicon; the
-          two-line wordmark sits beside it in the header.
+          Two uprights form an H. The rising crossbar suggests a door seen slightly ajar.
         </p>
-        <a href="/brand/room-key.svg" download>
+        <a href="/brand/threshold.svg" download>
           Download the vector mark
         </a>
       </section>

@@ -1,0 +1,21 @@
+{
+  "title": "Memory Sequence",
+  "kind": "Published application",
+  "category": "Interfaces",
+  "tech": [
+    "React",
+    "State machines",
+    "Web Audio"
+  ],
+  "description": "A small game about paying attention. A sequence grows, one illuminated square at a time.",
+  "challenge": "Coordinating playback, user input, and feedback without losing track of which state the game is in.",
+  "source": "https://github.com/HsHs-dev/react-memory-game",
+  "live": "https://hshs-dev.github.io/react-memory-game/",
+  "visual": "memory",
+  "order": 1,
+  "detail": {
+    "heading": "Whose turn is it?",
+    "explanation": "The game hook tracks four phases. After a round starts, the board shows the pattern and then accepts guesses. Repeating the sequence hands the turn back to playback. A mistake opens the scorecard.",
+    "screenshot": "Memory Sequence during a game, from its project repository."
+  }
+}

@@ -12,7 +12,10 @@
     "test": "node --test tests/*.test.mjs",
     "test:doors": "playwright test",
     "design:export": "node scripts/export-design.mjs",
-    "postbuild": "node scripts/render-routes.mjs"
+    "postbuild": "node scripts/render-routes.mjs",
+    "add": "node scripts/content.mjs",
+    "content:check": "node scripts/content.mjs check",
+    "prebuild": "npm run content:check"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

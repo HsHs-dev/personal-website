@@ -1,0 +1,316 @@
+import { parsePost } from '../src/content/parsePost.ts';
+import {
+  readFile,
+  mkdir,
+  readdir,
+  writeFile,
+  link,
+  unlink,
+  stat,
+} from 'node:fs/promises';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { createInterface } from 'node:readline/promises';
+
+const folders = {
+  book: 'books',
+  project: 'projects',
+  category: 'categories',
+  post: 'posts',
+};
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const nonempty = (value) =>
+  typeof value === 'string' && value.trim().length > 0;
+const base = 'content';
+
+async function validate(kind, slug, data) {
+  function requireField(condition, message) {
+    if (!condition) throw new Error(kind + ' ' + slug + ': ' + message);
+  }
+  requireField(slugPattern.test(slug), 'use a lowercase URL slug with hyphens');
+  requireField(nonempty(data.title), 'title required');
+  if (data.order !== undefined)
+    requireField(Number.isFinite(data.order), 'order must be a number');
+  if (kind === 'book') {
+    requireField(
+      nonempty(data.author) && nonempty(data.group),
+      'author and shelf group required',
+    );
+    if (data.cover) {
+      requireField(
+        /^\/covers\/[\w.-]+\.(webp|png|jpg|jpeg)$/i.test(data.cover),
+        'use an image under public/covers',
+      );
+      requireField(
+        (await stat(join('public', data.cover))).isFile(),
+        'cover missing',
+      );
+    }
+    if (data.notes !== undefined)
+      requireField(typeof data.notes === 'string', 'notes must be text');
+  }
+  if (kind === 'project') {
+    requireField(
+      nonempty(data.description) && (data.live || data.source),
+      'description and a live or source URL required',
+    );
+    for (const url of [data.live, data.source].filter(Boolean)) {
+      requireField(
+        ['https:', 'http:'].includes(new URL(url).protocol),
+        'expected an HTTP(S) URL',
+      );
+    }
+    if (data.tech)
+      requireField(
+        Array.isArray(data.tech) && data.tech.every(nonempty),
+        'tech must be a list of names',
+      );
+    if (data.detail) {
+      requireField(
+        nonempty(data.detail.heading) && nonempty(data.detail.explanation),
+        'project detail needs a heading and explanation',
+      );
+      if (data.detail.screenshot)
+        requireField(
+          (await stat('public/project-images/' + slug + '.webp')).isFile(),
+          'screenshot missing',
+        );
+    }
+  }
+  if (kind === 'post') {
+    requireField(nonempty(data.summary), 'summary required');
+    requireField(
+      slugPattern.test(data.topicSlug) &&
+        (await readdir(join(base, 'categories'))).includes(
+          data.topicSlug + '.json',
+        ),
+      'unknown category',
+    );
+    requireField(
+      Array.isArray(data.sections) &&
+        data.sections.length &&
+        data.sections.every(
+          (s) =>
+            Array.isArray(s) &&
+            s.length === 2 &&
+            typeof s[0] === 'string' &&
+            nonempty(s[1]),
+        ),
+      'each section needs a heading (may be empty) and body',
+    );
+  }
+}
+
+async function run() {
+  const [operation, ...args] = process.argv.slice(2);
+  if (operation === 'check') {
+    for (const [kind, folder] of Object.entries(folders)) {
+      for (const name of await readdir(join(base, folder))) {
+        const extension = kind === 'post' ? '.md' : '.json';
+        if (!name.endsWith(extension)) continue;
+        const raw = await readFile(join(base, folder, name), 'utf8');
+        await validate(
+          kind,
+          name.slice(0, -extension.length),
+          kind === 'post' ? parsePost(raw) : JSON.parse(raw),
+        );
+      }
+    }
+    return;
+  }
+  const terminal = process.stdin.isTTY
+    ? createInterface({ input: process.stdin, output: process.stdout })
+    : undefined;
+  try {
+    async function field(prompt, fallback = '') {
+      const argument = args.shift();
+      const answer =
+        argument ??
+        (terminal
+          ? await terminal.question(
+              prompt + (fallback ? ' [' + fallback + ']' : '') + ': ',
+            )
+          : '');
+      return answer.trim() || fallback;
+    }
+    const kind =
+      operation || (await field('Add book, project, category, or post'));
+    if (!Object.hasOwn(folders, kind))
+      throw new Error(
+        'Choose book, project, category, or post. See content/README.md.',
+      );
+    let title = await field(
+      kind === 'book'
+        ? 'Title or ISBN'
+        : kind === 'project'
+          ? 'Title or GitHub repository URL'
+          : 'Title',
+    );
+    const isbn = title.replace(/[- ]/g, '');
+    const repository = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/?$/.exec(
+      title,
+    );
+    let imported;
+    if (kind === 'book' && /^(?:\d{9}[\dX]|\d{13})$/i.test(isbn)) {
+      const response = await fetch(
+        'https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=ISBN:' +
+          isbn,
+        { signal: AbortSignal.timeout(15000) },
+      );
+      const book = response.ok && (await response.json())['ISBN:' + isbn];
+      if (!book?.title)
+        throw new Error(
+          'No Open Library record for this ISBN. Add the book by title and author.',
+        );
+      title = book.title;
+      let author = book.authors?.map((a) => a.name).join(', ');
+      if (!author) {
+        const search = await fetch(
+          'https://openlibrary.org/search.json?isbn=' +
+            isbn +
+            '&fields=author_name&limit=1',
+          { signal: AbortSignal.timeout(15000) },
+        );
+        if (search.ok)
+          author = (await search.json()).docs?.[0]?.author_name?.join(', ');
+      }
+      imported = {
+        author: author || (await field('Author')),
+        group: args.shift() || 'General',
+      };
+    } else if (kind === 'project' && repository) {
+      const response = await fetch(
+        'https://api.github.com/repos/' + repository[1] + '/' + repository[2],
+        { signal: AbortSignal.timeout(15000) },
+      );
+      if (!response.ok)
+        throw new Error(
+          'GitHub lookup failed (' +
+            response.status +
+            '). Add the project by title, description, and URL.',
+        );
+      const repo = await response.json();
+      title = repo.name;
+      imported = {
+        source: repo.html_url,
+        description:
+          args.shift() ||
+          repo.description ||
+          (await field('One-sentence description')),
+      };
+      if (repo.language) imported.tech = [repo.language];
+      if (/^https?:\/\//.test(repo.homepage || ''))
+        imported.live = repo.homepage;
+    }
+    const generated = title
+      .normalize('NFKD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    const slug =
+      generated || (await field('URL slug (Latin letters and numbers)'));
+    let data = { title, ...imported };
+    let markdown;
+    if (kind === 'book' && !imported) {
+      data.author = await field('Author');
+      data.group = await field('Shelf group', 'General');
+    }
+    if (kind === 'project' && !imported) {
+      data.description = await field('One-sentence description');
+      const url = await field('Project or repository URL');
+      data[new URL(url).hostname === 'github.com' ? 'source' : 'live'] = url;
+    }
+    if (kind === 'post') {
+      const categories = (await readdir(join(base, 'categories')))
+        .filter((n) => n.endsWith('.json'))
+        .map((n) => n.slice(0, -5));
+      data.topicSlug = await field('Category (' + categories.join(', ') + ')');
+      data.summary = await field('One-sentence summary');
+      const input = await field('Body, or @path to a text file');
+      const body = input.startsWith('@')
+        ? await readFile(input.slice(1), 'utf8')
+        : input;
+      markdown =
+        '# ' +
+        title +
+        '\nCategory: ' +
+        data.topicSlug +
+        '\nSummary: ' +
+        data.summary +
+        '\n\n' +
+        body.trim() +
+        '\n';
+      data = parsePost(markdown);
+    }
+    if (args.length)
+      throw new Error(
+        'Unexpected extra arguments. Quote text containing spaces.',
+      );
+    await validate(kind, slug, data);
+    const file = join(
+      base,
+      folders[kind],
+      slug + (kind === 'post' ? '.md' : '.json'),
+    );
+    if (
+      (await readdir(join(base, folders[kind]))).includes(
+        file.split(/[\\/]/).pop(),
+      )
+    )
+      throw new Error(file + ' already exists. Edit it directly.');
+    if (kind === 'book' && imported) {
+      try {
+        const cover = await fetch(
+          'https://covers.openlibrary.org/b/isbn/' +
+            isbn +
+            '-L.jpg?default=false',
+          { signal: AbortSignal.timeout(12000) },
+        );
+        if (
+          cover.ok &&
+          cover.headers.get('content-type')?.includes('image/jpeg')
+        ) {
+          const bytes = Buffer.from(await cover.arrayBuffer());
+          if (bytes[0] === 255 && bytes[1] === 216) {
+            await mkdir('public/covers', { recursive: true });
+            const name = '/covers/isbn-' + isbn + '.jpg';
+            const cached = join('public', name);
+            const staging = cached + '.' + randomUUID() + '.tmp';
+            await writeFile(staging, bytes, { flag: 'wx' });
+            try {
+              await link(staging, cached);
+            } catch (error) {
+              if (error.code !== 'EEXIST') throw error;
+            } finally {
+              await unlink(staging);
+            }
+            data.cover = name;
+          }
+        }
+      } catch {
+        console.warn('Cover unavailable. Saving the book without artwork.');
+      }
+    }
+    const temp = file + '.' + randomUUID() + '.tmp';
+    await writeFile(temp, markdown ?? JSON.stringify(data, null, 2) + '\n', {
+      flag: 'wx',
+    });
+    try {
+      await link(temp, file);
+    } catch (error) {
+      if (error.code === 'EEXIST')
+        throw new Error(file + ' already exists. Edit it directly.');
+      throw error;
+    } finally {
+      await unlink(temp);
+    }
+    console.log('Added ' + file);
+  } finally {
+    terminal?.close();
+  }
+}
+run().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

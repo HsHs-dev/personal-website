@@ -1,16 +1,16 @@
 # Brand and components
 
-Use **Hassan’s Digital Space** on the site, social cards and shared links. Keep the apostrophe and the capital D and S. The mark is a little warded key with a doorway cut through its bow. Keep its shaft and teeth intact. Leave a quarter of its width clear when placing it beside other artwork. At favicon size use the compact dark tile and omit the bow’s engraving.
+Use **Hassan’s Digital Space** on the site, social cards and shared links. Keep the apostrophe and the capital D and S. Threshold is a single H with a rising crossbar, drawn like an open door. Leave a quarter of its width clear. Use the same silhouette in the browser tab and on the notebook.
 
 ## Foundations
 
-Mint and honey are the printed colors of a room key tag. Vellum carries text and linen lifts a control above it. Spruce ink is the default foreground. Honey is a fill for seals and key teeth. Use dark ink over honey. In the evening, ocean and tide replace the paper layers, foam carries text, and sea glass carries secondary labels. Browse the actual swatches in Colophon.
+Mint and honey are the printed colors of a room key tag. Vellum carries text and linen lifts a control above it. Spruce ink is the default foreground. Honey is a fill for seals and the mark. Use dark ink over honey. In the evening, ocean and tide replace the paper layers, foam carries text, and sea glass carries secondary labels. Browse the actual swatches in Colophon.
 
 Fraunces gives the name a sturdy serif silhouette. Instrument Sans reads cleanly on small switches. Plex Sans and Mono belong at the desk; Shantell Sans belongs on the notebook; Literata is the reading face; Bricolage gives the Garden index a different voice from its articles. All font files are local with adjacent licenses.
 
 ## Navigation
 
-Use one key and wordmark, one word-labelled Rooms disclosure, and a cluster of three instrument controls. The selector shows room names and individual objects. Contact, Colophon and accessibility stay reachable from this menu at all widths. Day/night, mute and preferences survive the 320 px layout. Give each target at least 44 px. Escape closes the disclosure and returns focus. Use a three-pixel solid ring with three pixels of clearance.
+Use one symbol and wordmark, one word-labelled Rooms disclosure, and a cluster of three instrument controls. The selector shows room names and individual objects. Contact, Colophon and accessibility stay reachable from this menu at all widths. Day/night, mute and preferences survive the 320 px layout. Give each target at least 44 px. Escape closes the disclosure and returns focus. Use a three-pixel solid ring with three pixels of clearance.
 
 ## Room objects
 

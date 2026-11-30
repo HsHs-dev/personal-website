@@ -126,7 +126,7 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
             onPointerLeave={() => hover(null)}
             onFocus={event => { if (event.currentTarget.matches(':focus-visible')) hover(id); }}
             onBlur={() => hover(null)}>
-            <span className="hds-number">0{DOOR_IDS.indexOf(id) + 1}</span><span className="hds-name">{DOOR_DETAILS[id].name}</span><span className="hds-description">{DOOR_DETAILS[id].description}</span><span className="hds-invitation">{mode === 'preview' && selected === id ? 'Close the door ×' : `${DOOR_DETAILS[id].invitation} ↗`}</span>
+            {mode === 'preview' && <span className="hds-number">0{DOOR_IDS.indexOf(id) + 1}</span>}<span className="hds-name">{DOOR_DETAILS[id].name}</span><span className="hds-description">{DOOR_DETAILS[id].description}</span>{mode === 'preview' && <span className="hds-invitation">{selected === id ? 'Close the door ×' : `${DOOR_DETAILS[id].invitation} ↗`}</span>}
           </Control>;
         })}
       </div>

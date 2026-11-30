@@ -1,0 +1,18 @@
+{
+  "title": "Frontend Mentor Challenges Gallery",
+  "description": "A collection of responsive web interfaces built from real-world design challenges.",
+  "live": "https://hshs-dev.github.io/frontend-mentors-challenges-gallery/",
+  "source": "",
+  "kind": "Published application",
+  "tech": [
+    "Web interface"
+  ],
+  "challenge": "",
+  "visual": "",
+  "order": 6,
+  "detail": {
+    "heading": "From components to layouts",
+    "explanation": "The gallery collects responsive exercises in one place. A QR card and a product card focus on single components. The testimonials grid and landing pages explore how several components fit together as the viewport changes.",
+    "screenshot": "The gallery showing previews of the responsive exercises."
+  }
+}

@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { entries } from '../../src/content/house';
+import { readdirSync } from 'node:fs';
+
+const paths = ['/', '/about', '/work', '/library', '/garden', '/contact', '/accessibility', '/colophon'];
+for (const [folder, prefix] of Object.entries({books:'/library/',projects:'/work/',posts:'/garden/',categories:'/garden/topics/'})) {
+  for (const file of readdirSync('content/'+folder)) if (/\.(json|md)$/.test(file)) paths.push(prefix+file.replace(/\.[^.]+$/, ''));
+}
 
 test('every public page opens directly on phone and desktop', async ({ page }) => {
   test.setTimeout(180_000);
@@ -7,7 +12,7 @@ test('every public page opens directly on phone and desktop', async ({ page }) =
   page.on('pageerror', error => errors.push(error.message));
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({width, height: 900});
-    for (const path of ['/', ...entries.map(e => e.path), '/missing']) {
+    for (const path of [...paths, '/missing']) {
       await page.goto(path);
       await expect(page.locator('main h1')).toBeVisible();
       expect(await page.locator('.dp-preview-bar').count()).toBe(0);
@@ -72,4 +77,18 @@ test('work leads to a real project screenshot with keyboard zoom and focus retur
   expect(await page.getByRole('dialog').locator('img').evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
   await expect(zoom).toBeFocused();
+});
+
+test('sharing metadata follows navigation and browser history', async ({page}) => {
+  await page.goto('/garden');
+  const link = page.locator('.dp-note-list a').first();
+  const path = await link.getAttribute('href');
+  await link.click();
+  const canonical = 'https://hshsdev.pages.dev' + path + '/';
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',canonical);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content',canonical);
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content','article');
+  await page.goBack();
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content','website');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://hshsdev.pages.dev/garden/');
 });

@@ -1,0 +1,30 @@
+# Publishing
+
+Run `npm run add` in the repository root. Pick a book, project, category, or post. The command prints the new file. With `npm run dev` running, the entry appears immediately. The filename determines its permanent URL.
+
+## Import from an ISBN or GitHub
+
+`npm run add -- book 9780735211292` looks up the title and author and saves an available edition cover locally. Add a quoted shelf name after the ISBN to choose its category.
+
+`npm run add -- project https://github.com/HsHs-dev/gitlet` imports the repository name, description, language and available homepage. Append a quoted sentence to supply your own description. If a lookup fails, the manual forms below work offline.
+
+## Manual examples
+
+```sh
+npm run add -- book "A Wizard of Earthsea" "Ursula K. Le Guin" "Fiction"
+npm run add -- project "Example project" "What someone can do with it." "https://example.com"
+npm run add -- category "Fieldwork"
+npm run add -- post "Making a field notebook" fieldwork "How I organize observations." "@draft.txt"
+```
+
+A post also accepts a sentence in place of a file. Edit the resulting Markdown in `content/posts`. Keep its title, category slug, and summary above the first blank line. Use blank lines for paragraphs, `##` for sections, and `[label](/garden/)` for links. The summary also appears in the page's search and social metadata.
+
+Books need a title and author. Press Enter to use the General shelf. To add a cover, place an image in `public/covers` and set `cover` in the book record to a path such as `/covers/earthsea.webp`. Add personal reading notes to the optional `notes` field.
+
+Projects need a title, description and URL. A GitHub URL becomes the source link. A live URL opens the app. Edit the same JSON to add a second URL, technologies (`tech`), or a longer `detail` with a heading and explanation. Add a screenshot at `public/project-images/<slug>.webp` and set `detail.screenshot` to its alt text.
+
+Categories have their own URLs before the first post. Entries without an order appear alphabetically before numbered entries. Set a numeric `order` field or an `Order:` header in a post to curate the list.
+
+## Preview and publish
+
+Run `npm run build` and then `npm run preview` to inspect the static release. The build validates entries and generates room listings, individual pages, social metadata and the sitemap. Commit the records and images together. Push a topic branch for a Cloudflare preview. Merging into `codex/full-website` publishes to hshsdev.pages.dev.
