@@ -1,4 +1,3 @@
-import { lookupBook } from './book-lookup.mjs';
 import { parsePost } from '../src/content/parsePost.ts';
 import {
   readFile,
@@ -155,6 +154,7 @@ async function run() {
     let imported;
     if (kind === 'book' && /^(?:\d{9}[\dX]|\d{13})$/i.test(isbn)) {
       const group = args.shift() || 'General';
+      const {lookupBook} = await import('./book-lookup.mjs');
       const book = await lookupBook(isbn);
       if ((!book.title || !book.author) && !terminal)
         throw new Error(
