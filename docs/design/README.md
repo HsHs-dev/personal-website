@@ -1,6 +1,8 @@
 # Hassan’s Digital Space
 
-Open [the identity board](proofs/identity-board.png) first. The colophon at `/colophon` is the working specimen in the site. This directory follows the Figmouse handoff under its `docs/design`: editable masters, tokens, size proofs, distribution artwork, and research kept alongside the work.
+For the next design session, start with the [December identity discovery brief](IDENTITY_DISCOVERY.md). It records Hassan’s decisions, visual trials, and the order of work.
+
+For the currently published identity, open [the November identity board](proofs/identity-board.png). The colophon at `/colophon` is the working specimen in the site. This directory follows the Figmouse handoff under its `docs/design`: editable masters, tokens, size proofs, distribution artwork, and research kept alongside the work.
 
 | File | Use |
 | --- | --- |
