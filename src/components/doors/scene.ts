@@ -117,11 +117,13 @@ export function createDoorScene(options: SceneOptions) {
     const grid = width <= 1000 && ids.length > 2;
     const columns = grid ? 2 : ids.length;
     const aspect = width / height;
-    baseHeight = Math.max(grid ? 11.9 : 6.6, (columns === 2 ? 7.1 : columns * 3.35 + 1.1) / aspect);
+    baseHeight = Math.max(grid ? 10.5 : 6.6, (columns === 2 ? 7.1 : columns * 3.35 + 1.1) / aspect);
+    const labelHalfWidth = Math.min(width * .23, 100);
+    const gridX = Math.min(2.6, Math.max(1.3, (width / 2 - labelHalfWidth - 8) / (height / baseHeight)));
     camera.left = -baseHeight * aspect / 2; camera.right = baseHeight * aspect / 2;
     camera.top = baseHeight / 2; camera.bottom = -baseHeight / 2;
-    baseTarget.set(0, grid ? 4.8 : 1.6, 0);
-    models.forEach(({ model }, i) => model.root.position.set(grid ? (i % 2 ? 1.68 : -1.68) : (i - (ids.length - 1) / 2) * 3.35, grid && i < 2 ? 8.2 : 0, 0));
+    baseTarget.set(0, grid ? 4.9 : 1.6, 0);
+    models.forEach(({ model }, i) => model.root.position.set(grid ? (i % 2 ? gridX : -gridX) : (i - (ids.length - 1) / 2) * 3.35, grid ? (i < 2 ? 5.7 : 0) : 0, 0));
     if (!locked) {
       camera.position.copy(baseTarget).add(new THREE.Vector3(0, 2.3, 26));
       camera.lookAt(baseTarget); camera.zoom = 1;

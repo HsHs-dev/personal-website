@@ -12,6 +12,7 @@ import {useLatch} from './site/useLatch';
 import fire from './design-preview/assets/fireplace.mp3';
 import { Book, Garden, Library, Note, Project, Work } from './site/Rooms';
 import { Accessibility, Missing } from './site/Utilities';
+import { HomeDesk } from './site/HomeDesk';
 import { loadPreferences, savePreferences } from './site/preferences';
 import { navigate, useRoute } from './site/useRoute';
 
@@ -103,10 +104,26 @@ export default function App({initialPath}: {initialPath?: string} = {}) {
     setSound(!sound);
   }
   function page() {
-    if (!path) return <><div className="hds-heading"><h1 tabIndex={-1}>Hassan’s Digital Space</h1><p>Choose a door to enter.</p></div>
-      <DoorGallery hrefForDoor={id => "/" + id} mood={mood} sound={sound} reducedMotion={reduced || prefs.paused} onDoorSound={id => play(250 + DOOR_IDS.indexOf(id)*30)}
-        onEnter={id => { history.replaceState({...history.state, door: id}, ''); navigate('/' + id); }}/>
-      <div className="dp-home-shortcut"><a className="dp-text-link" href="/work">Selected work ↗</a></div><Konami/></>;
+    if (!path) return <>
+      <section className="home-intro" aria-labelledby="home-title">
+        <div className="home-copy">
+          <p className="home-kicker">A view from my desk</p>
+          <h1 id="home-title" tabIndex={-1}>Most days start at this desk.</h1>
+          <p>I keep the work I make, books I read, and ideas I’m still following here.</p>
+          <a className="home-action" href="#rooms">Explore the rooms <span aria-hidden="true">↓</span></a>
+        </div>
+        <HomeDesk />
+      </section>
+      <section className="home-rooms" id="rooms" aria-labelledby="rooms-title">
+        <div className="home-rooms-heading">
+          <p className="home-kicker">Four ways in</p>
+          <h2 id="rooms-title">Choose a room</h2>
+        </div>
+        <DoorGallery className="home-gallery" hrefForDoor={id => "/" + id} mood={mood} sound={sound} reducedMotion={reduced || prefs.paused} onDoorSound={id => play(250 + DOOR_IDS.indexOf(id)*30)}
+          onEnter={id => { history.replaceState({...history.state, door: id}, ''); navigate('/' + id); }}/>
+      </section>
+      <Konami/>
+    </>;
     switch (path) {
       case '/about': return <Notebook turn={()=>play(410)}/>;
       case '/work': return <Work/>;

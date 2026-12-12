@@ -4,6 +4,7 @@
 @import "./design-preview/fonts.css";
 @import "./design-preview/styles.css" layer(components);
 @import "./site/house.css";
+@import "./site/home.css";
 
 :root {
   --brand-vellum: #F5F0E2;
