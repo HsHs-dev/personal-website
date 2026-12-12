@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-labelledby="desk-title desk-desc">
+  <title id="desk-title">Desk still life</title>
+  <desc id="desk-desc">A closed laptop, ruled pocket notebook and pen beside two wired earphones.</desc>
+  <g fill="none" stroke="#243E50" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <!-- The closed lid sits above a dark front edge and a recessed finger grip. -->
+    <path d="M98 72.7 240.8 28q2-.6 4.2.4l78.7 36.4q2.8 1.3.1 2.3L177.4 119q-2.2.8-4.5-.6L97.8 75.6q-2.7-1.6.2-2.9Z"/>
+    <path fill="#243E50" stroke="none" d="m97 76 76 42.6q2.3 1.2 5 .2l51-18.1 2.5 1.2q1.7.8 4.1-.1l31-11.2q1.6-.5 1.9-2.2l.3-1.6 55-19.6-.2 4.5q0 1.9-2.1 2.7l-143.2 51q-3.3 1.3-6.6-.6L98.5 82.5Q96.8 81.5 97 79Z"/>
+    <path d="m101.8 74 139.4-43.5 77.7 35.7" stroke-width=".6"/>
+    <path d="M105.2 85.8 172 123.7q3.6 1.9 6.2.8l136.9-48.6" stroke-width=".75"/>
+    <path d="m106.8 70.5 1.6-.5m3.4-1.1 8.1-2.5"/>
+    <!-- A folded slip peeks out near the hinge. -->
+    <path d="m132.4 61-8.7-11.4 46.6-14.9 8.3 12.1m-51.3 2.6 4.6 6.5" stroke-width="1.15"/>
+    <!-- Pocket notebook, viewed from the same side of the table. -->
+    <path fill="#243E50" stroke="none" d="m23.3 143.3 53.8 41.2q2.8 2 6.5.6l66-25.2-.9 4.1q-.3 1.7-2.5 2.5l-62 24.2q-4.2 1.6-7.6-1l-52.4-40.4q-1.4-1-1.3-2.8Z"/>
+    <path d="m23.6 142 68.1-23.5 57.8 40.7L83.2 185q-3.9 1.4-6.6-.7l-53-40.1q-1.7-1.2 0-2.2Z"/>
+    <path d="m35.8 138.3 56.4 43.1m-65.8-39.1 51 38.6q3.2 2.4 6.4 1.2l59.4-22.1" stroke-width=".7"/>
+    <g stroke-width=".82">
+      <path d="m47.7 140.6 39.9-14.1m-34.4 18.1L93.1 130m-33.9 18.9L100 134.2m-35.1 19 40.3-15m-34.1 19.4 40-15.2m-34 19.7 40.1-15.5m-35 19.5 33.3-12.6"/>
+    </g>
+    <!-- The pen's parallel contours converge at its nib. -->
+    <g transform="translate(5 7) rotate(-20 162 164)">
+      <path d="m128 163.6 6.4-1.3 65.2-.5q2.5 0 2.5 2.1t-2.5 2.2l-65.2.4-6.4-1.2-4.9-1Z"/>
+      <path d="m134.5 162.6.1 3.8m45.3-4.3.2 3.9m1.6-5.6 16.3-.2.4 1.6" stroke-width="1.05"/>
+      <path d="m139.4 164.8 36.3-.2" stroke-width=".55"/>
+    </g>
+    <!-- One cable bends into a soft loop as it leaves the two earpieces. -->
+    <path d="M237.1 147.4c8.8 6.7 9.9 17.6 19.3 18.9 10.3 1.4 17.2-14.9 29.6-15.9m18-13.6c4.8 13.2-1.6 17.2-15.1 14.4M288.2 151.7c-9.2 4.7-11.5 19.7-21.2 26.3-12 8.2-31.5 7.6-36.8.8-7.1-9.1 7.3-17.2 18.4-10.5 9 5.4 14.7 20.7 36.6 19.3 13.1-.8 23.2-7.4 33.4-8.4" stroke-width="1.45"/>
+    <path d="m317.4 177 11.9-1.6.6 4.2-12 1.2Zm12.2.1 7.1-1m-4.2.1.3 1.7" stroke-width="1.35"/>
+    <g transform="translate(228 137) rotate(-41)">
+      <path d="M-3.8.9C-8.8-.2-9-5.7-4.6-7.6.1-9.7 6.4-7.4 6.9-3.4c.4 3.2-2 5.4-5.2 5.7l-.6 11.4-3.4-.1.2-11.7Z"/>
+      <path d="M-5.8-4.3q3.8 1.8 9.2-1.2" stroke-width="2.1"/>
+    </g>
+    <g transform="translate(299 122) rotate(-18)">
+      <path d="M-3.3 1.3c-3.8-1-4.4-5-1.7-7.2 3.7-2.8 9.4-2.6 12.1.4 2.7 3.1-.4 7.9-4.8 8.7l.2 12.4-3.6.3-.5-13.7Z"/>
+      <path d="M-.9-4.9q3.7-1.6 6.2.9" stroke-width="2.1"/>
+    </g>
+    <path d="m284.6 150.2 4.5.6-.7 2.1-4.3-.8Z" fill="#243E50" stroke-width=".7"/>
+  </g>
+</svg>

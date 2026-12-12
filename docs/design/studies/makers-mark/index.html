@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maker’s mark studies · Hassan’s Digital Space</title>
+    <style>
+      @font-face {
+        font-family: Fraunces;
+        src: url("../../../../src/components/doors/assets/fraunces-latin.woff2")
+          format("woff2");
+        font-weight: 300 900;
+      }
+      @font-face {
+        font-family: Instrument;
+        src: url("../../../../src/components/doors/assets/instrument-sans-latin.woff2")
+          format("woff2");
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: Naskh;
+        src: url("naskh-arabic.woff2") format("woff2");
+        font-weight: 500 700;
+      }
+      :root {
+        color-scheme: light;
+        --ink: #243e50;
+        --paper: #f8f6ee;
+        --quiet: #707671;
+        --line: #dfdfd5;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Instrument, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main { width: min(1480px, calc(100% - 64px)); margin: 0 auto; padding: 56px 0 72px; }
+      header { display: flex; justify-content: space-between; align-items: end; gap: 32px; border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 26px; }
+      h1 { font: 500 34px/1.1 Fraunces, Georgia, serif; margin: 0 0 9px; }
+      header p { color: var(--quiet); font-size: 15px; margin: 0; }
+      .key { font: 12px/1.5 Instrument, sans-serif; color: var(--quiet); text-align: right; max-width: 280px; }
+      .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+      article { border: 1px solid var(--line); background: #fffdf7; min-width: 0; }
+      .option-head { padding: 19px 20px 15px; border-bottom: 1px solid var(--line); }
+      .option-head h2 { font: 500 22px/1.15 Fraunces, Georgia, serif; margin: 0 0 5px; }
+      .option-head p { font-size: 13px; line-height: 1.45; margin: 0; color: var(--quiet); min-height: 38px; }
+      .wordmark-stage { height: 170px; display: grid; place-items: center; padding: 26px 18px; background: #f3f0e7; }
+      .lockup { width: min(100%, 390px); height: auto; }
+      .round { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: white; border: 1px solid var(--line); }
+      .symbol { width: 55px; height: 55px; color: var(--ink); }
+      .symbol.large { width: 68px; height: 68px; }
+      .word-initial { font: 500 48px/1 Fraunces, Georgia, serif; }
+      .applications { padding: 15px 17px 18px; }
+      .row { display: flex; align-items: center; gap: 11px; min-height: 104px; }
+      .label { display: block; font: 11px/1.3 Instrument, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--quiet); margin-bottom: 8px; }
+      .scale-wrap { flex: 1; min-width: 0; }
+      .scale { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .tab { display: flex; align-items: center; gap: 7px; color: #434c50; font: 12px/1 Instrument, sans-serif; }
+      .tiny { width: 16px; height: 16px; display: block; color: var(--ink); }
+      .s32 { width: 32px; height: 32px; display: block; color: var(--ink); }
+      .s48 { width: 48px; height: 48px; display: block; color: var(--ink); }
+      .avatar { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); overflow: hidden; }
+      .avatar img { width: 39px; height: 39px; filter: brightness(0) invert(1); }
+      .avatar span { color: white; font: 34px/1 Fraunces, Georgia, serif; }
+      .banner, .share {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        background: #eee9dd;
+      }
+      .banner { width: 100%; aspect-ratio: 3/1; margin-top: 5px; }
+      .share { width: 100%; aspect-ratio: 1.91/1; margin-top: 5px; }
+      .desk { position: absolute; width: 40%; height: 88%; right: 2%; bottom: -7%; object-fit: contain; }
+      .banner .desk { width: 37%; height: 90%; right: 4%; }
+      .banner-copy, .share-copy { position: absolute; left: 6%; top: 50%; transform: translateY(-50%); z-index: 1; width: 57%; }
+      .banner-lockup { width: min(100%, 260px); height: 60px; }
+      .banner .desk { opacity: .95; }
+      .share-copy { width: 58%; }
+      .share-kicker { text-transform: uppercase; letter-spacing: .12em; font: 10px/1.3 Instrument, sans-serif; color: var(--quiet); margin: 0 0 7px; }
+      .share-brand { display: flex; align-items: center; gap: 6px; color: var(--ink); font: 10px/1 Instrument, sans-serif; letter-spacing: .015em; margin: 0 0 13px; }
+      .share-brand img { width: 22px; height: 22px; object-fit: contain; }
+      .share-brand b { font-weight: 600; }
+      .arabic { font: 600 27px/1.35 Naskh, serif; direction: rtl; text-align: left; margin: 0 0 3px; }
+      .author { font: 15px/1.45 Naskh, serif; direction: rtl; text-align: left; margin: 0 0 7px; }
+      .share-desc { font: 12px/1.4 Instrument, sans-serif; max-width: 36ch; color: #4f5d63; margin: 0; }
+      .share .desk { width: 39%; height: 88%; right: 0; }
+      footer { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 18px; color: var(--quiet); font-size: 12px; line-height: 1.5; }
+      @media (max-width: 900px) { main { width: min(680px, calc(100% - 36px)); padding-top: 28px; } header { align-items: start; flex-direction: column; gap: 15px; } .key { text-align: left; } .options { grid-template-columns: 1fr; } .option-head p { min-height: 0; } }
+      @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto !important; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Hassan’s Digital Space</h1>
+          <p>Three small signature studies, shown in the same places.</p>
+        </div>
+        <div class="key">The wordmark and ink stay the same. Only the symbol changes.</div>
+      </header>
+      <section class="options" aria-label="Maker’s mark options">
+        <article>
+          <div class="option-head">
+            <h2>A · Pen loop</h2>
+            <p>One open stroke, taken from the earphone cable and a handwritten line.</p>
+          </div>
+          <div class="wordmark-stage"><img class="lockup" src="loop-lockup.svg" alt="Pen loop beside Hassan’s Digital Space" /></div>
+          <div class="applications">
+            <div class="row">
+              <div class="scale-wrap">
+                <span class="label">Tab and favicon</span>
+                <div class="scale"><span class="tab"><img class="tiny" src="loop.svg" alt="" />Hassan’s Digital Space</span><img class="s32" src="loop.svg" alt="" /><img class="s48" src="loop.svg" alt="" /></div>
+              </div>
+              <div><span class="label">Avatar crop</span><div class="avatar"><img src="loop.svg" alt="" /></div></div>
+            </div>
+            <span class="label">Social banner · 3:1 crop</span>
+            <div class="banner"><img class="banner-lockup" src="loop-lockup.svg" alt="" /><img class="desk" src="desk-print.svg" alt="" /></div>
+            <span class="label">Link preview · Arabic title</span>
+            <div class="share"><div class="share-copy"><p class="share-brand"><img src="loop.svg" alt="" /><b>Hassan’s Digital Space</b></p><p class="arabic" lang="ar" dir="rtl">النظرات</p><p class="author" lang="ar" dir="rtl">مصطفى لطفي المنفلوطي</p><p class="share-desc">An Arabic book on Hassan’s shelf.</p></div><img class="desk" src="desk-print.svg" alt="" /></div>
+          </div>
+        </article>
+        <article>
+          <div class="option-head">
+            <h2>B · Bookplate</h2>
+            <p>A stamped fold from the notebook, for a person who collects and shares.</p>
+          </div>
+          <div class="wordmark-stage"><img class="lockup" src="fold-lockup.svg" alt="Bookplate beside Hassan’s Digital Space" /></div>
+          <div class="applications">
+            <div class="row">
+              <div class="scale-wrap">
+                <span class="label">Tab and favicon</span>
+                <div class="scale"><span class="tab"><img class="tiny" src="fold.svg" alt="" />Hassan’s Digital Space</span><img class="s32" src="fold.svg" alt="" /><img class="s48" src="fold.svg" alt="" /></div>
+              </div>
+              <div><span class="label">Avatar crop</span><div class="avatar"><img src="fold.svg" alt="" /></div></div>
+            </div>
+            <span class="label">Social banner · 3:1 crop</span>
+            <div class="banner"><img class="banner-lockup" src="fold-lockup.svg" alt="" /><img class="desk" src="desk-print.svg" alt="" /></div>
+            <span class="label">Link preview · Arabic title</span>
+            <div class="share"><div class="share-copy"><p class="share-brand"><img src="fold.svg" alt="" /><b>Hassan’s Digital Space</b></p><p class="arabic" lang="ar" dir="rtl">النظرات</p><p class="author" lang="ar" dir="rtl">مصطفى لطفي المنفلوطي</p><p class="share-desc">An Arabic book on Hassan’s shelf.</p></div><img class="desk" src="desk-print.svg" alt="" /></div>
+          </div>
+        </article>
+        <article>
+          <div class="option-head">
+            <h2>C · Wordmark only</h2>
+            <p>Let the lettering carry the identity. Use its own H where a tiny icon is required.</p>
+          </div>
+          <div class="wordmark-stage"><img class="lockup" src="wordmark.svg" alt="Hassan’s Digital Space wordmark" /></div>
+          <div class="applications">
+            <div class="row">
+              <div class="scale-wrap">
+                <span class="label">Tab and favicon</span>
+                <div class="scale"><span class="tab"><img class="tiny" src="initial.svg" alt="" />Hassan’s Digital Space</span><img class="s32" src="initial.svg" alt="" /><img class="s48" src="initial.svg" alt="" /></div>
+              </div>
+              <div><span class="label">Avatar crop</span><div class="avatar"><span>H</span></div></div>
+            </div>
+            <span class="label">Social banner · 3:1 crop</span>
+            <div class="banner"><img class="banner-lockup" src="wordmark.svg" alt="" /><img class="desk" src="desk-print.svg" alt="" /></div>
+            <span class="label">Link preview · Arabic title</span>
+            <div class="share"><div class="share-copy"><p class="share-brand"><img src="initial.svg" alt="" /><b>Hassan’s Digital Space</b></p><p class="arabic" lang="ar" dir="rtl">النظرات</p><p class="author" lang="ar" dir="rtl">مصطفى لطفي المنفلوطي</p><p class="share-desc">An Arabic book on Hassan’s shelf.</p></div><img class="desk" src="desk-print.svg" alt="" /></div>
+          </div>
+        </article>
+      </section>
+      <footer>Study artwork for review. The colors, book preview copy and final social exports remain open to revision.</footer>
+    </main>
+  </body>
+</html>
