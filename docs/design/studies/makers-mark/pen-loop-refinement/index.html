@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Pen-loop refinements · Hassan’s Digital Space</title>
+    <style>
+      @font-face { font-family: Fraunces; src: url("../../../../../src/components/doors/assets/fraunces-latin.woff2") format("woff2"); font-weight: 300 900; }
+      @font-face { font-family: Instrument; src: url("../../../../../src/components/doors/assets/instrument-sans-latin.woff2") format("woff2"); font-weight: 100 900; }
+      @font-face { font-family: Naskh; src: url("../naskh-arabic.woff2") format("woff2"); font-weight: 500 700; }
+      :root { color-scheme: light; --ink: #243e50; --paper: #f8f6ee; --card: #fffdf7; --stage: #f3f0e7; --banner: #eee9dd; --quiet: #6c7473; --line: #dfdfd5; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--paper); color: var(--ink); font-family: Instrument, sans-serif; -webkit-font-smoothing: antialiased; }
+      main { width: min(1584px, calc(100% - 64px)); margin: 0 auto; padding: 48px 0 54px; }
+      .topline { display: flex; justify-content: space-between; align-items: end; gap: 28px; padding-bottom: 25px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+      .eyebrow, .section-label { margin: 0; color: var(--quiet); font-size: 11px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+      h1 { margin: 7px 0 8px; font: 500 38px/1.06 Fraunces, Georgia, serif; letter-spacing: -.025em; }
+      .intro { max-width: 800px; margin: 0; color: #4d5b60; font-size: 15px; line-height: 1.55; }
+      .status { flex: 0 0 auto; padding: 11px 16px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: var(--stage); font-size: 10px; font-weight: 600; letter-spacing: .11em; }
+      .scope { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; padding: 0 2px 22px; color: var(--quiet); font-size: 12px; }
+      .scope strong { color: var(--ink); font-weight: 600; }
+      .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+      article { min-width: 0; border: 1px solid var(--line); background: var(--card); }
+      .option-head { min-height: 106px; padding: 18px 20px 15px; border-bottom: 1px solid var(--line); }
+      .option-code { margin: 0 0 8px; color: var(--quiet); font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+      h2 { margin: 0 0 5px; font: 500 23px/1.1 Fraunces, Georgia, serif; }
+      .option-head p:last-child { margin: 0; color: var(--quiet); font-size: 12px; line-height: 1.45; }
+      .lockup-stage { display: flex; align-items: center; justify-content: center; min-height: 144px; gap: 15px; padding: 18px; background: var(--stage); }
+      .mark { display: block; flex: 0 0 auto; object-fit: contain; }
+      .mark-large { width: 58px; height: 58px; }
+      .wordmark { display: block; width: min(100%, 270px); height: 55px; object-fit: contain; object-position: left center; }
+      .applications { padding: 16px 17px 20px; }
+      .section-label { margin: 0 0 9px; font-size: 10px; letter-spacing: .11em; }
+      .scale-row { display: flex; align-items: end; gap: 8px; min-height: 95px; margin-bottom: 15px; }
+      .scale-item { flex: 1 1 0; min-width: 0; margin: 0; text-align: center; }
+      .scale-tile { display: grid; width: 68px; height: 68px; margin: 0 auto 6px; place-items: center; background: var(--stage); }
+      .scale-item img { display: block; width: var(--icon-size); height: var(--icon-size); }
+      .scale-item figcaption { color: var(--quiet); font-size: 10px; }
+      .avatar-wrap { display: grid; flex: 0 0 66px; justify-items: center; gap: 5px; margin-left: auto; }
+      .avatar { display: grid; width: 56px; height: 56px; place-items: center; overflow: hidden; border-radius: 50%; background: var(--ink); }
+      .avatar img { width: 34px; height: 34px; filter: brightness(0) invert(1); }
+      .avatar-caption { color: var(--quiet); font-size: 9px; letter-spacing: .08em; }
+      .banner, .share { position: relative; overflow: hidden; border: 1px solid var(--line); background: var(--banner); }
+      .banner { display: flex; align-items: center; min-height: 0; aspect-ratio: 3/1; margin-bottom: 16px; padding: 6% 5%; }
+      .banner-copy { position: relative; z-index: 1; width: 65%; }
+      .banner-lockup { display: flex; align-items: center; gap: 9px; }
+      .banner-lockup .mark { width: 28px; height: 28px; }
+      .banner-lockup .wordmark { width: min(100%, 210px); height: 38px; }
+      .room-list { margin: 5px 0 0 37px; color: var(--ink); font-size: 8px; letter-spacing: .045em; white-space: nowrap; }
+      .desk { position: absolute; right: 2%; bottom: -2%; width: 36%; height: 92%; object-fit: contain; }
+      .share { aspect-ratio: 1.91/1; margin-bottom: 14px; background: var(--card); }
+      .share-copy { position: absolute; z-index: 1; top: 14%; left: 5%; width: 60%; }
+      .share-kicker { margin: 0 0 7px; color: var(--quiet); font-size: 8px; font-weight: 600; letter-spacing: .1em; }
+      .share-brand { display: flex; align-items: center; gap: 6px; margin: 0 0 7px; font-size: 9px; font-weight: 500; }
+      .share-brand img { width: 20px; height: 20px; }
+      .arabic { margin: 3px 0 0; font: 600 24px/1.3 Naskh, serif; text-align: right; }
+      .author { margin: 0; color: var(--quiet); font: 500 13px/1.5 Naskh, serif; text-align: right; }
+      .share-desc { margin: 5px 0 0; color: var(--quiet); font-size: 9px; line-height: 1.4; }
+      .note { margin: 0; padding-top: 11px; border-top: 1px solid var(--line); color: var(--quiet); font-size: 11px; line-height: 1.45; }
+      @media (max-width: 1180px) { .options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 720px) { main { width: calc(100% - 32px); padding-top: 28px; } .topline { align-items: start; flex-direction: column; gap: 16px; } h1 { font-size: 32px; } .options { grid-template-columns: 1fr; gap: 14px; } .option-head { min-height: 0; } .scale-row { gap: 5px; } .scale-tile { width: 58px; height: 58px; } .banner-copy { width: 62%; } .banner-lockup { gap: 7px; } .banner-lockup .mark { width: 24px; height: 24px; } .banner-lockup .wordmark { width: min(100%, 156px); height: 32px; } .room-list { margin-left: 31px; font-size: 6.5px; letter-spacing: .015em; } .banner .desk { right: 1%; width: 27%; height: 78%; } .share-copy { top: 12%; left: 4%; width: 57%; } .share .desk { right: 0; bottom: 0; width: 28%; height: 82%; } }
+      @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="topline">
+        <div>
+          <p class="eyebrow">Identity study &nbsp; / &nbsp; 02</p>
+          <h1>The pen loop</h1>
+          <p class="intro">You chose the pen-loop direction. These refinements keep its open gesture, then test a quieter silhouette and a true single stroke.</p>
+        </div>
+        <div class="status">A SELECTED · REFINEMENT ONLY</div>
+      </header>
+      <p class="scope"><strong>Held steady:</strong> wordmark, sample copy, desk drawing, navy and warm paper. <span>Color, Arabic type and final exports remain open.</span></p>
+      <section class="options" aria-label="Pen-loop refinements">
+        <article>
+          <header class="option-head"><p class="option-code">A0 &nbsp; / &nbsp; Selected baseline</p><h2>Current loop</h2><p>The shape you chose, unchanged.</p></header>
+          <div class="lockup-stage"><img class="mark mark-large" src="../loop.svg" alt="" /><img class="wordmark" src="../wordmark.svg" alt="Hassan’s Digital Space" /></div>
+          <div class="applications">
+            <p class="section-label">Favicon scale &nbsp; / &nbsp; 16 · 32 · 48 · 64 px</p>
+            <div class="scale-row">
+              <figure class="scale-item"><span class="scale-tile"><img src="../loop.svg" alt="" style="--icon-size:16px" /></span><figcaption>16 px</figcaption></figure>
+              <figure class="scale-item"><span class="scale-tile"><img src="../loop.svg" alt="" style="--icon-size:32px" /></span><figcaption>32 px</figcaption></figure>
+              <figure class="scale-item"><span class="scale-tile"><img src="../loop.svg" alt="" style="--icon-size:48px" /></span><figcaption>48 px</figcaption></figure>
+              <figure class="scale-item"><span class="scale-tile"><img src="../loop.svg" alt="" style="--icon-size:64px" /></span><figcaption>64 px</figcaption></figure>
+              <div class="avatar-wrap"><div class="avatar"><img src="../loop.svg" alt="" /></div><span class="avatar-caption">AVATAR</span></div>
+            </div>
+            <p class="section-label">Social banner &nbsp; / &nbsp; 3:1</p>
+            <div class="banner"><div class="banner-copy"><div class="banner-lockup"><img class="mark" src="../loop.svg" alt="" /><img class="wordmark" src="../wordmark.svg" alt="Hassan’s Digital Space" /></div><p class="room-list">ABOUT &nbsp; · &nbsp; WORK &nbsp; · &nbsp; LIBRARY &nbsp; · &nbsp; GARDEN</p></div><img class="desk" src="../desk-print.svg" alt="" /></div>
+            <p class="section-label">Library link preview &nbsp; / &nbsp; 1.91:1</p>
+            <div class="share"><div class="share-copy"><p class="share-kicker">LIBRARY &nbsp; / &nbsp; READING NOTE</p><p class="share-brand"><img src="../loop.svg" alt="" />Hassan’s Digital Space</p><p class="arabic" lang="ar" dir="rtl">النظرات</p><p class="author" lang="ar" dir="rtl">مصطفى لطفي المنفلوطي</p><p class="share-desc">A title from Hassan’s library.</p></div><img class="desk" src="../desk-print.svg" alt="" /></div>
+            <p class="note">Reference shape. The small inner cut may disappear at browser-tab size.</p>
+          </div>
+        </article>
+        <article>
+          <header class="option-head"><p class="option-code">A1 &nbsp; / &nbsp; Simplified solid</p><h2>Cleaned fill</h2><p>Remove the small inner cut; keep the tapered, handmade silhouette.</p></header>
+          <div class="lockup-stage"><img class="mark mark-large" src="cleaned-fill.svg" alt="" /><img class="wordmark" src="../wordmark.svg" alt="Hassan’s Digital Space" /></div>
+          <div class="applications">
+            <p class="section-label">Favicon scale &nbsp; / &nbsp; 16 · 32 · 48 · 64 px</p>
+            <div class="scale-row">
+              <figure class="scale-item"><span class="scale-tile"><img src="cleaned-fill.svg" alt="" style="--icon-size:16px" /></span><figcaption>16 px</figcaption></figure>
+              <figure class="scale-item"><span class="scale-tile"><img src="cleaned-fill.svg" alt="" style="--icon-size:32px" /></span><figcaption>32 px</figcaption></figure>
+              <figure class="scale-item"><span class="scale-tile"><img src="cleaned-fill.svg" alt="" style="--icon-size:48px" /></span><figcaption>48 px</figcaption></figure>
+              <figure class="scale-item"><span class="scale-tile"><img src="cleaned-fill.svg" alt="" style="--icon-size:64px" /></span><figcaption>64 px</figcaption></figure>
+              <div class="avatar-wrap"><div class="avatar"><img src="cleaned-fill.svg" alt="" /></div><span class="avatar-caption">AVATAR</span></div>
+            </div>
+            <p class="section-label">Social banner &nbsp; / &nbsp; 3:1</p>
+            <div class="banner"><div class="banner-copy"><div class="banner-lockup"><img class="mark" src="cleaned-fill.svg" alt="" /><img class="wordmark" src="../wordmark.svg" alt="Hassan’s Digital Space" /></div><p class="room-list">ABOUT &nbsp; · &nbsp; WORK &nbsp; · &nbsp; LIBRARY &nbsp; · &nbsp; GARDEN</p></div><img class="desk" src="../desk-print.svg" alt="" /></div>
+            <p class="section-label">Library link preview &nbsp; / &nbsp; 1.91:1</p>
+            <div class="share"><div class="share-copy"><p class="share-kicker">LIBRARY &nbsp; / &nbsp; READING NOTE</p><p class="share-brand"><img src="cleaned-fill.svg" alt="" />Hassan’s Digital Space</p><p class="arabic" lang="ar" dir="rtl">النظرات</p><p class="author" lang="ar" dir="rtl">مصطفى لطفي المنفلوطي</p><p class="share-desc">A title from Hassan’s library.</p></div><img class="desk" src="../desk-print.svg" alt="" /></div>
+            <p class="note">Same gesture with one detail removed. Check whether the character survives the cleanup.</p>
+          </div>
+        </article>
+        <article>
+          <header class="option-head"><p class="option-code">A2 &nbsp; / &nbsp; One open stroke</p><h2>Single stroke</h2><p>Make the cable-like motion explicit with one round-capped line.</p></header>
+          <div class="lockup-stage"><img class="mark mark-large" src="single-stroke.svg" alt="" /><img class="wordmark" src="../wordmark.svg" alt="Hassan’s Digital Space" /></div>
+          <div class="applications">
+            <p class="section-label">Favicon scale &nbsp; / &nbsp; 16 · 32 · 48 · 64 px</p>
+            <div class="scale-row">
+              <figure class="scale-item"><span class="scale-tile"><img src="single-stroke.svg" alt="" style="--icon-size:16px" /></span><figcaption>16 px</figcaption></figure>
+              <figure class="scale-item"><span class="scale-tile"><img src="single-stroke.svg" alt="" style="--icon-size:32px" /></span><figcaption>32 px</figcaption></figure>
+              <figure class="scale-item"><span class="scale-tile"><img src="single-stroke.svg" alt="" style="--icon-size:48px" /></span><figcaption>48 px</figcaption></figure>
+              <figure class="scale-item"><span class="scale-tile"><img src="single-stroke.svg" alt="" style="--icon-size:64px" /></span><figcaption>64 px</figcaption></figure>
+              <div class="avatar-wrap"><div class="avatar"><img src="single-stroke.svg" alt="" /></div><span class="avatar-caption">AVATAR</span></div>
+            </div>
+            <p class="section-label">Social banner &nbsp; / &nbsp; 3:1</p>
+            <div class="banner"><div class="banner-copy"><div class="banner-lockup"><img class="mark" src="single-stroke.svg" alt="" /><img class="wordmark" src="../wordmark.svg" alt="Hassan’s Digital Space" /></div><p class="room-list">ABOUT &nbsp; · &nbsp; WORK &nbsp; · &nbsp; LIBRARY &nbsp; · &nbsp; GARDEN</p></div><img class="desk" src="../desk-print.svg" alt="" /></div>
+            <p class="section-label">Library link preview &nbsp; / &nbsp; 1.91:1</p>
+            <div class="share"><div class="share-copy"><p class="share-kicker">LIBRARY &nbsp; / &nbsp; READING NOTE</p><p class="share-brand"><img src="single-stroke.svg" alt="" />Hassan’s Digital Space</p><p class="arabic" lang="ar" dir="rtl">النظرات</p><p class="author" lang="ar" dir="rtl">مصطفى لطفي المنفلوطي</p><p class="share-desc">A title from Hassan’s library.</p></div><img class="desk" src="../desk-print.svg" alt="" /></div>
+            <p class="note">The lightest silhouette. Check whether it still feels like a distinctive mark.</p>
+          </div>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 # Maker’s mark studies
 
-**Status: for review. No direction is approved or used on the live site.**
+**Status: Hassan selected A for refinement. The final master and full identity system are still open; the live site is unchanged.**
 
 ## Compare the proofs
 
@@ -8,12 +8,13 @@
 - [Responsive browser proof](./index.html)
 - [Browser proof image](./proof-board.png)
 - [Figma board image](./figma-proof-board.png)
+- [Pen-loop refinements and size tests](./pen-loop-refinement/README.md)
 
 All three options use the same English wordmark, temporary navy ink and warm paper. Each is shown as a primary lockup, a 16/32/48 px favicon, a circular avatar, a 3:1 social banner and a 1.91:1 link preview with the Arabic title **النظرات**. In Figma, the names, captions and Arabic sample are native text layers; the marks and desk still life are editable vectors.
 
 ### A · Pen loop
 
-An open stroke that joins a handwritten line with the loose cable on Hassan’s desk. It has the most movement and the least literal object reference. Inspect whether its thin turn remains clear at 16 px.
+Hassan chose this open stroke, which joins a handwritten line with the loose cable on his desk. The follow-up [refinement study](./pen-loop-refinement/README.md) compares the current form, a cleaned solid, and a single-stroke drawing at four favicon sizes and in two share formats.
 
 ### B · Bookplate
 
