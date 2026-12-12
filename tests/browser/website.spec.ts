@@ -2,93 +2,96 @@ import { expect, test } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 
 const paths = ['/', '/about', '/work', '/library', '/garden', '/contact', '/accessibility', '/colophon'];
-for (const [folder, prefix] of Object.entries({books:'/library/',projects:'/work/',posts:'/garden/',categories:'/garden/topics/'})) {
-  for (const file of readdirSync('content/'+folder)) if (/\.(json|md)$/.test(file)) paths.push(prefix+file.replace(/\.[^.]+$/, ''));
+for (const [folder, prefix] of Object.entries({ books: '/library/', projects: '/work/', posts: '/garden/', categories: '/garden/topics/' })) {
+  for (const file of readdirSync('content/' + folder)) if (/\.(json|md)$/.test(file)) paths.push(prefix + file.replace(/\.[^.]+$/, ''));
 }
 
-test('every public page opens directly on phone and desktop', async ({ page }) => {
+test('every page opens directly on phone and desktop without horizontal overflow', async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   for (const width of [320, 390, 1440]) {
-    await page.setViewportSize({width, height: 900});
+    await page.setViewportSize({ width, height: 900 });
     for (const path of [...paths, '/missing']) {
       await page.goto(path);
       await expect(page.locator('main h1')).toBeVisible();
-      expect(await page.locator('.dp-preview-bar').count()).toBe(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' at ' + width).toBe(true);
+      await expect(page.locator('.main-nav a')).toHaveCount(5);
     }
   }
   expect(errors).toEqual([]);
 });
 
-test('door entry, history, shareable filters and reading preferences', async ({page}) => {
-  await page.emulateMedia({reducedMotion: 'reduce'});
+test('home links go directly to each room and browser history works', async ({ page }) => {
   await page.goto('/');
-  await page.locator('[data-door=library]').click();
-  await expect(page).toHaveURL(/\/library$/);
-  await expect(page.locator('main h1')).toBeFocused();
-  await page.goBack();
-  await expect(page.locator('[data-door=library]')).toBeFocused();
-  await page.goForward();
-  await page.getByRole('link', { name: 'Fiction', exact: true }).click();
-  await page.getByRole('link', { name: 'List', exact: true }).click();
-  await page.locator('.dp-book').click();
-  await expect(page.locator('h1')).toHaveText('Crime and Punishment');
-  await page.goBack();
-  await expect(page.locator('.dp-book-list .dp-book')).toHaveCount(1);
-  await expect(page.getByRole('searchbox')).toHaveCount(0);
-  await page.goto('/garden/colors-that-travel');
-  await page.getByRole('button', {name:'Preferences', exact:true}).click();
-  await page.getByLabel('Paper reading in Garden').check();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', {name:'Preferences', exact:true})).toBeFocused();
-  await page.reload();
-  await expect(page.locator('.house')).toHaveAttribute('data-paper','true');
-});
-
-test('Rooms, notebook and hidden cartridge support keyboard navigation', async ({page}) => {
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto('/');
-  const rooms=page.locator('.key-header summary');
-  await rooms.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.room-sheet').getByRole('link',{name:'Colophon'})).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(rooms).toBeFocused();
-  for(const key of ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a']) {
-    await page.keyboard.press(key);
+  await expect(page.getByRole('heading', { name: 'Hassan’s Digital Space' })).toBeVisible();
+  for (const room of ['About', 'Work', 'Library', 'Garden']) {
+    await page.getByRole('navigation', { name: 'Explore the rooms' }).getByRole('link', { name: new RegExp('^' + room) }).click();
+    await expect(page).toHaveURL(new RegExp('/' + room.toLowerCase() + '$'));
+    await expect(page.locator('main h1')).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
   }
-  await expect(page.getByRole('dialog',{name:'Bonus cartridge'})).toBeVisible();
-  await page.keyboard.press('Escape');
-  await page.goto('/about');
-  await page.getByRole('button',{name:'Hassan’s notebook'}).click();
-  await expect(page.locator('.journal-page h2')).toHaveText('About me');
-  await page.getByRole('button',{name:'Turn page'}).click();
-  await expect(page.locator('.journal-page h2')).toHaveText('At my desk');
 });
 
-test('work leads to a real project screenshot with keyboard zoom and focus return', async ({page}) => {
+test('theme switch is simple, accessible, and remembered', async ({ page }) => {
+  await page.goto('/');
+  const site = page.locator('.site');
+  const initial = await site.getAttribute('data-theme');
+  const control = page.getByRole('button', { name: initial === 'dark' ? 'Switch to light theme' : 'Switch to dark theme' });
+  await control.click();
+  await expect(site).toHaveAttribute('data-theme', initial === 'dark' ? 'light' : 'dark');
+  await page.reload();
+  await expect(site).toHaveAttribute('data-theme', initial === 'dark' ? 'light' : 'dark');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
+});
+
+test('primary links have usable touch target sizes', async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const targets = await page.locator('.main-nav a, .theme-toggle, .room-list a').evaluateAll((elements) => elements.map((element) => {
+      const box = element.getBoundingClientRect();
+      return { width: box.width, height: box.height };
+    }));
+    expect(targets.length).toBe(10);
+    for (const target of targets) {
+      expect(target.width).toBeGreaterThanOrEqual(44);
+      expect(target.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
+test('work, books, and garden remain browsable as ordinary links', async ({ page }) => {
   await page.goto('/work');
-  await page.getByRole('link', {name:'Brutal Tomato', exact:true}).click();
-  const zoom = page.getByRole('button', {name:'Enlarge screenshot of Brutal Tomato'});
-  await zoom.click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  expect(await page.getByRole('dialog').locator('img').evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
-  await page.keyboard.press('Escape');
-  await expect(zoom).toBeFocused();
+  await page.getByRole('link', { name: 'Brutal Tomato', exact: true }).click();
+  await expect(page.locator('main h1')).toHaveText('Brutal Tomato');
+  await expect(page.getByRole('link', { name: 'Open live project' })).toHaveAttribute('href', 'https://brutal-tomato.netlify.app/');
+
+  await page.goto('/library');
+  await page.getByRole('link', { name: /Crime and Punishment/ }).click();
+  await expect(page.locator('main h1')).toHaveText('Crime and Punishment');
+  await expect(page.getByRole('link', { name: /Back to the library/ })).toBeVisible();
+
+  await page.goto('/garden');
+  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  const note = page.locator('.note-list a').first();
+  const path = await note.getAttribute('href');
+  await note.click();
+  await expect(page).toHaveURL(new RegExp(path!.replaceAll('/', '\\/') + '$'));
 });
 
-test('sharing metadata follows navigation and browser history', async ({page}) => {
+test('share metadata follows internal navigation and browser history', async ({ page }) => {
   await page.goto('/garden');
-  const link = page.locator('.dp-note-list a').first();
+  const link = page.locator('.note-list a').first();
   const path = await link.getAttribute('href');
   await link.click();
   const canonical = 'https://hshsdev.pages.dev' + path + '/';
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',canonical);
-  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content',canonical);
-  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content','article');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article');
   await page.goBack();
-  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content','website');
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://hshsdev.pages.dev/garden/');
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://hshsdev.pages.dev/garden/');
 });

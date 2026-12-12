@@ -92,11 +92,11 @@ test('WebGL failure leaves real door controls available', async ({ page }) => {
   await expect(page.locator('.door-demo-room[data-room=work]')).toBeVisible();
 });
 
-test('existing homepage remains separate from the door preview', async ({ page }) => {
+test('production homepage stays simple and separate from the door preview', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Most days start at this desk.' })).toBeVisible();
-  await expect(page.locator('.hds-gallery [data-door]')).toHaveCount(4);
-  await expect(page.getByRole('button', { name: 'Peek inside' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Hassan’s Digital Space' })).toBeVisible();
+  await expect(page.locator('.room-list a')).toHaveCount(4);
+  await expect(page.locator('.hds-gallery')).toHaveCount(0);
 });
 
 test('hover cracks the door, closes on leave, and respects reduced motion', async ({ page }) => {

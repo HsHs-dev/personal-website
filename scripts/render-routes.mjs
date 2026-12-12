@@ -1,10 +1,4 @@
-import {
-  copyFile,
-  mkdir,
-  readdir,
-  readFile,
-  writeFile,
-} from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -84,17 +78,6 @@ try {
     join(dist, 'robots.txt'),
     'User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n',
   );
-  const licenses = join(dist, 'licenses');
-  await mkdir(licenses, { recursive: true });
-  for (const folder of [
-    'src/components/doors/assets',
-    'src/design-preview/assets',
-  ]) {
-    for (const name of await readdir(folder)) {
-      if (name.endsWith('.txt'))
-        await copyFile(join(folder, name), join(licenses, name));
-    }
-  }
   console.log(
     'Wrote ' + routes.length + ' public route documents and the 404 page.',
   );

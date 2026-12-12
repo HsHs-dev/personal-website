@@ -1,5 +1,6 @@
-import { Eyebrow, CopyButton, Hero, BookCover } from '../site/shared';
-export { ContactPage } from '../site/shared';
+import { Eyebrow, CopyButton } from '../site/shared';
+import { Hero, BookCover } from './shared';
+export { ContactPage } from './shared';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AboutScene, DeskScene, Icon, LibraryScene, PondScene, ProjectArt } from './Scenes';
