@@ -1,5 +1,7 @@
 # Type for a name, a note and a book
 
+**Current proof:** [Compare three bilingual type routes alongside the light/dark palette studies](../studies/identity-foundations/README.md). This newer specimen keeps the selected pen-loop mark and the copy constant so type can be judged independently of color.
+
 Hassan chose an English site name and equal typographic care for Arabic content. The wordmark can have its own lettering. The type system still has to carry an Arabic title on a shelf, a paragraph about Arabic literature, a long English project title, and a message preview that mixes both scripts.
 
 ![Browser study with the same English site name, room names, Arabic book title and author in Rubik, Almarai and a Bricolage and Noto Naskh pairing](type-trial.png)

@@ -1,5 +1,7 @@
 # Material and color trials
 
+**Current proof:** [Compare two complete light/dark systems with the same typography and content](../studies/identity-foundations/README.md). This newer specimen reports contrast against both the page and actual reading surface, and shows keyboard focus examples.
+
 ![Three examples of the same content in colors from the bookmarks](color-trials.svg)
 
 The two screenshots are collections of colors Hassan has saved. They include near-black neutrals, warm paper, ochre, evergreen, saturated blues, bright pinks and yellows. Their presence establishes interest. They do not establish a favorite or a final pairing. The desk photograph adds a relationship the swatches alone cannot show: dark squared equipment sits against a warm wall and a pale, gently patterned surface. The photograph's lighting makes direct color sampling unreliable. The swatches below use the saved hex values.

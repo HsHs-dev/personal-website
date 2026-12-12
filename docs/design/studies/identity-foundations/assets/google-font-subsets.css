@@ -1,0 +1,58 @@
+@font-face {
+  font-family: 'Almarai';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/l/font?kit=tsstApxBaigK_hnnc1-X_ViaiJbFnzgenJ9hc1Ugt0b9xTvKeEBEgE_zv_jvY2xvoN6y43lU3NuoTOgGL22g5gxKyb1OV1bRv1OxGnOasBo1_fYFSeANcnOxNu0G3kOm6np6nPJdulj-3Bw&skey=dad28ec30cc9d460&v=v19) format('woff2');
+  unicode-range: U+20, U+2c, U+2e, U+30, U+32, U+36, U+41, U+44, U+47-49, U+4c-4d, U+4f, U+53-54, U+57, U+61-65, U+67-70, U+72-75, U+77, U+79, U+60c, U+623-624, U+626-628, U+62a, U+62f, U+631, U+633-635, U+637-639, U+641-646, U+648-64a, U+654, U+2019;
+}
+@font-face {
+  font-family: 'Almarai';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/l/font?kit=tssoApxBaigK_hnnS-aghn2E_Ybbh0lo7ZZseFAmqF_l9w3-fUdAjEP-vP3oZm9yvMK25H1ZcSAJN7x6VBPcmXI6ts8-ICS4yDjYdhj33HVYnZlkKLltKSvrbbBcgh75tislzKMO6hWWhREmJeI&skey=8131a52a93cdf1ce&v=v19) format('woff2');
+  unicode-range: U+20, U+2c, U+2e, U+30, U+32, U+36, U+41, U+44, U+47-49, U+4c-4d, U+4f, U+53-54, U+57, U+61-65, U+67-70, U+72-75, U+77, U+79, U+60c, U+623-624, U+626-628, U+62a, U+62f, U+631, U+633-635, U+637-639, U+641-646, U+648-64a, U+654, U+2019;
+}
+@font-face {
+  font-family: 'Noto Sans Arabic';
+  font-style: normal;
+  font-weight: 400;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/l/font?kit=nwpCtLGrOAZMl5nJ_wfgRg3DrWFZWsnVBJ_sS6tlqHHFlg43rdTg6RT4jAbeRGjH8hbIUlCW3Dc0FjO0Bv4RXxD5AwvDXsWfktUJob3ppj2hGWzd3r8nsZuvN2FVhlmB5Ul9DUFwjMC5shtGaiMgPRBeLWehqQIQro96a9qvy_dl&skey=f979c51db865377e&v=v33) format('woff2');
+  unicode-range: U+20, U+2c, U+2e, U+30, U+32, U+36, U+41, U+44, U+47-49, U+4c-4d, U+4f, U+53-54, U+57, U+61-65, U+67-70, U+72-75, U+77, U+79, U+60c, U+623-624, U+626-628, U+62a, U+62f, U+631, U+633-635, U+637-639, U+641-646, U+648-64a, U+654, U+2019;
+}
+@font-face {
+  font-family: 'Noto Sans Arabic';
+  font-style: normal;
+  font-weight: 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/l/font?kit=nwpCtLGrOAZMl5nJ_wfgRg3DrWFZWsnVBJ_sS6tlqHHFlg43rdTg6RT4jAbeRGjH8hbIUlCW3Dc0FjO0Bv4RXxD5AwvDXsWfktUJob3ppj2hGWzd3r8nsZuvN2FVhlmB5Ul9DUFwjMC5shtGaiMgPRBeLWehqQIQro96a9qvy_dl&skey=f979c51db865377e&v=v33) format('woff2');
+  unicode-range: U+20, U+2c, U+2e, U+30, U+32, U+36, U+41, U+44, U+47-49, U+4c-4d, U+4f, U+53-54, U+57, U+61-65, U+67-70, U+72-75, U+77, U+79, U+60c, U+623-624, U+626-628, U+62a, U+62f, U+631, U+633-635, U+637-639, U+641-646, U+648-64a, U+654, U+2019;
+}
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/l/font?kit=iJWKBXyIfDnIV4nDvyK6_Uvu3r4_i4zdGSl9ENSZxuQtWMnBAAF6kq7xPjJB90MnMWaFrKHg7zHr4Al3i4S9AWQKEnOORv_RXU1ehJM4zwtNcUvPZmwsqRLbtndUS1CxfWCmIN8MUaBk&skey=cee854e66788286d&v=v31) format('woff2');
+  unicode-range: U+20, U+2c, U+2e, U+30, U+32, U+36, U+41, U+44, U+47-49, U+4c-4d, U+4f, U+53-54, U+57, U+61-65, U+67-70, U+72-75, U+77, U+79, U+60c, U+623-624, U+626-628, U+62a, U+62f, U+631, U+633-635, U+637-639, U+641-646, U+648-64a, U+654, U+2019;
+}
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/l/font?kit=iJWKBXyIfDnIV4nDvyK6_Uvu3r4_i4zdGSl9ENSZxuQtWMnBAAF6kq7xPjJB90MnMWaFrKHg7zHr4Al3i4S9AWQKEnOORv_RXU1ehJM4zwtNcUvPZmwsqRLbtndUS1CxfWCmIN8MUaBk&skey=cee854e66788286d&v=v31) format('woff2');
+  unicode-range: U+20, U+2c, U+2e, U+30, U+32, U+36, U+41, U+44, U+47-49, U+4c-4d, U+4f, U+53-54, U+57, U+61-65, U+67-70, U+72-75, U+77, U+79, U+60c, U+623-624, U+626-628, U+62a, U+62f, U+631, U+633-635, U+637-639, U+641-646, U+648-64a, U+654, U+2019;
+}
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/l/font?kit=iJWKBXyIfDnIV4nDvyK6_Uvu3r4_i4zdGSl9ENSZxuQtWMnBAAF6kq7xPjJB90MnMWaFrKHg7zHr4Al3i4S9AWQKEnOORv_RXU1ehJM4zwtNcUvPZmwsqRLbtndUS1CxfWCmIN8MUaBk&skey=cee854e66788286d&v=v31) format('woff2');
+  unicode-range: U+20, U+2c, U+2e, U+30, U+32, U+36, U+41, U+44, U+47-49, U+4c-4d, U+4f, U+53-54, U+57, U+61-65, U+67-70, U+72-75, U+77, U+79, U+60c, U+623-624, U+626-628, U+62a, U+62f, U+631, U+633-635, U+637-639, U+641-646, U+648-64a, U+654, U+2019;
+}

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Identity foundations · Hassan’s Digital Space</title>
+    <style>
+      @font-face { font-family: Rubik Study; src: url("assets/rubik-400.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+      @font-face { font-family: Almarai Study; src: url("assets/almarai-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+      @font-face { font-family: Almarai Study; src: url("assets/almarai-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+      @font-face { font-family: Noto Sans Arabic Study; src: url("assets/noto-sans-arabic-400.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+      @font-face { font-family: Bricolage Study; src: url("../../../../src/design-preview/assets/bricolagegrotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+      :root {
+        color-scheme: light;
+        font-family: "Instrument Sans", "Segoe UI", sans-serif;
+        --frame: #eeece6;
+        --paper: #f8f6ee;
+        --card: #fffdf7;
+        --ink: #203931;
+        --quiet: #52665b;
+        --line: #d7d5ca;
+        --focus: #a44831;
+        --max: 1440px;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body { margin: 0; color: var(--ink); background: var(--frame); -webkit-font-smoothing: antialiased; }
+      a { color: inherit; }
+      a:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+      .skip { position: absolute; left: 12px; top: -60px; z-index: 10; padding: 12px 16px; background: #fff; color: #111; }
+      .skip:focus { top: 12px; }
+      main { width: min(var(--max), calc(100% - 64px)); margin: 0 auto; padding: 42px 0 76px; }
+      .masthead { display: flex; justify-content: space-between; align-items: start; gap: 30px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+      .eyebrow, .meta, .option-code, .section-kicker { margin: 0; font-size: 11px; line-height: 1.4; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+      .eyebrow, .meta, .option-code, .section-kicker, .quiet { color: var(--quiet); }
+      h1, h2, h3, p { margin-top: 0; }
+      h1 { margin: 9px 0 10px; font: 600 clamp(34px, 4vw, 54px)/1.02 "Bricolage Study", Georgia, serif; letter-spacing: -.04em; }
+      .lede { max-width: 720px; margin: 0; color: #46574f; font-size: 16px; line-height: 1.55; }
+      .status { flex: 0 0 auto; padding: 10px 13px; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); color: var(--ink); font-size: 11px; font-weight: 700; letter-spacing: .07em; }
+      .jump-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 45px; }
+      .jump-links a { display: inline-flex; min-height: 42px; align-items: center; padding: 8px 13px; border: 1px solid var(--line); background: var(--paper); text-decoration: none; font-size: 13px; font-weight: 600; }
+      .jump-links a:hover { background: var(--card); }
+      section { scroll-margin-top: 24px; margin-top: 58px; }
+      .section-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin: 0 0 19px; }
+      .section-kicker { margin-bottom: 7px; }
+      h2 { margin-bottom: 0; font: 600 clamp(27px, 3vw, 38px)/1.08 "Bricolage Study", Georgia, serif; letter-spacing: -.025em; }
+      .section-note { max-width: 475px; margin: 0; color: var(--quiet); font-size: 13px; line-height: 1.5; }
+      .type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; align-items: stretch; }
+      .type-card { min-width: 0; border: 1px solid var(--line); background: var(--paper); }
+      .type-head { min-height: 110px; padding: 17px 18px 14px; border-bottom: 1px solid var(--line); }
+      .option-code { margin-bottom: 8px; font-size: 10px; }
+      .type-head h3 { margin: 0 0 5px; font: 600 22px/1.12 "Bricolage Study", Georgia, serif; }
+      .type-head p:last-child { margin: 0; color: var(--quiet); font-size: 12px; line-height: 1.45; }
+      .specimen { min-height: 420px; padding: 21px 20px 19px; background: var(--card); }
+      .specimen .brand { display: flex; align-items: center; gap: 9px; margin-bottom: 22px; font-size: 18px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+      .mark { display: inline-block; flex: 0 0 auto; width: 27px; height: 27px; color: currentColor; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 76'%3E%3Cpath fill='%23000' d='M4 58C16 46 30 29 35 15C37 9 36 7 34 7C29 7 24 22 22 35L19 49C27 38 34 29 42 29C49 29 52 35 49 42L43 55C40 62 42 65 46 64C53 63 62 53 69 44L73 47C65 59 55 71 45 72C34 74 29 67 33 57L40 41C42 36 40 35 38 36C32 38 22 50 16 62L10 69L5 66L11 51L7 61Z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 76'%3E%3Cpath fill='%23000' d='M4 58C16 46 30 29 35 15C37 9 36 7 34 7C29 7 24 22 22 35L19 49C27 38 34 29 42 29C49 29 52 35 49 42L43 55C40 62 42 65 46 64C53 63 62 53 69 44L73 47C65 59 55 71 45 72C34 74 29 67 33 57L40 41C42 36 40 35 38 36C32 38 22 50 16 62L10 69L5 66L11 51L7 61Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+      .specimen h4 { margin: 0 0 8px; font-size: 25px; line-height: 1.08; letter-spacing: -.03em; font-weight: 600; }
+      .specimen .body-copy { margin: 0 0 16px; color: #44554d; font-size: 15px; line-height: 1.62; }
+      .specimen .sample-link { display: inline-block; margin: 0 0 22px; color: #21483e; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+      .arabic-sample { border-top: 1px solid #e4e1d8; padding-top: 14px; }
+      .arabic-sample .book-title { margin: 0 0 1px; font-size: 25px; line-height: 1.45; font-weight: 600; }
+      .arabic-sample .author { margin: 0 0 6px; color: #52665b; font-size: 16px; line-height: 1.6; }
+      .arabic-sample .arabic-copy { margin: 0; color: #44554d; font-size: 16px; line-height: 1.85; }
+      .type-rubik { font-family: "Rubik Study", sans-serif; }
+      .type-almarai { font-family: "Almarai Study", sans-serif; }
+      .type-pair { font-family: "Bricolage Study", "Noto Sans Arabic Study", sans-serif; }
+      .type-pair [lang="ar"] { font-family: "Noto Sans Arabic Study", sans-serif; }
+      .type-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin-top: 13px; }
+      .type-notes p { margin: 0; padding: 12px 14px; border-left: 2px solid #b7a18a; color: var(--quiet); font-size: 12px; line-height: 1.5; }
+      .palette-list { display: grid; gap: 17px; }
+      .palette-card { border: 1px solid var(--line); background: var(--paper); }
+      .palette-head { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+      .palette-head h3 { margin: 0; font: 600 22px/1.15 "Bricolage Study", Georgia, serif; }
+      .palette-head p { max-width: 500px; margin: 0; color: var(--quiet); font-size: 12px; line-height: 1.45; text-align: right; }
+      .theme-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 14px; }
+      .theme { min-width: 0; padding: 17px; border: 1px solid var(--theme-line); background: var(--theme-bg); color: var(--theme-ink); }
+      .theme.light { --theme-bg: #f5f0e2; --theme-panel: #fffaee; --theme-ink: #203931; --theme-muted: #52665b; --theme-link: #21483e; --theme-focus: #a44831; --theme-accent: #ebc878; --theme-line: #d6d0bd; --theme-on-accent: #203931; }
+      .theme.dark { --theme-bg: #122b34; --theme-panel: #203c44; --theme-ink: #f2f0db; --theme-muted: #bbd2cd; --theme-link: #ebc878; --theme-focus: #ebc878; --theme-accent: #ebc878; --theme-line: #49616a; --theme-on-accent: #122b34; }
+      .palette-card.paper-ink .theme.light { --theme-bg: #fdf6e3; --theme-panel: #fffcf4; --theme-ink: #181818; --theme-muted: #514f49; --theme-link: #192882; --theme-focus: #192882; --theme-accent: #ffc627; --theme-line: #d8d0b4; --theme-on-accent: #181818; }
+      .palette-card.paper-ink .theme.dark { --theme-bg: #1f2223; --theme-panel: #292c2e; --theme-ink: #fdf6e3; --theme-muted: #c6c1b3; --theme-link: #ffc627; --theme-focus: #ffc627; --theme-accent: #ffc627; --theme-line: #515355; --theme-on-accent: #181818; }
+      .theme-label { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 14px; color: var(--theme-muted); font-size: 10px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
+      .theme-brand { display: flex; align-items: center; gap: 9px; margin: 0 0 14px; color: var(--theme-ink); font-size: 17px; font-weight: 600; }
+      .theme .mark { width: 26px; height: 26px; }
+      .copy-panel { padding: 15px; border: 1px solid var(--theme-line); background: var(--theme-panel); }
+      .copy-panel h4 { margin: 0 0 7px; color: var(--theme-ink); font: 600 21px/1.15 "Bricolage Study", "Rubik Study", sans-serif; letter-spacing: -.025em; }
+      .copy-panel p { margin: 0 0 10px; color: var(--theme-ink); font-size: 13px; line-height: 1.55; }
+      .theme .sample-link { display: inline-block; margin: 0 0 14px; color: var(--theme-link); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+      .theme-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .theme-controls button { min-height: 44px; padding: 10px 14px; border: 0; border-radius: 2px; background: var(--theme-accent); color: var(--theme-on-accent); font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+      .theme-controls button:focus-visible { outline: 3px solid var(--theme-focus); outline-offset: 3px; }
+      .theme-controls .focus-preview { outline: 3px solid var(--theme-focus); outline-offset: 3px; }
+      .focus-label { color: var(--theme-muted); font-size: 11px; }
+      .swatches-label { margin: 0; padding: 0 17px 8px; color: var(--quiet); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0 17px 16px; }
+      .swatch { display: grid; grid-template-rows: 35px auto; min-width: 0; border: 1px solid var(--line); background: var(--card); }
+      .swatch-color { background: var(--swatch); border-bottom: 1px solid rgb(0 0 0 / 10%); }
+      .swatch-label { padding: 6px 7px; color: var(--ink); font-size: 9px; line-height: 1.4; overflow-wrap: anywhere; }
+      .swatch-label strong { display: block; font-size: 9px; }
+      .contrast { padding: 0 17px 16px; color: var(--quiet); font-size: 11px; line-height: 1.55; }
+      .contrast strong { color: var(--ink); }
+      .method { margin-top: 28px; padding: 17px 18px; border: 1px solid var(--line); background: var(--paper); color: var(--quiet); font-size: 12px; line-height: 1.6; }
+      .method strong { color: var(--ink); }
+      footer { margin-top: 48px; padding-top: 17px; border-top: 1px solid var(--line); color: var(--quiet); font-size: 11px; line-height: 1.5; }
+      @media (max-width: 980px) { .type-grid, .type-notes { grid-template-columns: 1fr; } .specimen { min-height: 0; } }
+      @media (max-width: 700px) { main { width: calc(100% - 32px); padding-top: 26px; } .masthead, .section-head, .palette-head { align-items: start; flex-direction: column; } .status { align-self: start; } .jump-links { margin-bottom: 34px; } section { margin-top: 45px; } .section-note { max-width: none; } .theme-pair { grid-template-columns: 1fr; } .palette-head p { text-align: left; } .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the identity proofs</a>
+    <main id="main">
+      <header class="masthead">
+        <div>
+          <p class="eyebrow">Hassan’s Digital Space &nbsp; / &nbsp; Identity study 03</p>
+          <h1>Type and color, in use</h1>
+          <p class="lede">The same name, room links, reading note, and bilingual sample across three type routes and two complete light-and-dark palettes. These are decision proofs, not a final identity or homepage.</p>
+        </div>
+        <span class="status">WORKING STUDY · A1 MARK</span>
+      </header>
+      <nav class="jump-links" aria-label="Identity study sections">
+        <a href="#type">Typography</a>
+        <a href="#color">Light and dark color</a>
+        <a href="#method">How to read this study</a>
+      </nav>
+
+      <section id="type" aria-labelledby="type-title">
+        <div class="section-head">
+          <div><p class="section-kicker">01 &nbsp; / &nbsp; Same copy, three type systems</p><h2 id="type-title">How should it read?</h2></div>
+          <p class="section-note">Arabic title and prose are set in Arabic-capable fonts, not browser fallback. The wording is sample copy so the comparison tests script rhythm without pretending to be Hassan’s finished voice.</p>
+        </div>
+        <div class="type-grid">
+          <article class="type-card type-rubik">
+            <header class="type-head"><p class="option-code">Type A &nbsp; / &nbsp; One family</p><h3>Rubik</h3><p>One humanist sans across English, Arabic, interface labels, and long copy.</p></header>
+            <div class="specimen">
+              <p class="brand"><span class="mark" aria-hidden="true"></span>Hassan’s Digital Space</p>
+              <h4>Things I learn, make, and keep.</h4>
+              <p class="body-copy">I write about what I’m learning, the projects I make, books I return to, and small things I notice.</p>
+              <a class="sample-link" href="#color">About &nbsp;·&nbsp; Work &nbsp;·&nbsp; Library &nbsp;·&nbsp; Garden</a>
+              <div class="arabic-sample" lang="ar" dir="rtl"><p class="book-title">النظرات</p><p class="author">مصطفى لطفي المنفلوطي</p><p class="arabic-copy">أكتب عن دراستي ومشاريعي وكتبي، وأتعلم كيف يلتقي الطب مع <bdi lang="en" dir="ltr">health data</bdi> في عام 2026.</p></div>
+            </div>
+          </article>
+          <article class="type-card type-almarai">
+            <header class="type-head"><p class="option-code">Type B &nbsp; / &nbsp; One family</p><h3>Almarai</h3><p>A family designed for Arabic, also used for English and the interface.</p></header>
+            <div class="specimen">
+              <p class="brand"><span class="mark" aria-hidden="true"></span>Hassan’s Digital Space</p>
+              <h4>Things I learn, make, and keep.</h4>
+              <p class="body-copy">I write about what I’m learning, the projects I make, books I return to, and small things I notice.</p>
+              <a class="sample-link" href="#color">About &nbsp;·&nbsp; Work &nbsp;·&nbsp; Library &nbsp;·&nbsp; Garden</a>
+              <div class="arabic-sample" lang="ar" dir="rtl"><p class="book-title">النظرات</p><p class="author">مصطفى لطفي المنفلوطي</p><p class="arabic-copy">أكتب عن دراستي ومشاريعي وكتبي، وأتعلم كيف يلتقي الطب مع <bdi lang="en" dir="ltr">health data</bdi> في عام 2026.</p></div>
+            </div>
+          </article>
+          <article class="type-card type-pair">
+            <header class="type-head"><p class="option-code">Type C &nbsp; / &nbsp; Two families</p><h3>Bricolage + Noto Sans Arabic</h3><p>A more distinctive Latin voice paired with a neutral Arabic reading face.</p></header>
+            <div class="specimen">
+              <p class="brand"><span class="mark" aria-hidden="true"></span>Hassan’s Digital Space</p>
+              <h4>Things I learn, make, and keep.</h4>
+              <p class="body-copy">I write about what I’m learning, the projects I make, books I return to, and small things I notice.</p>
+              <a class="sample-link" href="#color">About &nbsp;·&nbsp; Work &nbsp;·&nbsp; Library &nbsp;·&nbsp; Garden</a>
+              <div class="arabic-sample" lang="ar" dir="rtl"><p class="book-title">النظرات</p><p class="author">مصطفى لطفي المنفلوطي</p><p class="arabic-copy">أكتب عن دراستي ومشاريعي وكتبي، وأتعلم كيف يلتقي الطب مع <bdi lang="en" dir="ltr">health data</bdi> في عام 2026.</p></div>
+            </div>
+          </article>
+        </div>
+        <div class="type-notes" aria-label="Typography comparison prompts">
+          <p><strong>Rubik:</strong> Does one approachable voice stay personal enough, or does it feel like a default product font?</p>
+          <p><strong>Almarai:</strong> Does the Arabic-first rhythm feel natural for both scripts at reading size?</p>
+          <p><strong>Bricolage + Noto Sans Arabic:</strong> Does added personality justify maintaining two families and tuning their optical sizes?</p>
+        </div>
+      </section>
+
+      <section id="color" aria-labelledby="color-title">
+        <div class="section-head">
+          <div><p class="section-kicker">02 &nbsp; / &nbsp; Same interface, two palettes</p><h2 id="color-title">Day and night should belong together.</h2></div>
+          <p class="section-note">Each candidate has its own light and dark values. The mark, page, reading surface, links, and one main action all change together; illustration colors can remain room-specific.</p>
+        </div>
+        <div class="palette-list">
+          <article class="palette-card warm-green">
+            <header class="palette-head"><h3>Warm paper + evergreen</h3><p>Drawn from the desk’s warm wall and pale work surface, with the green palette already explored in the design tokens.</p></header>
+            <div class="theme-pair">
+              <div class="theme light">
+                <p class="theme-label"><span>Light</span><span>Paper / green / copper</span></p>
+                <p class="theme-brand"><span class="mark" aria-hidden="true"></span>Hassan’s Digital Space</p>
+                <div class="copy-panel"><h4>Things I learn, make, and keep.</h4><p>I write about what I’m learning, the projects I make, books I return to, and small things I notice.</p><a class="sample-link" href="#type">A recent note</a><div class="theme-controls"><button class="focus-preview" type="button">Open the Library</button><span class="focus-label">Link / focus 9.78:1 / 5.68:1 on surface</span></div></div>
+              </div>
+              <div class="theme dark">
+                <p class="theme-label"><span>Dark</span><span>Ocean / tide / honey</span></p>
+                <p class="theme-brand"><span class="mark" aria-hidden="true"></span>Hassan’s Digital Space</p>
+                <div class="copy-panel"><h4>Things I learn, make, and keep.</h4><p>I write about what I’m learning, the projects I make, books I return to, and small things I notice.</p><a class="sample-link" href="#type">A recent note</a><div class="theme-controls"><button class="focus-preview" type="button">Open the Library</button><span class="focus-label">Link / focus 7.29:1 on surface</span></div></div>
+              </div>
+            </div>
+            <p class="swatches-label">Light theme tokens</p>
+            <div class="swatches" aria-label="Light theme colors for warm paper and evergreen">
+              <div class="swatch"><span class="swatch-color" style="--swatch:#F5F0E2"></span><span class="swatch-label"><strong>Page</strong>#F5F0E2</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#FFFAEE"></span><span class="swatch-label"><strong>Surface</strong>#FFFAEE</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#203931"></span><span class="swatch-label"><strong>Text</strong>#203931</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#52665B"></span><span class="swatch-label"><strong>Secondary</strong>#52665B</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#21483E"></span><span class="swatch-label"><strong>Link</strong>#21483E</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#A44831"></span><span class="swatch-label"><strong>Focus</strong>#A44831</span></div>
+            </div>
+            <p class="swatches-label">Dark theme tokens</p>
+            <div class="swatches" aria-label="Dark theme colors for warm paper and evergreen">
+              <div class="swatch"><span class="swatch-color" style="--swatch:#122B34"></span><span class="swatch-label"><strong>Page</strong>#122B34</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#203C44"></span><span class="swatch-label"><strong>Surface</strong>#203C44</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#F2F0DB"></span><span class="swatch-label"><strong>Text</strong>#F2F0DB</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#BBD2CD"></span><span class="swatch-label"><strong>Secondary</strong>#BBD2CD</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#EBC878"></span><span class="swatch-label"><strong>Link</strong>#EBC878</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#EBC878"></span><span class="swatch-label"><strong>Focus</strong>#EBC878</span></div>
+            </div>
+            <p class="contrast"><strong>Contrast, page / surface:</strong> light text 10.91 / 11.92:1, secondary 5.41 / 5.91:1, link 8.95 / 9.78:1, focus 5.20 / 5.68:1; dark text 12.85 / 10.20:1, secondary 9.30 / 7.38:1, link and focus 9.20 / 7.29:1. Button text: 7.73:1 light, 9.20:1 dark.</p>
+          </article>
+
+          <article class="palette-card paper-ink">
+            <header class="palette-head"><h3>Paper, blue ink + amber</h3><p>Built from the saved cream, navy, charcoal, and yellow swatches; blue links by day, warm link and focus by night.</p></header>
+            <div class="theme-pair">
+              <div class="theme light">
+                <p class="theme-label"><span>Light</span><span>Paper / ink / blue</span></p>
+                <p class="theme-brand"><span class="mark" aria-hidden="true"></span>Hassan’s Digital Space</p>
+                <div class="copy-panel"><h4>Things I learn, make, and keep.</h4><p>I write about what I’m learning, the projects I make, books I return to, and small things I notice.</p><a class="sample-link" href="#type">A recent note</a><div class="theme-controls"><button class="focus-preview" type="button">Open the Library</button><span class="focus-label">Link / focus 12.29:1 on surface</span></div></div>
+              </div>
+              <div class="theme dark">
+                <p class="theme-label"><span>Dark</span><span>Charcoal / cream / amber</span></p>
+                <p class="theme-brand"><span class="mark" aria-hidden="true"></span>Hassan’s Digital Space</p>
+                <div class="copy-panel"><h4>Things I learn, make, and keep.</h4><p>I write about what I’m learning, the projects I make, books I return to, and small things I notice.</p><a class="sample-link" href="#type">A recent note</a><div class="theme-controls"><button class="focus-preview" type="button">Open the Library</button><span class="focus-label">Link / focus 8.94:1 on surface</span></div></div>
+              </div>
+            </div>
+            <p class="swatches-label">Light theme tokens</p>
+            <div class="swatches" aria-label="Light theme colors for paper, blue ink, and amber">
+              <div class="swatch"><span class="swatch-color" style="--swatch:#FDF6E3"></span><span class="swatch-label"><strong>Page</strong>#FDF6E3</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#FFFCF4"></span><span class="swatch-label"><strong>Surface</strong>#FFFCF4</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#181818"></span><span class="swatch-label"><strong>Text</strong>#181818</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#514F49"></span><span class="swatch-label"><strong>Secondary</strong>#514F49</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#192882"></span><span class="swatch-label"><strong>Light link</strong>#192882</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#FFC627"></span><span class="swatch-label"><strong>Dark link / focus</strong>#FFC627</span></div>
+            </div>
+            <p class="swatches-label">Dark theme tokens</p>
+            <div class="swatches" aria-label="Dark theme colors for paper, blue ink, and amber">
+              <div class="swatch"><span class="swatch-color" style="--swatch:#1F2223"></span><span class="swatch-label"><strong>Page</strong>#1F2223</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#292C2E"></span><span class="swatch-label"><strong>Surface</strong>#292C2E</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#FDF6E3"></span><span class="swatch-label"><strong>Text</strong>#FDF6E3</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#C6C1B3"></span><span class="swatch-label"><strong>Secondary</strong>#C6C1B3</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#FFC627"></span><span class="swatch-label"><strong>Link</strong>#FFC627</span></div>
+              <div class="swatch"><span class="swatch-color" style="--swatch:#FFC627"></span><span class="swatch-label"><strong>Focus</strong>#FFC627</span></div>
+            </div>
+            <p class="contrast"><strong>Contrast, page / surface:</strong> light text 16.46 / 17.32:1, secondary 7.59 / 7.99:1, link and focus 11.68 / 12.29:1; dark text 14.85 / 13.03:1, secondary 8.91 / 7.82:1, link and focus 10.19 / 8.94:1. Button text is 11.30:1 in both themes.</p>
+          </article>
+        </div>
+      </section>
+
+      <aside id="method" class="method">
+        <strong>How to read this study.</strong> Type and palette are separate questions; compare the three type cards first, then the two color systems. Type uses the same sample copy and A1 pen-loop shape everywhere. Palette ratios are calculated from the flat sRGB colors shown here. WCAG 2.2 calls for 4.5:1 for ordinary text and 3:1 for large text; controls and focus indicators need non-text contrast in their actual contexts. Final colors still need to be checked over the illustrated home and real room artwork. <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">Contrast guidance</a> · <a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html">non-text contrast</a>.
+      </aside>
+      <footer>Working identity proof · 12 December 2026 · No production fonts, tokens, artwork, or homepage code have been changed.</footer>
+    </main>
+  </body>
+</html>
