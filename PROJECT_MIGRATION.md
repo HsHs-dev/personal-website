@@ -7,6 +7,8 @@
 
 > This document is a context handoff, not a command to reproduce every past idea. The latest direct decisions from Hassan take precedence. Links and visual references are sources to study, not designs to copy. When something is only a proposal, this document labels it as such.
 
+> **Update (15 Dec 2026):** Work now happens on **`main`**. `codex/full-website` was fast-forwarded into `main`, old design-preview files were removed, and the Three.js doors are mounted on Home again. Where this document says `codex/full-website`, read `main`.
+
 ## Start here
 
 1. Check `git status`, branches, and recent history. The repository contains more than one design generation.

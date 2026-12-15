@@ -2,12 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { books, notes, projects, rooms, topics } from './content/house';
 import { metadata } from './content/metadata';
 import { HouseHeader } from './site/HouseHeader';
-import { HomeDesk } from './site/HomeDesk';
+import { DoorGallery } from './components/doors';
 import { About } from './site/Notebook';
 import { Contact } from './site/Postcard';
 import { Book, Garden, Library, Note, Project, Work } from './site/Rooms';
 import { Accessibility, Colophon, Missing } from './site/Utilities';
-import { useRoute } from './site/useRoute';
+import { navigate, useRoute } from './site/useRoute';
 
 const themeKey = 'hds-theme';
 
@@ -56,7 +56,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   }, [place, path]);
 
   function page() {
-    if (!path) return <Home />;
+    if (!path) return <Home theme={theme} />;
     switch (path) {
       case '/about': return <About />;
       case '/work': return <Work />;
@@ -87,17 +87,21 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   );
 }
 
-function Home() {
+function Home({ theme }: { theme: 'light' | 'dark' }) {
   return (
     <div className="home-page">
       <section className="home-intro" aria-labelledby="home-title">
-        <div>
-          <p className="eyebrow">A personal space</p>
-          <h1 id="home-title" tabIndex={-1}>Hassan’s Digital Space</h1>
-          <p className="intro-copy">A little about me, the things I make, the things I read, and the ideas I’m still thinking through.</p>
-        </div>
-        <HomeDesk />
+        <p className="eyebrow">A personal space</p>
+        <h1 id="home-title" tabIndex={-1}>Hassan’s Digital Space</h1>
+        <p className="intro-copy">A little about me, the things I make, the things I read, and the ideas I’m still thinking through.</p>
       </section>
+      <DoorGallery
+        className="home-doors"
+        mood={theme === 'dark' ? 'night' : 'day'}
+        hrefForDoor={(door) => '/' + door}
+        onEnter={(door) => navigate('/' + door)}
+        style={{ background: 'transparent' }}
+      />
       <nav className="room-list" aria-label="Explore the rooms">
         {rooms.map((room) => (
           <a href={'/' + room.id} key={room.id}>

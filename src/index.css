@@ -53,7 +53,12 @@ img, svg { max-width: 100%; }
 
 .page-shell { max-width: var(--content); margin: 0 auto; padding: 52px 24px 96px; }
 .home-page { max-width: 820px; margin: 0 auto; }
-.home-intro { min-height: 340px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(240px, .9fr); align-items: center; gap: 28px; }
+.home-intro { padding-block: 24px 8px; }
+.home-doors { margin-block: 8px 20px; }
+/* Door names follow the site's type and ink so they stay readable in both themes. */
+.home-doors .hds-label { text-decoration: none; }
+.home-doors .hds-label[data-door] .hds-name { color: var(--ink); font-family: inherit; font-size: 1.1rem; font-weight: 650; letter-spacing: -.01em; }
+.home-doors .hds-label:hover .hds-name, .home-doors .hds-label:focus-visible .hds-name { text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .home-intro h1 { max-width: 12ch; margin: 0; font-size: clamp(2.4rem, 6vw, 4.35rem); line-height: 1.08; letter-spacing: -.055em; font-weight: 650; }
 .eyebrow { margin: 0 0 8px; color: var(--muted); font-size: .82rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
 .intro-copy, .lead { max-width: 62ch; color: var(--muted); font-size: 1.12rem; line-height: 1.7; }
@@ -119,7 +124,7 @@ img, svg { max-width: 100%; }
   .main-nav { order: 3; flex: 1 0 100%; justify-content: flex-start; gap: 2px 14px; }
   .theme-toggle { min-height: 44px; padding-inline: 10px; }
   .page-shell { padding: 36px 20px 72px; }
-  .home-intro { grid-template-columns: 1fr; gap: 8px; padding-block: 8px 20px; }
+  .home-intro { padding-block: 8px 4px; }
   .home-desk { max-width: 340px; }
   .project-item { grid-template-columns: minmax(0, .8fr) 1fr; gap: 16px; }
 }

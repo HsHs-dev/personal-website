@@ -1,6 +1,6 @@
 # Hassan’s Digital Space
 
-A React/TypeScript personal website and an interactive design preview of its four rooms: About, Work, Library, and Garden. The preview includes reusable Three.js doors, responsive room layouts, local fonts, optional audio, and a live design-system reference.
+A React/TypeScript personal website organized around four rooms: About, Work, Library, and Garden. The homepage leads into them through Three.js doors, with plain links alongside for direct navigation.
 
 ## Development
 
@@ -11,23 +11,16 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 5175
 ```
 
-- `/` — the public house. Enter a door or use Rooms for direct navigation.
-- `/door-preview.html` — complete house design preview. Use **All pages** to browse templates and **Design system** to inspect tokens and controls.
+Rooms use ordinary paths such as `/work/gitlet` and `/library/deep-work`. The production build renders each published route to its own HTML file and supplies a 404 document.
 
-The public rooms use ordinary paths such as `/work/gitlet` and `/library/deep-work`. The production build renders each published route to its own HTML file and supplies a 404 document. Library categories and shelf views live in the URL.
+## Where things live
 
-### Styling a section
-
-`src/index.css` defines the palette, typography, and semantic Tailwind utilities. A room supplies the palette once. Children can use the same classes throughout the site.
-
-```tsx
-<section data-room="garden" className="bg-page text-primary font-body">
-  <h2 className="font-display">Beside the pond</h2>
-  <article className="bg-surface text-secondary">...</article>
-</section>
-```
-
-Public rooms and reading pages live in `src/site/`. The published content index in `src/content/house.ts` feeds navigation and the static build. Preview-only writing stays in `src/design-preview/`.
+- `src/App.tsx` — route selection, theme, page metadata, and the homepage.
+- `src/site/` — header, rooms, reading pages, and the small client-side router (`useRoute.ts`).
+- `src/components/doors/` — reusable Three.js doors with accessible link controls. See [the door guide](docs/DOOR_COMPONENTS.md).
+- `src/content/` and `content/` — published content index and the records it reads.
+- `src/index.css` — site palette, typography, and layout in plain CSS with custom properties.
+- `docs/design/` — identity research and studies for the upcoming redesign.
 
 ## Checks and production build
 
@@ -38,30 +31,11 @@ npm run test:doors
 npm run build
 ```
 
-Browser tests use installed Google Chrome and start an isolated Vite server on port 5176. They cover page templates, responsive layouts, preferences, audio opt-in, and door navigation. Unit tests cover entry-transition behavior. Production files are generated in `dist/`; `npm run preview` serves that build locally.
+Browser tests use installed Google Chrome and start an isolated Vite server on port 5176. They cover every route on phone and desktop, theme, touch targets, metadata, and door navigation from the real homepage (including keyboard, reduced motion, and WebGL failure). Production files are generated in `dist/`; `npm run preview` serves that build locally.
 
-The lazy-loaded Three.js chunk exceeds Vite’s 500 kB advisory threshold. The build succeeds, but this remains a production performance consideration.
+The lazy-loaded Three.js chunk exceeds Vite’s 500 kB advisory threshold. It loads after the page is usable, but it remains a performance consideration.
 
-## Design and implementation references
-
-- [Brand handoff and visual proofs](docs/design/README.md) — current public identity, reference studies and share assets.
-- [Original design system](docs/DESIGN_SYSTEM.md) — identity, page specifications, and research.
-- [Preview guide](docs/DESIGN_PREVIEW.md) — routes, file map, interaction refinements, and sources.
-- [Door integration](docs/DOOR_COMPONENTS.md) — reusable React door components and callbacks.
-- [Design-frame guide](docs/design-frames/README.md) — offline PNG gallery and measurements.
-- `src/design-preview/` — room layouts, illustrations, typography, and sound handling.
-- `src/components/doors/` — Three.js artwork and accessible entrance controls.
-- `docs/design-reset/` — retained earlier design exploration.
-
-To regenerate the image reference, keep the development server running on port 5175, then run:
-
-```sh
-npm run design:export
-```
-
-Open `docs/design-frames/index.html` for the offline gallery. Generated PNGs, thumbnails, and measurements remain local and can be regenerated; the exporter and guide are tracked. Journals under `docs/STORY.md` and `docs/JOURNEY.md` remain ignored.
-
-Font licenses live beside their assets. Recording credits and source URLs are in `src/design-preview/assets/audio-manifest.json`. Audio is opt-in; local recordings are audition assets rather than final mastered loops.
+Font licenses live beside their assets. Journals under `docs/STORY.md` and `docs/JOURNEY.md` remain local and ignored.
 
 ## Publishing
 

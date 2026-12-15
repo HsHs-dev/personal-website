@@ -1,51 +1,67 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-async function ready(page: Page, query = '') {
-  await page.goto(`/door-preview.html${query}`);
+// The doors live on the real homepage. Each test starts there and waits for the scene (or its fallback).
+// Software WebGL in CI renders a few frames per second, and the entry animation advances at most 40 ms per frame,
+// so a 1.1 s entry can take several seconds there. Real GPUs finish in about a second.
+const ENTRY = { timeout: 15_000 };
+
+async function ready(page: Page) {
+  await page.goto('/');
   await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready');
 }
 
-test('all four doors enter once, focus their destination, and return without runtime errors', async ({ page }) => {
+test('homepage shows the four doors alongside plain room links', async ({ page }) => {
+  await ready(page);
+  await expect(page.getByRole('heading', { name: 'Hassan’s Digital Space' })).toBeVisible();
+  await expect(page.locator('.hds-label')).toHaveCount(4);
+  await expect(page.locator('.room-list a')).toHaveCount(4);
+});
+
+test('each door enters its room, focuses the heading, and Back returns to the doors', async ({ page }) => {
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await ready(page);
   for (const id of ['about', 'work', 'library', 'garden']) {
     await page.locator(`[data-door=${id}]`).click();
-    await expect(page.locator(`.door-demo-room[data-room=${id}]`)).toBeVisible();
-    await expect(page.locator('h1')).toBeFocused();
-    await page.getByRole('link', { name: 'Back to the doors' }).click();
+    await expect(page).toHaveURL(new RegExp(`/${id}$`), ENTRY);
+    await expect(page.locator('main h1')).toBeFocused();
+    await page.goBack();
     await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready');
   }
   expect(errors).toEqual([]);
 });
 
-test('Escape cancels entry, restores the selected button, and permits another entry', async ({ page }) => {
+test('door labels are real links with destinations', async ({ page }) => {
+  await ready(page);
+  for (const id of ['about', 'work', 'library', 'garden']) {
+    await expect(page.locator(`[data-door=${id}]`)).toHaveAttribute('href', `/${id}`);
+  }
+});
+
+test('Escape cancels entry, restores focus, and permits another entry', async ({ page }) => {
   await ready(page);
   await page.locator('[data-door=library]').click();
   await page.keyboard.press('Escape');
   await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready');
   await expect(page.locator('[data-door=library]')).toBeFocused();
   await page.waitForTimeout(1300);
-  await expect(page).toHaveURL(/door-preview.html$/);
+  await expect(page).toHaveURL(/\/$/);
   await page.locator('[data-door=work]').click();
-  await expect(page.locator('.door-demo-room[data-room=work]')).toBeVisible();
+  await expect(page).toHaveURL(/\/work$/, ENTRY);
 });
 
-test('peek mode opens and closes locally without navigating', async ({ page }) => {
+test('door mood follows the site theme', async ({ page }) => {
   await ready(page);
-  await page.getByRole('button', { name: 'Peek inside', exact: true }).click();
-  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready');
-  const about = page.locator('[data-door=about]');
-  await about.click();
-  await expect(about).toHaveAttribute('aria-expanded', 'true');
-  await page.keyboard.press('Escape');
-  await expect(about).toHaveAttribute('aria-expanded', 'false');
-  await expect(about).toBeFocused();
-  await expect(page).toHaveURL(/door-preview.html$/);
+  const site = page.locator('.site');
+  const theme = await site.getAttribute('data-theme');
+  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-mood', theme === 'dark' ? 'night' : 'day');
+  await page.getByRole('button', { name: theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme' }).click();
+  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-mood', theme === 'dark' ? 'day' : 'night');
 });
 
-test('mobile labels fit, do not overlap, and remain usable in both moods', async ({ page }) => {
+test('door labels fit, do not overlap, and keep touch-size targets on phones', async ({ page }) => {
   for (const width of [320, 390, 768]) {
     await page.setViewportSize({ width, height: 844 });
     await ready(page);
@@ -61,21 +77,15 @@ test('mobile labels fit, do not overlap, and remain usable in both moods', async
       expect(a.right <= b.x || b.right <= a.x || a.bottom <= b.y || b.bottom <= a.y).toBeTruthy();
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
-    const beforeMood = await page.locator('.hds-entrance').getAttribute('data-mood');
-    await page.getByRole('button', { name: 'Night mood', exact: true }).click();
-    await expect(page.locator('.hds-entrance')).toHaveAttribute('data-mood', beforeMood === 'night' ? 'day' : 'night');
-    await page.locator('[data-door=garden]').click();
-    await expect(page.locator('.door-demo-room[data-room=garden]')).toBeVisible();
   }
 });
 
-test('single door and system reduced motion preserve navigation', async ({ page }) => {
+test('system reduced motion is respected and navigation still works', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await ready(page, '?door=garden');
-  await expect(page.locator('.hds-label')).toHaveCount(1);
+  await ready(page);
   await expect(page.locator('.hds-gallery')).toHaveAttribute('data-reduced', 'true');
   await page.locator('[data-door=garden]').click();
-  await expect(page.locator('.door-demo-room[data-room=garden]')).toBeVisible();
+  await expect(page).toHaveURL(/\/garden$/, ENTRY);
 });
 
 test('WebGL failure leaves real door controls available', async ({ page }) => {
@@ -89,14 +99,7 @@ test('WebGL failure leaves real door controls available', async ({ page }) => {
   await ready(page);
   await expect(page.locator('.hds-gallery')).toHaveAttribute('data-fallback', 'true');
   await page.locator('[data-door=work]').click();
-  await expect(page.locator('.door-demo-room[data-room=work]')).toBeVisible();
-});
-
-test('production homepage stays simple and separate from the door preview', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Hassan’s Digital Space' })).toBeVisible();
-  await expect(page.locator('.room-list a')).toHaveCount(4);
-  await expect(page.locator('.hds-gallery')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/work$/, ENTRY);
 });
 
 test('hover cracks the door, closes on leave, and respects reduced motion', async ({ page }) => {
