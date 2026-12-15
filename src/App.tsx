@@ -13,6 +13,9 @@ const themeKey = 'hds-theme';
 
 function initialTheme(): 'light' | 'dark' {
   if (typeof window === 'undefined') return 'light';
+  // index.html already chose the theme before first paint; reuse its decision.
+  const chosen = document.documentElement.dataset.theme;
+  if (chosen === 'light' || chosen === 'dark') return chosen;
   try {
     const saved = localStorage.getItem(themeKey);
     if (saved === 'light' || saved === 'dark') return saved;
@@ -28,6 +31,9 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   const last = useRef(place.url);
 
   useEffect(() => {
+    // The theme lives on <html> so the page edges, scrollbars and browser chrome match it too.
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#122b34' : '#f5f0e2');
     try { localStorage.setItem(themeKey, theme); } catch { /* Theme still applies for this visit. */ }
   }, [theme]);
 
@@ -77,7 +83,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   }
 
   return (
-    <div className="site" data-theme={theme}>
+    <div className="site">
       <a className="skip-link" href="#content">Skip to content</a>
       <HouseHeader path={path} theme={theme} toggleTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')} />
       <main ref={main} key={place.url} id="content" className="page-shell" tabIndex={-1}>

@@ -1,10 +1,5 @@
 import { useState, type ReactNode } from 'react';
 
-/** Where a detail page sits: a link back to its room, plus optional context. */
-export function Crumb({ href, label, extra }: { href: string; label: string; extra?: string }) {
-  return <p className="crumb"><a href={href}>{label}</a>{extra ? <> / <span>{extra}</span></> : null}</p>;
-}
-
 export function CopyButton({ text, label = 'Copy link' }: { text: string | (() => string); label?: string }) {
   const [message, setMessage] = useState('');
   async function copy() {

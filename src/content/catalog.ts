@@ -1,5 +1,5 @@
 export const rooms = [
-  { id: 'about', name: 'About', caption: 'About Hassan, a computer science student and MBBS candidate.', number: '01' },
+  { id: 'about', name: 'About', caption: 'About Hassan, a medical student with a passion for computer science.', number: '01' },
   { id: 'work', name: 'Work', caption: 'Games, web applications, and systems projects by Hassan.', number: '02' },
   { id: 'library', name: 'Library', caption: 'Fiction, design, and nonfiction on Hassan’s bookshelf.', number: '03' },
   { id: 'garden', name: 'Garden', caption: 'Hassan’s notes on software and design.', number: '04' },

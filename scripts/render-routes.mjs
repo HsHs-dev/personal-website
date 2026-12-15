@@ -14,7 +14,7 @@ function escape(text) {
 }
 async function render(App, metadata, path, file) {
   const previewOrigin =
-    process.env.CF_PAGES_BRANCH !== 'codex/full-website'
+    process.env.CF_PAGES_BRANCH !== 'main'
       ? process.env.CF_PAGES_URL
       : undefined;
   const meta = metadata(path, previewOrigin);

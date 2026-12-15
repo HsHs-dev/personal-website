@@ -31,3 +31,6 @@ dist-ssr
 *.sw?
 
 !/docs/design/
+
+# Files the Claude app saves into this folder
+/Claude outputs/

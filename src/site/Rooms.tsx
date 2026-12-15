@@ -1,6 +1,17 @@
 import { workbench } from '../content/workbench';
 import { books, notes, projects, topics } from '../content/house';
-import { CopyButton, Crumb, Hero } from './shared';
+import { CopyButton, Hero } from './shared';
+
+const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
+/** "Published application. React, State machines, and Web Audio." — a sentence, not a string of separators. */
+function details(kind?: string, tech?: readonly string[]) {
+  const parts = [kind?.replaceAll(' · ', ', '), tech?.length ? list.format(tech) : ''].filter(Boolean);
+  return parts.length ? parts.join('. ') + '.' : '';
+}
+// Intrinsic sizes keep the layout still while screenshots load.
+const shotSize: Record<string, [number, number]> = {
+  'assembly-server': [1280, 643], 'brutal-tomato': [1280, 850], 'frontend-mentor-gallery': [1280, 850], 'memory-sequence': [1280, 625],
+};
 
 export function Work() {
   return (
@@ -11,12 +22,11 @@ export function Work() {
           {projects.map((project) => (
             <li className="project-item" key={project.slug}>
               <div className="project-text">
-                {project.kind && <p className="kicker">{project.kind}</p>}
                 <h2><a className="title-link" href={'/work/' + project.slug}>{project.title}</a></h2>
                 <p>{project.description}</p>
-                {project.tech?.length ? <p className="meta">{project.tech.join(' · ')}</p> : null}
+                <p className="meta">{details(project.kind, project.tech)}</p>
               </div>
-              {project.detail?.screenshot && <img className="project-image" src={'/project-images/' + project.slug + '.webp'} alt="" loading="lazy" />}
+              {project.detail?.screenshot && <img className="project-image" src={'/project-images/' + project.slug + '.webp'} alt="" width={shotSize[project.slug]?.[0]} height={shotSize[project.slug]?.[1]} loading="lazy" />}
             </li>
           ))}
         </ul>
@@ -26,10 +36,10 @@ export function Work() {
         <ul className="index-list">
           <li>
             <a className="title-link" href="https://github.com/oovaa/bro/pull/12">Bro: CLI progress and output</a>
-            <span>Open source · A merged pull request with implementation and review.</span>
+            <span>Open source. A merged pull request with implementation and review.</span>
           </li>
           {workbench.map(([name, stack, summary, repo]) => (
-            <li key={repo}><a className="title-link" href={'https://github.com/HsHs-dev/' + repo}>{name}</a><span>{stack} · {summary}</span></li>
+            <li key={repo}><a className="title-link" href={'https://github.com/HsHs-dev/' + repo}>{name}</a><span>{stack.replaceAll(' · ', ', ')}. {summary}</span></li>
           ))}
         </ul>
         <p><a href="https://github.com/HsHs-dev?tab=repositories">All repositories on GitHub</a></p>
@@ -42,18 +52,18 @@ export function Project({ project }: { project: typeof projects[number] }) {
   const detail = project.detail;
   return (
     <article className="page-column prose">
-      <Crumb href="/work" label="Work" extra={project.kind} />
       <h1 tabIndex={-1}>{project.title}</h1>
       <p className="lead">{project.description}</p>
       <div className="inline-actions">
         {project.live && <a className="button-link" href={project.live}>Open live project</a>}
         {project.source && <a href={project.source}>View source on GitHub</a>}
       </div>
-      {project.tech?.length ? <p className="meta">{project.tech.join(' · ')}</p> : null}
+      <p className="meta">{details(project.kind, project.tech)}</p>
       {project.challenge && <section><h2>The challenge</h2><p>{project.challenge}</p></section>}
       {detail && <section><h2>{detail.heading}</h2><p>{detail.explanation}</p>
-        {detail.screenshot && <figure className="project-detail-image"><img src={'/project-images/' + project.slug + '.webp'} alt={detail.screenshot} /><figcaption>{detail.screenshot}</figcaption></figure>}
+        {detail.screenshot && <figure className="project-detail-image"><img src={'/project-images/' + project.slug + '.webp'} alt={detail.screenshot} width={shotSize[project.slug]?.[0]} height={shotSize[project.slug]?.[1]} /><figcaption>{detail.screenshot}</figcaption></figure>}
       </section>}
+      <p className="back-link"><a href="/work">More work</a></p>
     </article>
   );
 }
@@ -67,7 +77,7 @@ export function Library() {
           {books.map((book) => (
             <li key={book.slug}>
               <a className="book-link" href={'/library/' + book.slug}>
-                {book.cover ? <img src={book.cover} alt="" loading="lazy" /> : <span className="book-placeholder" aria-hidden="true">{book.title.slice(0, 1)}</span>}
+                {book.cover ? <img src={book.cover} alt="" width={200} height={300} loading="lazy" /> : <span className="book-placeholder" aria-hidden="true">{book.title.slice(0, 1)}</span>}
                 <strong dir="auto">{book.title}</strong>
                 <small dir="auto">{book.author}</small>
               </a>
@@ -82,9 +92,8 @@ export function Library() {
 export function Book({ book }: { book: typeof books[number] }) {
   return (
     <article className="page-column prose book-detail">
-      {book.cover && <img className="book-detail-cover" src={book.cover} alt={`${book.title} cover`} />}
+      {book.cover && <img className="book-detail-cover" src={book.cover} alt={`${book.title} cover`} width={200} height={300} />}
       <div>
-        <Crumb href="/library" label="Library" />
         <h1 tabIndex={-1} dir="auto">{book.title}</h1>
         <p className="lead" dir="auto">{book.author}</p>
         {book.notes && <section><h2>Reading notes</h2><p>{book.notes}</p></section>}
@@ -130,7 +139,6 @@ function PostText({ text }: { text: string }) {
 export function Note({ note }: { note: typeof notes[number] }) {
   return (
     <article className="page-column prose">
-      <p className="crumb"><a href="/garden">Garden</a> / <a href={'/garden/topics/' + note.topicSlug}>{note.topic}</a></p>
       <h1 tabIndex={-1}>{note.title}</h1>
       <p className="lead">{note.summary}</p>
       {note.sections.map(([title, body], index) => (
@@ -139,7 +147,7 @@ export function Note({ note }: { note: typeof notes[number] }) {
           {body.split(/\r?\n\s*\n/).map((paragraph, paragraphIndex) => <p key={paragraphIndex}><PostText text={paragraph} /></p>)}
         </section>
       ))}
-      <div className="inline-actions"><CopyButton text={() => new URL('/garden/' + note.slug, location.origin).href} /></div>
+      <div className="inline-actions"><a href={'/garden/topics/' + note.topicSlug}>More in {note.topic}</a><CopyButton text={() => new URL('/garden/' + note.slug, location.origin).href} /></div>
     </article>
   );
 }

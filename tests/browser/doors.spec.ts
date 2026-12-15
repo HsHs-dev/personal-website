@@ -54,7 +54,7 @@ test('Escape cancels entry, restores focus, and permits another entry', async ({
 
 test('door mood follows the site theme', async ({ page }) => {
   await ready(page);
-  const site = page.locator('.site');
+  const site = page.locator('html');
   const theme = await site.getAttribute('data-theme');
   await expect(page.locator('.hds-gallery')).toHaveAttribute('data-mood', theme === 'dark' ? 'night' : 'day');
   await page.getByRole('button', { name: theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme' }).click();

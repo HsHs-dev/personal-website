@@ -36,7 +36,7 @@ test('header links go directly to each room and browser history works', async ({
 
 test('theme switch is simple, accessible, and remembered', async ({ page }) => {
   await page.goto('/');
-  const site = page.locator('.site');
+  const site = page.locator('html');
   const initial = await site.getAttribute('data-theme');
   const control = page.getByRole('button', { name: initial === 'dark' ? 'Switch to light theme' : 'Switch to dark theme' });
   await control.click();
