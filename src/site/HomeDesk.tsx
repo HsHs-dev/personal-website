@@ -3,7 +3,6 @@ export function HomeDesk() {
   return (
     <figure className="home-desk" aria-hidden="true">
       <svg viewBox="0 0 640 440" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <ellipse cx="327" cy="210" rx="272" ry="179" fill="var(--desk-halo)" />
         <ellipse cx="326" cy="375" rx="267" ry="22" fill="var(--desk-shadow)" />
         <rect x="190" y="53" width="284" height="193" rx="13" fill="var(--desk-screen-frame)" />
         <rect x="201" y="64" width="262" height="169" rx="5" fill="var(--desk-screen)" />

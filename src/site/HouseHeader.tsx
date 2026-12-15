@@ -18,7 +18,7 @@ export function HouseHeader({ path, theme, toggleTheme }: Props) {
         <a href="/contact" aria-current={path === '/contact' ? 'page' : undefined}>Contact</a>
       </nav>
       <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}>
-        {theme === 'light' ? 'Dark' : 'Light'} theme
+        {theme === 'light' ? 'Dark' : 'Light'}
       </button>
     </header>
   );

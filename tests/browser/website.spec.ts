@@ -22,11 +22,11 @@ test('every page opens directly on phone and desktop without horizontal overflow
   expect(errors).toEqual([]);
 });
 
-test('home links go directly to each room and browser history works', async ({ page }) => {
+test('header links go directly to each room and browser history works', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Hassan’s Digital Space' })).toBeVisible();
   for (const room of ['About', 'Work', 'Library', 'Garden']) {
-    await page.getByRole('navigation', { name: 'Explore the rooms' }).getByRole('link', { name: new RegExp('^' + room) }).click();
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: room, exact: true }).click();
     await expect(page).toHaveURL(new RegExp('/' + room.toLowerCase() + '$'));
     await expect(page.locator('main h1')).toBeFocused();
     await page.goBack();
@@ -51,7 +51,7 @@ test('primary links have usable touch target sizes', async ({ page }) => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    const targets = await page.locator('.main-nav a, .theme-toggle, .room-list a').evaluateAll((elements) => elements.map((element) => {
+    const targets = await page.locator('.main-nav a, .theme-toggle, .hds-label').evaluateAll((elements) => elements.map((element) => {
       const box = element.getBoundingClientRect();
       return { width: box.width, height: box.height };
     }));
@@ -75,7 +75,7 @@ test('work, books, and garden remain browsable as ordinary links', async ({ page
   await expect(page.getByRole('link', { name: /Back to the library/ })).toBeVisible();
 
   await page.goto('/garden');
-  await expect(page.getByRole('heading', { name: 'Design' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Design', exact: true })).toBeVisible();
   const note = page.locator('.note-list a').first();
   const path = await note.getAttribute('href');
   await note.click();

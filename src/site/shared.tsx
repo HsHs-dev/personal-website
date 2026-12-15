@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 
-export function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="eyebrow">{children}</p>;
+/** Where a detail page sits: a link back to its room, plus optional context. */
+export function Crumb({ href, label, extra }: { href: string; label: string; extra?: string }) {
+  return <p className="crumb"><a href={href}>{label}</a>{extra ? <> / <span>{extra}</span></> : null}</p>;
 }
 
 export function CopyButton({ text, label = 'Copy link' }: { text: string | (() => string); label?: string }) {
@@ -14,9 +15,9 @@ export function CopyButton({ text, label = 'Copy link' }: { text: string | (() =
       setMessage('Copy is unavailable in this browser.');
     }
   }
-  return <span className="copy-control dp-copy"><button className="dp-button" type="button" onClick={() => void copy()}>{message === 'Copied' ? 'Copied' : label}</button><span role="status">{message}</span></span>;
+  return <span className="copy-control"><button type="button" onClick={() => void copy()}>{message === 'Copied' ? 'Copied' : label}</button><span role="status">{message === 'Copied' ? '' : message}</span></span>;
 }
 
-export function Hero({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
-  return <header className="page-heading">{eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}<h1 tabIndex={-1}>{title}</h1>{children}</header>;
+export function Hero({ title, children }: { title: string; children?: ReactNode }) {
+  return <header className="page-column page-heading"><h1 tabIndex={-1}>{title}</h1>{children}</header>;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { books, notes, projects, rooms, topics } from './content/house';
+import { books, notes, projects, topics } from './content/house';
 import { metadata } from './content/metadata';
 import { HouseHeader } from './site/HouseHeader';
 import { DoorGallery } from './components/doors';
@@ -91,7 +91,6 @@ function Home({ theme }: { theme: 'light' | 'dark' }) {
   return (
     <div className="home-page">
       <section className="home-intro" aria-labelledby="home-title">
-        <p className="eyebrow">A personal space</p>
         <h1 id="home-title" tabIndex={-1}>Hassan’s Digital Space</h1>
         <p className="intro-copy">A little about me, the things I make, the things I read, and the ideas I’m still thinking through.</p>
       </section>
@@ -102,15 +101,6 @@ function Home({ theme }: { theme: 'light' | 'dark' }) {
         onEnter={(door) => navigate('/' + door)}
         style={{ background: 'transparent' }}
       />
-      <nav className="room-list" aria-label="Explore the rooms">
-        {rooms.map((room) => (
-          <a href={'/' + room.id} key={room.id}>
-            <span>{room.name}</span>
-            <span>{room.caption}</span>
-            <span aria-hidden="true">→</span>
-          </a>
-        ))}
-      </nav>
       <p className="home-contact">Have a question or an idea? <a href="/contact">Get in touch</a>. <a href="/colophon">About this site</a>.</p>
     </div>
   );

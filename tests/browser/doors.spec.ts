@@ -11,11 +11,11 @@ async function ready(page: Page) {
   await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready');
 }
 
-test('homepage shows the four doors alongside plain room links', async ({ page }) => {
+test('homepage shows the four doors as plain links', async ({ page }) => {
   await ready(page);
   await expect(page.getByRole('heading', { name: 'Hassan’s Digital Space' })).toBeVisible();
   await expect(page.locator('.hds-label')).toHaveCount(4);
-  await expect(page.locator('.room-list a')).toHaveCount(4);
+  await expect(page.locator('a.hds-label')).toHaveCount(4);
 });
 
 test('each door enters its room, focuses the heading, and Back returns to the doors', async ({ page }) => {

@@ -10,18 +10,16 @@ const profiles = [
 
 export function Contact() {
   return (
-    <article className="reading-column prose">
-      <p className="eyebrow">Contact</p>
+    <article className="page-column prose">
       <h1 tabIndex={-1}>Say hello.</h1>
-      <p className="lead">A question, an idea, or just a hello. You can reach me here:</p>
-      <p className="contact-email"><a href={'mailto:' + email}>{email}</a></p>
-      <div className="inline-actions">
-        <a className="button-link" href={'mailto:' + email}>Open email app</a>
+      <p className="lead">A question, an idea, or just a hello.</p>
+      <div className="contact-email">
+        <a href={'mailto:' + email}>{email}</a>
         <CopyButton text={email} label="Copy email" />
       </div>
       <h2>Elsewhere</h2>
       <ul className="social-list">
-        {profiles.map(([name, handle, url]) => <li key={name}><a href={url}>{name} <span>@{handle}</span></a></li>)}
+        {profiles.map(([name, handle, url]) => <li key={name}><a href={url}><span>{name}</span><span>@{handle}</span></a></li>)}
       </ul>
     </article>
   );
