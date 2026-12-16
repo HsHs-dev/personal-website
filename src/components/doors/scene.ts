@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createDoorModel } from './art/models';
-import { WINDOW_PANES, contactShadowTexture, plasterTexture, windowGoboTexture } from './art/light';
+import { WINDOW_PANES, contactShadowTexture, createWindowGobo, plasterTexture } from './art/light';
 import { DOOR_IDS } from './catalog';
 import { entryFrame, ENTER_DURATION, REDUCED_ENTER_DURATION } from './transition';
 import type { DoorId, DoorMood } from './types';
@@ -20,7 +20,7 @@ interface SceneOptions {
   /** In the hall: where the floor line falls (px from the top), how tall the floor is, and the arrangement. */
   onHallLayout?: (layout: { floor: number; floorHeight: number; grid: boolean }) => void;
   /** In the hall: where the window's light falls on the floor in front of the doors, in stage pixels. */
-  onFloorLight?: (panes: [number, number][][], wall: [number, number][][]) => void;
+  onFloorLight?: (panes: [number, number][][]) => void;
   onSelect: (id: DoorId) => void;
   onHover: (id: DoorId | null) => void;
   onError: (error: Error) => void;
@@ -83,7 +83,8 @@ export async function createDoorScene(options: SceneOptions) {
     wall.position.set(0, 30, -1.32);
     wall.receiveShadow = true;
     const light = new THREE.SpotLight('#ffa63f', 0, 0, 0.2, 0.05, 0);
-    light.map = windowGoboTexture();
+    const gobo = createWindowGobo();
+    light.map = gobo.texture;
     light.castShadow = true;
     light.shadow.mapSize.set(1024, 1024);
     light.shadow.radius = 7;
@@ -114,7 +115,7 @@ export async function createDoorScene(options: SceneOptions) {
     landing.add(deck, nosing, upperSkirting);
     for (const part of [skirting, deck, nosing, upperSkirting]) { part.receiveShadow = true; part.castShadow = part === deck; }
     scene.add(wall, skirting, landing, light, light.target);
-    return { wall, light, contacts, landing };
+    return { wall, light, contacts, landing, gobo };
   })() : null;
 
   // Artwork resources are owned by this scene, never shared across mounts.
@@ -138,6 +139,9 @@ export async function createDoorScene(options: SceneOptions) {
   // Draw only when something changed: a still hall costs nothing per frame, and shadows (the
   // expensive part) are recomputed only when a door actually moves.
   let dirty = true;
+  // renderCost: how long frames that drew the scene take (an average), the measure of what this device can afford.
+  let swayOn = true, lastSway = 0, renderCost = 1 / 60, drewLastFrame = false;
+  const bornAt = performance.now();
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   const invalidate = (shadows = false) => { dirty = true; if (shadows) renderer.shadowMap.needsUpdate = true; };
@@ -149,7 +153,11 @@ export async function createDoorScene(options: SceneOptions) {
   function applyNumbers(values: number[]) {
     [sun.intensity, hemisphere.intensity, fill.intensity, floor.material.opacity] = values;
   }
+  let currentMood: DoorMood | null = null;
   function setMood(mood: DoorMood) {
+    // The same mood again is not a change: no relighting, no shadow pass.
+    if (mood === currentMood) return;
+    currentMood = mood;
     const before = moodColors.map(color => color.clone());
     const numbersBefore = moodNumbers();
     const night = mood === 'night';
@@ -314,37 +322,18 @@ export async function createDoorScene(options: SceneOptions) {
       });
       return out;
     };
-    // The same panes where they land on the wall (above the floor line), for the page's leaf shadows.
-    const wallZ = -1.32;
-    const toWall = (u: number, v: number) => {
-      point.set(u * 2 - 1, (1 - v) * 2 - 1, 0.5).unproject(projector);
-      dir.copy(point).sub(light.position).normalize();
-      const t = (wallZ - light.position.z) / dir.z;
-      return { x: light.position.x + dir.x * t, y: light.position.y + dir.y * t };
-    };
-    const above = (poly: { x: number; y: number }[]) => {
-      const out: { x: number; y: number }[] = [];
-      poly.forEach((a, i) => {
-        const b = poly[(i + 1) % poly.length];
-        if (a.y >= 0) out.push(a);
-        if ((a.y >= 0) !== (b.y >= 0)) { const k = a.y / (a.y - b.y); out.push({ x: a.x + (b.x - a.x) * k, y: 0 }); }
-      });
-      return out;
-    };
     const screen = new THREE.Vector3();
     const panes = WINDOW_PANES.map(([u0, v0, u1, v1]) => clip([toFloor(u0, v0), toFloor(u1, v0), toFloor(u1, v1), toFloor(u0, v1)])
       .map(({ x, z }) => [(screen.set(x, 0, 0).project(camera).x * 0.5 + 0.5) * width, floorTop + z * depthPx] as [number, number]))
       .filter(poly => poly.length >= 3);
-    const wall = WINDOW_PANES.map(([u0, v0, u1, v1]) => above([toWall(u0, v0), toWall(u1, v0), toWall(u1, v1), toWall(u0, v1)])
-      .map(({ x, y }) => { screen.set(x, y, wallZ).project(camera); return [(screen.x * 0.5 + 0.5) * width, (-screen.y * 0.5 + 0.5) * height] as [number, number]; }))
-      .filter(poly => poly.length >= 3);
-    options.onFloorLight(panes, wall);
+    options.onFloorLight(panes);
   }
 
   function hover(id: DoorId | null) {
     if (locked) return;
-    models.forEach(item => item.model.hover = item.id === id ? 1 : 0);
-    invalidate();
+    let changed = false;
+    models.forEach(item => { const next = item.id === id ? 1 : 0; if (item.model.hover !== next) { item.model.hover = next; changed = true; } });
+    if (changed) invalidate();
     canvas.style.cursor = id ? 'pointer' : 'default';
   }
   function preview(id: DoorId | null) {
@@ -379,8 +368,19 @@ export async function createDoorScene(options: SceneOptions) {
     return index === undefined ? null : DOOR_IDS[index];
   }
   const events = new AbortController();
-  canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'touch' && !locked) { const id = hit(e); hover(id); options.onHover(id); } }, { signal: events.signal });
-  canvas.addEventListener('pointerleave', () => { hover(null); options.onHover(null); }, { signal: events.signal });
+  // Raycast at most once a frame, and only tell the page when the door under the pointer changes.
+  let pendingMove: PointerEvent | null = null, lastHit: DoorId | null = null;
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch' || locked) return;
+    if (!pendingMove) requestAnimationFrame(() => {
+      const move = pendingMove; pendingMove = null;
+      if (!move || locked || disposed) return;
+      const id = hit(move);
+      if (id !== lastHit) { lastHit = id; hover(id); options.onHover(id); }
+    });
+    pendingMove = e;
+  }, { signal: events.signal });
+  canvas.addEventListener('pointerleave', () => { pendingMove = null; lastHit = null; hover(null); options.onHover(null); }, { signal: events.signal });
   canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; }, { signal: events.signal });
   canvas.addEventListener('pointerup', e => { if (!down || locked) return; const distance = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (distance <= 8) { const id = hit(e); if (id) options.onSelect(id); } }, { signal: events.signal });
   canvas.addEventListener('pointercancel', () => { down = null; }, { signal: events.signal });
@@ -396,7 +396,10 @@ export async function createDoorScene(options: SceneOptions) {
 
   renderer.setAnimationLoop(now => {
     // Keep to real time even if frames are slow (up to 100 ms a frame), so an entry never drags.
-    const dt = Math.min((now - last) / 1000, .1); last = now;
+    const realDt = (now - last) / 1000;
+    const dt = Math.min(realDt, .1); last = now;
+    if (drewLastFrame) renderCost = renderCost * 0.8 + realDt * 0.2;
+    drewLastFrame = false;
     if (disposed || document.hidden || (!visible && !entry)) return;
     elapsed += dt;
     if (moodTransition) {
@@ -407,6 +410,12 @@ export async function createDoorScene(options: SceneOptions) {
     }
     let moved = false;
     for (const { model } of models) moved = model.update(dt, elapsed, reduced) || moved;
+    // The tree outside sways about 15 times a second. Only lighting changes (no shadow pass), and it
+    // stops for good if this device takes too long per frame, so it never costs smoothness.
+    if (hallParts && swayOn && !reduced && !entry) {
+      if (now - bornAt > 2500 && renderCost > 0.025) swayOn = false;
+      else if (elapsed - lastSway > 0.066) { lastSway = elapsed; hallParts.gobo.update(elapsed); invalidate(); }
+    }
     // During an entry the camera dives in and the veil covers the hall, so shadows can stay as they were.
     if (moved) invalidate(!entry);
     if (!dirty && !entry && !moodTransition) return;
@@ -426,6 +435,7 @@ export async function createDoorScene(options: SceneOptions) {
       if (progress === 1) { const resolve = entry.resolve; entry = null; resolve(); }
     }
     renderer.render(scene, camera);
+    drewLastFrame = true;
   });
   renderer.render(scene, camera);
 
@@ -446,7 +456,7 @@ export async function createDoorScene(options: SceneOptions) {
       if (object instanceof THREE.Light && 'shadow' in object) (object.shadow as THREE.LightShadow | undefined)?.dispose();
     });
     environment.dispose();
-    if (hallParts) hallParts.light.map?.dispose();
+    if (hallParts) hallParts.gobo.texture.dispose();
     textures.forEach(texture => texture.dispose()); materials.forEach(material => material.dispose()); geometries.forEach(geometry => geometry.dispose());
     // Keep the canvas context reusable for prop changes and React Fast Refresh.
     scene.clear(); renderer.dispose();

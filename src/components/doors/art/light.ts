@@ -23,18 +23,95 @@ export const WINDOW_PANES: [number, number, number, number][] = [
   [X0, Y0 + SILL + BAR / 2, MID - BAR / 2, Y1], [MID + BAR / 2, Y0 + SILL + BAR / 2, X1, Y1],
 ];
 
-export function windowGoboTexture() {
-  return canvasTexture(512, 512, (c, w, h) => {
-    c.fillStyle = '#000';
-    c.fillRect(0, 0, w, h);
-    c.filter = 'blur(5px)';
-    // A warm centre, a little cooler at the edges, like real light through old glass.
-    const glow = c.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h / 2, w * 0.42);
+/**
+ * The window's light as the sun projects it, with a tree outside: branches and leaves sit between
+ * the sun and the glass, so their shadows arrive inside the beam, skewed exactly like it, falling
+ * across the doors and vanishing wherever a door blocks the sun. update(time) sways the branches.
+ */
+export function createWindowGobo(seed = 7) {
+  const size = 512;
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const make = (w: number, h: number) => { const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; return { canvas, c: canvas.getContext('2d')! }; };
+
+  // The panes, drawn once: soft edges come from drawing small and scaling up (works in every browser).
+  const panes = make(128, 128);
+  {
+    const { c } = panes;
+    const glow = c.createRadialGradient(64, 58, 2, 64, 64, 54);
     glow.addColorStop(0, '#fff');
     glow.addColorStop(1, '#d9d0c4');
     c.fillStyle = glow;
-    for (const [a, b, d, e] of WINDOW_PANES) c.fillRect(a * w, b * h, (d - a) * w, (e - b) * h);
-  });
+    for (const [a, b, d, e] of WINDOW_PANES) c.fillRect(a * 128, b * 128, (d - a) * 128, (e - b) * 128);
+  }
+
+  // The tree, drawn in its natural proportions on a 512 square, then squeezed to half width: the low sun
+  // stretches the window's light about twice as wide on the wall, which brings the leaves back to shape.
+  // Drawn at half resolution and scaled up when used: the edges come out soft, as a real shadow's do.
+  const leaves = make(128, 256);
+  {
+    const { c } = leaves;
+    c.scale(0.25, 0.5);
+    c.fillStyle = c.strokeStyle = '#000';
+    c.lineCap = c.lineJoin = 'round';
+    const leaf = (x: number, y: number, r: number, a: number) => {
+      c.beginPath(); c.ellipse(x, y, r, r * 0.42, a, 0, Math.PI * 2); c.fill();
+    };
+    const spray = (x: number, y: number, a: number, n: number) => {
+      for (let k = 0; k < n; k++) {
+        const t = k / n, d = 6 + t * 26;
+        leaf(x + Math.cos(a) * d + (random() - 0.5) * 14, y + Math.sin(a) * d + (random() - 0.5) * 14, 7 + random() * 7, a + (random() - 0.5) * 1.4);
+      }
+    };
+    const limb = (x: number, y: number, angle: number, length: number, width: number, depth: number) => {
+      const bend = (random() - 0.5) * 0.7;
+      const points: [number, number][] = [];
+      for (let i = 0; i <= 14; i++) { const t = i / 14, a = angle + bend * t * t; points.push([x + Math.cos(a) * length * t, y + Math.sin(a) * length * t]); }
+      c.lineWidth = width;
+      c.beginPath(); points.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.stroke();
+      points.forEach(([px, py], i) => {
+        if (i < 3 || random() > 0.7) return;
+        const side = random() < 0.5 ? -1 : 1, ta = angle + side * (0.6 + random() * 0.6), tl = 18 + random() * 30;
+        const tx = px + Math.cos(ta) * tl, ty = py + Math.sin(ta) * tl;
+        c.lineWidth = Math.max(1.5, width * 0.35);
+        c.beginPath(); c.moveTo(px, py); c.lineTo(tx, ty); c.stroke();
+        spray(tx, ty, ta, 5 + Math.floor(random() * 5));
+      });
+      if (depth > 0) for (const k of [5, 9]) limb(points[k][0], points[k][1], angle + (random() < 0.5 ? -1 : 1) * (0.4 + random() * 0.35), length * 0.55, width * 0.6, depth - 1);
+    };
+    limb(-20, 30, 0.42, 520, 9, 2);
+    limb(-20, 190, 0.12, 430, 7, 2);
+    limb(160, -20, 1.25, 300, 6, 1);
+  }
+
+  const { canvas, c } = make(size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+
+  function update(time: number) {
+    c.globalAlpha = 1;
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, size, size);
+    c.imageSmoothingEnabled = true;
+    c.drawImage(panes.canvas, 0, 0, size, size);
+    // The tree over the glass, plus a fainter, farther copy out of step: branches moving in a breeze.
+    const [x0, y0] = [WINDOW_PANES[0][0] * size, WINDOW_PANES[0][1] * size];
+    const layer = (scale: number, dx: number, dy: number, phase: number, speed: number, alpha: number, flip: boolean) => {
+      const sway = Math.sin(time * speed + phase) * 0.6 + Math.sin(time * speed * 2.3 + phase * 1.7) * 0.25;
+      c.save();
+      c.globalAlpha = alpha;
+      c.translate(x0 + dx, y0 + dy);
+      c.rotate(sway * 0.03);
+      c.translate(sway * 3, sway * 2);
+      if (flip) { c.scale(1, -1); c.translate(0, -512 * scale); }
+      c.drawImage(leaves.canvas, 0, 0, 256 * scale, 512 * scale);
+      c.restore();
+    };
+    layer(0.5, 46, 150, 2.1, 0.8, 0.28, true);
+    layer(0.74, -20, -16, 0, 0.55, 0.62, false);
+    texture.needsUpdate = true;
+  }
+  update(0);
+  return { texture, update };
 }
 
 /** Fine plaster grain, used as a bump map so raking light picks out the wall's surface. */

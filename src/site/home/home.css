@@ -34,17 +34,6 @@
 .home-floor-light { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; mix-blend-mode: screen; }
 .home-floor-light polygon { fill: #ff9440; opacity: 0.42; }
 
-/* Leaf shadows from a tree outside the window, clipped to the sunbeam. Two layers sway out of step,
-   like near and far branches. Only transforms animate, so it stays on the compositor. */
-.home-leaves { position: absolute; inset: 0; z-index: 1; pointer-events: none; clip-path: url(#sunbeam); mix-blend-mode: multiply; opacity: 0.5; transition: opacity 0.3s ease; }
-.home-leaves > div { position: absolute; left: -12%; top: -6%; width: 78%; aspect-ratio: 1400 / 1000; background: url('/eggs/leaf-shadows.webp') 0 0 / 100% 100% no-repeat; transform-origin: 0 20%; will-change: transform; }
-.home-leaves-far { left: -6%; top: 28%; width: 64%; opacity: 0.55; transform: scaleY(-1); }
-@media (prefers-reduced-motion: no-preference) {
-  .home-leaves-near { animation: branch-sway 7.5s ease-in-out infinite alternate; }
-  .home-leaves-far { animation: branch-sway-far 5.3s ease-in-out -2s infinite alternate; }
-}
-@keyframes branch-sway { from { transform: rotate(-1.1deg) translate(-6px, 2px); } to { transform: rotate(1.3deg) translate(8px, -3px); } }
-@keyframes branch-sway-far { from { transform: scaleY(-1) rotate(0.9deg) translate(4px, 0); } to { transform: scaleY(-1) rotate(-1.2deg) translate(-7px, 3px); } }
 .home-doors .hds-labels { z-index: 2; }
 
 /* The scene fills the hall. Its labels sit on the floor in front of each door. */
@@ -93,7 +82,6 @@
 /* Garden: a soft, round serif in leaf green, with a sprout. */
 .home-doors .hds-label[data-door='garden'] .hds-name {
   font: 600 clamp(1.4rem, 2.1vw, 1.75rem) 'Fraunces Variable', Georgia, serif;
-  font-variation-settings: 'SOFT' 100, 'WONK' 1;
   color: #b9f0c4;
 }
 .home-doors .hds-label[data-door='garden'] .hds-name::before { content: '❦ '; font-size: 0.7em; color: #8fd9a0; }
@@ -288,8 +276,7 @@
 .home-front, .home-plaque { transition: opacity 0.22s ease; }
 .home-room[data-entering] .home-front,
 .home-room[data-entering] .home-plaque,
-.home-room[data-entering] .home-floor-light,
-.home-room[data-entering] .home-leaves { opacity: 0; pointer-events: none; }
+.home-room[data-entering] .home-floor-light { opacity: 0; pointer-events: none; }
 .home-room[data-entering] .home-floor { transform: translateY(70%) scaleX(1.6); }
 @media (prefers-reduced-motion: reduce) {
   .home-room[data-entering] .home-floor { transform: none; }

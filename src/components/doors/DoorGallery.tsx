@@ -34,7 +34,10 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
   const descriptionId = useId();
   const busy = status === 'entering' || status === 'arrived' || status === 'error';
   const latest = useRef({ mood, reduced, onError, hall, onFloorLight, onHallLayout });
-  useEffect(() => { latest.current = { mood, reduced, onError, hall, onFloorLight, onHallLayout }; engine.current?.setMood(mood); engine.current?.setReducedMotion(reduced); }, [mood, reduced, onError, hall, onFloorLight, onHallLayout]);
+  // Callbacks are read through a ref, so a parent passing fresh functions never touches the scene.
+  useEffect(() => { latest.current = { mood, reduced, onError, hall, onFloorLight, onHallLayout }; });
+  useEffect(() => { engine.current?.setMood(mood); }, [mood]);
+  useEffect(() => { engine.current?.setReducedMotion(reduced); }, [reduced]);
 
   const reset = useCallback(() => {
     generation.current++; busyRef.current = false;
@@ -81,13 +84,14 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
     if (veil.current) veil.current.style.opacity = '0';
     labels.current.forEach(label => { label.style.opacity = '1'; });
     const timer = { id: 0 };
-    const fonts = document.fonts ? Promise.allSettled([document.fonts.load('600 52px HDSCaveat'), document.fonts.load('600 30px HDSLora'), document.fonts.load('600 20px HDSBody')]) : Promise.resolve();
+    // Wait only for the faces painted into the door art (canvas text cannot swap fonts later).
+    const fonts = document.fonts ? Promise.allSettled([document.fonts.load('600 52px HDSCaveat'), document.fonts.load('600 20px HDSBody')]) : Promise.resolve();
     const timeout = new Promise<void>(resolve => { timer.id = window.setTimeout(resolve, 2000); });
     void Promise.all([scenePromise ?? import('./scene'), Promise.race([fonts, timeout])]).then(async ([module]) => {
       clearTimeout(timer.id);
       if (cancelled || !canvas.current || !stage.current || !veil.current) return;
       const built = await module.createDoorScene({
-        canvas: canvas.current, container: stage.current, veil: veil.current, labels: labels.current, ids, hall: latest.current.hall, onFloorLight: (panes, wall) => latest.current.onFloorLight?.(panes, wall), onHallLayout: layout => latest.current.onHallLayout?.(layout), mood: latest.current.mood, reducedMotion: latest.current.reduced, maxPixelRatio,
+        canvas: canvas.current, container: stage.current, veil: veil.current, labels: labels.current, ids, hall: latest.current.hall, onFloorLight: panes => latest.current.onFloorLight?.(panes), onHallLayout: layout => latest.current.onHallLayout?.(layout), mood: latest.current.mood, reducedMotion: latest.current.reduced, maxPixelRatio,
         onSelect: id => { void selectRef.current(id); },
         onHover: id => { if (mounted.current) setHovered(id); },
         onError: error => { if (mounted.current) { setSceneError(error.message); latest.current.onError?.(error); } },

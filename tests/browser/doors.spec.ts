@@ -44,7 +44,9 @@ test('door labels are real links with destinations', async ({ page }) => {
 
 test('Escape cancels entry, restores focus, and permits another entry', async ({ page }) => {
   await ready(page);
-  await page.locator('[data-door=library]').click();
+  // Open and cancel back to back, so the entry cannot finish in between.
+  await page.locator('[data-door=library]').focus();
+  await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready', ENTRY);
   await expect(page.locator('[data-door=library]')).toBeFocused();

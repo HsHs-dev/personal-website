@@ -27,17 +27,27 @@ const HALL = { floorSpace: 270 };
  */
 export function HomeRoom() {
   const room = useRef<HTMLDivElement>(null);
-  const [hovered, setHovered] = useState<DoorId | null>(null);
   // Where the window's light lands on the floor, traced by the scene from the same sun that lights the wall.
   const [floorLight, setFloorLight] = useState<[number, number][][]>([]);
-  // The same beam where it lands on the wall: the tree outside only shades what the sun reaches.
-  const [wallLight, setWallLight] = useState<[number, number][][]>([]);
   // The chalk door stays until the hall is ready, then plays its opening and removes itself.
   const [sceneReady, setSceneReady] = useState(false);
   const [loaderGone, setLoaderGone] = useState(false);
   const hideLoader = useCallback(() => setLoaderGone(true), []);
   // While a door is being entered, the page's own layers (floor, rug, chalk, plaque) get out of the camera's way.
   const [entering, setEntering] = useState(false);
+
+  // Stable handlers: the door scene never needs to hear about a re-render of this page.
+  const markReady = useCallback(() => setSceneReady(true), []);
+  const followStatus = useCallback((status: string) => setEntering(status === 'entering' || status === 'arrived'), []);
+  const hoverSound = useCallback((door: DoorId | null) => { if (door) play(`hover:${door}`); }, []);
+  const followLayout = useCallback(({ floor, floorHeight, grid }: { floor: number; floorHeight: number; grid: boolean }) => {
+    // The scene decides where the floor meets the wall; the page's floor, rug and chalk follow it.
+    const node = room.current;
+    if (!node) return;
+    node.style.setProperty('--floor-line', `${floor}px`);
+    node.style.setProperty('--floor-h', `${floorHeight}px`);
+    node.dataset.layout = grid ? 'stacked' : 'row';
+  }, []);
 
   // The afternoon outside belongs to this room only: it fades in here and out when the visitor leaves.
   useEffect(() => {
@@ -60,7 +70,7 @@ export function HomeRoom() {
   }, { scope: room, dependencies: [sceneReady] });
 
   return (
-    <div className="home-room" ref={room} data-hovered={hovered ?? undefined} data-entering={entering || undefined}>
+    <div className="home-room" ref={room} data-entering={entering || undefined}>
       <svg className="home-defs" width="0" height="0" aria-hidden="true" focusable="false">
         {/* Chalk: the stroke is eaten by fine grain and wobbles slightly, like dusty chalk on wood. */}
         <filter id="chalk" x="-5%" y="-20%" width="110%" height="140%">
@@ -70,10 +80,6 @@ export function HomeRoom() {
           <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="1" seed="3" result="wobble" />
           <feDisplacementMap in="dusty" in2="wobble" scale="2" />
         </filter>
-        {/* The sunbeam's shape, on floor and wall: the leaf shadows only fall inside it. */}
-        <clipPath id="sunbeam" clipPathUnits="userSpaceOnUse">
-          {[...floorLight, ...wallLight].map((pane, i) => <polygon key={i} points={pane.map((p) => p.join(',')).join(' ')} />)}
-        </clipPath>
       </svg>
 
       <h1 id="home-title" tabIndex={-1} className="home-visually-hidden">Hassan’s Digital Space</h1>
@@ -97,27 +103,14 @@ export function HomeRoom() {
           hrefForDoor={(door) => '/' + door}
           onEnterStart={(door) => play(`door:${door}`)}
           onEnter={(door) => navigate('/' + door)}
-          onHoverChange={(door) => { setHovered(door); if (door) play(`hover:${door}`); }}
-          onFloorLight={(floor, wall) => { setFloorLight(floor); setWallLight(wall); }}
-          onHallLayout={({ floor, floorHeight, grid }) => {
-            // The scene decides where the floor meets the wall; the page's floor, rug and chalk follow it.
-            const node = room.current;
-            if (!node) return;
-            node.style.setProperty('--floor-line', `${floor}px`);
-            node.style.setProperty('--floor-h', `${floorHeight}px`);
-            node.dataset.layout = grid ? 'stacked' : 'row';
-          }}
+          onHoverChange={hoverSound}
+          onFloorLight={setFloorLight}
+          onHallLayout={followLayout}
           hideLoading
-          onReady={() => setSceneReady(true)}
-          onStatusChange={(status) => setEntering(status === 'entering' || status === 'arrived')}
+          onReady={markReady}
+          onStatusChange={followStatus}
           style={{ background: 'transparent' }}
         />
-      </div>
-
-      {/* A tree outside the window: its branches sway slowly in the sunbeam. */}
-      <div className="home-leaves" aria-hidden="true">
-        <div className="home-leaves-near" />
-        <div className="home-leaves-far" />
       </div>
 
       <div className="home-front">
