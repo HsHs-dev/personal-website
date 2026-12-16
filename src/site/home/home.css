@@ -135,7 +135,7 @@
 .home-front > * { pointer-events: auto; }
 
 /* The rug, laid flat in perspective. Its front left corner can fold back. */
-.home-rug-egg { position: relative; width: clamp(240px, calc((var(--floor-h, 300px) - 150px) * 3.2), min(60%, 640px)); }
+.home-rug-egg { position: relative; width: clamp(280px, calc((var(--floor-h, 300px) - 140px) * 3.8), min(72%, 780px)); }
 .rug-button {
   display: block;
   width: 100%;

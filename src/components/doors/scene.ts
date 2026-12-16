@@ -140,9 +140,25 @@ export async function createDoorScene(options: SceneOptions) {
   // Draw only when something changed: a still hall costs nothing per frame, and shadows (the
   // expensive part) are recomputed only when a door actually moves.
   let dirty = true;
-  // renderCost: how long frames that drew the scene take (an average), the measure of what this device can afford.
-  let swayOn = true, lastSway = 0, renderCost = 1 / 60, drewLastFrame = false;
-  const bornAt = performance.now();
+  // Living details (tree, fireflies) run only while this device keeps up. Judged on the typical length of
+  // frames that drew the scene, against the shortest frames this display gives (60 Hz, 120 Hz, or a
+  // power-saving 30), over a couple of seconds, so a single hiccup never switches them off.
+  let swayOn = true, lastSway = 0, drewLastFrame = false, retryAt = 0, rest = 20000, slowStreak = 0;
+  const samples: number[] = [];
+  let fastest = 1;
+  function pause() { swayOn = false; samples.length = 0; slowStreak = 0; retryAt = performance.now() + rest; rest *= 2; }
+  function judge(interval: number) {
+    if (interval > 0.5) return; // a paused or hidden tab, not a slow device
+    // A run of very slow frames needs no further evidence.
+    slowStreak = interval > 0.1 ? slowStreak + 1 : 0;
+    if (slowStreak >= 8) { pause(); return; }
+    fastest = Math.min(fastest * 1.002, interval);
+    samples.push(interval);
+    if (samples.length < 90) return;
+    const typical = [...samples].sort((a, b) => a - b)[45];
+    samples.length = 0;
+    if (typical > 0.05 || typical > fastest * 1.6) pause();
+  }
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   const invalidate = (shadows = false) => { dirty = true; if (shadows) renderer.shadowMap.needsUpdate = true; };
@@ -408,8 +424,10 @@ export async function createDoorScene(options: SceneOptions) {
     // Keep to real time even if frames are slow (up to 100 ms a frame), so an entry never drags.
     const realDt = (now - last) / 1000;
     const dt = Math.min(realDt, .1); last = now;
-    if (drewLastFrame) renderCost = renderCost * 0.8 + realDt * 0.2;
+    if (drewLastFrame && swayOn) judge(realDt);
     drewLastFrame = false;
+    // After a rest, give the living details another chance (the device may have been busy elsewhere).
+    if (!swayOn && retryAt && now > retryAt) { swayOn = true; retryAt = 0; }
     if (disposed || document.hidden || (!visible && !entry)) return;
     elapsed += dt;
     if (moodTransition) {
@@ -424,8 +442,7 @@ export async function createDoorScene(options: SceneOptions) {
     // 30 times a second, lighting only (no shadow pass), and they stop for good if this device takes
     // too long per frame, so they never cost smoothness.
     if (hallParts && swayOn && !reduced && !entry) {
-      if (now - bornAt > 2500 && renderCost > 0.025) swayOn = false;
-      else if (elapsed - lastSway > 1 / 30) {
+      if (elapsed - lastSway > 1 / 30) {
         lastSway = elapsed;
         hallParts.gobo.update(elapsed);
         for (const { model } of models) model.ambient(elapsed);
