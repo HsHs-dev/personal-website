@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createTextureTools } from './textures';
 import type { Book, LetteringOptions } from './textures';
 interface Leaf {mesh:THREE.Mesh; base:number; phase:number}
-export interface DoorModel {root:THREE.Group;pivot:THREE.Group;interior:THREE.Group;leaves:Leaf[];angle:number;target:number;hover:number;index:number;/** Advances the door; returns true if anything visibly moved this frame. */update(dt:number,time:number,reduced:boolean):boolean}
+export interface DoorModel {root:THREE.Group;pivot:THREE.Group;interior:THREE.Group;leaves:Leaf[];angle:number;target:number;hover:number;index:number;/** Living details that move on their own (the garden's fireflies); returns true if anything changed. */ambient(time:number):boolean;/** Advances the door; returns true if anything visibly moved this frame. */update(dt:number,time:number,reduced:boolean):boolean}
 export function createDoorModel(index:number):DoorModel {
 const {paintedWood,paper,lettering,sticker,growthMarks,scribbles,books,bookSpine,random}=createTextureTools(9274+index*101);
 
@@ -36,6 +36,22 @@ function frame(root:THREE.Object3D,material:THREE.Material,type:number){
 }
 function hinge(surface:THREE.Object3D){for(const y of [.55,3.25]){const h=cyl(surface,.035,.035,.2,-.96,y,.04,darkBrass);h.rotation.y=Math.PI/2;}}
 const handles: THREE.Group[]=[];
+let fireflies:{base:Float32Array;position:Float32Array;color:Float32Array;seeds:number[];geo:THREE.BufferGeometry}|null=null;
+function fireflyTick(time:number){
+  if(!fireflies)return false;
+  const {base,position,color,seeds,geo}=fireflies;
+  seeds.forEach((s,i)=>{
+    const t=time*(.35+(s%1)*.3);
+    position[i*3]=base[i*3]+Math.sin(t+s)*.13+Math.sin(t*2.3+s*2)*.04;
+    position[i*3+1]=base[i*3+1]+Math.sin(t*.8+s*1.3)*.16;
+    position[i*3+2]=base[i*3+2]+Math.cos(t*.6+s)*.05;
+    // Each one glows and fades on its own slow rhythm.
+    const glow=.15+.85*Math.max(0,Math.sin(time*(.6+(s*7)%.5)+s*3))**2;
+    color.set([glow,glow,glow],i*3);
+  });
+  geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;
+  return true;
+}
 function knob(parent:THREE.Object3D,x=.72,y=1.65){const surface=new THREE.Group();surface.position.set(x,y,0);parent.add(surface);handles.push(surface);x=0;y=0;box(surface,.105,.29,.035,x,y,.115,darkBrass,.025);const stem=cyl(surface,.032,.032,.11,x,y,.185,brass);stem.rotation.x=Math.PI/2;orb(surface,x,y,.265,.083,.083,.065,brass);}
 function panel(parent:THREE.Object3D,w:number,h:number,x:number,y:number,material:THREE.Material){box(parent,w+.07,h+.07,.038,x,y,.082,material,.025);box(parent,w,h,.02,x,y,.11,material,.02);}
 function book(parent:THREE.Object3D,desc:Book,w:number,h:number,x:number,y:number,z:number,lean=0){const g=new THREE.Group();parent.add(g);g.position.set(x,y,z);g.rotation.z=lean;box(g,w,h,.33,0,h/2,0,mat(desc.color),.009);box(g,w-.025,h-.045,.29,0,h/2,-.018,mat('#d9cdb0'),.003);box(g,w,.022,.35,0,.011,0,mat(desc.color),.003);box(g,w,.022,.35,0,h-.011,0,mat(desc.color),.003);decal(g,bookSpine(desc),w-.014,h-.014,0,h/2,.171);return g;}
@@ -103,7 +119,8 @@ function libraryDoor(surface:THREE.Object3D,root:THREE.Object3D){
 }
 
 function gardenDoor(surface:THREE.Object3D,root:THREE.Object3D,leaves:Leaf[]){
-  const glass=new THREE.MeshPhysicalMaterial({color:'#b4c8aa',roughness:.18,metalness:.02,transparent:true,opacity:.26,clearcoat:1,depthWrite:false});
+  // The garden glass glows faintly green, lit from the night garden behind it.
+  const glass=new THREE.MeshPhysicalMaterial({color:'#b4c8aa',emissive:'#7fd99a',emissiveIntensity:.45,roughness:.18,metalness:.02,transparent:true,opacity:.3,clearcoat:1,depthWrite:false});
   for(const x of [-.89,.89])box(surface,.15,3.73,.16,x,1.915,0,sage,.022);
   for(const y of [.13,1.04,3.73])box(surface,1.92,y===1.04?.12:.18,.16,0,y,0,sage,.02);
   box(surface,1.69,.76,.13,0,.58,0,sage,.022);panel(surface,1.4,.51,0,.58,sage);
@@ -132,7 +149,7 @@ function room(root:THREE.Object3D,index:number){
   box(g,.08,3.75,1.1,-.94,1.92,-.57,walls,.005);box(g,.08,3.75,1.1,.94,1.92,-.57,walls,.005);
   box(g,1.96,.08,1.18,0,.06,-.55,wood(index===3?'#8d986b':'#a38155'),.005);
   box(g,1.96,.08,1.18,0,3.77,-.55,walls,.005);
-  const glow=new THREE.PointLight(['#ffbd7c','#fff1cb','#ffbd69','#b4c8aa'][index],index===2?3:index===3?.8:1.4,4,2);glow.position.set(0,2.9,-.3);g.add(glow);
+  const glow=new THREE.PointLight(['#ffbd7c','#fff1cb','#ffbd69','#a6f0b4'][index],index===2?3:index===3?1.7:1.4,4,2);glow.position.set(0,2.9,-.3);g.add(glow);
   if(index===0){
     box(g,1.16,.66,.04,-.11,2.7,-1.03,mat('#9b7861'),.02);
     const notes:[string,number,number][]=[['#e4c56b',-.41,2.86],['#c0cfb3',-.04,2.8],['#dca797',.3,2.59],['#ece0bb',-.36,2.55]];
@@ -165,6 +182,17 @@ function room(root:THREE.Object3D,index:number){
     const pond=box(g,1.5,.025,.73,0,.115,-.58,new THREE.MeshPhysicalMaterial({color:'#254344',emissive:'#254344',emissiveIntensity:.5,metalness:.15,roughness:.24,clearcoat:.6}),.01);
     pond.rotation.y=.03;
     for(const [x,y] of [[-.48,2.3],[.32,1.9],[.61,2.8]])orb(g,x,y,-.94,.025,.025,.018,new THREE.MeshStandardMaterial({color:'#ded08a',emissive:'#ded08a',emissiveIntensity:.65}));
+    // Fireflies drifting in the night garden, seen through the glass: soft glowing points that wander and blink.
+    const count=13,base=new Float32Array(count*3),position=new Float32Array(count*3),color=new Float32Array(count*3),seeds:number[]=[];
+    for(let i=0;i<count;i++){base.set([-.72+random()*1.44,.45+random()*2.9,-.95+random()*.6],i*3);seeds.push(random()*Math.PI*2);}
+    position.set(base);
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(position,3));geo.setAttribute('color',new THREE.BufferAttribute(color,3));
+    const dot=document.createElement('canvas');dot.width=dot.height=64;const dc=dot.getContext('2d')!;const halo=dc.createRadialGradient(32,32,0,32,32,32);halo.addColorStop(0,'rgba(255,255,230,1)');halo.addColorStop(.18,'rgba(230,255,150,.9)');halo.addColorStop(.5,'rgba(180,255,120,.25)');halo.addColorStop(1,'rgba(160,255,120,0)');dc.fillStyle=halo;dc.fillRect(0,0,64,64);
+    const map=new THREE.CanvasTexture(dot);map.colorSpace=THREE.SRGBColorSpace;
+    const points=new THREE.Points(geo,new THREE.PointsMaterial({map,size:19,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexColors:true,toneMapped:false}));
+    points.raycast=()=>{};g.add(points);
+    fireflies={base,position,color,seeds,geo};
+    fireflyTick(0);
   }
   return g;
 }
@@ -186,6 +214,7 @@ function room(root:THREE.Object3D,index:number){
   root.traverse(obj=>{obj.userData.door=index;});
   return {
     root,pivot,interior,leaves,angle:0,target:0,hover:0,index,
+    ambient(time:number){return fireflyTick(time);},
     update(dt:number,time:number,reduced:boolean){
       const before=pivot.rotation.y+(handles[0]?.rotation.z??0);
       // Restore the gentle inviting crack on hover; explicit opening takes precedence.

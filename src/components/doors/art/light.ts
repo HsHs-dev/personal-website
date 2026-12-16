@@ -96,18 +96,20 @@ export function createWindowGobo(seed = 7) {
     // The tree over the glass, plus a fainter, farther copy out of step: branches moving in a breeze.
     const [x0, y0] = [WINDOW_PANES[0][0] * size, WINDOW_PANES[0][1] * size];
     const layer = (scale: number, dx: number, dy: number, phase: number, speed: number, alpha: number, flip: boolean) => {
-      const sway = Math.sin(time * speed + phase) * 0.6 + Math.sin(time * speed * 2.3 + phase * 1.7) * 0.25;
+      // A slow swing, a quicker flutter on top, and now and then a gust that pushes the branches further.
+      const gust = Math.max(0, Math.sin(time * 0.21 + phase)) ** 3;
+      const sway = Math.sin(time * speed + phase) * (0.7 + gust) + Math.sin(time * speed * 2.6 + phase * 1.7) * 0.3;
       c.save();
       c.globalAlpha = alpha;
       c.translate(x0 + dx, y0 + dy);
-      c.rotate(sway * 0.03);
-      c.translate(sway * 3, sway * 2);
+      c.rotate(sway * 0.075);
+      c.translate(sway * 9, sway * 4);
       if (flip) { c.scale(1, -1); c.translate(0, -512 * scale); }
       c.drawImage(leaves.canvas, 0, 0, 256 * scale, 512 * scale);
       c.restore();
     };
-    layer(0.5, 46, 150, 2.1, 0.8, 0.28, true);
-    layer(0.74, -20, -16, 0, 0.55, 0.62, false);
+    layer(0.5, 46, 150, 2.1, 1.1, 0.28, true);
+    layer(0.74, -20, -16, 0, 0.75, 0.62, false);
     texture.needsUpdate = true;
   }
   update(0);

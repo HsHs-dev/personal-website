@@ -385,7 +385,12 @@ export async function createDoorScene(options: SceneOptions) {
     });
     pendingMove = e;
   }, { signal: events.signal });
-  canvas.addEventListener('pointerleave', () => { pendingMove = null; lastHit = null; hover(null); options.onHover(null); }, { signal: events.signal });
+  canvas.addEventListener('pointerleave', e => {
+    pendingMove = null; lastHit = null;
+    // Moving from a door down onto its title hands the hover to the title; don't clear it after the title set it.
+    if ((e.relatedTarget as Element | null)?.closest?.('.hds-label')) return;
+    hover(null); options.onHover(null);
+  }, { signal: events.signal });
   canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; }, { signal: events.signal });
   canvas.addEventListener('pointerup', e => { if (!down || locked) return; const distance = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (distance <= 8) { const id = hit(e); if (id) options.onSelect(id); } }, { signal: events.signal });
   canvas.addEventListener('pointercancel', () => { down = null; }, { signal: events.signal });
@@ -415,11 +420,17 @@ export async function createDoorScene(options: SceneOptions) {
     }
     let moved = false;
     for (const { model } of models) moved = model.update(dt, elapsed, reduced) || moved;
-    // The tree outside sways about 15 times a second. Only lighting changes (no shadow pass), and it
-    // stops for good if this device takes too long per frame, so it never costs smoothness.
+    // Living details: the tree outside swaying in the sunbeam, the fireflies behind the garden glass.
+    // 30 times a second, lighting only (no shadow pass), and they stop for good if this device takes
+    // too long per frame, so they never cost smoothness.
     if (hallParts && swayOn && !reduced && !entry) {
       if (now - bornAt > 2500 && renderCost > 0.025) swayOn = false;
-      else if (elapsed - lastSway > 0.066) { lastSway = elapsed; hallParts.gobo.update(elapsed); invalidate(); }
+      else if (elapsed - lastSway > 1 / 30) {
+        lastSway = elapsed;
+        hallParts.gobo.update(elapsed);
+        for (const { model } of models) model.ambient(elapsed);
+        invalidate();
+      }
     }
     // A moving door moves its shadow too (on itself as well as the wall), so shadows follow it.
     // During an entry the veil covers the hall, so they can wait.
@@ -452,7 +463,7 @@ export async function createDoorScene(options: SceneOptions) {
     entry?.reject(new DOMException('Door scene unmounted', 'AbortError')); entry = null;
     const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
     scene.traverse(object => {
-      if (object instanceof THREE.Mesh) {
+      if (object instanceof THREE.Mesh || object instanceof THREE.Points) {
         geometries.add(object.geometry);
         for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
           materials.add(material);
