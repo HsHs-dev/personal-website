@@ -5,8 +5,11 @@
  * press. Howler (https://howlerjs.com/) is imported lazily at that moment and plays everything
  * through Web Audio. The mute choice is remembered in localStorage.
  *
- * Every sound is a free recording, credited on the colophon page:
- * - UI tones and door parts: Kenney's Interface Sounds and RPG Audio packs (CC0).
+ * Few sounds, each a real recording of something that makes sense for what was touched (after Josh
+ * Comeau's approach: quiet, sparing, never the identical sample twice). Credited on the colophon page:
+ * - Keys and switches: Josh Comeau's Button Sounds (MIT), multisampled recordings of real keyboards,
+ *   game controllers and switches, played on press and on release. https://buttons.joshwcomeau.com
+ * - Door handles, hinges and creaks, and the rug: Kenney's RPG Audio pack (CC0).
  * - Breeze and the whoosh: "Wind in the Trees" by Joseph Sardin, BigSoundBank (CC0).
  * - The bird phrases: iNaturalist observations released as CC0.
  * - The faraway chorus: Bryce Canyon National Park, NPS Sound Gallery (public domain).
@@ -15,7 +18,18 @@ import type { Howl as HowlType } from 'howler';
 
 type HowlerModule = typeof import('howler');
 type Door = 'about' | 'work' | 'library' | 'garden';
-export type Cue = 'tap' | 'press' | 'toggle' | 'whoosh' | 'rug' | 'pad' | 'wrong' | 'win' | 'sparkle' | `door:${Door}` | `hover:${Door}`;
+export type Cue = 'whoosh' | 'rug' | `door:${Door}`;
+/** Physical sounds from Button Sounds, self-hosted under /audio/buttons. */
+export type Press = 'hi75-soft' | 'guitar-toggle-on' | 'guitar-toggle-off' | 'ps5-snappy' | 'ps5-clicky' | 'tonal-on';
+const pressVolume: Record<Press, number> = {
+  'hi75-soft': 0.35, 'guitar-toggle-on': 0.4, 'guitar-toggle-off': 0.4, 'ps5-snappy': 0.4, 'ps5-clicky': 0.4, 'tonal-on': 0.35,
+};
+type Buttons = typeof import('button-sounds');
+let buttons: Promise<Buttons> | null = null;
+function buttonSounds() {
+  buttons ??= import('button-sounds').then((module) => { module.setPath('/audio/buttons/'); return module; });
+  return buttons;
+}
 
 const muteKey = 'hds-muted';
 const listeners = new Set<(muted: boolean) => void>();
@@ -29,26 +43,13 @@ const pending = new Set<Cue>();
 
 // One gain per cue, so the mix stays low and even. Door sounds sit a little forward.
 const cueFiles: Record<Cue, [file: string, volume: number]> = {
-  tap: ['ui-tap', 0.22],
-  press: ['ui-press', 0.3],
-  toggle: ['ui-toggle', 0.3],
-  whoosh: ['whoosh', 0.45],
-  rug: ['rug', 0.45],
-  pad: ['ui-pad', 0.3],
-  wrong: ['ui-wrong', 0.25],
-  win: ['ui-win', 0.4],
-  sparkle: ['ui-sparkle', 0.22],
-  'door:about': ['door-about', 0.5],
-  'door:work': ['door-work', 0.5],
-  'door:library': ['door-library', 0.55],
-  'door:garden': ['door-garden', 0.5],
-  // Hovering a door: the faintest touch of its handle, latch, hinge or glass.
-  'hover:about': ['hover-about', 0.14],
-  'hover:work': ['hover-work', 0.12],
-  'hover:library': ['hover-library', 0.12],
-  'hover:garden': ['hover-garden', 0.12],
+  whoosh: ['whoosh', 0.4],
+  rug: ['rug', 0.4],
+  'door:about': ['door-about', 0.45],
+  'door:work': ['door-work', 0.45],
+  'door:library': ['door-library', 0.5],
+  'door:garden': ['door-garden', 0.45],
 };
-let lastHover = 0;
 
 const sources = (name: string) => [`/audio/${name}.webm`, `/audio/${name}.m4a`];
 
@@ -113,15 +114,11 @@ function cue(name: Cue) {
 /** Play a cue. Before the first gesture or while muted this does nothing. */
 export function play(name: Cue) {
   if (muted) return;
-  // Sweeping the pointer across the doors should not chatter.
-  if (name.startsWith('hover:')) { const now = performance.now(); if (now - lastHover < 220) return; lastHover = now; }
   void start().then((module) => {
     if (!module || muted) return;
     const howl = cue(name);
     if (!howl) return;
-    const id = howl.play();
-    // A hair of variation keeps repeated taps from sounding mechanical.
-    if (name === 'tap' || name === 'press' || name === 'pad') howl.rate(0.96 + Math.random() * 0.08, id);
+    howl.play();
   });
 }
 
@@ -191,27 +188,70 @@ export function wantAmbience(on: boolean) {
   if (lib && !muted) ambience ??= startAmbience();
 }
 
+/** Press or release a physical sound (a random take each time, as the library does). */
+export function pressSound(name: Press, variant: 'press' | 'release' = 'press') {
+  if (muted) return;
+  void start().then(() => buttonSounds()).then((module) => {
+    if (muted) return;
+    module[variant](name, { volume: pressVolume[name], playbackRate: 0.97 + Math.random() * 0.06 });
+  }).catch(() => undefined);
+}
+
+/** A whole click: the press, then the release a moment later. */
+export function clickSound(name: Press) {
+  pressSound(name, 'press');
+  window.setTimeout(() => pressSound(name, 'release'), 70);
+}
+
 /**
- * One listener for the whole site: the first gesture unlocks audio, and every button or link
- * answers with a soft tap. Elements can choose another cue with data-sound, or opt out with
- * data-sound="none" (on themselves or any ancestor).
+ * One listener for the whole site. The first gesture unlocks audio. Elements marked data-press play
+ * that physical sound: the press when the pointer (or Enter/Space) goes down, the release when it
+ * comes up, like a real key. data-sound plays a recorded cue on click. Nothing else makes a sound.
  */
 export function installSoundListeners() {
   const unlock = () => { void start(); };
-  const click = (event: MouseEvent) => {
-    const target = (event.target as Element | null)?.closest('a, button, [role="button"], summary, label');
-    if (!target) return;
-    const opt = target.closest('[data-sound]')?.getAttribute('data-sound');
-    if (opt === 'none') return;
-    if (opt && opt in cueFiles) play(opt as Cue);
-    else play('tap');
+  let held: { element: Element; name: Press } | null = null;
+  const pressable = (target: EventTarget | null) => {
+    const element = (target as Element | null)?.closest?.('[data-press]');
+    const name = element?.getAttribute('data-press') as Press | null;
+    return element && name && name in pressVolume ? { element, name } : null;
   };
+  const down = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    held = pressable(event.target);
+    if (held) pressSound(held.name, 'press');
+  };
+  const up = () => { if (held) { pressSound(held.name, 'release'); held = null; } };
+  const keyDown = (event: KeyboardEvent) => {
+    if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
+    held = pressable(event.target);
+    if (held) pressSound(held.name, 'press');
+  };
+  const keyUp = (event: KeyboardEvent) => { if (event.key === 'Enter' || event.key === ' ') up(); };
+  const click = (event: MouseEvent) => {
+    const cue = (event.target as Element | null)?.closest('[data-sound]')?.getAttribute('data-sound');
+    if (cue && cue in cueFiles) play(cue as Cue);
+  };
+  // Warm the keys up front once audio is allowed, so the first press is never late.
+  const warm = () => { void start().then(() => buttonSounds()).then((m) => { m.load('hi75-soft'); m.load('guitar-toggle-on'); m.load('guitar-toggle-off'); }).catch(() => undefined); };
   window.addEventListener('pointerdown', unlock, { capture: true, once: true });
   window.addEventListener('keydown', unlock, { capture: true, once: true });
+  window.addEventListener('pointerdown', warm, { capture: true, once: true });
+  document.addEventListener('pointerdown', down, { capture: true });
+  document.addEventListener('pointerup', up, { capture: true });
+  document.addEventListener('pointercancel', up, { capture: true });
+  document.addEventListener('keydown', keyDown, { capture: true });
+  document.addEventListener('keyup', keyUp, { capture: true });
   document.addEventListener('click', click, { capture: true });
   return () => {
     window.removeEventListener('pointerdown', unlock, { capture: true });
     window.removeEventListener('keydown', unlock, { capture: true });
+    window.removeEventListener('pointerdown', warm, { capture: true });
+    document.removeEventListener('pointerdown', down, { capture: true });
+    document.removeEventListener('pointerup', up, { capture: true });
+    document.removeEventListener('pointercancel', up, { capture: true });
+    document.removeEventListener('keydown', keyDown, { capture: true });
+    document.removeEventListener('keyup', keyUp, { capture: true });
     document.removeEventListener('click', click, { capture: true });
   };
 }

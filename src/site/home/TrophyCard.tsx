@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { play } from '../sound';
+import { clickSound } from '../sound';
 
 const KEY = 'hds-nothing-trophy';
 
@@ -25,8 +25,7 @@ export function TrophyCard({ onClose }: { onClose: () => void }) {
     if (!node) return;
     if (!node.open) node.showModal();
     try { localStorage.setItem(KEY, new Date().toISOString()); } catch { /* fine */ }
-    play('win');
-    window.setTimeout(() => play('sparkle'), 380);
+    clickSound('tonal-on');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!reduced) {
       void import('canvas-confetti').then(({ default: confetti }) => {
@@ -69,7 +68,7 @@ export function TrophyCard({ onClose }: { onClose: () => void }) {
             : 'Awarded for lifting a rug and finding a secret that does absolutely nothing. Well played.'}
         </p>
         <form method="dialog">
-          <button className="trophy-button" type="submit" autoFocus>Keep it</button>
+          <button className="trophy-button" type="submit" autoFocus data-press="hi75-soft">Keep it</button>
         </form>
       </div>
     </dialog>

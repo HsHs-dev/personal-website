@@ -9,7 +9,7 @@ export function Accessibility() {
       <p className="lead">The site is built around plain links, readable text, and a layout that works with a keyboard or touch.</p>
       <section><h2>Getting around</h2><p>Use the navigation links to go directly to a room. On the home page, each door’s name is an ordinary link, so the rooms can be reached without the 3D scene. Tab moves between links and controls; Enter follows the selected link.</p></section>
       <section><h2>Motion</h2><p>The doors on the home page animate when opened; if your device asks for reduced motion, they open without the animation, and the other small animations are left out too.</p></section>
-      <section><h2>Sound</h2><p>The site plays quiet sounds: a soft tap for buttons and links, and on the home page an afternoon outside the window (a small breeze, a bird now and then). Nothing plays until you first click or press a key. The round speaker button in the header mutes everything, and the site remembers that choice. No information is ever given only by sound.</p></section>
+      <section><h2>Sound</h2><p>The site plays a few quiet sounds: a soft key press on the header links, a switch on the sound button, the doors as they open, and on the home page an afternoon outside the window (a small breeze, a bird now and then). Nothing plays until you first click or press a key. The round speaker button in the header mutes everything, and the site remembers that choice. No information is ever given only by sound.</p></section>
       <section><h2>Feedback</h2><p>If you find an access issue, <a href="/contact">please let me know</a>.</p></section>
     </article>
   );
@@ -42,7 +42,7 @@ export function Colophon() {
         <h2>Sounds and art</h2>
         <p>Every sound is a free recording, trimmed and mixed for this site:</p>
         <ul>
-          <li>Button taps, toggles, the game pad and the trophy fanfare: <a href="https://kenney.nl/assets/interface-sounds">Interface Sounds</a> by Kenney (CC0).</li>
+          <li>Keys, switches and the game pad: <a href="https://buttons.joshwcomeau.com/">Button Sounds</a> by Josh W. Comeau (MIT), recordings of real keyboards, footswitches and game controllers.</li>
           <li>Door handles, hinges and creaks, and the rug: <a href="https://kenney.nl/assets/rpg-audio">RPG Audio</a> by Kenney (CC0).</li>
           <li>The breeze and the whoosh: “Wind in the Trees” by Joseph Sardin, <a href="https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html">BigSoundBank</a> (CC0).</li>
           <li>Birds: common chaffinch by radoslawpuchalka (<a href="https://www.inaturalist.org/observations/72679719">iNaturalist</a>), Eurasian blackbird by kpmcfarland (<a href="https://www.inaturalist.org/observations/28407810">iNaturalist</a>) and European robin by lindanorbury (<a href="https://www.inaturalist.org/observations/210033902">iNaturalist</a>), all CC0.</li>

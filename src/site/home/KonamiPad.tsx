@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { play } from '../sound';
 import { KONAMI } from './konami';
 import type { KonamiStep } from './konami';
 
@@ -43,11 +42,9 @@ export function KonamiPad({ onClose, onWin }: { onClose: () => void; onWin: () =
     if (KONAMI[count] === step) {
       const next = count + 1;
       setCount(next);
-      play('pad');
       if (next === KONAMI.length) window.setTimeout(onWin, 220);
     } else {
       setCount(KONAMI[0] === step ? 1 : 0);
-      play('wrong');
       shake();
     }
   }
@@ -63,15 +60,15 @@ export function KonamiPad({ onClose, onWin }: { onClose: () => void; onWin: () =
         <div className="konami-body">
           <div className="konami-dpad">
             {ARROWS.map(({ step, label, area }) => (
-              <button key={step} type="button" data-step={step} className={`konami-arrow konami-${area}`} aria-label={label} onClick={() => press(step)}>
+              <button key={step} type="button" data-step={step} data-press="ps5-snappy" className={`konami-arrow konami-${area}`} aria-label={label} onClick={() => press(step)}>
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5l6 8H4z" /></svg>
               </button>
             ))}
             <span className="konami-hub" aria-hidden="true" />
           </div>
           <div className="konami-face">
-            <button type="button" className="konami-round" onClick={() => press('b')} aria-label="B"><span>B</span></button>
-            <button type="button" className="konami-round" onClick={() => press('a')} aria-label="A"><span>A</span></button>
+            <button type="button" className="konami-round" data-press="ps5-clicky" onClick={() => press('b')} aria-label="B"><span>B</span></button>
+            <button type="button" className="konami-round" data-press="ps5-clicky" onClick={() => press('a')} aria-label="A"><span>A</span></button>
           </div>
         </div>
         <p className="konami-caption">Tap outside to put it away</p>

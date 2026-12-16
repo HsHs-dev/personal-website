@@ -8,7 +8,6 @@ import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/cormorant-garamond/500-italic.css';
 import '@fontsource-variable/fraunces';
 import { DoorGallery } from '../../components/doors';
-import type { DoorId } from '../../components/doors';
 import { navigate } from '../useRoute';
 import { play, preload, wantAmbience } from '../sound';
 import { ChalkDoorLoader } from './ChalkDoorLoader';
@@ -39,7 +38,6 @@ export function HomeRoom({ active = true }: { active?: boolean }) {
   // Stable handlers: the door scene never needs to hear about a re-render of this page.
   const markReady = useCallback(() => setSceneReady(true), []);
   const followStatus = useCallback((status: string) => setEntering(status === 'entering' || status === 'arrived'), []);
-  const hoverSound = useCallback((door: DoorId | null) => { if (door) play(`hover:${door}`); }, []);
   const followLayout = useCallback(({ floor, floorHeight, grid }: { floor: number; floorHeight: number; grid: boolean }) => {
     // The scene decides where the floor meets the wall; the page's floor, rug and chalk follow it.
     const node = room.current;
@@ -53,7 +51,7 @@ export function HomeRoom({ active = true }: { active?: boolean }) {
   useEffect(() => {
     if (!active) return;
     wantAmbience(true);
-    preload('door:about', 'door:work', 'door:library', 'door:garden', 'hover:about', 'hover:work', 'hover:library', 'hover:garden');
+    preload('door:about', 'door:work', 'door:library', 'door:garden');
     return () => wantAmbience(false);
   }, [active]);
 
@@ -105,7 +103,6 @@ export function HomeRoom({ active = true }: { active?: boolean }) {
           hrefForDoor={(door) => '/' + door}
           onEnterStart={(door) => play(`door:${door}`)}
           onEnter={(door) => navigate('/' + door)}
-          onHoverChange={hoverSound}
           onFloorLight={setFloorLight}
           onHallLayout={followLayout}
           hideLoading
