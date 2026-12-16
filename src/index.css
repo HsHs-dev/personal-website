@@ -39,7 +39,7 @@ img, svg { max-width: 100%; }
 .site[data-room="home"] > main { flex: 1; min-height: 0; width: 100%; }
 @media (max-width: 599px) { .site[data-room="home"] { height: auto; min-height: 100svh; } }
 .wordmark { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; margin-left: -4px; border-radius: 12px; color: var(--header-ink, var(--ink)); font-weight: 650; line-height: 1.25; text-decoration: none; }
-.wordmark img { width: 36px; height: 36px; transition: transform 520ms var(--spring-bouncy); }
+.wordmark img { width: 40px; height: 40px; transition: transform 520ms var(--spring-bouncy); }
 .wordmark span { transition: transform 420ms var(--spring); }
 .wordmark:active img { transform: scale(0.86) rotate(4deg); transition-duration: 90ms; }
 
@@ -231,7 +231,7 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 @media (max-width: 480px) {
   .site-header-inner { padding-inline: 16px; }
   .wordmark { font-size: .94rem; }
-  .wordmark img { width: 30px; height: 30px; }
+  .wordmark img { width: 34px; height: 34px; }
   .main-nav { gap: 0 2px; }
   .main-nav a { font-size: .94rem; padding-inline: 10px; }
   .main-nav a::after { left: 10px; right: 10px; }

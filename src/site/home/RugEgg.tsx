@@ -51,6 +51,8 @@ export function RugEgg() {
     if (next && matchMedia('(pointer: coarse)').matches) setPadOpen(true);
   }
 
+  const closePad = useCallback(() => setPadOpen(false), []);
+  const closeTrophy = useCallback(() => setWon(false), []);
   const win = useCallback(() => {
     progress.current = 0;
     setPadOpen(false);
@@ -92,8 +94,8 @@ export function RugEgg() {
       </button>
       {/* Screen readers hear the hint, since the chalk on the floor is decoration. */}
       <p className="home-visually-hidden" aria-live="polite">{lifted ? 'Under the rug, someone wrote: Konami code.' : ''}</p>
-      {padOpen && <KonamiPad onClose={() => setPadOpen(false)} onWin={win} />}
-      {won && <TrophyCard onClose={() => setWon(false)} />}
+      {padOpen && <KonamiPad onClose={closePad} onWin={win} />}
+      {won && <TrophyCard onClose={closeTrophy} />}
     </div>
   );
 }

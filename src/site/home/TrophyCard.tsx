@@ -15,10 +15,15 @@ export function TrophyCard({ onClose }: { onClose: () => void }) {
   // Winning twice is still winning nothing, and the card says so.
   const [again] = useState(() => { try { return !!localStorage.getItem(KEY); } catch { return false; } });
 
+  // The celebration plays once per win. Re-renders (a resize, going fullscreen) hand this card a new
+  // onClose, so it is read through a ref instead of re-running the effect.
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
+
   useEffect(() => {
     const node = dialog.current;
     if (!node) return;
-    node.showModal();
+    if (!node.open) node.showModal();
     try { localStorage.setItem(KEY, new Date().toISOString()); } catch { /* fine */ }
     play('win');
     window.setTimeout(() => play('sparkle'), 380);
@@ -31,10 +36,10 @@ export function TrophyCard({ onClose }: { onClose: () => void }) {
         window.setTimeout(() => confetti({ particleCount: 60, angle: 120, spread: 55, origin: { x: 1, y: 0.7 }, colors, zIndex: 1000 }), 320);
       });
     }
-    const close = () => onClose();
+    const close = () => closeRef.current();
     node.addEventListener('close', close);
     return () => node.removeEventListener('close', close);
-  }, [onClose]);
+  }, []);
 
   useGSAP(() => {
     const mm = gsap.matchMedia();

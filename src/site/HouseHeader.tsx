@@ -7,7 +7,8 @@ export function HouseHeader({ path }: { path: string }) {
     <header className="site-header">
       <div className="site-header-inner">
         <a className="wordmark" href="/" aria-label="Hassan’s Digital Space, home">
-          <img src="/brand/mark.svg" width="36" height="36" alt="" />
+          {/* The pixel portrait, pre-scaled smoothly for each screen density (the SVG is a 166-pixel grid that turns jagged when squeezed). */}
+          <img src="/brand/mark-40.webp" srcSet="/brand/mark-40.webp 1x, /brand/mark-80.webp 2x, /brand/mark-120.webp 3x" width="40" height="40" alt="" decoding="async" />
           <span translate="no">Hassan’s Digital Space</span>
         </a>
         <nav className="main-nav" aria-label="Main navigation">

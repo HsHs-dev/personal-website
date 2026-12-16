@@ -28,7 +28,7 @@ test('each door enters its room, focuses the heading, and Back returns to the do
   for (const id of ['about', 'work', 'library', 'garden']) {
     await page.locator(`[data-door=${id}]`).click();
     await expect(page).toHaveURL(new RegExp(`/${id}$`), ENTRY);
-    await expect(page.locator('main h1')).toBeFocused();
+    await expect(page.locator('main:not([hidden]) h1')).toBeFocused();
     await page.goBack();
     await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready', ENTRY);
   }
@@ -131,6 +131,15 @@ test('hover cracks the door, closes on leave, and respects reduced motion', asyn
 });
 
 test('lifting the rug reveals the hint, and the Konami code wins the Nothing Trophy', async ({ page }) => {
+  // Count celebrations: the card records each win once. Resizing (going fullscreen) once replayed it.
+  await page.addInitScript(() => {
+    (window as unknown as { celebrations: number }).celebrations = 0;
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === 'hds-nothing-trophy') (window as unknown as { celebrations: number }).celebrations++;
+      return set.call(this, key, value);
+    };
+  });
   await ready(page);
   const rug = page.getByRole('button', { name: 'Lift the corner of the rug' });
   await rug.click();
@@ -138,6 +147,12 @@ test('lifting the rug reveals the hint, and the Konami code wins the Nothing Tro
   for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(key);
   const dialog = page.getByRole('dialog', { name: 'The Nothing Trophy' });
   await expect(dialog).toBeVisible();
+  await page.waitForTimeout(500);
+  const celebrations = () => page.evaluate(() => (window as unknown as { celebrations: number }).celebrations);
+  const afterWin = await celebrations();
+  for (const width of [1600, 1440, 1700, 1440]) { await page.setViewportSize({ width, height: 1100 }); await page.waitForTimeout(400); }
+  await expect(dialog).toBeVisible();
+  expect(await celebrations()).toBe(afterWin);
   await page.getByRole('button', { name: 'Keep it' }).click();
   await expect(dialog).toHaveCount(0);
 });

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { books, notes, projects, topics } from './content/house';
 import { metadata } from './content/metadata';
 import { HouseHeader } from './site/HouseHeader';
@@ -20,7 +20,12 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   const place = useRoute(initialPath);
   const [path] = place.url.split('?');
   const main = useRef<HTMLElement>(null);
+  const homeMain = useRef<HTMLElement>(null);
   const last = useRef(place.url);
+  // Once the hall has been built it stays: hidden and paused while a room is open, shown again
+  // instantly on the way back, with no second loading.
+  const [hallBuilt, setHallBuilt] = useState(!path);
+  if (!path && !hallBuilt) setHallBuilt(true);
 
   useEffect(() => installSoundListeners(), []);
 
@@ -45,11 +50,10 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
     if (last.current === place.url) return;
     last.current = place.url;
     window.scrollTo(0, place.scroll);
-    main.current?.querySelector('h1')?.focus({ preventScroll: true });
+    (path ? main : homeMain).current?.querySelector('h1')?.focus({ preventScroll: true });
   }, [place, path]);
 
   function page() {
-    if (!path) return <HomeRoom />;
     switch (path) {
       case '/about': return <About />;
       case '/work': return <Work />;
@@ -73,9 +77,16 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
     <div className="site" data-room={roomOf(path)}>
       <a className="skip-link" href="#content">Skip to content</a>
       <HouseHeader path={path} />
-      <main ref={main} key={place.url} id="content" className={path ? 'page-shell' : 'page-shell page-shell--room'} tabIndex={-1}>
-        {page()}
-      </main>
+      {hallBuilt && (
+        <main ref={homeMain} id={path ? undefined : 'content'} className="page-shell page-shell--room" tabIndex={-1} hidden={!!path} style={path ? { display: 'none' } : undefined}>
+          <HomeRoom active={!path} />
+        </main>
+      )}
+      {path && (
+        <main ref={main} key={place.url} id="content" className="page-shell" tabIndex={-1}>
+          {page()}
+        </main>
+      )}
     </div>
   );
 }

@@ -25,12 +25,15 @@ export function KonamiPad({ onClose, onWin }: { onClose: () => void; onWin: () =
     gsap.from('.konami-backdrop', { opacity: 0, duration: 0.25 });
   }, { scope });
 
+  // Set up once: re-renders around the pad must not refocus it or re-add listeners.
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') closeRef.current(); };
     window.addEventListener('keydown', onKey);
     scope.current?.querySelector<HTMLButtonElement>('button[data-step="ArrowUp"]')?.focus({ preventScroll: true });
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
 
   const shake = contextSafe(() => {
     gsap.fromTo('.konami-pad', { x: 0 }, { keyframes: { x: [-12, 10, -7, 4, 0] }, duration: 0.4, ease: 'power1.out' });

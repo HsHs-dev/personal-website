@@ -14,7 +14,7 @@ test('every page opens directly on phone and desktop without horizontal overflow
     await page.setViewportSize({ width, height: 900 });
     for (const path of [...paths, '/missing']) {
       await page.goto(path);
-      await expect(page.locator('main h1')).toBeVisible();
+      await expect(page.locator('main:not([hidden]) h1')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' at ' + width).toBe(true);
       await expect(page.locator('.main-nav a')).toHaveCount(5);
     }
@@ -28,7 +28,7 @@ test('header links go directly to each room and browser history works', async ({
   for (const room of ['About', 'Work', 'Library', 'Garden']) {
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: room, exact: true }).click();
     await expect(page).toHaveURL(new RegExp('/' + room.toLowerCase() + '$'));
-    await expect(page.locator('main h1')).toBeFocused();
+    await expect(page.locator('main:not([hidden]) h1')).toBeFocused();
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
   }
@@ -63,12 +63,12 @@ test('primary links have usable touch target sizes', async ({ page }) => {
 test('work, books, and garden remain browsable as ordinary links', async ({ page }) => {
   await page.goto('/work');
   await page.getByRole('link', { name: 'Brutal Tomato', exact: true }).click();
-  await expect(page.locator('main h1')).toHaveText('Brutal Tomato');
+  await expect(page.locator('main:not([hidden]) h1')).toHaveText('Brutal Tomato');
   await expect(page.getByRole('link', { name: 'Open live project' })).toHaveAttribute('href', 'https://brutal-tomato.netlify.app/');
 
   await page.goto('/library');
   await page.getByRole('link', { name: /Crime and Punishment/ }).click();
-  await expect(page.locator('main h1')).toHaveText('Crime and Punishment');
+  await expect(page.locator('main:not([hidden]) h1')).toHaveText('Crime and Punishment');
   await expect(page.getByRole('link', { name: /Back to the library/ })).toBeVisible();
 
   await page.goto('/garden');

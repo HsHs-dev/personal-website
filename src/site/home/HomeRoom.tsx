@@ -25,7 +25,7 @@ const HALL = { floorSpace: 270 };
  * The home room: a quiet hall on a late afternoon. Orange sun falls in through a window the
  * visitor never sees, onto a plaster wall and four doors standing on a wooden floor with a Sadu rug.
  */
-export function HomeRoom() {
+export function HomeRoom({ active = true }: { active?: boolean }) {
   const room = useRef<HTMLDivElement>(null);
   // Where the window's light lands on the floor, traced by the scene from the same sun that lights the wall.
   const [floorLight, setFloorLight] = useState<[number, number][][]>([]);
@@ -51,10 +51,11 @@ export function HomeRoom() {
 
   // The afternoon outside belongs to this room only: it fades in here and out when the visitor leaves.
   useEffect(() => {
+    if (!active) return;
     wantAmbience(true);
     preload('door:about', 'door:work', 'door:library', 'door:garden', 'hover:about', 'hover:work', 'hover:library', 'hover:garden');
     return () => wantAmbience(false);
-  }, []);
+  }, [active]);
 
   useGSAP(() => {
     if (!sceneReady) return;
@@ -99,6 +100,7 @@ export function HomeRoom() {
           className="home-doors"
           mood="afternoon"
           hall={HALL}
+          resetKey={active ? 'here' : 'away'}
           maxPixelRatio={1.5}
           hrefForDoor={(door) => '/' + door}
           onEnterStart={(door) => play(`door:${door}`)}
