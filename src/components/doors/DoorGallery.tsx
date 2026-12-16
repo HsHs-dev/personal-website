@@ -16,7 +16,7 @@ export const DoorGallery = forwardRef<DoorGalleryHandle, DoorGalleryProps>(funct
   return <DoorGalleryScene key={JSON.stringify([idsKey, maxPixelRatio])} {...props} idsKey={idsKey} maxPixelRatio={maxPixelRatio} ref={ref} />;
 });
 
-const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, hrefForDoor, onEnterStart, onError, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, hall, onHoverChange, onFloorLight, hideLoading = false, onReady, resetKey, className = '', style }, ref) {
+const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, hrefForDoor, onEnterStart, onError, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, hall, onHoverChange, onFloorLight, hideLoading = false, onReady, onStatusChange, resetKey, className = '', style }, ref) {
   const ids = useMemo(() => idsKey.split(',') as DoorId[], [idsKey]);
   const systemReduced = useSystemReducedMotion();
   const reduced = reducedMotion ?? systemReduced;
@@ -108,6 +108,10 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
   useEffect(() => { readyListener.current = onReady; });
   const isLoading = status === 'loading';
   useEffect(() => { if (!isLoading) readyListener.current?.(); }, [isLoading]);
+
+  const statusListener = useRef(onStatusChange);
+  useEffect(() => { statusListener.current = onStatusChange; });
+  useEffect(() => { statusListener.current?.(status); }, [status]);
 
   const hoverListener = useRef(onHoverChange);
   useEffect(() => { hoverListener.current = onHoverChange; });

@@ -35,6 +35,8 @@ export interface DoorGalleryProps {
   onHoverChange?: (door: DoorId | null) => void;
   /** Replace the built-in loading message with the page's own (the page draws it). */
   hideLoading?: boolean;
+  /** Follows the gallery through loading, ready, entering, arrived and error (to move page-side layers with it). */
+  onStatusChange?: (status: 'loading' | 'ready' | 'entering' | 'arrived' | 'error') => void;
   /** Called once the scene (or its fallback) is ready to show. */
   onReady?: () => void;
   /** Change to restore the closed gallery when keeping it mounted across routes. */

@@ -34,6 +34,8 @@ export function HomeRoom() {
   const [sceneReady, setSceneReady] = useState(false);
   const [loaderGone, setLoaderGone] = useState(false);
   const hideLoader = useCallback(() => setLoaderGone(true), []);
+  // While a door is being entered, the page's own layers (floor, rug, chalk, plaque) get out of the camera's way.
+  const [entering, setEntering] = useState(false);
 
   // The afternoon outside belongs to this room only: it fades in here and out when the visitor leaves.
   useEffect(() => {
@@ -56,7 +58,7 @@ export function HomeRoom() {
   }, { scope: room, dependencies: [sceneReady] });
 
   return (
-    <div className="home-room" ref={room} data-hovered={hovered ?? undefined}>
+    <div className="home-room" ref={room} data-hovered={hovered ?? undefined} data-entering={entering || undefined}>
       <svg className="home-defs" width="0" height="0" aria-hidden="true" focusable="false">
         {/* Chalk: the stroke is eaten by fine grain and wobbles slightly, like dusty chalk on wood. */}
         <filter id="chalk" x="-5%" y="-20%" width="110%" height="140%">
@@ -93,6 +95,7 @@ export function HomeRoom() {
           onFloorLight={setFloorLight}
           hideLoading
           onReady={() => setSceneReady(true)}
+          onStatusChange={(status) => setEntering(status === 'entering' || status === 'arrived')}
           style={{ background: 'transparent' }}
         />
       </div>
