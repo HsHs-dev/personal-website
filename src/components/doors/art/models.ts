@@ -24,7 +24,9 @@ const cream=mat('#eee5d2');
 
 function frame(root:THREE.Object3D,material:THREE.Material,type:number){
   for(const x of [-1.065,1.065]){
-    box(root,.19,3.94,.32,x,1.97,0,material,.035);
+    // Garden: rustic round posts rather than square jambs.
+    if(type===3){const post=cyl(root,.11,.125,3.94,x,1.97,0,material);post.scale.z=1.35;}
+    else box(root,type===1?.15:type===2?.26:.19,3.94,type===2?.4:.32,x,1.97,0,material,type===0?.07:.035);
     box(root,.25,.21,.39,x,.105,.015,material,.025);
     box(root,.24,.18,.37,x,3.77,.015,material,.025);
     box(root,.035,3.48,.04,x+(x>0?.04:-.04),1.95,.185,material,.008);
@@ -33,6 +35,38 @@ function frame(root:THREE.Object3D,material:THREE.Material,type:number){
   box(root,2.48,.075,.47,0,4.08,.015,material,.02);
   box(root,2.18,.09,.55,0,.045,.02,type===2?walnut:material,.02);
   if(type===0){decal(root,growthMarks(),.19,2.95,-1.067,1.8,.18);for(let i=0;i<6;i++){const y=random()*3.7;box(root,.018+random()*.05,.04+random()*.14,.004,(i%2?1:-1)*1.13,y,.172,mat('#b8a586'),.003);}}
+}
+/** Above and around each door, its own structure: no two doors share a skeleton. */
+function crown(root:THREE.Object3D,type:number){
+  if(type===0){
+    // A playful round arch with a stained-glass sunrise in the fanlight.
+    const arch=mesh(new THREE.TorusGeometry(1.02,.09,12,48,Math.PI),ivory,root,0,4.12,.04);arch.scale.z=1.6;
+    const rays=['#ffcf6e','#ff9f7a','#f6a6c1','#a9c8ff','#9fe0b4'];
+    rays.forEach((color,i)=>{const wedge=mesh(new THREE.CircleGeometry(.93,10,i*Math.PI/5,Math.PI/5),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35,roughness:.4}),root,0,4.12,.035);wedge.castShadow=false;});
+    for(let i=1;i<5;i++){const bar=box(root,.045,.93,.03,0,0,.06,ivory,.01);bar.position.set(Math.cos(i*Math.PI/5)*.465,4.12+Math.sin(i*Math.PI/5)*.465,.06);bar.rotation.z=i*Math.PI/5-Math.PI/2;}
+    cyl(root,.15,.15,.05,0,4.12,.06,ivory).rotation.x=Math.PI/2;
+  }else if(type===1){
+    // An office transom: a glass panel over the door in a slim dark metal frame.
+    const metal=mat('#2f3337',.45,.6);
+    box(root,2.3,.62,.05,0,4.47,.03,metal,.01);
+    box(root,2.16,.5,.02,0,4.47,.06,new THREE.MeshStandardMaterial({color:'#cfd8cf',emissive:'#e8efe2',emissiveIntensity:.25,roughness:.25,metalness:.1}),.005);
+    for(const x of [-.36,.36])box(root,.035,.5,.03,x,4.47,.075,metal,.004);
+    box(root,2.42,.06,.12,0,4.8,.04,metal,.01);
+  }else if(type===2){
+    // A classical surround: a triangular pediment over a row of dentils, capitals on the pilasters.
+    const shape=new THREE.Shape();shape.moveTo(-1.38,0);shape.lineTo(1.38,0);shape.lineTo(0,.72);shape.closePath();
+    const pediment=mesh(new THREE.ExtrudeGeometry(shape,{depth:.3,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:2}),walnut,root,0,4.13,-.13);
+    pediment.castShadow=true;
+    const inner=new THREE.Shape();inner.moveTo(-1.08,.08);inner.lineTo(1.08,.08);inner.lineTo(0,.6);inner.closePath();
+    mesh(new THREE.ExtrudeGeometry(inner,{depth:.04,bevelEnabled:false}),wood('#7a5a42'),root,0,4.13,.17).castShadow=false;
+    for(let i=0;i<13;i++)box(root,.09,.07,.08,-1.08+i*.18,4.09,.24,walnut,.008);
+    for(const x of [-1.065,1.065]){box(root,.34,.14,.46,x,3.84,.02,walnut,.02);for(const dx of [-.06,0,.06])box(root,.018,3.3,.02,x+dx,1.95,.21,wood('#4f3b2e'),.004);}
+  }else{
+    // A wooden arbor arching over the door, with a vine climbing it.
+    const arch=mesh(new THREE.TorusGeometry(1.08,.075,10,40,Math.PI),sage,root,0,3.92,.02);arch.scale.z=1.4;
+    for(const a of [.55,1.05,1.57,2.09,2.6]){const slat=box(root,.06,.06,.5,Math.cos(a)*1.08,3.92+Math.sin(a)*1.08,.02,wood('#8d986b'),.01);slat.rotation.z=a;}
+    for(let i=0;i<16;i++){const a=.15+i*.19,r=1.08+(random()-.5)*.12;const leaf=orb(root,Math.cos(a)*r,3.92+Math.sin(a)*r,.12+random()*.08,.07,.15,.025,mat(['#748954','#8c9a61','#abb17a'][i%3]));leaf.rotation.z=a+(random()-.5);}
+  }
 }
 function hinge(surface:THREE.Object3D){for(const y of [.55,3.25]){const h=cyl(surface,.035,.035,.2,-.96,y,.04,darkBrass);h.rotation.y=Math.PI/2;}}
 const handles: THREE.Group[]=[];
@@ -199,7 +233,7 @@ function room(root:THREE.Object3D,index:number){
 
 
   const root=new THREE.Group();root.name=['About','Work','Library','Garden'][index];
-  const leaves:Leaf[]=[];const interior=room(root,index);frame(root,[ivory,officeWood,walnut,sage][index],index);
+  const leaves:Leaf[]=[];const interior=room(root,index);frame(root,[ivory,officeWood,walnut,sage][index],index);crown(root,index);
   const pivot=new THREE.Group();pivot.position.set(-.96,0,.16);root.add(pivot);const surface=new THREE.Group();surface.position.x=.96;pivot.add(surface);
   [aboutDoor,officeDoor,libraryDoor,gardenDoor][index](surface,root,leaves);
   if(index===0 || index===2){

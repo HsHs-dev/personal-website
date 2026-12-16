@@ -40,7 +40,8 @@ export async function createDoorScene(options: SceneOptions) {
   renderer.setClearColor(0x000000, 0);
   // Development only: lets the browser tests read frame statistics.
   if (import.meta.env.DEV) Object.assign(window, { __hdsRenderer: renderer });
-  renderer.setPixelRatio(Math.max(1, Math.min(window.devicePixelRatio, options.maxPixelRatio, container.clientWidth <= 760 ? 1.5 : 2)));
+  let pixelRatio = Math.max(1, Math.min(window.devicePixelRatio, options.maxPixelRatio, container.clientWidth <= 760 ? 1.5 : 2));
+  renderer.setPixelRatio(pixelRatio);
   renderer.shadowMap.enabled = true;
   // In the hall, a neutral tone map keeps the afternoon orange honest.
   // PCF soft shadows: no light leaking where parts overlap (variance maps leaked on the sunlit door), and cheaper.
@@ -61,7 +62,7 @@ export async function createDoorScene(options: SceneOptions) {
   const sun = new THREE.DirectionalLight('#fff1d8', 3.2);
   sun.position.set(-4, 9, 7);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024); // its shadows are soft anyway: a quarter of the pixels
   Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 12, bottom: -10, near: .5, far: 35 });
   sun.shadow.normalBias = .035;
   sun.shadow.bias = -.0001;
@@ -88,7 +89,7 @@ export async function createDoorScene(options: SceneOptions) {
     const gobo = createWindowGobo();
     light.map = gobo.texture;
     light.castShadow = true;
-    light.shadow.mapSize.set(2048, 2048);
+    light.shadow.mapSize.set(1536, 1536);
     light.shadow.radius = 3;
     light.shadow.bias = -0.0004;
     light.shadow.normalBias = 0.03;
@@ -134,6 +135,7 @@ export async function createDoorScene(options: SceneOptions) {
   let baseHeight = 6.6;
   const baseTarget = new THREE.Vector3();
   const aim = new THREE.Vector3();
+  const offset = new THREE.Vector3(); // reused every frame of an entry, so nothing is allocated mid-move
   let entry: { id: DoorId; elapsed: number; duration: number; reduced: boolean; resolve: () => void; reject: (reason: Error) => void } | null = null;
   let locked = false;
   let visible = true;
@@ -157,7 +159,12 @@ export async function createDoorScene(options: SceneOptions) {
     if (samples.length < 90) return;
     const typical = [...samples].sort((a, b) => a - b)[45];
     samples.length = 0;
-    if (typical > 0.05 || typical > fastest * 1.6) pause();
+    // Missing the display's refresh: first give up a little sharpness, and only when already at 1x
+    // let the living details rest. Smoothness comes before resolution.
+    if (typical > 0.05 || typical > fastest * 1.25) {
+      if (pixelRatio > 1.01) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); fit(); }
+      else if (typical > fastest * 1.6 || typical > 0.05) pause();
+    }
   }
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
@@ -237,7 +244,7 @@ export async function createDoorScene(options: SceneOptions) {
   function fit() {
     const width = Math.max(container.clientWidth, 1), height = Math.max(container.clientHeight, 1);
     // In the hall the stacked top row stands on a landing, with room under it for the lower row's labels.
-    const upper = hall ? 6.9 : 5.7;
+    const upper = hall ? 7.8 : 5.7;
     let grid = width <= 1000 && ids.length > 2;
     const aspect = width / height;
     let floorFraction = 0;
@@ -247,13 +254,15 @@ export async function createDoorScene(options: SceneOptions) {
       // any height left over is shared between a little more wall and a little more floor, never a void.
       const floorBand = Math.min(hall.floorSpace, height * 0.42);
       const rowWidth = ids.length * 3.35 + (width < 1250 ? 2.2 : 4.4);
-      const rowScale = Math.min(width / rowWidth, (height - floorBand) / (4.4 + 0.7));
-      const gridScale = ids.length > 2 ? Math.min(width / 7.6, (height - floorBand) / (upper + 4.4 + 1.25)) : 0;
+      // Doors with their crowns (arch, transom, pediment, arbor) stand about 5.3 tall.
+      const tall = 5.3;
+      const rowScale = Math.min(width / rowWidth, (height - floorBand) / (tall + 0.5));
+      const gridScale = ids.length > 2 ? Math.min(width / 7.6, (height - floorBand) / (upper + tall + 1)) : 0;
       // A row needs room for each door's label under it; otherwise stack two by two.
       const rowFits = width / ids.length >= 215;
       grid = ids.length > 2 && (!rowFits || gridScale > rowScale * 1.08);
       const scale = grid ? gridScale : rowScale;
-      const content = (grid ? upper + 4.4 + 1.25 : 4.4 + 0.7) * scale;
+      const content = (grid ? upper + tall + 1 : tall + 0.5) * scale;
       const spare = Math.max(0, height - floorBand - content);
       const floorPx = content + spare * 0.3;
       floorFraction = floorPx / height;
@@ -460,7 +469,7 @@ export async function createDoorScene(options: SceneOptions) {
       const frame = entryFrame(progress, entry.reduced);
       const selected = models.find(item => item.id === entry!.id)!.model;
       aim.set(selected.root.position.x, selected.root.position.y + 1.9, -.55).lerp(baseTarget, 1 - frame.travel);
-      camera.position.copy(aim).add(new THREE.Vector3(0, 2.3 * (1 - frame.travel), 26 - 23 * frame.travel));
+      camera.position.copy(aim).add(offset.set(0, 2.3 * (1 - frame.travel), 26 - 23 * frame.travel));
       camera.lookAt(aim);
       camera.zoom = THREE.MathUtils.lerp(1, baseHeight / 1.35, frame.travel);
       camera.updateProjectionMatrix();

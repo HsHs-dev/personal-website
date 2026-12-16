@@ -18,7 +18,7 @@ import './home.css';
 gsap.registerPlugin(useGSAP);
 
 /** Floor kept in front of the doors, in pixels: door labels, the rug and the chalk invitation. */
-const HALL = { floorSpace: 270 };
+const HALL = { floorSpace: 330 };
 
 /**
  * The home room: a quiet hall on a late afternoon. Orange sun falls in through a window the

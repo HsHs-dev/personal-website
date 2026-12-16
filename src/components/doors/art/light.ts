@@ -29,7 +29,8 @@ export const WINDOW_PANES: [number, number, number, number][] = [
  * across the doors and vanishing wherever a door blocks the sun. update(time) sways the branches.
  */
 export function createWindowGobo(seed = 7) {
-  const size = 512;
+  // 256 square, no mipmaps: each sway update uploads a quarter of the data and generates nothing.
+  const size = 256;
   const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const make = (w: number, h: number) => { const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; return { canvas, c: canvas.getContext('2d')! }; };
 
@@ -86,6 +87,8 @@ export function createWindowGobo(seed = 7) {
   const { canvas, c } = make(size, size);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
 
   function update(time: number) {
     c.globalAlpha = 1;
@@ -95,17 +98,18 @@ export function createWindowGobo(seed = 7) {
     c.drawImage(panes.canvas, 0, 0, size, size);
     // The tree over the glass, plus a fainter, farther copy out of step: branches moving in a breeze.
     const [x0, y0] = [WINDOW_PANES[0][0] * size, WINDOW_PANES[0][1] * size];
+    const k = size / 512; // the tree was laid out on a 512 texture
     const layer = (scale: number, dx: number, dy: number, phase: number, speed: number, alpha: number, flip: boolean) => {
       // A slow swing, a quicker flutter on top, and now and then a gust that pushes the branches further.
       const gust = Math.max(0, Math.sin(time * 0.21 + phase)) ** 3;
       const sway = Math.sin(time * speed + phase) * (0.7 + gust) + Math.sin(time * speed * 2.6 + phase * 1.7) * 0.3;
       c.save();
       c.globalAlpha = alpha;
-      c.translate(x0 + dx, y0 + dy);
+      c.translate(x0 + dx * k, y0 + dy * k);
       c.rotate(sway * 0.075);
-      c.translate(sway * 9, sway * 4);
-      if (flip) { c.scale(1, -1); c.translate(0, -512 * scale); }
-      c.drawImage(leaves.canvas, 0, 0, 256 * scale, 512 * scale);
+      c.translate(sway * 9 * k, sway * 4 * k);
+      if (flip) { c.scale(1, -1); c.translate(0, -512 * scale * k); }
+      c.drawImage(leaves.canvas, 0, 0, 256 * scale * k, 512 * scale * k);
       c.restore();
     };
     layer(0.5, 46, 150, 2.1, 1.1, 0.28, true);
