@@ -166,8 +166,11 @@ test('on touch screens the rug brings out a game pad that takes the code', async
   await page.getByRole('button', { name: 'Lift the corner of the rug' }).tap();
   const pad = page.getByRole('dialog', { name: 'Enter the Konami code' });
   await expect(pad).toBeVisible();
-  const box = await pad.boundingBox();
-  expect(box && box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844).toBeTruthy();
+  // The pad springs in, so wait for it to settle on screen.
+  await expect.poll(async () => {
+    const box = await pad.boundingBox();
+    return Boolean(box && box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844);
+  }, { timeout: 10_000 }).toBe(true);
   for (const name of ['Up', 'Up', 'Down', 'Down', 'Left', 'Right', 'Left', 'Right', 'B', 'A']) await pad.getByRole('button', { name, exact: true }).tap();
   await expect(page.getByRole('dialog', { name: 'The Nothing Trophy' })).toBeVisible();
   await context.close();
