@@ -42,8 +42,9 @@ export async function createDoorScene(options: SceneOptions) {
   if (import.meta.env.DEV) Object.assign(window, { __hdsRenderer: renderer });
   renderer.setPixelRatio(Math.max(1, Math.min(window.devicePixelRatio, options.maxPixelRatio, container.clientWidth <= 760 ? 1.5 : 2)));
   renderer.shadowMap.enabled = true;
-  // In the hall, soft variance shadows and a neutral tone map keep the afternoon orange honest.
-  renderer.shadowMap.type = hall ? THREE.VSMShadowMap : THREE.PCFSoftShadowMap;
+  // In the hall, a neutral tone map keeps the afternoon orange honest.
+  // PCF soft shadows: no light leaking where parts overlap (variance maps leaked on the sunlit door), and cheaper.
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = hall ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = hall ? 1 : 1.02;
   const scene = new THREE.Scene();
@@ -52,7 +53,8 @@ export async function createDoorScene(options: SceneOptions) {
   const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
   scene.environment = environment;
-  scene.environmentIntensity = hall ? 0.28 : 0.4;
+  // In the hall the studio environment is kept low: it is neutral, and turned the shaded sunny door grey.
+  scene.environmentIntensity = hall ? 0.1 : 0.4;
   const backdrop = new THREE.Color();
   scene.background = backdrop;
   const camera = new THREE.OrthographicCamera(-8, 8, 4, -4, .1, 60);
@@ -86,11 +88,9 @@ export async function createDoorScene(options: SceneOptions) {
     const gobo = createWindowGobo();
     light.map = gobo.texture;
     light.castShadow = true;
-    light.shadow.mapSize.set(1024, 1024);
-    light.shadow.radius = 7;
-    light.shadow.blurSamples = 12;
-    light.shadow.bias = -0.0006;
-    light.shadow.normalBias = 0.02;
+    light.shadow.mapSize.set(2048, 2048);
+    light.shadow.bias = -0.0004;
+    light.shadow.normalBias = 0.03;
     light.shadow.camera.near = 8;
     light.shadow.camera.far = 70;
     const contact = contactShadowTexture();
@@ -142,7 +142,6 @@ export async function createDoorScene(options: SceneOptions) {
   // renderCost: how long frames that drew the scene take (an average), the measure of what this device can afford.
   let swayOn = true, lastSway = 0, renderCost = 1 / 60, drewLastFrame = false;
   const bornAt = performance.now();
-  let shadowsStale = false;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   const invalidate = (shadows = false) => { dirty = true; if (shadows) renderer.shadowMap.needsUpdate = true; };
@@ -417,10 +416,9 @@ export async function createDoorScene(options: SceneOptions) {
       if (now - bornAt > 2500 && renderCost > 0.025) swayOn = false;
       else if (elapsed - lastSway > 0.066) { lastSway = elapsed; hallParts.gobo.update(elapsed); invalidate(); }
     }
-    // While a door moves, redraw the picture but not the shadows (the expensive part); recompute the
-    // shadows once, when it comes to rest. During an entry the veil covers the hall, so they can wait.
-    if (moved) { invalidate(); shadowsStale = true; }
-    else if (shadowsStale && !entry) { invalidate(true); shadowsStale = false; }
+    // A moving door moves its shadow too (on itself as well as the wall), so shadows follow it.
+    // During an entry the veil covers the hall, so they can wait.
+    if (moved) invalidate(!entry);
     if (!dirty && !entry && !moodTransition) return;
     dirty = false;
     if (entry) {
