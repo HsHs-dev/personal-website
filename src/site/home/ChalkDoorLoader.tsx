@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
@@ -15,6 +15,13 @@ const delay = (d: string) => ({ '--d': d }) as CSSProperties;
 
 export function ChalkDoorLoader({ ready, onDone }: { ready: boolean; onDone: () => void }) {
   const root = useRef<HTMLDivElement>(null);
+
+  // A safety net: if animation frames are paused (a hidden tab), the loader still leaves.
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(onDone, 1800);
+    return () => window.clearTimeout(timer);
+  }, [ready, onDone]);
 
   useGSAP(() => {
     if (!ready) return;

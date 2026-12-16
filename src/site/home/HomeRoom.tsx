@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import '@fontsource/sriracha/400.css';
@@ -33,6 +33,7 @@ export function HomeRoom() {
   // The chalk door stays until the hall is ready, then plays its opening and removes itself.
   const [sceneReady, setSceneReady] = useState(false);
   const [loaderGone, setLoaderGone] = useState(false);
+  const hideLoader = useCallback(() => setLoaderGone(true), []);
 
   // The afternoon outside belongs to this room only: it fades in here and out when the visitor leaves.
   useEffect(() => {
@@ -103,7 +104,7 @@ export function HomeRoom() {
         </p>
       </div>
 
-      {!loaderGone && <ChalkDoorLoader ready={sceneReady} onDone={() => setLoaderGone(true)} />}
+      {!loaderGone && <ChalkDoorLoader ready={sceneReady} onDone={hideLoader} />}
 
       <a className="home-plaque" href="/colophon">
         <span className="home-plaque-screw" aria-hidden="true" />
