@@ -25,8 +25,9 @@ const cream=mat('#eee5d2');
 function frame(root:THREE.Object3D,material:THREE.Material,type:number){
   for(const x of [-1.065,1.065]){
     // Garden: rustic round posts rather than square jambs.
-    if(type===3){const post=cyl(root,.11,.125,3.94,x,1.97,0,material);post.scale.z=1.35;}
-    else box(root,type===1?.15:type===2?.26:.19,3.94,type===2?.4:.32,x,1.97,0,material,type===0?.07:.035);
+    // Work: the jambs run on up around the transom. Garden: slim glasshouse posts. Library: broad pilasters.
+    if(type===1)box(root,.17,4.86,.32,x,2.43,0,material,.035);
+    else box(root,type===3?.13:type===2?.26:.19,3.94,type===2?.4:.28,x,1.97,0,material,type===0?.07:.03);
     box(root,.25,.21,.39,x,.105,.015,material,.025);
     box(root,.24,.18,.37,x,3.77,.015,material,.025);
     box(root,.035,3.48,.04,x+(x>0?.04:-.04),1.95,.185,material,.008);
@@ -46,27 +47,70 @@ function crown(root:THREE.Object3D,type:number){
     for(let i=1;i<5;i++){const bar=box(root,.045,.93,.03,0,0,.06,ivory,.01);bar.position.set(Math.cos(i*Math.PI/5)*.465,4.12+Math.sin(i*Math.PI/5)*.465,.06);bar.rotation.z=i*Math.PI/5-Math.PI/2;}
     cyl(root,.15,.15,.05,0,4.12,.06,ivory).rotation.x=Math.PI/2;
   }else if(type===1){
-    // An office transom: a glass panel over the door in a slim dark metal frame.
-    const metal=mat('#2f3337',.45,.6);
-    box(root,2.3,.62,.05,0,4.47,.03,metal,.01);
-    box(root,2.16,.5,.02,0,4.47,.06,new THREE.MeshStandardMaterial({color:'#cfd8cf',emissive:'#e8efe2',emissiveIntensity:.25,roughness:.25,metalness:.1}),.005);
-    for(const x of [-.36,.36])box(root,.035,.5,.03,x,4.47,.075,metal,.004);
-    box(root,2.42,.06,.12,0,4.8,.04,metal,.01);
+    // A transom that belongs to the door: the frame carries on around it, wooden glazing bars, and the
+    // room's name gilded on the glass, the way old offices did it.
+    box(root,2.38,.2,.41,0,4.86,.01,officeWood,.035);
+    box(root,2.5,.075,.47,0,4.98,.015,officeWood,.02);
+    const glass=new THREE.MeshPhysicalMaterial({color:'#d8ddcf',emissive:'#f1ecd8',emissiveIntensity:.28,roughness:.3,metalness:.05});
+    box(root,1.96,.66,.03,0,4.42,-.02,glass,.004);
+    for(const x of [-.62,.62])box(root,.05,.66,.08,x,4.42,.02,officeWood,.01);
+    label(root,'THE STUDY',.98,.27,0,4.43,.008,{font:'600 64px HDSBody',color:'#b8913f',width:640,height:150});
   }else if(type===2){
-    // A classical surround: a triangular pediment over a row of dentils, capitals on the pilasters.
+    // A classical surround: a carved pediment over a row of dentils, capitals on the pilasters, a finial.
     const shape=new THREE.Shape();shape.moveTo(-1.38,0);shape.lineTo(1.38,0);shape.lineTo(0,.72);shape.closePath();
     const pediment=mesh(new THREE.ExtrudeGeometry(shape,{depth:.3,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:2}),walnut,root,0,4.13,-.13);
     pediment.castShadow=true;
     const inner=new THREE.Shape();inner.moveTo(-1.08,.08);inner.lineTo(1.08,.08);inner.lineTo(0,.6);inner.closePath();
-    mesh(new THREE.ExtrudeGeometry(inner,{depth:.04,bevelEnabled:false}),wood('#7a5a42'),root,0,4.13,.17).castShadow=false;
+    const tympanum=new THREE.ShapeGeometry(inner);
+    // Map the carving onto the triangle by its bounds.
+    const uv=tympanum.attributes.uv as THREE.BufferAttribute,pos=tympanum.attributes.position as THREE.BufferAttribute;
+    for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)+1.08)/2.16,(pos.getY(i)-.08)/.52);
+    const carving=carvedTympanum();
+    mesh(tympanum,new THREE.MeshStandardMaterial({map:carving,bumpMap:carving,bumpScale:2.2,roughness:.75}),root,0,4.13,.2).castShadow=false;
     for(let i=0;i<13;i++)box(root,.09,.07,.08,-1.08+i*.18,4.09,.24,walnut,.008);
     for(const x of [-1.065,1.065]){box(root,.34,.14,.46,x,3.84,.02,walnut,.02);for(const dx of [-.06,0,.06])box(root,.018,3.3,.02,x+dx,1.95,.21,wood('#4f3b2e'),.004);}
+    // A small urn finial on the apex, and acanthus-like ends.
+    cyl(root,.07,.11,.08,0,4.91,.04,walnut);orb(root,0,5.0,.04,.09,.08,.09,walnut);orb(root,0,5.1,.04,.035,.05,.035,brass);
+    for(const x of [-1.32,1.32])orb(root,x,4.2,.05,.09,.07,.12,walnut);
   }else{
-    // A wooden arbor arching over the door, with a vine climbing it.
-    const arch=mesh(new THREE.TorusGeometry(1.08,.075,10,40,Math.PI),sage,root,0,3.92,.02);arch.scale.z=1.4;
-    for(const a of [.55,1.05,1.57,2.09,2.6]){const slat=box(root,.06,.06,.5,Math.cos(a)*1.08,3.92+Math.sin(a)*1.08,.02,wood('#8d986b'),.01);slat.rotation.z=a;}
-    for(let i=0;i<16;i++){const a=.15+i*.19,r=1.08+(random()-.5)*.12;const leaf=orb(root,Math.cos(a)*r,3.92+Math.sin(a)*r,.12+random()*.08,.07,.15,.025,mat(['#748954','#8c9a61','#abb17a'][i%3]));leaf.rotation.z=a+(random()-.5);}
+    // A greenhouse door: a pointed glass gable in slim sage glazing bars, a little green growing inside.
+    const gableGlass=new THREE.MeshPhysicalMaterial({color:'#bfe0bf',emissive:'#7fd99a',emissiveIntensity:.35,roughness:.2,transparent:true,opacity:.55,depthWrite:false});
+    const gable=new THREE.Shape();gable.moveTo(-1.12,0);gable.lineTo(1.12,0);gable.lineTo(0,.9);gable.closePath();
+    mesh(new THREE.ShapeGeometry(gable),gableGlass,root,0,4.1,-.02).castShadow=false;
+    for(const side of [-1,1]){const rafter=box(root,1.48,.08,.16,side*.56,4.56,.02,sage,.015);rafter.rotation.z=-side*Math.atan2(.9,1.12);}
+    box(root,2.3,.08,.16,0,4.12,.02,sage,.015);
+    box(root,.05,.88,.1,0,4.55,.02,sage,.01);
+    for(const x of [-.55,.55])box(root,.04,.44,.08,x,4.33,.02,sage,.01);
+    cyl(root,.03,.05,.16,0,5.06,.02,sage);orb(root,0,5.15,.02,.045,.045,.045,brass);
+    // Greenery behind the gable glass: a hanging fern and a few leaves pressed to the panes.
+    for(let i=0;i<14;i++){const a=random()*Math.PI*2,r=random()*.28;const leaf=orb(root,Math.cos(a)*r*1.6,4.38+Math.sin(a)*r*.5,-.06,.06,.13,.022,mat(['#5f8a4e','#78a060','#9cc17a'][i%3]));leaf.rotation.z=a;leaf.castShadow=false;}
   }
+}
+/** Carvings for the library pediment: an open book between laurel branches, rosettes at the corners. */
+function carvedTympanum(){
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const c=canvas.getContext('2d')!;
+  c.fillStyle='#6e5039';c.fillRect(0,0,512,128);
+  // Each motif is drawn three times: a light edge up and left, a dark edge down and right, then the face,
+  // which reads as relief under the hall's light (and drives the bump map too).
+  const relief=(draw:(c:CanvasRenderingContext2D)=>void)=>{
+    for(const [dx,dy,color] of [[-2,-2,'#a9825d'],[2,2,'#3b2719'],[0,0,'#7f5d43']] as [number,number,string][]){c.save();c.translate(dx,dy);c.fillStyle=c.strokeStyle=color;draw(c);c.restore();}
+  };
+  relief(c=>{
+    // The open book.
+    c.beginPath();c.moveTo(256,92);c.quadraticCurveTo(222,74,188,84);c.lineTo(188,52);c.quadraticCurveTo(222,42,256,60);c.quadraticCurveTo(290,42,324,52);c.lineTo(324,84);c.quadraticCurveTo(290,74,256,92);c.closePath();c.fill();
+  });
+  c.strokeStyle='#5a4130';c.lineWidth=1.5;for(let i=0;i<4;i++){c.beginPath();c.moveTo(200,60+i*6);c.quadraticCurveTo(228,52+i*6,250,64+i*6);c.stroke();c.beginPath();c.moveTo(262,64+i*6);c.quadraticCurveTo(284,52+i*6,312,60+i*6);c.stroke();}
+  for(const side of [-1,1])relief(c=>{
+    // Laurel branches reaching out from the book.
+    c.lineWidth=3;c.beginPath();c.moveTo(256+side*76,86);c.quadraticCurveTo(256+side*130,96,256+side*190,104);c.stroke();
+    for(let i=0;i<7;i++){const t=i/6,x=256+side*(84+t*104),y=88+t*14;for(const up of [-1,1]){c.beginPath();c.ellipse(x+side*4,y+up*7,9,3.6,side*(up*.6),0,Math.PI*2);c.fill();}}
+  });
+  for(const x of [70,442])relief(c=>{
+    // Rosettes in the corners.
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;c.beginPath();c.ellipse(x+Math.cos(a)*9,108+Math.sin(a)*9,7,3.5,a,0,Math.PI*2);c.fill();}
+    c.beginPath();c.arc(x,108,5,0,Math.PI*2);c.fill();
+  });
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
 }
 function hinge(surface:THREE.Object3D){for(const y of [.55,3.25]){const h=cyl(surface,.035,.035,.2,-.96,y,.04,darkBrass);h.rotation.y=Math.PI/2;}}
 const handles: THREE.Group[]=[];
@@ -126,7 +170,7 @@ function officeDoor(surface:THREE.Object3D,root:THREE.Object3D){
   panel(surface,1.46,.67,0,.64,officeWood);
   box(surface,.12,.36,.04,.73,1.36,.13,darkBrass,.016);const lever=new THREE.Group();lever.position.set(.73,1.39,.23);surface.add(lever);handles.push(lever);box(lever,.25,.044,.07,-.07,0,0,brass,.018);
   hinge(surface);
-  const plaque=box(root,1.07,.26,.04,0,3.98,.24,mat('#c0a471'),.025);label(plaque,'THE STUDY',.84,.13,0,0,.026,{font:'28px sans-serif',color:'#5b513d'});
+
   const matMesh=box(root,1.38,.026,.62,0,.032,.62,mat('#a89e7e'),.025);label(matMesh,'good things take work',1.13,.25,0,.018,.015,{font:'28px HDSCaveat,cursive',color:'#6e6956'}).rotation.x=-Math.PI/2;
 }
 
