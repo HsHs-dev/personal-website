@@ -46,7 +46,7 @@ export async function createDoorScene(options: SceneOptions) {
   // PCF soft shadows: no light leaking where parts overlap (variance maps leaked on the sunlit door), and cheaper.
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = hall ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = hall ? 1 : 1.02;
+  renderer.toneMappingExposure = hall ? 1.07 : 1.02;
   const scene = new THREE.Scene();
   // A soft studio environment gives brass, glass and varnish something real to reflect.
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -181,7 +181,7 @@ export async function createDoorScene(options: SceneOptions) {
       sun.castShadow = !afternoon;
       hemisphere.color.set(afternoon ? '#ffcf9e' : hemisphere.color.getStyle());
       hemisphere.groundColor.set(afternoon ? '#7a3a1c' : hemisphere.groundColor.getStyle());
-      hemisphere.intensity = afternoon ? 1.05 : hemisphere.intensity;
+      hemisphere.intensity = afternoon ? 2.7 : hemisphere.intensity;
       fill.intensity = afternoon ? 0.25 : fill.intensity;
       hallParts.light.intensity = afternoon ? 4.2 : night ? 0 : 3;
       floor.visible = !afternoon;
