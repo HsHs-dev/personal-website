@@ -11,6 +11,7 @@ import { DoorGallery } from '../../components/doors';
 import type { DoorId } from '../../components/doors';
 import { navigate } from '../useRoute';
 import { play, preload, wantAmbience } from '../sound';
+import { ChalkDoorLoader } from './ChalkDoorLoader';
 import { ChalkLink } from './ChalkLink';
 import { RugEgg } from './RugEgg';
 import './home.css';
@@ -18,7 +19,7 @@ import './home.css';
 gsap.registerPlugin(useGSAP);
 
 /** Where the floor meets the wall, as a share of the hall's height (row of four / stacked two by two). */
-const HALL = { floor: 0.66, floorStacked: 0.78 };
+const HALL = { floor: 0.62, floorStacked: 0.78 };
 
 /**
  * The home room: a quiet hall on a late afternoon. Orange sun falls in through a window the
@@ -27,24 +28,31 @@ const HALL = { floor: 0.66, floorStacked: 0.78 };
 export function HomeRoom() {
   const room = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<DoorId | null>(null);
+  // Where the window's light lands on the floor, traced by the scene from the same sun that lights the wall.
+  const [floorLight, setFloorLight] = useState<[number, number][][]>([]);
+  // The chalk door stays until the hall is ready, then plays its opening and removes itself.
+  const [sceneReady, setSceneReady] = useState(false);
+  const [loaderGone, setLoaderGone] = useState(false);
 
   // The afternoon outside belongs to this room only: it fades in here and out when the visitor leaves.
   useEffect(() => {
     wantAmbience(true);
-    preload('door:about', 'door:work', 'door:library', 'door:garden');
+    preload('door:about', 'door:work', 'door:library', 'door:garden', 'hover:about', 'hover:work', 'hover:library', 'hover:garden');
     return () => wantAmbience(false);
   }, []);
 
   useGSAP(() => {
+    if (!sceneReady) return;
     const mm = gsap.matchMedia();
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.timeline({ defaults: { ease: 'power2.out' } })
-        .from('.home-doors', { opacity: 0, duration: 1.1 }, 0.1)
+      // clearProps: no transform may linger on these, or fixed overlays inside them get trapped.
+      gsap.timeline({ defaults: { ease: 'power2.out', clearProps: 'transform,opacity' } })
+        .from('.home-doors', { opacity: 0, duration: 0.6 }, 0.25)
         .from('.home-rug-egg', { opacity: 0, y: 12, duration: 0.9 }, 0.5)
         .from('.home-contact', { opacity: 0, duration: 0.8 }, 0.9)
         .from('.home-plaque', { opacity: 0, rotation: -6, duration: 0.8, ease: 'back.out(2)' }, 1.1);
     });
-  }, { scope: room });
+  }, { scope: room, dependencies: [sceneReady] });
 
   return (
     <div className="home-room" ref={room} data-hovered={hovered ?? undefined}>
@@ -62,9 +70,13 @@ export function HomeRoom() {
       <h1 id="home-title" tabIndex={-1} className="home-visually-hidden">Hassan’s Digital Space</h1>
 
       {/* The floor sits behind the doors; the scene draws the wall, the doors and their shadows over it. */}
-      <div className="home-floor" aria-hidden="true">
-        <div className="home-floor-sun" />
-      </div>
+      <div className="home-floor" aria-hidden="true" />
+      <svg className="home-floor-light" aria-hidden="true" focusable="false">
+        <defs><filter id="floor-light-soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5" /></filter></defs>
+        <g filter="url(#floor-light-soft)">
+          {floorLight.map((pane, i) => <polygon key={i} points={pane.map((p) => p.join(',')).join(' ')} />)}
+        </g>
+      </svg>
 
       {/* Door sounds come from the doors themselves, so the shared click tap stays out of it. */}
       <div data-sound="none">
@@ -72,10 +84,14 @@ export function HomeRoom() {
           className="home-doors"
           mood="afternoon"
           hall={HALL}
+          maxPixelRatio={1.5}
           hrefForDoor={(door) => '/' + door}
           onEnterStart={(door) => play(`door:${door}`)}
           onEnter={(door) => navigate('/' + door)}
-          onHoverChange={setHovered}
+          onHoverChange={(door) => { setHovered(door); if (door) play(`hover:${door}`); }}
+          onFloorLight={setFloorLight}
+          hideLoading
+          onReady={() => setSceneReady(true)}
           style={{ background: 'transparent' }}
         />
       </div>
@@ -86,6 +102,8 @@ export function HomeRoom() {
           <ChalkLink href="/contact">Have a question or an idea? Say hello</ChalkLink>
         </p>
       </div>
+
+      {!loaderGone && <ChalkDoorLoader ready={sceneReady} onDone={() => setLoaderGone(true)} />}
 
       <a className="home-plaque" href="/colophon">
         <span className="home-plaque-screw" aria-hidden="true" />

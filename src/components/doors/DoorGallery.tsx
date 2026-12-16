@@ -6,6 +6,9 @@ import { useSystemReducedMotion } from './useSystemReducedMotion';
 import './doors.css';
 
 type Status = 'loading' | 'ready' | 'entering' | 'arrived' | 'error';
+// Start fetching the 3D code as soon as this module runs in a browser, not after the first render.
+const scenePromise = typeof window === 'undefined' ? null : import('./scene');
+scenePromise?.catch(() => undefined);
 // A different scene configuration needs fresh UI state and WebGL resources.
 export const DoorGallery = forwardRef<DoorGalleryHandle, DoorGalleryProps>(function DoorGallery(props, ref) {
   const idsKey = [...new Set(props.doors ?? DOOR_IDS)].filter(id => DOOR_IDS.includes(id)).join(',') || DOOR_IDS.join(',');
@@ -13,7 +16,7 @@ export const DoorGallery = forwardRef<DoorGalleryHandle, DoorGalleryProps>(funct
   return <DoorGalleryScene key={JSON.stringify([idsKey, maxPixelRatio])} {...props} idsKey={idsKey} maxPixelRatio={maxPixelRatio} ref={ref} />;
 });
 
-const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, hrefForDoor, onEnterStart, onError, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, hall, onHoverChange, resetKey, className = '', style }, ref) {
+const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, hrefForDoor, onEnterStart, onError, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, hall, onHoverChange, onFloorLight, hideLoading = false, onReady, resetKey, className = '', style }, ref) {
   const ids = useMemo(() => idsKey.split(',') as DoorId[], [idsKey]);
   const systemReduced = useSystemReducedMotion();
   const reduced = reducedMotion ?? systemReduced;
@@ -30,8 +33,8 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
   const [navigationError, setNavigationError] = useState('');
   const descriptionId = useId();
   const busy = status === 'entering' || status === 'arrived' || status === 'error';
-  const latest = useRef({ mood, reduced, onError, hall });
-  useEffect(() => { latest.current = { mood, reduced, onError, hall }; engine.current?.setMood(mood); engine.current?.setReducedMotion(reduced); }, [mood, reduced, onError, hall]);
+  const latest = useRef({ mood, reduced, onError, hall, onFloorLight });
+  useEffect(() => { latest.current = { mood, reduced, onError, hall, onFloorLight }; engine.current?.setMood(mood); engine.current?.setReducedMotion(reduced); }, [mood, reduced, onError, hall, onFloorLight]);
 
   const reset = useCallback(() => {
     generation.current++; busyRef.current = false;
@@ -80,15 +83,18 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
     const timer = { id: 0 };
     const fonts = document.fonts ? Promise.allSettled([document.fonts.load('600 52px HDSCaveat'), document.fonts.load('600 30px HDSLora'), document.fonts.load('600 20px HDSBody')]) : Promise.resolve();
     const timeout = new Promise<void>(resolve => { timer.id = window.setTimeout(resolve, 2000); });
-    void Promise.all([import('./scene'), Promise.race([fonts, timeout])]).then(([module]) => {
+    void Promise.all([scenePromise ?? import('./scene'), Promise.race([fonts, timeout])]).then(async ([module]) => {
       clearTimeout(timer.id);
       if (cancelled || !canvas.current || !stage.current || !veil.current) return;
-      local = module.createDoorScene({
-        canvas: canvas.current, container: stage.current, veil: veil.current, labels: labels.current, ids, hall: latest.current.hall, mood: latest.current.mood, reducedMotion: latest.current.reduced, maxPixelRatio,
+      const built = await module.createDoorScene({
+        canvas: canvas.current, container: stage.current, veil: veil.current, labels: labels.current, ids, hall: latest.current.hall, onFloorLight: panes => latest.current.onFloorLight?.(panes), mood: latest.current.mood, reducedMotion: latest.current.reduced, maxPixelRatio,
         onSelect: id => { void selectRef.current(id); },
         onHover: id => { if (mounted.current) setHovered(id); },
         onError: error => { if (mounted.current) { setSceneError(error.message); latest.current.onError?.(error); } },
       });
+      // The page may have moved on while the hall was being built.
+      if (cancelled) { built.dispose(); return; }
+      local = built;
       engine.current = local; setStatus('ready');
     }).catch(reason => {
       if (cancelled) return;
@@ -97,6 +103,11 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
     });
     return () => { cancelled = true; mounted.current = false; busyRef.current = false; clearTimeout(timer.id); local?.dispose(); if (engine.current === local) engine.current = null; };
   }, [ids, maxPixelRatio]);
+
+  const readyListener = useRef(onReady);
+  useEffect(() => { readyListener.current = onReady; });
+  const isLoading = status === 'loading';
+  useEffect(() => { if (!isLoading) readyListener.current?.(); }, [isLoading]);
 
   const hoverListener = useRef(onHoverChange);
   useEffect(() => { hoverListener.current = onHoverChange; });
@@ -134,7 +145,7 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
           </Control>;
         })}
       </div>
-      {status === 'loading' && <div className="hds-loading" role="status"><span className="hds-loading-door" /><p>Entering the home…</p></div>}
+      {status === 'loading' && !hideLoading && <div className="hds-loading" role="status"><span className="hds-loading-door" /><p>Entering the home…</p></div>}
       {!!sceneError && <p className="hds-fallback-message" role="status">{sceneError}</p>}
     </div>
     <div ref={veil} className="hds-entry-veil" aria-hidden="true" />

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { play } from '../sound';
@@ -48,7 +49,8 @@ export function KonamiPad({ onClose, onWin }: { onClose: () => void; onWin: () =
     }
   }
 
-  return (
+  // Rendered straight into the body, so no transformed ancestor can trap the fixed overlay.
+  return createPortal(
     <div className="konami" ref={scope} data-sound="none">
       <div className="konami-backdrop" onClick={onClose} />
       <div className="konami-pad" role="dialog" aria-modal="true" aria-label="Enter the Konami code">
@@ -71,6 +73,7 @@ export function KonamiPad({ onClose, onWin }: { onClose: () => void; onWin: () =
         </div>
         <p className="konami-caption">Tap outside to put it away</p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

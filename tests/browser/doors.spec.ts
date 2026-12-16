@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 // so a 1.1 s entry can take several seconds there. Real GPUs finish in about a second.
 // Building the hall (environment light, soft shadows, wood relief) also compiles many shaders up front,
 // which takes software WebGL a while before the scene reports ready.
-const ENTRY = { timeout: 40_000 };
+const ENTRY = { timeout: 90_000 };
 
 async function ready(page: Page) {
   await page.goto('/');
@@ -21,7 +21,7 @@ test('homepage shows the four doors as plain links', async ({ page }) => {
 });
 
 test('each door enters its room, focuses the heading, and Back returns to the doors', async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(480_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await ready(page);
@@ -129,7 +129,6 @@ test('hover cracks the door, closes on leave, and respects reduced motion', asyn
 });
 
 test('lifting the rug reveals the hint, and the Konami code wins the Nothing Trophy', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await ready(page);
   const rug = page.getByRole('button', { name: 'Lift the corner of the rug' });
   await rug.click();
@@ -142,13 +141,16 @@ test('lifting the rug reveals the hint, and the Konami code wins the Nothing Tro
 });
 
 test('on touch screens the rug brings out a game pad that takes the code', async ({ browser }) => {
-  test.setTimeout(180_000);
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  test.setTimeout(240_000);
+  // Animations stay on here: a lingering animation transform once trapped the pad inside the rug.
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
   await ready(page);
   await page.getByRole('button', { name: 'Lift the corner of the rug' }).tap();
   const pad = page.getByRole('dialog', { name: 'Enter the Konami code' });
   await expect(pad).toBeVisible();
+  const box = await pad.boundingBox();
+  expect(box && box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844).toBeTruthy();
   for (const name of ['Up', 'Up', 'Down', 'Down', 'Left', 'Right', 'Left', 'Right', 'B', 'A']) await pad.getByRole('button', { name, exact: true }).tap();
   await expect(page.getByRole('dialog', { name: 'The Nothing Trophy' })).toBeVisible();
   await context.close();

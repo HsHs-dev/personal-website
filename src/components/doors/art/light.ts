@@ -16,24 +16,24 @@ function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D,
  * mullions, edges softened by distance. The spotlight projects this, so the light that lands on the
  * wall and doors already has the window's shape. Everything stays inside the cone's circle.
  */
+/** The window's four panes as [left, top, right, bottom], in fractions of the texture (top-down). */
+const X0 = 0.29, X1 = 0.71, Y0 = 0.17, Y1 = 0.83, BAR = 0.022, SILL = 0.38, MID = (X0 + X1) / 2;
+export const WINDOW_PANES: [number, number, number, number][] = [
+  [X0, Y0, MID - BAR / 2, Y0 + SILL - BAR / 2], [MID + BAR / 2, Y0, X1, Y0 + SILL - BAR / 2],
+  [X0, Y0 + SILL + BAR / 2, MID - BAR / 2, Y1], [MID + BAR / 2, Y0 + SILL + BAR / 2, X1, Y1],
+];
+
 export function windowGoboTexture() {
   return canvasTexture(512, 512, (c, w, h) => {
     c.fillStyle = '#000';
     c.fillRect(0, 0, w, h);
-    const x0 = w * 0.29, x1 = w * 0.71, y0 = h * 0.17, y1 = h * 0.83;
-    const bar = w * 0.022, sill = h * 0.38;
     c.filter = 'blur(5px)';
     // A warm centre, a little cooler at the edges, like real light through old glass.
     const glow = c.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h / 2, w * 0.42);
     glow.addColorStop(0, '#fff');
     glow.addColorStop(1, '#d9d0c4');
     c.fillStyle = glow;
-    const cx = (x0 + x1) / 2;
-    const panes: [number, number, number, number][] = [
-      [x0, y0, cx - bar / 2, y0 + sill - bar / 2], [cx + bar / 2, y0, x1, y0 + sill - bar / 2],
-      [x0, y0 + sill + bar / 2, cx - bar / 2, y1], [cx + bar / 2, y0 + sill + bar / 2, x1, y1],
-    ];
-    for (const [a, b, d, e] of panes) c.fillRect(a, b, d - a, e - b);
+    for (const [a, b, d, e] of WINDOW_PANES) c.fillRect(a * w, b * h, (d - a) * w, (e - b) * h);
   });
 }
 

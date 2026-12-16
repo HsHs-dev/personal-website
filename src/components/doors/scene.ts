@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createDoorModel } from './art/models';
-import { contactShadowTexture, plasterTexture, windowGoboTexture } from './art/light';
+import { WINDOW_PANES, contactShadowTexture, plasterTexture, windowGoboTexture } from './art/light';
 import { DOOR_IDS } from './catalog';
 import { entryFrame, ENTER_DURATION, REDUCED_ENTER_DURATION } from './transition';
 import type { DoorId, DoorMood } from './types';
@@ -17,16 +17,27 @@ interface SceneOptions {
   maxPixelRatio: number;
   /** Frame the doors inside a room: a wall behind them and the floor line at this fraction of the height. */
   hall?: { floor: number; floorStacked: number } | null;
+  /** In the hall: where the window's light falls on the floor in front of the doors, in stage pixels. */
+  onFloorLight?: (panes: [number, number][][]) => void;
   onSelect: (id: DoorId) => void;
   onHover: (id: DoorId | null) => void;
   onError: (error: Error) => void;
 }
 
-export function createDoorScene(options: SceneOptions) {
+/** Yield to the browser so loading animations keep moving while the hall is built. */
+const breathe = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+
+/**
+ * Builds the scene in small steps (one door at a time) and compiles its shaders in parallel
+ * before the first frame, so building it never freezes the page.
+ */
+export async function createDoorScene(options: SceneOptions) {
   const { canvas, container, labels, ids, veil } = options;
   const hall = options.hall ?? null;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
+  // Development only: lets the browser tests read frame statistics.
+  if (import.meta.env.DEV) Object.assign(window, { __hdsRenderer: renderer });
   renderer.setPixelRatio(Math.max(1, Math.min(window.devicePixelRatio, options.maxPixelRatio, container.clientWidth <= 760 ? 1.5 : 2)));
   renderer.shadowMap.enabled = true;
   // In the hall, soft variance shadows and a neutral tone map keep the afternoon orange honest.
@@ -105,11 +116,13 @@ export function createDoorScene(options: SceneOptions) {
   })() : null;
 
   // Artwork resources are owned by this scene, never shared across mounts.
-  const models = ids.map(id => {
+  const models: { id: DoorId; model: ReturnType<typeof createDoorModel> }[] = [];
+  for (const id of ids) {
+    await breathe();
     const model = createDoorModel(DOOR_IDS.indexOf(id));
     scene.add(model.root);
-    return { id, model };
-  });
+    models.push({ id, model });
+  }
   let disposed = false;
   let reduced = options.reducedMotion;
   let elapsed = 0;
@@ -234,23 +247,62 @@ export function createDoorScene(options: SceneOptions) {
     positionLabels();
     if (hallParts) {
       const xs = models.map(({ model }) => model.root.position.x);
-      const left = Math.min(...xs), right = Math.max(...xs);
-      // The window is up and to the left, out of frame; its light falls across the left part of the hall.
-      const aimX = grid ? left + 0.2 : left + (right - left) * 0.2;
-      const aimY = grid ? upper + 1.2 : 2.1;
-      hallParts.light.target.position.set(aimX, aimY, -1.32);
-      hallParts.light.position.set(aimX - 13, aimY + 10, 21);
-      hallParts.light.angle = grid ? 0.3 : 0.24;
+      const left = Math.min(...xs);
+      // A window in a side wall off to the left; a low sun. Its light crosses the floor and climbs the wall
+      // over the left doors, and every door throws a long shadow to the right.
+      const spacing = xs.length > 1 ? Math.abs(xs[1] - xs[0]) : 3.35;
+      const aim = grid ? new THREE.Vector3(left + 0.6, upper + 1.2, -1.32) : new THREE.Vector3(left - 0.2 + spacing * 0, 1.7, -1.32);
+      hallParts.light.target.position.copy(aim);
+      hallParts.light.position.copy(aim).add(new THREE.Vector3(-22, 7, 15));
+      hallParts.light.angle = grid ? 0.19 : 0.2;
       hallParts.light.target.updateMatrixWorld();
       hallParts.landing.visible = grid;
       hallParts.landing.position.y = upper - 5.7;
       models.forEach(({ model }, i) => hallParts.contacts[i].position.set(model.root.position.x + 0.28, model.root.position.y - 0.42, 0.45));
+      reportFloorLight(width, height, floorFraction, grid);
     }
     // Tell the page where the doors stand, so its floor and rug line up with the 3D doors.
     const floorAt = (y: number) => ((-new THREE.Vector3(0, y, 0).project(camera).y * .5 + .5) * height).toFixed(1) + 'px';
     container.dataset.layout = grid ? 'grid' : 'row';
     container.style.setProperty('--hds-floor', floorAt(0));
     container.style.setProperty('--hds-floor-top', grid ? floorAt(upper) : floorAt(0));
+  }
+
+  /**
+   * Trace the window's panes through the same projection the spotlight uses, onto the floor (y = 0)
+   * in front of the doors, and map that onto the page's floor: x as the camera sees it, depth as
+   * distance down the floor. The page paints these shapes, so floor and wall light are one beam.
+   */
+  function reportFloorLight(width: number, height: number, floorFraction: number, grid: boolean) {
+    if (!hallParts || !options.onFloorLight) return;
+    const light = hallParts.light;
+    const projector = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(light.angle * 2), 1, 0.5, 200);
+    projector.position.copy(light.position);
+    projector.lookAt(light.target.position);
+    projector.updateMatrixWorld(); projector.updateProjectionMatrix();
+    const floorTop = floorFraction * height, depthPx = (height - floorTop) / (grid ? 4 : 5.5);
+    const point = new THREE.Vector3(), dir = new THREE.Vector3();
+    const toFloor = (u: number, v: number) => {
+      point.set(u * 2 - 1, (1 - v) * 2 - 1, 0.5).unproject(projector);
+      dir.copy(point).sub(light.position).normalize();
+      const t = -light.position.y / dir.y;
+      return { x: light.position.x + dir.x * t, z: light.position.z + dir.z * t };
+    };
+    // Keep only the part in front of the doors (z >= 0): clip each pane against that line.
+    const clip = (poly: { x: number; z: number }[]) => {
+      const out: { x: number; z: number }[] = [];
+      poly.forEach((a, i) => {
+        const b = poly[(i + 1) % poly.length];
+        if (a.z >= 0) out.push(a);
+        if ((a.z >= 0) !== (b.z >= 0)) { const k = a.z / (a.z - b.z); out.push({ x: a.x + (b.x - a.x) * k, z: 0 }); }
+      });
+      return out;
+    };
+    const screen = new THREE.Vector3();
+    const panes = WINDOW_PANES.map(([u0, v0, u1, v1]) => clip([toFloor(u0, v0), toFloor(u1, v0), toFloor(u1, v1), toFloor(u0, v1)])
+      .map(({ x, z }) => [(screen.set(x, 0, 0).project(camera).x * 0.5 + 0.5) * width, floorTop + z * depthPx] as [number, number]))
+      .filter(poly => poly.length >= 3);
+    options.onFloorLight(panes);
   }
 
   function hover(id: DoorId | null) {
@@ -302,9 +354,13 @@ export function createDoorScene(options: SceneOptions) {
   const visibility = new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? true; });
   visibility.observe(container);
   setMood(options.mood); fit();
+  // Compile every shader up front without blocking (parallel compile where the browser supports it).
+  await breathe();
+  await renderer.compileAsync(scene, camera).catch(() => undefined);
 
   renderer.setAnimationLoop(now => {
-    const dt = Math.min((now - last) / 1000, .04); last = now;
+    // Keep to real time even if frames are slow (up to 100 ms a frame), so an entry never drags.
+    const dt = Math.min((now - last) / 1000, .1); last = now;
     if (disposed || document.hidden || (!visible && !entry)) return;
     elapsed += dt;
     if (moodTransition) {
@@ -361,4 +417,4 @@ export function createDoorScene(options: SceneOptions) {
   }
   return { hover, preview, enter, reset, setMood, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
 }
-export type DoorScene = ReturnType<typeof createDoorScene>;
+export type DoorScene = Awaited<ReturnType<typeof createDoorScene>>;

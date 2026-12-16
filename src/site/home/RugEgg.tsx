@@ -33,8 +33,6 @@ export function RugEgg() {
     root.querySelector('.fold-shade')?.setAttribute('points', fold.shade);
     const crease = root.querySelector('.fold-crease');
     if (crease) for (const [key, value] of Object.entries(fold.crease)) crease.setAttribute(key, String(value));
-    const hint = root.querySelector<HTMLElement>('.rug-floor-hint');
-    if (hint) hint.style.opacity = String(Math.max(0, t * 1.4 - 0.4));
   }
 
   useEffect(() => () => { gsap.killTweensOf(lift); }, [lift]);
@@ -59,15 +57,15 @@ export function RugEgg() {
     setWon(true);
   }, []);
 
-  // Keyboard: once the corner is up, arrow keys and B, A are listened for (and kept from scrolling).
+  // Keyboard: the code works anywhere on the home page. Once the corner is up, arrows stop scrolling.
   useEffect(() => {
-    if (!lifted || won) return;
+    if (won) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if ((event.target as Element | null)?.closest('input, textarea, [contenteditable]')) return;
       const step = keyToStep(event.key);
       if (!step) { progress.current = 0; return; }
-      if (step.startsWith('Arrow')) event.preventDefault();
+      if (lifted && step.startsWith('Arrow')) event.preventDefault();
       if (KONAMI[progress.current] === step) progress.current++;
       else progress.current = KONAMI[0] === step ? 1 : 0;
       if (progress.current === KONAMI.length) win();
@@ -89,7 +87,6 @@ export function RugEgg() {
         onPointerLeave={(e) => { if (e.pointerType === 'mouse' && !lifted) animateTo(0, true); }}
       >
         <span className="rug-plane">
-          <span className="rug-floor-hint" aria-hidden="true"><span>Konami code</span></span>
           <Rug className="rug-top" foldable />
         </span>
       </button>

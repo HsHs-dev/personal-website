@@ -2,7 +2,7 @@
    The 3D scene draws the wall, the doors, the window light and the shadows; this file draws the floor
    in front of them, the rug, the chalk, the plaque, and the secret. */
 .home-room {
-  --floor-line: 66%;
+  --floor-line: 62%;
   --floor: #9c5a33;
   --floor-dark: #6e3519;
   --chalk: #fbe8cc;
@@ -30,19 +30,9 @@
     repeating-linear-gradient(180deg, transparent 0 46px, rgb(60 22 6 / 0.18) 46px 48px, transparent 48px 50px),
     linear-gradient(180deg, #8f4f2b 0%, var(--floor) 30%, #a8653c 100%);
 }
-/* The window's light continues onto the floor: a slanted, softened patch from the left. */
-.home-floor-sun {
-  position: absolute;
-  left: 3%;
-  top: 4%;
-  width: 36%;
-  height: 70%;
-  background: radial-gradient(60% 55% at 35% 30%, #ffb25e 0%, rgb(255 154 69 / 0.6) 45%, rgb(255 154 69 / 0) 100%);
-  clip-path: polygon(14% 0, 52% 0, 100% 100%, 34% 100%);
-  filter: blur(22px);
-  mix-blend-mode: soft-light;
-  opacity: 0.7;
-}
+/* The window's light on the floor: the same beam that lights the wall, traced by the scene. */
+.home-floor-light { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; mix-blend-mode: screen; }
+.home-floor-light polygon { fill: #ff9440; opacity: 0.42; }
 
 /* The scene fills the hall. Its labels sit on the floor in front of each door. */
 .home-doors { position: absolute; inset: 0; margin: 0; }
@@ -139,7 +129,7 @@
 .home-front > * { pointer-events: auto; }
 
 /* The rug, laid flat in perspective. Its front left corner can fold back. */
-.home-rug-egg { position: relative; width: min(34%, 440px, 44vh); }
+.home-rug-egg { position: relative; width: min(50%, 640px, 62vh); }
 .rug-button {
   display: block;
   width: 100%;
@@ -166,25 +156,6 @@
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 10px 6px rgb(40 12 2 / 0.4));
-}
-/* The hint, chalked on the boards where the corner was. Written upright so it reads easily. */
-.rug-floor-hint {
-  position: absolute;
-  left: 1%;
-  bottom: 4%;
-  width: 26%;
-  transform-origin: 0 100%;
-  transform: rotateX(-62deg);
-  opacity: 0;
-  pointer-events: none;
-}
-.rug-floor-hint span {
-  display: block;
-  font: 400 clamp(0.85rem, 1.4vw, 1.1rem)/1 Sriracha, cursive;
-  color: var(--chalk);
-  white-space: nowrap;
-  filter: url(#chalk);
-  transform: rotate(-8deg);
 }
 .rug-button:focus-visible { outline: none; }
 .rug-button:focus-visible .rug-top { filter: drop-shadow(0 0 0 #fff3dc) drop-shadow(0 0 3px #fff3dc); }
@@ -254,12 +225,58 @@
 .home-plaque:active { transform: scale(0.96); transition-duration: 90ms; }
 .home-plaque:focus-visible { outline: 2px solid #fff3dc; outline-offset: 3px; }
 
+/* While the hall gets ready: a chalk door draws itself on the wall, then swings open. */
+.chalk-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  pointer-events: none; /* purely a picture: the door links underneath work even while it shows */
+  background:
+    radial-gradient(60% 50% at 30% 30%, rgb(255 170 90 / 0.35), transparent 70%),
+    linear-gradient(180deg, #c4875b 0%, #b97a50 62%, #9c5a33 62%, #8c4e2c 100%);
+  color: #fbe8cc;
+}
+.loader-door { position: relative; width: 160px; height: 250px; perspective: 700px; }
+.loader-frame, .loader-leaf { position: absolute; overflow: visible; filter: url(#chalk); }
+.loader-frame { inset: 0; width: 100%; height: 100%; }
+.loader-leaf { left: 20px; top: 15px; width: 120px; height: 225px; transform-origin: 0 50%; }
+.loader-leaf svg { width: 100%; height: 100%; overflow: visible; }
+.chalk-loader path { fill: none; stroke: #fbe8cc; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: chalk-draw 0.6s var(--d, 0s) cubic-bezier(.45, .1, .4, 1) forwards; }
+.loader-knob { fill: #fbe8cc; transform-origin: 98px 110px; transform: scale(0); animation: knob-pop 0.35s 1.75s cubic-bezier(.3, 1.8, .5, 1) forwards, knob-glint 2.4s 2.2s ease-in-out infinite; }
+.loader-glow { position: absolute; left: 20px; top: 15px; width: 120px; height: 225px; background: radial-gradient(closest-side, #fff1cf, #ffc46e 60%, transparent); opacity: 0; filter: blur(6px); }
+.loader-dust { position: absolute; bottom: 6px; width: 3px; height: 3px; border-radius: 50%; background: #fbe8cc; opacity: 0; animation: dust 3.2s 1.6s ease-out infinite; }
+.loader-dust:nth-of-type(1) { left: 40px; }
+.loader-dust:nth-of-type(2) { left: 92px; animation-delay: 2.5s; animation-duration: 3.8s; }
+.loader-dust:nth-of-type(3) { left: 128px; animation-delay: 3.3s; }
+.loader-words { margin: 0; font: 400 1.15rem/1 Sriracha, cursive; filter: url(#chalk); opacity: 0; animation: fade-in 0.6s 1.2s forwards, breathe 2.6s 1.8s ease-in-out infinite; }
+/* Waiting: the door gives a small creak now and then, as if someone is about to open it. */
+.loader-leaf { animation: door-creak 3.4s 2.2s ease-in-out infinite; }
+@keyframes chalk-draw { to { stroke-dashoffset: 0; } }
+@keyframes knob-pop { to { transform: scale(1); } }
+@keyframes knob-glint { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes dust { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 0.7; } 100% { opacity: 0; transform: translate(14px, -60px); } }
+@keyframes fade-in { to { opacity: 1; } }
+@keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+@keyframes door-creak { 0%, 70%, 100% { transform: rotateY(0); } 78% { transform: rotateY(-9deg); } 86% { transform: rotateY(-4deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .chalk-loader path { animation: none; stroke-dashoffset: 0; }
+  .loader-knob { animation: none; transform: none; }
+  .loader-leaf, .loader-dust { animation: none; }
+  .loader-words { animation: none; opacity: 1; }
+}
+
 /* The retro pad for touch screens. */
-.konami { position: fixed; inset: 0; z-index: 900; display: grid; place-items: end center; padding: 0 12px max(24px, env(safe-area-inset-bottom)); }
+.konami { position: fixed; inset: 0; z-index: 900; display: grid; grid-template-columns: minmax(0, 420px); justify-content: center; align-content: end; padding: 0 12px max(24px, env(safe-area-inset-bottom)); }
 .konami-backdrop { position: absolute; inset: 0; background: rgb(30 10 2 / 0.45); backdrop-filter: blur(2px); }
 .konami-pad {
+  --cell: clamp(40px, 12.5vw, 54px);
+  --round: clamp(50px, 15vw, 66px);
   position: relative;
-  width: min(100%, 420px);
+  width: 100%;
   padding: 18px 22px 14px;
   border-radius: 28px 28px 44px 44px;
   background: linear-gradient(180deg, #d9d4cb, #bdb6aa);
@@ -269,8 +286,8 @@
 .konami-lights { display: flex; justify-content: center; gap: 7px; margin: 0 0 16px; padding: 0; list-style: none; }
 .konami-lights li { width: 12px; height: 12px; border-radius: 50%; background: #6a645a; box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5); transition: background 150ms ease, box-shadow 150ms ease; }
 .konami-lights li[data-on='true'] { background: #ff5a3c; box-shadow: 0 0 8px #ff7a55, inset 0 1px 1px rgb(255 255 255 / 0.5); }
-.konami-body { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 14px; border-radius: 16px; background: #26272a; box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.6); }
-.konami-dpad { position: relative; display: grid; grid-template: repeat(3, 52px) / repeat(3, 52px); }
+.konami-body { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 12px; border-radius: 16px; background: #26272a; box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.6); }
+.konami-dpad { position: relative; display: grid; grid-template: repeat(3, var(--cell)) / repeat(3, var(--cell)); }
 .konami-arrow { display: grid; place-items: center; border: 0; padding: 0; background: #3b3d42; color: #9da0a6; cursor: pointer; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.45), inset 0 2px 0 rgb(255 255 255 / 0.12); touch-action: manipulation; transition: transform 70ms ease, box-shadow 70ms ease; }
 .konami-arrow svg { width: 22px; height: 22px; fill: currentColor; }
 .konami-up { grid-area: 1 / 2; border-radius: 8px 8px 0 0; }
@@ -283,7 +300,7 @@
 .konami-hub { grid-area: 2 / 2; background: #3b3d42; }
 .konami-arrow:active { transform: translateY(2px); box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.45); color: #fff; }
 .konami-face { display: flex; gap: 14px; transform: rotate(-20deg); }
-.konami-round { width: 64px; height: 64px; border-radius: 50%; border: 0; padding: 0; background: radial-gradient(circle at 35% 30%, #ff6b5a, #c2261c 70%); color: #fff; font: 700 1.2rem 'Bricolage Grotesque Variable', sans-serif; cursor: pointer; box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.3), 0 3px 0 #111; touch-action: manipulation; transition: transform 70ms ease, box-shadow 70ms ease; }
+.konami-round { width: var(--round); height: var(--round); border-radius: 50%; border: 0; padding: 0; background: radial-gradient(circle at 35% 30%, #ff6b5a, #c2261c 70%); color: #fff; font: 700 1.2rem 'Bricolage Grotesque Variable', sans-serif; cursor: pointer; box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.3), 0 3px 0 #111; touch-action: manipulation; transition: transform 70ms ease, box-shadow 70ms ease; }
 .konami-round span { display: inline-block; transform: rotate(20deg); }
 .konami-round:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.3), 0 0 0 #111; }
 .konami-arrow:focus-visible, .konami-round:focus-visible { outline: 3px solid #ffd36e; outline-offset: 2px; }
@@ -324,7 +341,7 @@
 /* Narrow screens: the doors stack two by two, and the floor starts lower. */
 @media (max-width: 1000px) {
   .home-room { --floor-line: 78%; height: auto; min-height: max(1060px, 100svh - 122px); }
-  .home-rug-egg { width: min(78%, 330px); }
+  .home-rug-egg { width: min(90%, 420px); }
   .home-plaque { top: 18px; right: 16px; font-size: 0.62rem; }
 }
 @media (max-width: 560px) {

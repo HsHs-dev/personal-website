@@ -65,6 +65,11 @@ export function Rug({ className, foldable = false }: { className?: string; folda
         <clipPath id={`${id}-corner`}><polygon className="fold-corner" points={flat.corner} /></clipPath>
         <filter id={`${id}-lift`} x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="4" dy="5" stdDeviation="4" floodColor="#1e0800" floodOpacity="0.55" /></filter>
       </defs>
+      {/* Chalked on the boards under the rug: seen only where the corner has been turned back. */}
+      <g className="rug-hint" fontFamily="Sriracha, cursive" fontSize="34" fill="#fbe8cc" filter="url(#chalk)" transform="rotate(-5 60 270)">
+        <text x="12" y="252">Konami</text>
+        <text x="16" y="289">code</text>
+      </g>
       <g clipPath={`url(#${id}-body)`}><RugArt /></g>
       {/* The flap: the corner, reflected over the crease. Its back shows the same weave, in shade. */}
       <g className="fold-flap" transform={flat.flap} filter={`url(#${id}-lift)`}>

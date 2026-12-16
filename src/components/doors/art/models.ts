@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createTextureTools } from './textures';
 import type { Book, LetteringOptions } from './textures';
 interface Leaf {mesh:THREE.Mesh; base:number; phase:number}
@@ -177,6 +178,11 @@ function room(root:THREE.Object3D,index:number){
     const spill=box(root,1.74,.018,.06,0,.058,.19,new THREE.MeshStandardMaterial({color:'#cba363',emissive:'#cba363',emissiveIntensity:.45,roughness:1}),.004);
     spill.name='threshold-light';spill.castShadow=false;
   }
+  // Most of a door never moves. Merge its still parts, material by material, so each door costs a
+  // handful of draw calls instead of a hundred (and the shadow pass with it). The leaf, handles and
+  // garden leaves stay separate so they can still move.
+  const moving=new Set<THREE.Object3D>([...handles,...leaves.map(l=>l.mesh)]);
+  mergeStill(root,new Set([...moving,pivot]));mergeStill(surface,moving);
   root.traverse(obj=>{obj.userData.door=index;});
   return {
     root,pivot,interior,leaves,angle:0,target:0,hover:0,index,
@@ -194,4 +200,34 @@ function room(root:THREE.Object3D,index:number){
       return swaying || Math.abs(pivot.rotation.y+(handles[0]?.rotation.z??0)-before)>1e-6;
     },
   };
+}
+
+/** Merge the meshes under group (skipping excluded subtrees) that share a material and shadow flags. */
+function mergeStill(group:THREE.Object3D,exclude:Set<THREE.Object3D>){
+  group.updateMatrixWorld(true);
+  const toLocal=group.matrixWorld.clone().invert();
+  const buckets=new Map<string,THREE.Mesh[]>();
+  const visit=(object:THREE.Object3D)=>{
+    if(exclude.has(object))return;
+    if(object instanceof THREE.Mesh&&!Array.isArray(object.material)){const key=`${object.material.uuid}|${object.castShadow}|${object.receiveShadow}|${object.renderOrder}`;if(!buckets.has(key))buckets.set(key,[]);buckets.get(key)!.push(object);}
+    for(const child of [...object.children])visit(child);
+  };
+  for(const child of [...group.children])visit(child);
+  for(const meshes of buckets.values()){
+    if(meshes.length<2)continue;
+    const parts=meshes.map(mesh=>{
+      const g=(mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone());
+      for(const name of Object.keys(g.attributes))if(!['position','normal','uv'].includes(name))g.deleteAttribute(name);
+      g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(toLocal,mesh.matrixWorld));
+      return g;
+    });
+    const merged=mergeGeometries(parts,false);
+    parts.forEach(part=>part.dispose());
+    if(!merged)continue;
+    const first=meshes[0];
+    const mesh=new THREE.Mesh(merged,first.material);
+    mesh.castShadow=first.castShadow;mesh.receiveShadow=first.receiveShadow;mesh.renderOrder=first.renderOrder;
+    group.add(mesh);
+    for(const old of meshes){old.removeFromParent();old.geometry.dispose();}
+  }
 }

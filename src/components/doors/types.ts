@@ -29,8 +29,14 @@ export interface DoorGalleryProps {
    * the stage height (floorStacked applies when the doors stack two by two on narrow screens).
    */
   hall?: { floor: number; floorStacked: number };
+  /** In the hall: the shapes the window's light makes on the floor in front of the doors, in stage pixels. */
+  onFloorLight?: (panes: [number, number][][]) => void;
   /** Called when the room's ambient door glow should follow a hovered door (for page-side effects). */
   onHoverChange?: (door: DoorId | null) => void;
+  /** Replace the built-in loading message with the page's own (the page draws it). */
+  hideLoading?: boolean;
+  /** Called once the scene (or its fallback) is ready to show. */
+  onReady?: () => void;
   /** Change to restore the closed gallery when keeping it mounted across routes. */
   resetKey?: string | number;
   className?: string;
