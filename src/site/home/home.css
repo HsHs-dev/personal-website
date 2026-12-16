@@ -1,102 +1,101 @@
-/* The home room: a hall on a cozy afternoon. Its colors and fonts belong to this room only. */
+/* The home room: a hall on a late afternoon. Its colors and fonts belong to this room only.
+   The 3D scene draws the wall, the doors, the window light and the shadows; this file draws the floor
+   in front of them, the rug, the chalk, the plaque, and the secret. */
 .home-room {
-  --wall: #efc49c;
-  --wall-shade: #d99f75;
-  --floor: #a3623a;
-  --floor-edge: #7a3f22;
-  --chalk-dark: #5b2a15;
-  --chalk-light: #fbe8cc;
-  --sun: #ffdca6;
+  --floor-line: 66%;
+  --floor: #9c5a33;
+  --floor-dark: #6e3519;
+  --chalk: #fbe8cc;
+  --ink: #4a2210;
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: calc(100svh - 77px);
-  display: flex;
-  flex-direction: column;
-  background: var(--wall);
-  color: var(--chalk-dark);
+  height: 100%;
+  min-height: 600px;
+  background: #b9774f; /* the wall's shade, shown only for the instant before the scene paints */
+  color: var(--ink);
   font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
 }
 .home-defs { position: absolute; }
+.home-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.home-room h1:focus { outline: none; }
 
-/* Wall: warm plaster, a little deeper toward the shaded right side. */
-.home-wall {
+/* Floor: wide boards running along the wall, darker where they meet it, with the window's light on them. */
+.home-floor {
   position: absolute;
-  inset: 0;
-  z-index: -2;
-  background:
-    radial-gradient(120% 90% at 8% 30%, #f7d4ad 0%, transparent 60%),
-    linear-gradient(100deg, var(--wall) 0%, var(--wall) 55%, var(--wall-shade) 100%);
-}
-
-/* Sunlight from a window outside the frame: four panes, softened, slanted across the wall. */
-.home-sun {
-  position: absolute;
-  left: 4%;
-  top: 6%;
-  width: 44%;
-  height: 72%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1.25fr;
-  gap: 4%;
-  transform: skewX(-20deg) rotate(-3deg);
-  filter: blur(7px);
-  mix-blend-mode: screen;
-  opacity: 0.95;
-}
-.home-sun span { background: var(--sun); opacity: 0.55; border-radius: 3px; }
-
-/* Chalk lettering on the wall */
-.home-greeting {
-  position: relative;
-  z-index: 1;
-  width: min(100% - 48px, 860px);
-  margin: clamp(28px, 6vh, 64px) auto 0;
-  text-align: center;
-}
-.home-chalk {
-  font-family: Sriracha, 'Bricolage Grotesque Variable', cursive;
-  color: var(--chalk-dark);
-  filter: url(#chalk);
-}
-.home-greeting h1 {
-  margin: 0;
-  font-size: clamp(2.4rem, 6.4vw, 4.6rem);
-  font-weight: 400;
-  line-height: 1.05;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-.home-greeting h1:focus { outline: none; }
-.home-intro {
-  max-width: 34ch;
-  margin: 12px auto 0;
-  font-size: clamp(1.05rem, 2vw, 1.35rem);
-  line-height: 1.5;
-  text-wrap: balance;
-}
-
-/* Doors: the 3D scene draws the doors; this room draws the floor they stand on.
-   The scene reports the floor line in --hds-floor (and --hds-floor-top for a stacked top row). */
-.home-doors { margin: 0; }
-.home-doors .hds-stage { max-width: none; height: clamp(360px, 40vw, 600px); }
-.home-doors .hds-stage::before,
-.home-doors .hds-stage::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
+  inset: var(--floor-line) 0 0 0;
   z-index: -1;
-  background: var(--floor);
-  border-top: 6px solid var(--floor-edge);
+  background:
+    linear-gradient(180deg, rgb(40 12 2 / 0.55) 0%, rgb(40 12 2 / 0.18) 7%, transparent 26%),
+    repeating-linear-gradient(180deg, transparent 0 46px, rgb(60 22 6 / 0.18) 46px 48px, transparent 48px 50px),
+    linear-gradient(180deg, #8f4f2b 0%, var(--floor) 30%, #a8653c 100%);
 }
-.home-doors .hds-stage::before { top: var(--hds-floor, 85%); bottom: 0; }
-.home-doors .hds-stage::after { display: none; }
-.home-doors .hds-stage[data-layout='grid'] { height: clamp(640px, 175cqi, 940px); }
-.home-doors .hds-stage[data-layout='grid']::after { display: block; top: var(--hds-floor-top); height: 56px; }
+/* The window's light continues onto the floor: a slanted, softened patch from the left. */
+.home-floor-sun {
+  position: absolute;
+  left: 3%;
+  top: 4%;
+  width: 36%;
+  height: 70%;
+  background: radial-gradient(60% 55% at 35% 30%, #ffb25e 0%, rgb(255 154 69 / 0.6) 45%, rgb(255 154 69 / 0) 100%);
+  clip-path: polygon(14% 0, 52% 0, 100% 100%, 34% 100%);
+  filter: blur(22px);
+  mix-blend-mode: soft-light;
+  opacity: 0.7;
+}
 
-/* Light spilling out of a door that has cracked open: each room's own color, on the floor in front of it. */
+/* The scene fills the hall. Its labels sit on the floor in front of each door. */
+.home-doors { position: absolute; inset: 0; margin: 0; }
+.home-doors .hds-stage { max-width: none; height: 100%; }
+.home-doors .hds-stage::before, .home-doors .hds-stage::after { content: none; }
+.home-doors .hds-loading p, .home-doors .hds-fallback-message { color: var(--chalk); }
+
+/* Door labels: each room signs its name in its own hand. */
+.home-doors .hds-label { text-decoration: none; padding: 12px 10px 8px; transition: translate 420ms var(--spring), scale 420ms var(--spring); }
+.home-doors .hds-label .hds-name { display: block; line-height: 1; transition: color 220ms ease, text-shadow 220ms ease; }
+.home-doors .hds-description { display: block; font: 500 0.8rem/1.3 'Bricolage Grotesque Variable', sans-serif; color: #fde9cf; opacity: 0.82; margin-top: 6px; letter-spacing: 0.01em; }
+
+/* About: chunky and cheerful, like a sticker on a kid's door. */
+.home-doors .hds-label[data-door='about'] .hds-name {
+  font: 400 clamp(1.5rem, 2.3vw, 1.9rem) 'Lilita One', 'Bricolage Grotesque Variable', sans-serif;
+  color: #ffd36e;
+  text-shadow: 2px 2px 0 #5b2a15, 0 0 0 transparent;
+  transform: rotate(-3deg);
+}
+/* Work: condensed capitals on a dark plate, set straight. */
+.home-doors .hds-label[data-door='work'] .hds-name {
+  font: 600 clamp(1.1rem, 1.6vw, 1.3rem) 'Barlow Condensed', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #e9f1ff;
+  background: #2c3640;
+  padding: 7px 10px 6px 13px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #4a5966, 0 2px 0 #18202a;
+}
+/* Library: a lamplit italic, gold on the dark floor. */
+.home-doors .hds-label[data-door='library'] .hds-name {
+  font: italic 500 clamp(1.7rem, 2.6vw, 2.15rem) 'Cormorant Garamond', Georgia, serif;
+  color: #ffd9a0;
+  letter-spacing: 0.01em;
+}
+.home-doors .hds-label[data-door='library'] .hds-name::after {
+  content: '';
+  display: block;
+  width: 70%;
+  height: 1px;
+  margin: 4px auto 0;
+  background: linear-gradient(90deg, transparent, #ffd9a0, transparent);
+}
+/* Garden: a soft, round serif in leaf green, with a sprout. */
+.home-doors .hds-label[data-door='garden'] .hds-name {
+  font: 600 clamp(1.4rem, 2.1vw, 1.75rem) 'Fraunces Variable', Georgia, serif;
+  font-variation-settings: 'SOFT' 100, 'WONK' 1;
+  color: #b9f0c4;
+}
+.home-doors .hds-label[data-door='garden'] .hds-name::before { content: '❦ '; font-size: 0.7em; color: #8fd9a0; }
+
+/* Light spilling from a door that has cracked open: each room's own color, on the floor in front of it. */
 .home-doors .hds-label { --spill: #ffd08a; }
 .home-doors .hds-label[data-door='work'] { --spill: #dce8ff; }
 .home-doors .hds-label[data-door='library'] { --spill: #ff9d45; }
@@ -118,72 +117,217 @@
 }
 .home-doors .hds-label.is-hovered::before,
 .home-doors .hds-label:focus-visible::before { opacity: 0.85; }
+.home-doors .hds-label.is-hovered, .home-doors .hds-label:focus-visible { translate: 0 -3px; }
+.home-doors .hds-label:active { translate: 0 1px; scale: 0.97; transition-duration: 90ms; }
+.home-doors .hds-label[data-door='about'].is-hovered .hds-name { color: #ffe08f; }
+.home-doors .hds-label[data-door='library'].is-hovered .hds-name { color: #ffe6bd; }
+.home-doors .hds-label[data-door='garden'].is-hovered .hds-name { color: #d2f8d9; }
 
-/* Room names written in light chalk on the floor, under each door */
-.home-doors .hds-label { text-decoration: none; padding-top: 10px; }
-.home-doors .hds-label[data-door] .hds-name {
-  font: 400 clamp(1.35rem, 2.2vw, 1.7rem)/1.1 Sriracha, cursive;
-  color: var(--chalk-light);
-  filter: url(#chalk);
-}
-.home-doors .hds-description { font: 500 0.85rem/1.3 'Bricolage Grotesque Variable', sans-serif; color: #fde9cf; opacity: 0.9; margin-top: 4px; }
-.home-doors .hds-label:hover .hds-name,
-.home-doors .hds-label:focus-visible .hds-name { color: #fff6e6; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
-.home-doors .hds-loading p, .home-doors .hds-fallback-message { color: var(--chalk-dark); }
-
-/* Floor below the doors: the rug, then the chalk invitation */
-.home-floor {
-  flex: 1;
-  position: relative;
-  background: var(--floor);
-  padding: 0 24px 40px;
+/* What lies on the floor in front of the doors: the rug and the chalk invitation. */
+.home-front {
+  position: absolute;
+  inset: var(--floor-line) 0 0 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-end;
+  gap: 0;
+  padding: 0 24px clamp(6px, 1.6vh, 18px);
+  pointer-events: none;
 }
-.home-rug {
-  display: block;
-  width: min(78%, 720px);
-  height: auto;
-  margin-top: -1px;
-  transform: perspective(1500px) rotateX(64deg);
-  transform-origin: 50% 0;
-  /* Tilted back, the rug looks about half as tall as its box; take the rest back out of the layout. */
-  margin-top: -24px;
-  margin-bottom: calc(min(78%, 720px) * -0.2);
-  filter: drop-shadow(0 10px 8px rgb(60 20 6 / 0.35));
-}
-.home-contact {
-  position: relative;
-  margin: 28px 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: 6px 22px;
-  text-align: center;
-}
-.home-chalk-link {
-  font: 400 clamp(1.15rem, 2.4vw, 1.5rem)/1.3 Sriracha, cursive;
-  color: var(--chalk-light);
-  filter: url(#chalk);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 7px;
-  text-decoration-style: wavy;
-  text-decoration-color: rgb(251 232 204 / 0.55);
-  padding: 8px 4px;
-  transition: transform 220ms var(--ease-out), text-decoration-color 220ms ease;
-}
-.home-chalk-link::after { content: ' →'; }
-.home-small-link { color: #fde9cf; font-size: 0.95rem; padding: 10px 4px; }
-@media (hover: hover) and (pointer: fine) {
-  .home-chalk-link:hover { transform: rotate(-1.5deg) translateY(-2px); text-decoration-color: var(--chalk-light); }
-}
-.home-chalk-link:active { transform: scale(0.97); }
-.home-room :focus-visible { outline: 3px solid #fff3dc; outline-offset: 4px; border-radius: 4px; }
+.home-front > * { pointer-events: auto; }
 
-@media (max-width: 760px) {
-  .home-room { min-height: auto; }
-  .home-rug { width: 96%; margin-top: 8px; margin-bottom: calc(96% * -0.23); }
+/* The rug, laid flat in perspective. Its front left corner can fold back. */
+.home-rug-egg { position: relative; width: min(34%, 440px, 44vh); }
+.rug-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 1400px;
+  -webkit-tap-highlight-color: transparent;
+}
+.rug-plane {
+  position: relative;
+  display: block;
+  aspect-ratio: 640 / 300;
+  transform: rotateX(62deg);
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  /* Tilted back, the rug is much shorter than its box; take the rest back out of the layout. */
+  margin-top: -24%;
+}
+.rug-top {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 10px 6px rgb(40 12 2 / 0.4));
+}
+/* The hint, chalked on the boards where the corner was. Written upright so it reads easily. */
+.rug-floor-hint {
+  position: absolute;
+  left: 1%;
+  bottom: 4%;
+  width: 26%;
+  transform-origin: 0 100%;
+  transform: rotateX(-62deg);
+  opacity: 0;
+  pointer-events: none;
+}
+.rug-floor-hint span {
+  display: block;
+  font: 400 clamp(0.85rem, 1.4vw, 1.1rem)/1 Sriracha, cursive;
+  color: var(--chalk);
+  white-space: nowrap;
+  filter: url(#chalk);
+  transform: rotate(-8deg);
+}
+.rug-button:focus-visible { outline: none; }
+.rug-button:focus-visible .rug-top { filter: drop-shadow(0 0 0 #fff3dc) drop-shadow(0 0 3px #fff3dc); }
+
+/* The chalk invitation: a squiggle and an arrow get drawn on hover. */
+.home-contact { margin: 0; text-align: center; }
+.chalk-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 6px 14px;
+  color: var(--chalk);
+  text-decoration: none;
+}
+.chalk-text {
+  display: inline-block;
+  font: 400 clamp(1.15rem, 2.2vw, 1.55rem)/1.25 Sriracha, cursive;
+  filter: url(#chalk);
+  text-shadow: 0 0 1px rgb(251 232 204 / 0.5), 0 0 6px rgb(251 232 204 / 0.18);
+}
+.chalk-marks { position: absolute; left: 4px; right: 44px; bottom: 0; width: calc(100% - 48px); height: 16px; overflow: visible; filter: url(#chalk); }
+.chalk-arrow { width: 34px; height: 26px; flex: none; overflow: visible; filter: url(#chalk); }
+.chalk-marks path, .chalk-arrow path { fill: none; stroke: var(--chalk); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.chalk-link:focus-visible { outline: 2px dashed var(--chalk); outline-offset: 4px; border-radius: 6px; }
+.chalk-link:active .chalk-text { transform: scale(0.97); }
+
+/* A small brass plaque low on the wall, right of the doors. */
+.home-plaque {
+  position: absolute;
+  z-index: 2;
+  right: clamp(14px, 2.4vw, 40px);
+  top: calc(var(--floor-line) - 78px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 4px;
+  font: 700 0.68rem/1 'Bricolage Grotesque Variable', sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #4b3209;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.55) 0%, transparent 35%, rgb(0 0 0 / 0.08) 100%),
+    linear-gradient(90deg, #c9a24f, #e8cb7d 45%, #b8913f);
+  box-shadow: inset 0 0 0 1px rgb(110 74 18 / 0.55), inset 0 1px 0 rgb(255 248 220 / 0.7), 3px 5px 8px rgb(60 20 4 / 0.35);
+  text-shadow: 0 1px 0 rgb(255 240 200 / 0.6);
+  transform-origin: 50% 0;
+  overflow: hidden;
+  transition: transform 500ms cubic-bezier(.3, 1.8, .45, 1), box-shadow 200ms ease;
+}
+.home-plaque::after {
+  content: '';
+  position: absolute;
+  inset: -40% auto -40% -60%;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 240 / 0.75), transparent);
+  transform: skewX(-20deg) translateX(0);
+  transition: transform 0s;
+}
+.home-plaque-screw { width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff3c4, #8a6420 70%); box-shadow: inset 0 0 0 0.5px rgb(60 40 8 / 0.6); }
+@media (hover: hover) and (pointer: fine) {
+  .home-plaque:hover { transform: rotate(-3deg) translateY(-1px); }
+  .home-plaque:hover::after { transform: skewX(-20deg) translateX(480%); transition: transform 700ms ease; }
+}
+.home-plaque:active { transform: scale(0.96); transition-duration: 90ms; }
+.home-plaque:focus-visible { outline: 2px solid #fff3dc; outline-offset: 3px; }
+
+/* The retro pad for touch screens. */
+.konami { position: fixed; inset: 0; z-index: 900; display: grid; place-items: end center; padding: 0 12px max(24px, env(safe-area-inset-bottom)); }
+.konami-backdrop { position: absolute; inset: 0; background: rgb(30 10 2 / 0.45); backdrop-filter: blur(2px); }
+.konami-pad {
+  position: relative;
+  width: min(100%, 420px);
+  padding: 18px 22px 14px;
+  border-radius: 28px 28px 44px 44px;
+  background: linear-gradient(180deg, #d9d4cb, #bdb6aa);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.6), inset 0 -6px 0 rgb(0 0 0 / 0.12), 0 24px 50px rgb(20 6 0 / 0.5);
+  color: #2b2b2b;
+}
+.konami-lights { display: flex; justify-content: center; gap: 7px; margin: 0 0 16px; padding: 0; list-style: none; }
+.konami-lights li { width: 12px; height: 12px; border-radius: 50%; background: #6a645a; box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5); transition: background 150ms ease, box-shadow 150ms ease; }
+.konami-lights li[data-on='true'] { background: #ff5a3c; box-shadow: 0 0 8px #ff7a55, inset 0 1px 1px rgb(255 255 255 / 0.5); }
+.konami-body { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 14px; border-radius: 16px; background: #26272a; box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.6); }
+.konami-dpad { position: relative; display: grid; grid-template: repeat(3, 52px) / repeat(3, 52px); }
+.konami-arrow { display: grid; place-items: center; border: 0; padding: 0; background: #3b3d42; color: #9da0a6; cursor: pointer; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.45), inset 0 2px 0 rgb(255 255 255 / 0.12); touch-action: manipulation; transition: transform 70ms ease, box-shadow 70ms ease; }
+.konami-arrow svg { width: 22px; height: 22px; fill: currentColor; }
+.konami-up { grid-area: 1 / 2; border-radius: 8px 8px 0 0; }
+.konami-left { grid-area: 2 / 1; border-radius: 8px 0 0 8px; }
+.konami-left svg { transform: rotate(-90deg); }
+.konami-right { grid-area: 2 / 3; border-radius: 0 8px 8px 0; }
+.konami-right svg { transform: rotate(90deg); }
+.konami-down { grid-area: 3 / 2; border-radius: 0 0 8px 8px; }
+.konami-down svg { transform: rotate(180deg); }
+.konami-hub { grid-area: 2 / 2; background: #3b3d42; }
+.konami-arrow:active { transform: translateY(2px); box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.45); color: #fff; }
+.konami-face { display: flex; gap: 14px; transform: rotate(-20deg); }
+.konami-round { width: 64px; height: 64px; border-radius: 50%; border: 0; padding: 0; background: radial-gradient(circle at 35% 30%, #ff6b5a, #c2261c 70%); color: #fff; font: 700 1.2rem 'Bricolage Grotesque Variable', sans-serif; cursor: pointer; box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.3), 0 3px 0 #111; touch-action: manipulation; transition: transform 70ms ease, box-shadow 70ms ease; }
+.konami-round span { display: inline-block; transform: rotate(20deg); }
+.konami-round:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.3), 0 0 0 #111; }
+.konami-arrow:focus-visible, .konami-round:focus-visible { outline: 3px solid #ffd36e; outline-offset: 2px; }
+.konami-caption { margin: 10px 0 0; text-align: center; font: 600 0.78rem 'Bricolage Grotesque Variable', sans-serif; color: #5d574d; }
+
+/* The prize. */
+.trophy-dialog { padding: 0; border: 0; background: none; overflow: visible; max-width: min(92vw, 380px); }
+.trophy-dialog::backdrop { background: rgb(30 10 2 / 0.6); backdrop-filter: blur(3px); }
+.trophy-card {
+  position: relative;
+  padding: 26px 28px 24px;
+  border-radius: 22px;
+  text-align: center;
+  color: #3a1a08;
+  background: linear-gradient(180deg, #fff6e6, #f6d9b8);
+  box-shadow: inset 0 0 0 2px #e8b06a, inset 0 0 0 7px #fff6e6, inset 0 0 0 8px #e8b06a, 0 30px 60px rgb(20 6 0 / 0.45);
+  font-family: 'Bricolage Grotesque Variable', sans-serif;
+}
+.trophy-art-wrap { position: relative; width: 160px; height: 160px; margin: -88px auto 6px; overflow: hidden; border-radius: 50%; }
+.trophy-rays { position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgb(255 207 90 / 0.5) 0 12deg, transparent 12deg 24deg), radial-gradient(#fff3cf, #ffcf5a); animation: trophy-spin 18s linear infinite; }
+.trophy-art { position: relative; width: 132px; height: 132px; margin: 14px; filter: drop-shadow(0 8px 10px rgb(90 50 0 / 0.35)); }
+.trophy-shine { position: absolute; inset: 0 30%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85), transparent); transform: skewX(-18deg) translateX(-160%); mix-blend-mode: overlay; }
+.trophy-kicker { margin: 0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #b5541f; }
+.trophy-card h2 { margin: 6px 0 10px; font: 400 2rem/1.05 'Lilita One', sans-serif; color: #3a1a08; }
+.trophy-note { margin: 0 auto 18px; max-width: 28ch; font-size: 0.98rem; line-height: 1.45; color: #6a3b1c; text-wrap: pretty; }
+.trophy-card form { margin: 0; }
+.trophy-button { min-height: 46px; padding: 10px 26px; border: 0; border-radius: 999px; font: 700 1rem 'Bricolage Grotesque Variable', sans-serif; color: #fff8ec; background: #b5541f; box-shadow: 0 4px 0 #7a3410; cursor: pointer; transition: transform 90ms ease, box-shadow 90ms ease; }
+.trophy-button:hover { background: #c45e25; }
+.trophy-button:active { transform: translateY(4px); box-shadow: 0 0 0 #7a3410; }
+.trophy-button:focus-visible { outline: 3px solid #3a1a08; outline-offset: 3px; }
+@keyframes trophy-spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .trophy-rays { animation: none; } }
+
+/* Less wall beside the doors: the plaque moves up to the empty wall in the top right corner. */
+@media (max-width: 1199px) { .home-plaque { top: 18px; } }
+@media (max-height: 760px) and (min-width: 1001px) { .chalk-text { font-size: 1.2rem; } .home-doors .hds-description { font-size: 0.74rem; } }
+
+/* Narrow screens: the doors stack two by two, and the floor starts lower. */
+@media (max-width: 1000px) {
+  .home-room { --floor-line: 78%; height: auto; min-height: max(1060px, 100svh - 122px); }
+  .home-rug-egg { width: min(78%, 330px); }
+  .home-plaque { top: 18px; right: 16px; font-size: 0.62rem; }
+}
+@media (max-width: 560px) {
+  .home-front { padding-bottom: 10px; }
+  .chalk-text { font-size: 1.1rem; }
 }

@@ -3,13 +3,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { createTextureTools } from './textures';
 import type { Book, LetteringOptions } from './textures';
 interface Leaf {mesh:THREE.Mesh; base:number; phase:number}
-export interface DoorModel {root:THREE.Group;pivot:THREE.Group;interior:THREE.Group;leaves:Leaf[];angle:number;target:number;hover:number;index:number;update(dt:number,time:number,reduced:boolean):void}
+export interface DoorModel {root:THREE.Group;pivot:THREE.Group;interior:THREE.Group;leaves:Leaf[];angle:number;target:number;hover:number;index:number;/** Advances the door; returns true if anything visibly moved this frame. */update(dt:number,time:number,reduced:boolean):boolean}
 export function createDoorModel(index:number):DoorModel {
 const {paintedWood,paper,lettering,sticker,growthMarks,scribbles,books,bookSpine,random}=createTextureTools(9274+index*101);
 
 const shared=new Map<string,THREE.MeshStandardMaterial>();
 function mat(color:string,roughness=.8,metalness=0){const k=color+roughness+metalness;if(!shared.has(k))shared.set(k,new THREE.MeshStandardMaterial({color,roughness,metalness}));return shared.get(k)!;}
-function wood(color:string,strength=.13){return new THREE.MeshStandardMaterial({map:paintedWood(color,'#5b432b',strength),roughness:.84});}
+// The grain doubles as a bump map, so low afternoon light picks out the brush strokes and wood fibres.
+function wood(color:string,strength=.13){const grain=paintedWood(color,'#5b432b',strength);return new THREE.MeshStandardMaterial({map:grain,bumpMap:grain,bumpScale:1.2,roughness:.78});}
 function mesh(geo:THREE.BufferGeometry,material:THREE.Material,parent:THREE.Object3D,x=0,y=0,z=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function box(parent:THREE.Object3D,w:number,h:number,d:number,x:number,y:number,z:number,material:THREE.Material,r=.015){return mesh(r?new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/3,h/3,d/3)):new THREE.BoxGeometry(w,h,d),material,parent,x,y,z);}
 function orb(parent:THREE.Object3D,x:number,y:number,z:number,sx:number,sy:number,sz:number,material:THREE.Material){const m=mesh(new THREE.SphereGeometry(1,20,12),material,parent,x,y,z);m.scale.set(sx,sy,sz);return m;}
@@ -17,7 +18,7 @@ function cyl(parent:THREE.Object3D,rt:number,rb:number,h:number,x:number,y:numbe
 function decal(parent:THREE.Object3D,map:THREE.Texture,w:number,h:number,x:number,y:number,z:number,angle=0){const m=mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map,transparent:true,roughness:.95,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}),parent,x,y,z);m.rotation.z=angle;m.castShadow=false;return m;}
 function label(parent:THREE.Object3D,text:string,w:number,h:number,x:number,y:number,z:number,options:LetteringOptions={}){return decal(parent,lettering(text,options),w,h,x,y,z,options.rotate||0);}
 function line(parent:THREE.Object3D,points:number[][],r:number,material:THREE.Material){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],p[1],p[2])));return mesh(new THREE.TubeGeometry(curve,Math.max(8,points.length*8),r,5,false),material,parent);}
-const brass=mat('#b0985c',.4,.55),darkBrass=mat('#756341',.5,.45),ivory=wood('#eee6d7',.06),walnut=wood('#634d3d',.10),sage=wood('#617a65',.07),officeWood=wood('#80644e',.09);
+const brass=mat('#c2a560',.32,.85),darkBrass=mat('#7d6943',.45,.7),ivory=wood('#eee6d7',.06),walnut=wood('#634d3d',.10),sage=wood('#617a65',.07),officeWood=wood('#80644e',.09);
 const cream=mat('#eee5d2');
 
 function frame(root:THREE.Object3D,material:THREE.Material,type:number){
@@ -180,14 +181,17 @@ function room(root:THREE.Object3D,index:number){
   return {
     root,pivot,interior,leaves,angle:0,target:0,hover:0,index,
     update(dt:number,time:number,reduced:boolean){
+      const before=pivot.rotation.y+(handles[0]?.rotation.z??0);
       // Restore the gentle inviting crack on hover; explicit opening takes precedence.
       const target=this.target>0?this.target:(!reduced && this.hover ? .16 : 0);
       const rate=reduced?1:1-Math.exp(-dt*6);
       this.angle=THREE.MathUtils.lerp(this.angle,target,rate);
       if(Math.abs(this.angle-target)<.0002)this.angle=target;
       pivot.rotation.y=-this.angle;
-      for(const handle of handles)handle.rotation.z=THREE.MathUtils.lerp(handle.rotation.z,!reduced && this.hover ? -.07 : 0,reduced?1:1-Math.exp(-dt*14));
-      for(const leaf of leaves)leaf.mesh.rotation.z=leaf.base+(reduced || !this.hover?0:Math.sin(time*.8+leaf.phase)*.012);
+      for(const handle of handles){const goal=!reduced && this.hover ? -.07 : 0;handle.rotation.z=THREE.MathUtils.lerp(handle.rotation.z,goal,reduced?1:1-Math.exp(-dt*14));if(Math.abs(handle.rotation.z-goal)<.0002)handle.rotation.z=goal;}
+      const swaying=!reduced && !!this.hover && leaves.length>0;
+      for(const leaf of leaves)leaf.mesh.rotation.z=leaf.base+(swaying?Math.sin(time*.8+leaf.phase)*.012:0);
+      return swaying || Math.abs(pivot.rotation.y+(handles[0]?.rotation.z??0)-before)>1e-6;
     },
   };
 }

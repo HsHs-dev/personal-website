@@ -1,22 +1,50 @@
 /**
- * Site sound: soft synthesized UI tones and, on the home page, a gentle breeze.
+ * Site sound: recorded, quiet, and only after the visitor has touched the page.
  *
- * Browsers only allow audio after a user gesture, so nothing loads or plays until the
- * visitor's first click or key press. Tone.js (https://tonejs.github.io/) is imported
- * lazily at that moment, so it never weighs on the first page load.
- * The mute choice is remembered in localStorage.
+ * Browsers allow audio only after a user gesture, so nothing loads until the first click or key
+ * press. Howler (https://howlerjs.com/) is imported lazily at that moment and plays everything
+ * through Web Audio. The mute choice is remembered in localStorage.
+ *
+ * Every sound is a free recording, credited on the colophon page:
+ * - UI tones and door parts: Kenney's Interface Sounds and RPG Audio packs (CC0).
+ * - Breeze and the whoosh: "Wind in the Trees" by Joseph Sardin, BigSoundBank (CC0).
+ * - Distant cicadas and the bird phrases: iNaturalist observations released as CC0.
+ * - The faraway chorus: Bryce Canyon National Park, NPS Sound Gallery (public domain).
  */
-type ToneModule = typeof import('tone');
-type Cue = 'tap' | 'toggle' | 'whoosh' | `door:${'about' | 'work' | 'library' | 'garden'}`;
+import type { Howl as HowlType } from 'howler';
+
+type HowlerModule = typeof import('howler');
+type DoorCue = `door:${'about' | 'work' | 'library' | 'garden'}`;
+export type Cue = 'tap' | 'press' | 'toggle' | 'whoosh' | 'rug' | 'pad' | 'wrong' | 'win' | 'sparkle' | DoorCue;
 
 const muteKey = 'hds-muted';
 const listeners = new Set<(muted: boolean) => void>();
 let muted = readMuted();
-let tone: ToneModule | null = null;
-let loading: Promise<ToneModule | null> | null = null;
-let breezeWanted = false;
-let breeze: { gain: import('tone').Gain; stop: () => void } | null = null;
-let voices: ReturnType<typeof buildVoices> | null = null;
+let lib: HowlerModule | null = null;
+let loading: Promise<HowlerModule | null> | null = null;
+let ambienceWanted = false;
+let ambience: { stop(): void } | null = null;
+const cues = new Map<string, HowlType>();
+const pending = new Set<Cue>();
+
+// One gain per cue, so the mix stays low and even. Door sounds sit a little forward.
+const cueFiles: Record<Cue, [file: string, volume: number]> = {
+  tap: ['ui-tap', 0.22],
+  press: ['ui-press', 0.3],
+  toggle: ['ui-toggle', 0.3],
+  whoosh: ['whoosh', 0.45],
+  rug: ['rug', 0.45],
+  pad: ['ui-pad', 0.3],
+  wrong: ['ui-wrong', 0.25],
+  win: ['ui-win', 0.4],
+  sparkle: ['ui-sparkle', 0.22],
+  'door:about': ['door-about', 0.5],
+  'door:work': ['door-work', 0.5],
+  'door:library': ['door-library', 0.55],
+  'door:garden': ['door-garden', 0.5],
+};
+
+const sources = (name: string) => [`/audio/${name}.webm`, `/audio/${name}.m4a`];
 
 function readMuted() {
   try { return localStorage.getItem(muteKey) === '1'; } catch { return false; }
@@ -29,128 +57,164 @@ export function onMuteChange(listener: (value: boolean) => void) {
   return () => { listeners.delete(listener); };
 }
 
+/** Ramp the master volume rather than cutting it, so muting never clicks. */
+function rampMaster(to: number, seconds = 0.3) {
+  const howler = lib?.Howler;
+  if (!howler) return;
+  const gain = howler.masterGain?.gain;
+  if (gain && howler.ctx) {
+    gain.cancelScheduledValues(howler.ctx.currentTime);
+    gain.setTargetAtTime(to, howler.ctx.currentTime, seconds / 3);
+  } else howler.volume(to);
+}
+
 export function setMuted(value: boolean) {
   muted = value;
   try { localStorage.setItem(muteKey, value ? '1' : '0'); } catch { /* The choice still holds for this visit. */ }
   listeners.forEach((listener) => listener(value));
-  if (!tone) return;
-  // Fade rather than cut, so muting never clicks.
-  tone.getDestination().volume.rampTo(value ? -Infinity : 0, 0.3);
-  if (!value) void start();
+  if (!lib) { if (!value) void start(); return; }
+  rampMaster(value ? 0 : 1);
+  if (value) { ambience?.stop(); ambience = null; }
+  else if (ambienceWanted) ambience ??= startAmbience();
 }
 
-/** Load Tone.js and unlock audio. Safe to call repeatedly; only the first call does work. */
-function start(): Promise<ToneModule | null> {
-  if (muted) return Promise.resolve(tone);
-  loading ??= import('tone').then(async (module) => {
-    await module.start();
-    module.getDestination().volume.value = muted ? -Infinity : 0;
-    tone = module;
-    voices = buildVoices(module);
-    if (breezeWanted) startBreeze();
+/** Load Howler and unlock audio. Safe to call repeatedly; only the first call does work. */
+function start(): Promise<HowlerModule | null> {
+  if (muted) return Promise.resolve(lib);
+  loading ??= import('howler').then((module) => {
+    lib = module;
+    module.Howler.volume(1);
+    // A hidden tab goes quiet; it comes back softly.
+    document.addEventListener('visibilitychange', () => { if (!muted) rampMaster(document.hidden ? 0 : 1, document.hidden ? 0.2 : 1.2); });
+    if (ambienceWanted) ambience ??= startAmbience();
+    pending.forEach(cue);
+    pending.clear();
     return module;
   }).catch(() => null);
   return loading;
 }
 
-function buildVoices(T: ToneModule) {
-  // One shared soft room: a short reverb gives every tone the same small, warm space.
-  const space = new T.Reverb({ decay: 1.6, wet: 0.28 }).toDestination();
-  const bell = new T.PolySynth(T.Synth, {
-    oscillator: { type: 'sine' },
-    envelope: { attack: 0.004, decay: 0.22, sustain: 0, release: 0.25 },
-    volume: -20,
-  }).connect(space);
-  const tick = new T.Synth({
-    oscillator: { type: 'triangle' },
-    envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.04 },
-    volume: -26,
-  }).connect(space);
-  const air = new T.NoiseSynth({
-    noise: { type: 'pink' },
-    envelope: { attack: 0.08, decay: 0.45, sustain: 0, release: 0.2 },
-    volume: -24,
-  });
-  const airFilter = new T.Filter({ type: 'bandpass', frequency: 600, Q: 0.8 }).connect(space);
-  air.connect(airFilter);
-  return { bell, tick, air, airFilter };
+function cue(name: Cue) {
+  const [file, volume] = cueFiles[name];
+  let howl = cues.get(file);
+  if (!howl && lib) {
+    howl = new lib.Howl({ src: sources(file), volume });
+    cues.set(file, howl);
+  }
+  return howl;
 }
 
-// Each room answers with its own two soft notes when its door opens.
-const doorNotes = {
-  about: ['E5', 'B5'],
-  work: ['D5', 'A5'],
-  library: ['A4', 'E5'],
-  garden: ['G4', 'D5'],
-} as const;
-
-export function play(cue: Cue) {
+/** Play a cue. Before the first gesture or while muted this does nothing. */
+export function play(name: Cue) {
   if (muted) return;
-  if (!tone || !voices) { void start(); return; }
-  const now = tone.now();
-  const { bell, tick, air, airFilter } = voices;
-  if (cue === 'tap') tick.triggerAttackRelease('C6', 0.03, now);
-  else if (cue === 'toggle') bell.triggerAttackRelease('G5', 0.08, now);
-  else if (cue === 'whoosh') {
-    airFilter.frequency.setValueAtTime(380, now);
-    airFilter.frequency.exponentialRampToValueAtTime(2400, now + 0.42);
-    air.triggerAttackRelease(0.42, now);
-  } else {
-    const [first, second] = doorNotes[cue.slice(5) as keyof typeof doorNotes];
-    bell.triggerAttackRelease(first, 0.12, now);
-    bell.triggerAttackRelease(second, 0.18, now + 0.11);
-    airFilter.frequency.setValueAtTime(300, now + 0.15);
-    airFilter.frequency.exponentialRampToValueAtTime(1400, now + 0.75);
-    air.triggerAttackRelease(0.6, now + 0.15);
-  }
+  void start().then((module) => {
+    if (!module || muted) return;
+    const howl = cue(name);
+    if (!howl) return;
+    const id = howl.play();
+    // A hair of variation keeps repeated taps from sounding mechanical.
+    if (name === 'tap' || name === 'press' || name === 'pad') howl.rate(0.96 + Math.random() * 0.08, id);
+  });
+}
+
+/** Warm the cache for cues that must answer instantly (door entries). Loads as soon as audio is unlocked. */
+export function preload(...names: Cue[]) {
+  if (lib) names.forEach(cue);
+  else names.forEach((name) => pending.add(name));
 }
 
 /**
- * The home room's breeze: pink noise through a slowly wandering low-pass filter,
- * with a second, slower swell for the occasional gust. No music, no loop to notice.
+ * The hall's afternoon outside an unseen window: a steady breeze in the trees, cicadas that swell
+ * and fade far away, and now and then a bird in the yard.
  */
-function startBreeze() {
-  if (!tone || breeze) return;
-  const T = tone;
-  const gain = new T.Gain(0).toDestination();
-  const gust = new T.Gain(0.7).connect(gain);
-  const filter = new T.Filter({ type: 'lowpass', frequency: 520, Q: 0.4, rolloff: -24 }).connect(gust);
-  const noise = new T.Noise('pink').connect(filter);
-  const sweep = new T.LFO({ frequency: 0.07, min: 260, max: 820 }).connect(filter.frequency);
-  const swell = new T.LFO({ frequency: 0.031, min: 0.4, max: 1 }).connect(gust.gain);
-  noise.start(); sweep.start(); swell.start();
-  gain.gain.rampTo(0.08, 3);
-  breeze = {
-    gain,
-    stop: () => {
-      gain.gain.rampTo(0, 1.2);
-      window.setTimeout(() => { noise.dispose(); sweep.dispose(); swell.dispose(); filter.dispose(); gust.dispose(); gain.dispose(); }, 1400);
+function startAmbience() {
+  const { Howl } = lib!;
+  const timers = new Set<number>();
+  const later = (ms: number, fn: () => void) => { const t = window.setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+  const between = (a: number, b: number) => a + Math.random() * (b - a);
+  let stopped = false;
+
+  // The breeze loops by crossfading two copies, so the seam never shows (and no codec gap can click).
+  const breeze = new Howl({ src: sources('breeze'), volume: 0 });
+  const BREEZE = 0.32, XFADE = 6000;
+  function layer() {
+    if (stopped) return;
+    const id = breeze.play();
+    breeze.fade(0, BREEZE, XFADE, id);
+    const length = (breeze.duration() || 90) * 1000;
+    later(length - XFADE - 1500, () => { breeze.fade(BREEZE, 0, XFADE, id); later(XFADE + 200, () => breeze.stop(id)); layer(); });
+  }
+  if (breeze.state() === 'loaded') layer(); else breeze.once('load', layer);
+
+  // Cicadas: a slow swell every so often, never constant.
+  const cicadas = new Howl({ src: sources('cicadas'), volume: 0 });
+  function swell() {
+    if (stopped) return;
+    const id = cicadas.play();
+    cicadas.stereo(between(-0.6, 0.6), id);
+    cicadas.fade(0, between(0.16, 0.26), 5000, id);
+    later(between(14000, 20000), () => cicadas.fade(cicadas.volume(id) as number, 0, 6000, id));
+    later(between(30000, 70000), swell);
+  }
+  later(between(4000, 9000), swell);
+
+  // Birds: a phrase now and then, from somewhere left or right of the window.
+  const birds = ['bird-chaffinch-1', 'bird-chaffinch-2', 'bird-blackbird', 'bird-robin-1', 'bird-robin-2', 'birds-far']
+    .map((name) => new Howl({ src: sources(name), volume: name === 'birds-far' ? 0.3 : 0.2, preload: true }));
+  let last = -1;
+  function sing() {
+    if (stopped) return;
+    let pick = Math.floor(Math.random() * birds.length);
+    if (pick === last) pick = (pick + 1) % birds.length;
+    last = pick;
+    const id = birds[pick].play();
+    birds[pick].stereo(between(-0.8, 0.8), id);
+    birds[pick].rate(between(0.97, 1.03), id);
+    later(between(7000, 19000), sing);
+  }
+  later(between(2500, 5000), sing);
+
+  return {
+    stop() {
+      stopped = true;
+      timers.forEach((t) => clearTimeout(t));
+      for (const howl of [breeze, cicadas, ...birds]) {
+        // Let everything fade out over a breath, then free it.
+        howl.fade(howl.volume() as number, 0, 900);
+        window.setTimeout(() => howl.unload(), 1000);
+      }
     },
   };
 }
 
-/** The home page asks for the breeze while it is shown; leaving the page fades it out. */
-export function wantBreeze(value: boolean) {
-  breezeWanted = value;
-  if (value) startBreeze();
-  else if (breeze) { breeze.stop(); breeze = null; }
+/** The home room asks for its ambience while it is on screen. */
+export function wantAmbience(on: boolean) {
+  ambienceWanted = on;
+  if (!on) { ambience?.stop(); ambience = null; return; }
+  if (lib && !muted) ambience ??= startAmbience();
 }
 
-/** First gesture anywhere unlocks sound; every link or button press gets a soft tick. */
+/**
+ * One listener for the whole site: the first gesture unlocks audio, and every button or link
+ * answers with a soft tap. Elements can choose another cue with data-sound, or opt out with
+ * data-sound="none" (on themselves or any ancestor).
+ */
 export function installSoundListeners() {
   const unlock = () => { void start(); };
-  const press = (event: Event) => {
-    const target = (event.target as Element | null)?.closest('a[href], button');
-    if (!target || target.closest('[data-sound="none"]')) return;
-    const custom = target.getAttribute('data-sound');
-    play(custom === 'whoosh' || custom === 'toggle' ? custom : 'tap');
+  const click = (event: MouseEvent) => {
+    const target = (event.target as Element | null)?.closest('a, button, [role="button"], summary, label');
+    if (!target) return;
+    const opt = target.closest('[data-sound]')?.getAttribute('data-sound');
+    if (opt === 'none') return;
+    if (opt && opt in cueFiles) play(opt as Cue);
+    else play('tap');
   };
-  window.addEventListener('pointerdown', unlock, { capture: true });
-  window.addEventListener('keydown', unlock, { capture: true });
-  document.addEventListener('click', press, { capture: true });
+  window.addEventListener('pointerdown', unlock, { capture: true, once: true });
+  window.addEventListener('keydown', unlock, { capture: true, once: true });
+  document.addEventListener('click', click, { capture: true });
   return () => {
     window.removeEventListener('pointerdown', unlock, { capture: true });
     window.removeEventListener('keydown', unlock, { capture: true });
-    document.removeEventListener('click', press, { capture: true });
+    document.removeEventListener('click', click, { capture: true });
   };
 }

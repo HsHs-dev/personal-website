@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createDoorModel } from './art/models';
+import { contactShadowTexture, plasterTexture, windowGoboTexture } from './art/light';
 import { DOOR_IDS } from './catalog';
 import { entryFrame, ENTER_DURATION, REDUCED_ENTER_DURATION } from './transition';
 import type { DoorId, DoorMood } from './types';
@@ -13,6 +15,8 @@ interface SceneOptions {
   mood: DoorMood;
   reducedMotion: boolean;
   maxPixelRatio: number;
+  /** Frame the doors inside a room: a wall behind them and the floor line at this fraction of the height. */
+  hall?: { floor: number; floorStacked: number } | null;
   onSelect: (id: DoorId) => void;
   onHover: (id: DoorId | null) => void;
   onError: (error: Error) => void;
@@ -20,14 +24,22 @@ interface SceneOptions {
 
 export function createDoorScene(options: SceneOptions) {
   const { canvas, container, labels, ids, veil } = options;
+  const hall = options.hall ?? null;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.max(1, Math.min(window.devicePixelRatio, options.maxPixelRatio, container.clientWidth <= 760 ? 1.5 : 2)));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  // In the hall, soft variance shadows and a neutral tone map keep the afternoon orange honest.
+  renderer.shadowMap.type = hall ? THREE.VSMShadowMap : THREE.PCFSoftShadowMap;
+  renderer.toneMapping = hall ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = hall ? 1 : 1.02;
   const scene = new THREE.Scene();
+  // A soft studio environment gives brass, glass and varnish something real to reflect.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  scene.environment = environment;
+  scene.environmentIntensity = hall ? 0.28 : 0.4;
   const backdrop = new THREE.Color();
   scene.background = backdrop;
   const camera = new THREE.OrthographicCamera(-8, 8, 4, -4, .1, 60);
@@ -50,6 +62,48 @@ export function createDoorScene(options: SceneOptions) {
   floor.receiveShadow = true;
   scene.add(floor);
 
+  // The hall: a plaster wall just behind the doors, and afternoon sun through a window the visitor never sees.
+  // The window is a spotlight carrying a window-shaped texture, so its light lands on the wall and the
+  // doors as four panes, and the doors cut real soft shadows out of it.
+  const hallParts = hall ? (() => {
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(160, 60), new THREE.MeshStandardMaterial({ color: '#d6a377', roughness: 1, bumpMap: plasterTexture(), bumpScale: 0.6 }));
+    wall.position.set(0, 30, -1.32);
+    wall.receiveShadow = true;
+    const light = new THREE.SpotLight('#ffa63f', 0, 0, 0.2, 0.05, 0);
+    light.map = windowGoboTexture();
+    light.castShadow = true;
+    light.shadow.mapSize.set(1024, 1024);
+    light.shadow.radius = 7;
+    light.shadow.blurSamples = 12;
+    light.shadow.bias = -0.0006;
+    light.shadow.normalBias = 0.02;
+    light.shadow.camera.near = 8;
+    light.shadow.camera.far = 70;
+    const contact = contactShadowTexture();
+    const contactMaterial = new THREE.MeshBasicMaterial({ map: contact, color: '#2a0d02', transparent: true, opacity: 0.6, depthWrite: false });
+    const contacts = ids.map(() => {
+      const quad = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.9), contactMaterial);
+      quad.renderOrder = -1;
+      scene.add(quad);
+      return quad;
+    });
+    // A skirting board where wall meets floor, and (when the doors stack) a landing for the top row.
+    const timber = new THREE.MeshStandardMaterial({ color: '#7d3f1f', roughness: 0.7 });
+    const skirting = new THREE.Mesh(new THREE.BoxGeometry(160, 0.32, 0.1), timber);
+    skirting.position.set(0, 0.16, -1.26);
+    const landing = new THREE.Group();
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(160, 0.38, 2.5), new THREE.MeshStandardMaterial({ color: '#9c5a33', roughness: 0.75 }));
+    deck.position.set(0, 5.51, -0.05);
+    const nosing = new THREE.Mesh(new THREE.BoxGeometry(160, 0.07, 0.06), new THREE.MeshStandardMaterial({ color: '#c07a4a', roughness: 0.6 }));
+    nosing.position.set(0, 5.68, 1.21);
+    const upperSkirting = skirting.clone();
+    upperSkirting.position.y = 5.86;
+    landing.add(deck, nosing, upperSkirting);
+    for (const part of [skirting, deck, nosing, upperSkirting]) { part.receiveShadow = true; part.castShadow = part === deck; }
+    scene.add(wall, skirting, landing, light, light.target);
+    return { wall, light, contacts, landing };
+  })() : null;
+
   // Artwork resources are owned by this scene, never shared across mounts.
   const models = ids.map(id => {
     const model = createDoorModel(DOOR_IDS.indexOf(id));
@@ -66,6 +120,12 @@ export function createDoorScene(options: SceneOptions) {
   let entry: { id: DoorId; elapsed: number; duration: number; reduced: boolean; resolve: () => void; reject: (reason: Error) => void } | null = null;
   let locked = false;
   let visible = true;
+  // Draw only when something changed: a still hall costs nothing per frame, and shadows (the
+  // expensive part) are recomputed only when a door actually moves.
+  let dirty = true;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  const invalidate = (shadows = false) => { dirty = true; if (shadows) renderer.shadowMap.needsUpdate = true; };
 
   let moodInitialized = false;
   let moodTransition: { elapsed: number; apply: (t: number) => void } | null = null;
@@ -92,6 +152,17 @@ export function createDoorScene(options: SceneOptions) {
     fill.intensity = afternoon ? .55 : night ? 1.15 : .7;
     floor.material.color.set(afternoon ? '#6b2f0e' : night ? '#172f30' : '#343b39');
     floor.material.opacity = afternoon ? .3 : night ? .35 : .17;
+    if (hallParts) {
+      // Direct sun only through the window; the rest of the hall is lit by warm bounce.
+      sun.intensity = afternoon ? 0.5 : sun.intensity;
+      sun.castShadow = !afternoon;
+      hemisphere.color.set(afternoon ? '#ffcf9e' : hemisphere.color.getStyle());
+      hemisphere.groundColor.set(afternoon ? '#7a3a1c' : hemisphere.groundColor.getStyle());
+      hemisphere.intensity = afternoon ? 1.05 : hemisphere.intensity;
+      fill.intensity = afternoon ? 0.25 : fill.intensity;
+      hallParts.light.intensity = afternoon ? 4.2 : night ? 0 : 3;
+      floor.visible = !afternoon;
+    }
     for (const { model } of models) model.root.traverse(object => {
       if (object instanceof THREE.PointLight) {
         object.userData.dayIntensity ??= object.intensity;
@@ -107,6 +178,7 @@ export function createDoorScene(options: SceneOptions) {
       moodTransition = { elapsed: 0, apply }; apply(0);
     } else moodTransition = null;
     moodInitialized = true;
+    invalidate(true);
   }
 
   function positionLabels() {
@@ -121,37 +193,76 @@ export function createDoorScene(options: SceneOptions) {
   function fit() {
     const width = Math.max(container.clientWidth, 1), height = Math.max(container.clientHeight, 1);
     const grid = width <= 1000 && ids.length > 2;
+    // In the hall the stacked top row stands on a landing, with room under it for the lower row's labels.
+    const upper = hall ? 6.9 : 5.7;
     const columns = grid ? 2 : ids.length;
     const aspect = width / height;
     baseHeight = Math.max(grid ? 10.5 : 6.6, (columns === 2 ? 7.1 : columns * 3.35 + 1.1) / aspect);
+    // In the hall the doors are framed against the room: wide enough for the row, and tall enough
+    // that the doors (plaques included) stand on the floor line with headroom above them.
+    const floorFraction = hall ? (grid ? hall.floorStacked : hall.floor) : 0;
+    if (hall) {
+      const span = grid ? upper + 4.4 : 4.4;
+      const headroom = grid ? 0.05 : 0.11;
+      baseHeight = Math.max((columns === 2 ? 7.4 : columns * 3.35 + 4.4) / aspect, span / (floorFraction - headroom));
+    }
     const labelHalfWidth = Math.min(width * .23, 100);
     const gridX = Math.min(2.6, Math.max(1.3, (width / 2 - labelHalfWidth - 8) / (height / baseHeight)));
     camera.left = -baseHeight * aspect / 2; camera.right = baseHeight * aspect / 2;
     camera.top = baseHeight / 2; camera.bottom = -baseHeight / 2;
     baseTarget.set(0, grid ? 4.9 : 1.6, 0);
-    models.forEach(({ model }, i) => model.root.position.set(grid ? (i % 2 ? gridX : -gridX) : (i - (ids.length - 1) / 2) * 3.35, grid ? (i < 2 ? 5.7 : 0) : 0, 0));
+    if (hall) {
+      // Place the floor line (y = 0) at the requested height of the stage.
+      const view = new THREE.Vector3();
+      baseTarget.y = (floorFraction - 0.5) * baseHeight;
+      for (let i = 0; i < 3; i++) {
+        camera.left = -baseHeight * aspect / 2; camera.right = baseHeight * aspect / 2; camera.top = baseHeight / 2; camera.bottom = -baseHeight / 2;
+        camera.position.copy(baseTarget).add(new THREE.Vector3(0, 2.3, 26)); camera.lookAt(baseTarget); camera.zoom = 1;
+        camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+        const at = -view.set(0, 0, 0).project(camera).y * 0.5 + 0.5;
+        baseTarget.y += (floorFraction - at) * baseHeight;
+      }
+    }
+    models.forEach(({ model }, i) => model.root.position.set(grid ? (i % 2 ? gridX : -gridX) : (i - (ids.length - 1) / 2) * 3.35, grid ? (i < 2 ? upper : 0) : 0, 0));
     if (!locked) {
       camera.position.copy(baseTarget).add(new THREE.Vector3(0, 2.3, 26));
       camera.lookAt(baseTarget); camera.zoom = 1;
     }
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     renderer.setSize(width, height, false);
+    invalidate(true);
     positionLabels();
+    if (hallParts) {
+      const xs = models.map(({ model }) => model.root.position.x);
+      const left = Math.min(...xs), right = Math.max(...xs);
+      // The window is up and to the left, out of frame; its light falls across the left part of the hall.
+      const aimX = grid ? left + 0.2 : left + (right - left) * 0.2;
+      const aimY = grid ? upper + 1.2 : 2.1;
+      hallParts.light.target.position.set(aimX, aimY, -1.32);
+      hallParts.light.position.set(aimX - 13, aimY + 10, 21);
+      hallParts.light.angle = grid ? 0.3 : 0.24;
+      hallParts.light.target.updateMatrixWorld();
+      hallParts.landing.visible = grid;
+      hallParts.landing.position.y = upper - 5.7;
+      models.forEach(({ model }, i) => hallParts.contacts[i].position.set(model.root.position.x + 0.28, model.root.position.y - 0.42, 0.45));
+    }
     // Tell the page where the doors stand, so its floor and rug line up with the 3D doors.
     const floorAt = (y: number) => ((-new THREE.Vector3(0, y, 0).project(camera).y * .5 + .5) * height).toFixed(1) + 'px';
     container.dataset.layout = grid ? 'grid' : 'row';
     container.style.setProperty('--hds-floor', floorAt(0));
-    container.style.setProperty('--hds-floor-top', grid ? floorAt(5.7) : floorAt(0));
+    container.style.setProperty('--hds-floor-top', grid ? floorAt(upper) : floorAt(0));
   }
 
   function hover(id: DoorId | null) {
     if (locked) return;
     models.forEach(item => item.model.hover = item.id === id ? 1 : 0);
+    invalidate();
     canvas.style.cursor = id ? 'pointer' : 'default';
   }
   function preview(id: DoorId | null) {
     if (locked) return;
     models.forEach(item => item.model.target = item.id === id ? 1.22 : 0);
+    invalidate();
   }
   function reset() {
     if (entry) entry.reject(new DOMException('Door entry cancelled', 'AbortError'));
@@ -160,6 +271,7 @@ export function createDoorScene(options: SceneOptions) {
     models.forEach(({ model }) => { model.target = 0; model.angle = 0; model.hover = 0; model.pivot.rotation.y = 0; });
     labels.forEach(label => label.style.opacity = '1');
     fit();
+    invalidate(true);
   }
   function enter(id: DoorId): Promise<void> {
     if (locked || disposed) return Promise.reject(new Error('A doorway transition is already running.'));
@@ -201,7 +313,12 @@ export function createDoorScene(options: SceneOptions) {
       moodTransition.apply(t * t * (3 - 2 * t));
       if (t === 1) moodTransition = null;
     }
-    for (const { model } of models) model.update(dt, elapsed, reduced);
+    let moved = false;
+    for (const { model } of models) moved = model.update(dt, elapsed, reduced) || moved;
+    // During an entry the camera dives in and the veil covers the hall, so shadows can stay as they were.
+    if (moved) invalidate(!entry);
+    if (!dirty && !entry && !moodTransition) return;
+    dirty = false;
     if (entry) {
       entry.elapsed += dt;
       const progress = Math.min(1, entry.elapsed / entry.duration);
@@ -236,6 +353,8 @@ export function createDoorScene(options: SceneOptions) {
       }
       if (object instanceof THREE.Light && 'shadow' in object) (object.shadow as THREE.LightShadow | undefined)?.dispose();
     });
+    environment.dispose();
+    if (hallParts) hallParts.light.map?.dispose();
     textures.forEach(texture => texture.dispose()); materials.forEach(material => material.dispose()); geometries.forEach(geometry => geometry.dispose());
     // Keep the canvas context reusable for prop changes and React Fast Refresh.
     scene.clear(); renderer.dispose();

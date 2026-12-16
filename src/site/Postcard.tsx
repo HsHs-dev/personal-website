@@ -14,7 +14,7 @@ export function Contact() {
       <h1 tabIndex={-1}>Say hello.</h1>
       <p className="lead">A question, an idea, or just a hello.</p>
       <div className="contact-email">
-        <a href={'mailto:' + email}>{email}</a>
+        <a href={'mailto:' + email} data-sound="whoosh">{email}</a>
         <CopyButton text={email} label="Copy email" />
       </div>
       <h2>Elsewhere</h2>

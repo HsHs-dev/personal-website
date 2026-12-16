@@ -7,16 +7,16 @@ export function HouseHeader({ path }: { path: string }) {
     <header className="site-header">
       <div className="site-header-inner">
         <a className="wordmark" href="/" aria-label="Hassan’s Digital Space, home">
-          <img src="/brand/mark.svg" width="34" height="34" alt="" />
+          <img src="/brand/mark.svg" width="36" height="36" alt="" />
           <span translate="no">Hassan’s Digital Space</span>
         </a>
         <nav className="main-nav" aria-label="Main navigation">
           {rooms.map((room) => (
-            <a href={'/' + room.id} key={room.id} aria-current={path === '/' + room.id || path.startsWith('/' + room.id + '/') ? 'page' : undefined}>
+            <a href={'/' + room.id} key={room.id} data-sound="press" aria-current={path === '/' + room.id || path.startsWith('/' + room.id + '/') ? 'page' : undefined}>
               {room.name}
             </a>
           ))}
-          <a href="/contact" aria-current={path === '/contact' ? 'page' : undefined}>Contact</a>
+          <a href="/contact" data-sound="press" aria-current={path === '/contact' ? 'page' : undefined}>Contact</a>
         </nav>
         <SoundToggle />
       </div>
@@ -38,7 +38,9 @@ function SoundToggle() {
     >
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" />
-        {muted ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <><path d="M15.5 9a4 4 0 0 1 0 6" /><path d="M18 6.5a7.5 7.5 0 0 1 0 11" /></>}
+        <path className="wave wave-1" d="M15.5 9a4 4 0 0 1 0 6" />
+        <path className="wave wave-2" d="M18 6.5a7.5 7.5 0 0 1 0 11" />
+        <path className="cross" d="M16 9.5l5 5M21 9.5l-5 5" />
       </svg>
     </button>
   );

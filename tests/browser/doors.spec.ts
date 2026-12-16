@@ -4,11 +4,13 @@ import type { Page } from '@playwright/test';
 // The doors live on the real homepage. Each test starts there and waits for the scene (or its fallback).
 // Software WebGL in CI renders a few frames per second, and the entry animation advances at most 40 ms per frame,
 // so a 1.1 s entry can take several seconds there. Real GPUs finish in about a second.
+// Building the hall (environment light, soft shadows, wood relief) also compiles many shaders up front,
+// which takes software WebGL a while before the scene reports ready.
 const ENTRY = { timeout: 40_000 };
 
 async function ready(page: Page) {
   await page.goto('/');
-  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready');
+  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready', ENTRY);
 }
 
 test('homepage shows the four doors as plain links', async ({ page }) => {
@@ -28,7 +30,7 @@ test('each door enters its room, focuses the heading, and Back returns to the do
     await expect(page).toHaveURL(new RegExp(`/${id}$`), ENTRY);
     await expect(page.locator('main h1')).toBeFocused();
     await page.goBack();
-    await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready');
+    await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready', ENTRY);
   }
   expect(errors).toEqual([]);
 });
@@ -44,7 +46,7 @@ test('Escape cancels entry, restores focus, and permits another entry', async ({
   await ready(page);
   await page.locator('[data-door=library]').click();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready');
+  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready', ENTRY);
   await expect(page.locator('[data-door=library]')).toBeFocused();
   await page.waitForTimeout(1300);
   await expect(page).toHaveURL(/\/$/);
@@ -59,6 +61,7 @@ test('the home room shows the doors in afternoon light over the page’s own wal
 });
 
 test('door labels fit, do not overlap, and keep touch-size targets on phones', async ({ page }) => {
+  test.setTimeout(180_000);
   for (const width of [320, 390, 768]) {
     await page.setViewportSize({ width, height: 844 });
     await ready(page);
@@ -123,4 +126,30 @@ test('hover cracks the door, closes on leave, and respects reduced motion', asyn
   expect(Math.abs(result.closedAngle)).toBeLessThan(.001);
   expect(Math.abs(result.reducedAngle)).toBe(0);
   expect(result.openAngle).toBeLessThan(-1);
+});
+
+test('lifting the rug reveals the hint, and the Konami code wins the Nothing Trophy', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await ready(page);
+  const rug = page.getByRole('button', { name: 'Lift the corner of the rug' });
+  await rug.click();
+  await expect(page.getByRole('button', { name: 'Lay the rug corner back down' })).toHaveAttribute('aria-expanded', 'true');
+  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(key);
+  const dialog = page.getByRole('dialog', { name: 'The Nothing Trophy' });
+  await expect(dialog).toBeVisible();
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
+test('on touch screens the rug brings out a game pad that takes the code', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await ready(page);
+  await page.getByRole('button', { name: 'Lift the corner of the rug' }).tap();
+  const pad = page.getByRole('dialog', { name: 'Enter the Konami code' });
+  await expect(pad).toBeVisible();
+  for (const name of ['Up', 'Up', 'Down', 'Down', 'Left', 'Right', 'Left', 'Right', 'B', 'A']) await pad.getByRole('button', { name, exact: true }).tap();
+  await expect(page.getByRole('dialog', { name: 'The Nothing Trophy' })).toBeVisible();
+  await context.close();
 });

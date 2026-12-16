@@ -1,3 +1,6 @@
+import { useId } from 'react';
+import { RUG_H, RUG_W, foldGeometry } from './rugFold';
+
 /**
  * A Sadu-style woven rug, drawn as SVG: a red field, black and cream bands,
  * a row of stepped diamonds and ochre teeth, with fringe at both short ends.
@@ -8,8 +11,8 @@ const DEEP = '#2b1a14';
 const CREAM = '#f1e3c6';
 const OCHRE = '#d89a3c';
 
-const W = 640;
-const H = 300;
+const W = RUG_W;
+const H = RUG_H;
 const x0 = 24; // fringe width on each side
 const inner = W - x0 * 2;
 
@@ -51,10 +54,32 @@ function fringe(x: number, dir: 1 | -1) {
   return lines;
 }
 
-export function Rug({ className }: { className?: string }) {
+export function Rug({ className, foldable = false }: { className?: string; foldable?: boolean }) {
+  const id = useId().replace(/:/g, '');
+  const flat = foldGeometry(0);
+  if (!foldable) return <svg className={className} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false"><RugArt /></svg>;
+  return (
+    <svg className={className} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false" overflow="visible">
+      <defs>
+        <clipPath id={`${id}-body`}><polygon className="fold-body" points={flat.body} /></clipPath>
+        <clipPath id={`${id}-corner`}><polygon className="fold-corner" points={flat.corner} /></clipPath>
+        <filter id={`${id}-lift`} x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="4" dy="5" stdDeviation="4" floodColor="#1e0800" floodOpacity="0.55" /></filter>
+      </defs>
+      <g clipPath={`url(#${id}-body)`}><RugArt /></g>
+      {/* The flap: the corner, reflected over the crease. Its back shows the same weave, in shade. */}
+      <g className="fold-flap" transform={flat.flap} filter={`url(#${id}-lift)`}>
+        <g clipPath={`url(#${id}-corner)`}><RugArt /></g>
+      </g>
+      <polygon className="fold-shade" points={flat.shade} fill="#2a0c04" opacity="0.38" />
+      <line className="fold-crease" {...flat.crease} stroke="#ffd9b0" strokeOpacity="0.55" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function RugArt() {
   const band = (y: number, h: number, color: string) => <rect x={x0} y={y} width={inner} height={h} fill={color} />;
   return (
-    <svg className={className} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
+    <>
       {fringe(x0, -1)}
       {fringe(W - x0, 1)}
       {band(0, H, RED)}
@@ -71,6 +96,6 @@ export function Rug({ className }: { className?: string }) {
       {diamonds(H / 2, 46)}
       {band(118 - 70, 4, DEEP)}
       {band(H - 52, 4, DEEP)}
-    </svg>
+    </>
   );
 }

@@ -8,7 +8,8 @@ export function Accessibility() {
       <h1 tabIndex={-1}>Accessibility</h1>
       <p className="lead">The site is built around plain links, readable text, and a layout that works with a keyboard or touch.</p>
       <section><h2>Getting around</h2><p>Use the navigation links to go directly to a room. On the home page, each door’s name is an ordinary link, so the rooms can be reached without the 3D scene. Tab moves between links and controls; Enter follows the selected link.</p></section>
-      <section><h2>Appearance and motion</h2><p>Use the theme control in the header to switch between light and dark. The first visit follows your device’s color preference. The doors on the home page animate when opened; if your device asks for reduced motion, they open without the animation. The site has no sound.</p></section>
+      <section><h2>Motion</h2><p>The doors on the home page animate when opened; if your device asks for reduced motion, they open without the animation, and the other small animations are left out too.</p></section>
+      <section><h2>Sound</h2><p>The site plays quiet sounds: a soft tap for buttons and links, and on the home page an afternoon outside the window (a breeze, birds, far-off cicadas). Nothing plays until you first click or press a key. The round speaker button in the header mutes everything, and the site remembers that choice. No information is ever given only by sound.</p></section>
       <section><h2>Feedback</h2><p>If you find an access issue, <a href="/contact">please let me know</a>.</p></section>
     </article>
   );
@@ -29,14 +30,27 @@ export function Colophon() {
       </section>
       <section>
         <h2>Type</h2>
-        <p>The site uses the platform’s system sans-serif stack, with native font fallbacks for Arabic and other writing systems. Headings and body text share the same family; size and weight provide the hierarchy.</p>
+        <p>Reading pages use the platform’s system sans-serif stack, with native font fallbacks for Arabic and other writing systems. Each room on the home page signs its name in its own typeface: <a href="https://fonts.google.com/specimen/Lilita+One">Lilita One</a> for About, <a href="https://fonts.google.com/specimen/Barlow+Condensed">Barlow Condensed</a> for Work, <a href="https://fonts.google.com/specimen/Cormorant+Garamond">Cormorant Garamond</a> for the Library and <a href="https://fonts.google.com/specimen/Fraunces">Fraunces</a> for the Garden. The header uses <a href="https://fonts.google.com/specimen/Bricolage+Grotesque">Bricolage Grotesque</a>, and the chalk on the floor is <a href="https://fonts.google.com/specimen/Sriracha">Sriracha</a>. All are open-source fonts under the SIL Open Font License, served from this site.</p>
       </section>
       <section>
         <h2>Mark and layout</h2>
         <p>The mark is a pixel-art portrait of Hassan, used in the header, the browser icon and the link preview. Every page shares one reading column, with spacing based on 8-pixel steps.</p>
         <p><a href="/brand/mark.svg" download>Download the mark (SVG)</a></p>
       </section>
-      <section><h2>Made with</h2><p>React and TypeScript, built with Vite and hosted on Cloudflare Pages. The doors are drawn with Three.js; the desk illustration is SVG written by hand. Book covers are served locally.</p></section>
+      <section><h2>Made with</h2><p>React and TypeScript, built with Vite and hosted on Cloudflare Pages. The doors, the wall and the afternoon light are drawn with <a href="https://threejs.org/">Three.js</a>. Motion uses <a href="https://gsap.com/">GSAP</a>, sound plays through <a href="https://howlerjs.com/">Howler</a>, and confetti comes from <a href="https://github.com/catdad/canvas-confetti">canvas-confetti</a>. The rug and the desk illustration are SVG written by hand. Book covers are served locally.</p></section>
+      <section>
+        <h2>Sounds and art</h2>
+        <p>Every sound is a free recording, trimmed and mixed for this site:</p>
+        <ul>
+          <li>Button taps, toggles, the game pad and the trophy fanfare: <a href="https://kenney.nl/assets/interface-sounds">Interface Sounds</a> by Kenney (CC0).</li>
+          <li>Door handles, hinges and creaks, and the rug: <a href="https://kenney.nl/assets/rpg-audio">RPG Audio</a> by Kenney (CC0).</li>
+          <li>The breeze and the whoosh: “Wind in the Trees” by Joseph Sardin, <a href="https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html">BigSoundBank</a> (CC0).</li>
+          <li>Distant cicadas: Northern dog-day cicada, recorded by zoology123 on <a href="https://www.inaturalist.org/observations/14017127">iNaturalist</a> (CC0).</li>
+          <li>Birds: common chaffinch by radoslawpuchalka (<a href="https://www.inaturalist.org/observations/72679719">iNaturalist</a>), Eurasian blackbird by kpmcfarland (<a href="https://www.inaturalist.org/observations/28407810">iNaturalist</a>) and European robin by lindanorbury (<a href="https://www.inaturalist.org/observations/210033902">iNaturalist</a>), all CC0.</li>
+          <li>The far-off chorus: dawn chorus at Bryce Canyon National Park, <a href="https://www.nps.gov/subjects/sound/sounds-dawnchorus_bryce.htm">NPS Sound Gallery</a> (public domain).</li>
+          <li>The trophy: “Trophy” from Microsoft’s <a href="https://github.com/microsoft/fluentui-emoji">Fluent Emoji</a> (MIT licence).</li>
+        </ul>
+      </section>
       <p><a href="/accessibility">Accessibility information</a></p>
     </article>
   );

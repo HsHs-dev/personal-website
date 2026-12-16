@@ -24,6 +24,13 @@ export interface DoorGalleryProps {
   sound?: boolean;
   onDoorSound?: (door: DoorId) => void;
   maxPixelRatio?: number;
+  /**
+   * Stand the doors in a room: a lit plaster wall behind them, and the floor line at this fraction of
+   * the stage height (floorStacked applies when the doors stack two by two on narrow screens).
+   */
+  hall?: { floor: number; floorStacked: number };
+  /** Called when the room's ambient door glow should follow a hovered door (for page-side effects). */
+  onHoverChange?: (door: DoorId | null) => void;
   /** Change to restore the closed gallery when keeping it mounted across routes. */
   resetKey?: string | number;
   className?: string;
