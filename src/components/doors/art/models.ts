@@ -190,11 +190,12 @@ function room(root:THREE.Object3D,index:number){
       const before=pivot.rotation.y+(handles[0]?.rotation.z??0);
       // Restore the gentle inviting crack on hover; explicit opening takes precedence.
       const target=this.target>0?this.target:(!reduced && this.hover ? .16 : 0);
-      const rate=reduced?1:1-Math.exp(-dt*6);
+      // Hover answers quickly (about 0.25 s to settle) and stops cleanly; a full opening keeps its calmer pace.
+      const rate=reduced?1:1-Math.exp(-dt*(this.target>0?6:16));
       this.angle=THREE.MathUtils.lerp(this.angle,target,rate);
-      if(Math.abs(this.angle-target)<.0002)this.angle=target;
+      if(Math.abs(this.angle-target)<.001)this.angle=target;
       pivot.rotation.y=-this.angle;
-      for(const handle of handles){const goal=!reduced && this.hover ? -.07 : 0;handle.rotation.z=THREE.MathUtils.lerp(handle.rotation.z,goal,reduced?1:1-Math.exp(-dt*14));if(Math.abs(handle.rotation.z-goal)<.0002)handle.rotation.z=goal;}
+      for(const handle of handles){const goal=!reduced && this.hover ? -.07 : 0;handle.rotation.z=THREE.MathUtils.lerp(handle.rotation.z,goal,reduced?1:1-Math.exp(-dt*20));if(Math.abs(handle.rotation.z-goal)<.001)handle.rotation.z=goal;}
       const swaying=!reduced && !!this.hover && leaves.length>0;
       for(const leaf of leaves)leaf.mesh.rotation.z=leaf.base+(swaying?Math.sin(time*.8+leaf.phase)*.012:0);
       return swaying || Math.abs(pivot.rotation.y+(handles[0]?.rotation.z??0)-before)>1e-6;

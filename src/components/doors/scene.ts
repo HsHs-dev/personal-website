@@ -142,6 +142,7 @@ export async function createDoorScene(options: SceneOptions) {
   // renderCost: how long frames that drew the scene take (an average), the measure of what this device can afford.
   let swayOn = true, lastSway = 0, renderCost = 1 / 60, drewLastFrame = false;
   const bornAt = performance.now();
+  let shadowsStale = false;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   const invalidate = (shadows = false) => { dirty = true; if (shadows) renderer.shadowMap.needsUpdate = true; };
@@ -416,8 +417,10 @@ export async function createDoorScene(options: SceneOptions) {
       if (now - bornAt > 2500 && renderCost > 0.025) swayOn = false;
       else if (elapsed - lastSway > 0.066) { lastSway = elapsed; hallParts.gobo.update(elapsed); invalidate(); }
     }
-    // During an entry the camera dives in and the veil covers the hall, so shadows can stay as they were.
-    if (moved) invalidate(!entry);
+    // While a door moves, redraw the picture but not the shadows (the expensive part); recompute the
+    // shadows once, when it comes to rest. During an entry the veil covers the hall, so they can wait.
+    if (moved) { invalidate(); shadowsStale = true; }
+    else if (shadowsStale && !entry) { invalidate(true); shadowsStale = false; }
     if (!dirty && !entry && !moodTransition) return;
     dirty = false;
     if (entry) {

@@ -43,7 +43,7 @@
 .home-doors .hds-loading p, .home-doors .hds-fallback-message { color: var(--chalk); }
 
 /* Door labels: each room signs its name in its own hand. */
-.home-doors .hds-label { text-decoration: none; padding: 12px 10px 8px; transition: translate 420ms var(--spring), scale 420ms var(--spring); }
+.home-doors .hds-label { text-decoration: none; padding: 12px 10px 8px; transition: translate 300ms var(--spring), scale 300ms var(--spring); }
 /* Every label shares one layout: a name row of the same height (each name centred in it, whatever its
    typeface), then the description starting on the same line under all four doors. */
 .home-doors .hds-label { --name-row: clamp(2.25rem, 3vw, 2.75rem); display: grid; grid-template-rows: var(--name-row) auto; justify-items: center; align-items: start; row-gap: 6px; }
@@ -109,7 +109,7 @@
   opacity: 0;
   pointer-events: none;
   z-index: -1;
-  transition: opacity 500ms var(--ease-out);
+  transition: opacity 260ms ease-out;
 }
 .home-doors .hds-label.is-hovered::before,
 .home-doors .hds-label:focus-visible::before { opacity: 0.85; }
