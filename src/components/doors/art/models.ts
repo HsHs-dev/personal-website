@@ -24,7 +24,6 @@ const cream=mat('#eee5d2');
 
 function frame(root:THREE.Object3D,material:THREE.Material,type:number){
   for(const x of [-1.065,1.065]){
-    // Garden: rustic round posts rather than square jambs.
     // Work: the jambs run on up around the transom. Garden: slim glasshouse posts. Library: broad pilasters.
     if(type===1)box(root,.17,4.86,.32,x,2.43,0,material,.035);
     else box(root,type===3?.13:type===2?.26:.19,3.94,type===2?.4:.28,x,1.97,0,material,type===0?.07:.03);
@@ -72,19 +71,8 @@ function crown(root:THREE.Object3D,type:number){
     // A small urn finial on the apex, and acanthus-like ends.
     cyl(root,.07,.11,.08,0,4.91,.04,walnut);orb(root,0,5.0,.04,.09,.08,.09,walnut);orb(root,0,5.1,.04,.035,.05,.035,brass);
     for(const x of [-1.32,1.32])orb(root,x,4.2,.05,.09,.07,.12,walnut);
-  }else{
-    // A greenhouse door: a pointed glass gable in slim sage glazing bars, a little green growing inside.
-    const gableGlass=new THREE.MeshPhysicalMaterial({color:'#bfe0bf',emissive:'#7fd99a',emissiveIntensity:.35,roughness:.2,transparent:true,opacity:.55,depthWrite:false});
-    const gable=new THREE.Shape();gable.moveTo(-1.12,0);gable.lineTo(1.12,0);gable.lineTo(0,.9);gable.closePath();
-    mesh(new THREE.ShapeGeometry(gable),gableGlass,root,0,4.1,-.02).castShadow=false;
-    for(const side of [-1,1]){const rafter=box(root,1.48,.08,.16,side*.56,4.56,.02,sage,.015);rafter.rotation.z=-side*Math.atan2(.9,1.12);}
-    box(root,2.3,.08,.16,0,4.12,.02,sage,.015);
-    box(root,.05,.88,.1,0,4.55,.02,sage,.01);
-    for(const x of [-.55,.55])box(root,.04,.44,.08,x,4.33,.02,sage,.01);
-    cyl(root,.03,.05,.16,0,5.06,.02,sage);orb(root,0,5.15,.02,.045,.045,.045,brass);
-    // Greenery behind the gable glass: a hanging fern and a few leaves pressed to the panes.
-    for(let i=0;i<14;i++){const a=random()*Math.PI*2,r=random()*.28;const leaf=orb(root,Math.cos(a)*r*1.6,4.38+Math.sin(a)*r*.5,-.06,.06,.13,.022,mat(['#5f8a4e','#78a060','#9cc17a'][i%3]));leaf.rotation.z=a;leaf.castShadow=false;}
   }
+  // Garden keeps a plain lintel: its green glass and fireflies carry it.
 }
 /** Carvings for the library pediment: an open book between laurel branches, rosettes at the corners. */
 function carvedTympanum(){
