@@ -44,17 +44,17 @@ export async function createDoorScene(options: SceneOptions) {
   renderer.shadowMap.enabled = true;
   // In the hall, a neutral tone map keeps the afternoon orange honest.
   // PCF soft shadows: no light leaking where parts overlap (variance maps leaked on the sunlit door), and cheaper.
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // with a radius below: soft edges, no light leaking
   renderer.toneMapping = hall ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = hall ? 1.07 : 1.02;
+  renderer.toneMappingExposure = hall ? 1.04 : 1.02;
   const scene = new THREE.Scene();
   // A soft studio environment gives brass, glass and varnish something real to reflect.
   const pmrem = new THREE.PMREMGenerator(renderer);
   const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
   scene.environment = environment;
-  // In the hall the studio environment is kept low: it is neutral, and turned the shaded sunny door grey.
-  scene.environmentIntensity = hall ? 0.1 : 0.4;
+  // In the hall the studio environment is kept low: it is neutral, and too much of it turns shade grey.
+  scene.environmentIntensity = hall ? 0.18 : 0.4;
   const backdrop = new THREE.Color();
   scene.background = backdrop;
   const camera = new THREE.OrthographicCamera(-8, 8, 4, -4, .1, 60);
@@ -89,6 +89,7 @@ export async function createDoorScene(options: SceneOptions) {
     light.map = gobo.texture;
     light.castShadow = true;
     light.shadow.mapSize.set(2048, 2048);
+    light.shadow.radius = 3;
     light.shadow.bias = -0.0004;
     light.shadow.normalBias = 0.03;
     light.shadow.camera.near = 8;
@@ -177,11 +178,15 @@ export async function createDoorScene(options: SceneOptions) {
     floor.material.opacity = afternoon ? .3 : night ? .35 : .17;
     if (hallParts) {
       // Direct sun only through the window; the rest of the hall is lit by warm bounce.
-      sun.intensity = afternoon ? 0.5 : sun.intensity;
-      sun.castShadow = !afternoon;
+      // The window side also lights the whole hall softly: this gives every door its form and a soft
+      // shadow on the wall, not just the one in the sunbeam.
+      sun.intensity = afternoon ? 1.15 : sun.intensity;
+      sun.color.set(afternoon ? '#ffbd8a' : sun.color.getStyle());
+      sun.shadow.intensity = afternoon ? 0.6 : 0.35;
+      sun.castShadow = true;
       hemisphere.color.set(afternoon ? '#ffcf9e' : hemisphere.color.getStyle());
       hemisphere.groundColor.set(afternoon ? '#7a3a1c' : hemisphere.groundColor.getStyle());
-      hemisphere.intensity = afternoon ? 2.7 : hemisphere.intensity;
+      hemisphere.intensity = afternoon ? 1.35 : hemisphere.intensity;
       fill.intensity = afternoon ? 0.25 : fill.intensity;
       hallParts.light.intensity = afternoon ? 4.2 : night ? 0 : 3;
       floor.visible = !afternoon;
