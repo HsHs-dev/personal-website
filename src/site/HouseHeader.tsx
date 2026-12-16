@@ -6,7 +6,7 @@ export function HouseHeader({ path, theme, toggleTheme }: Props) {
   return (
     <header className="site-header">
       <a className="wordmark" href="/" aria-label="Hassan’s Digital Space, home">
-        <img src="/brand/threshold.svg" width="34" height="34" alt="" />
+        <img src="/brand/mark.svg" width="34" height="34" alt="" />
         <span translate="no">Hassan’s Digital Space</span>
       </a>
       <nav className="main-nav" aria-label="Main navigation">

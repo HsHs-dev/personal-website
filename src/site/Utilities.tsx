@@ -33,8 +33,8 @@ export function Colophon() {
       </section>
       <section>
         <h2>Mark and layout</h2>
-        <p>The H-shaped threshold mark is used in the browser icon and site name. Every page shares one reading column, with spacing based on 8-pixel steps.</p>
-        <p><a href="/brand/threshold.svg" download>Download the vector mark</a></p>
+        <p>The mark is a pixel-art portrait of Hassan, used in the header, the browser icon and the link preview. Every page shares one reading column, with spacing based on 8-pixel steps.</p>
+        <p><a href="/brand/mark.svg" download>Download the mark (SVG)</a></p>
       </section>
       <section><h2>Made with</h2><p>React and TypeScript, built with Vite and hosted on Cloudflare Pages. The doors are drawn with Three.js; the desk illustration is SVG written by hand. Book covers are served locally.</p></section>
       <p><a href="/accessibility">Accessibility information</a></p>

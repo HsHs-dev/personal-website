@@ -13,7 +13,7 @@ export function metadata(path: string, imageOrigin = origin) {
   const title = path ? (entry?.title ?? 'Page not found') + ' · ' + site : site;
   const description = entry?.description ?? 'This page could not be found.';
   const url = origin + (path || '') + '/';
-  const image = new URL('/brand/link-card.png?v=threshold', imageOrigin).href;
+  const image = new URL('/brand/share-card.png?v=doorway', imageOrigin).href;
   const tags: Record<string, string>[] = [
     { name: 'description', content: description },
     { name: 'robots', content: entry ? 'index,follow' : 'noindex,follow' },
@@ -33,7 +33,7 @@ export function metadata(path: string, imageOrigin = origin) {
       'og:image:width': '1200',
       'og:image:height': '630',
       'og:image:alt':
-        'Hassan’s Digital Space and four illustrated doors on a hillside.',
+        'A pixel-art portrait of Hassan standing in a lit doorway, beside the site name and its four rooms: About, Work, Library and Garden.',
     };
     for (const [property, content] of Object.entries(values))
       tags.push({ property, content });
