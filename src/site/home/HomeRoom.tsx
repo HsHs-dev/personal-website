@@ -50,9 +50,9 @@ export function HomeRoom({ active = true }: { active?: boolean }) {
   // The afternoon outside belongs to this room only: it fades in here and out when the visitor leaves.
   useEffect(() => {
     if (!active) return;
-    wantAmbience(true);
+    wantAmbience('hall');
     preload('door:about', 'door:work', 'door:library', 'door:garden');
-    return () => wantAmbience(false);
+    return () => wantAmbience(null);
   }, [active]);
 
   useGSAP(() => {

@@ -13,6 +13,8 @@
  * - Breeze and the whoosh: "Wind in the Trees" by Joseph Sardin, BigSoundBank (CC0).
  * - The bird phrases: iNaturalist observations released as CC0.
  * - The faraway chorus: Bryce Canyon National Park, NPS Sound Gallery (public domain).
+ * - The About room's pen and its clock: "Pencil #1", "Pencil #4" and "Tic tac mechanical alarm
+ *   clock #4" by Joseph Sardin, BigSoundBank (CC0).
  */
 import type { Howl as HowlType } from 'howler';
 
@@ -36,8 +38,10 @@ const listeners = new Set<(muted: boolean) => void>();
 let muted = readMuted();
 let lib: HowlerModule | null = null;
 let loading: Promise<HowlerModule | null> | null = null;
-let ambienceWanted = false;
-let ambience: { stop(): void } | null = null;
+/** Each room that has one asks for its own background: the hall's afternoon, the About room's clock. */
+export type Ambience = 'hall' | 'about';
+let ambienceWanted: Ambience | null = null;
+let ambience: { room: Ambience; stop(): void } | null = null;
 const cues = new Map<string, HowlType>();
 const pending = new Set<Cue>();
 
@@ -82,7 +86,7 @@ export function setMuted(value: boolean) {
   if (!lib) { if (!value) void start(); return; }
   rampMaster(value ? 0 : 1);
   if (value) { ambience?.stop(); ambience = null; }
-  else if (ambienceWanted) ambience ??= startAmbience();
+  else if (ambienceWanted) ambience ??= startAmbience(ambienceWanted);
 }
 
 /** Load Howler and unlock audio. Safe to call repeatedly; only the first call does work. */
@@ -93,7 +97,7 @@ function start(): Promise<HowlerModule | null> {
     module.Howler.volume(1);
     // A hidden tab goes quiet; it comes back softly.
     document.addEventListener('visibilitychange', () => { if (!muted) rampMaster(document.hidden ? 0 : 1, document.hidden ? 0.2 : 1.2); });
-    if (ambienceWanted) ambience ??= startAmbience();
+    if (ambienceWanted) ambience ??= startAmbience(ambienceWanted);
     pending.forEach(cue);
     pending.clear();
     return module;
@@ -128,11 +132,31 @@ export function preload(...names: Cue[]) {
   else names.forEach((name) => pending.add(name));
 }
 
+function startAmbience(room: Ambience) {
+  return { room, ...(room === 'about' ? clockAmbience() : hallAmbience()) };
+}
+
+/**
+ * The About room: a clock somewhere across the room, one slow tick-tock a second, barely there.
+ * Its clicks are real (a mechanical alarm clock), spaced out and muffled for this file.
+ */
+function clockAmbience() {
+  const clock = new lib!.Howl({ src: sources('about-clock'), loop: true, volume: 0 });
+  const id = clock.play();
+  clock.fade(0, 0.11, 2500, id);
+  return {
+    stop() {
+      clock.fade(clock.volume() as number, 0, 700);
+      window.setTimeout(() => clock.unload(), 800);
+    },
+  };
+}
+
 /**
  * The hall's afternoon, heard from inside through the window on the left: only a small breeze in the
  * trees, and a bird here and there. Muffled and barely there.
  */
-function startAmbience() {
+function hallAmbience() {
   const { Howl } = lib!;
   const timers = new Set<number>();
   const later = (ms: number, fn: () => void) => { const t = window.setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
@@ -181,11 +205,50 @@ function startAmbience() {
   };
 }
 
-/** The home room asks for its ambience while it is on screen. */
-export function wantAmbience(on: boolean) {
-  ambienceWanted = on;
-  if (!on) { ambience?.stop(); ambience = null; return; }
-  if (lib && !muted) ambience ??= startAmbience();
+/** A room asks for its ambience while it is on screen, and lets it go (null) when it leaves. */
+export function wantAmbience(room: Ambience | null) {
+  ambienceWanted = room;
+  if (ambience && ambience.room !== room) { ambience.stop(); ambience = null; }
+  if (room && lib && !muted) ambience ??= startAmbience(room);
+}
+
+/**
+ * The About room's pen, from one sprite of recorded takes: `line` while the path draws itself,
+ * `erase` (the same takes backwards: the line being un-drawn) when the walk goes back, and `stroke`
+ * as a checkpoint or a year is drawn. A different take each time, cut to the length of the motion.
+ */
+export type Pen = 'line' | 'erase' | 'stroke';
+const penSprite = {
+  line1: [0, 1620], erase1: [1870, 1620], line2: [3740, 1600], erase2: [5590, 1600],
+  line3: [7440, 1600], erase3: [9290, 1600], line4: [11140, 1600], erase4: [12990, 1600],
+  stroke1: [14840, 400], stroke2: [15490, 600], stroke3: [16340, 470], stroke4: [17060, 760],
+} satisfies Record<string, [number, number]>;
+const penTakes: Record<Pen, number> = { line: 4, erase: 4, stroke: 4 };
+const penVolume: Record<Pen, number> = { line: 0.32, erase: 0.26, stroke: 0.28 };
+let penHowl: HowlType | null = null;
+const lastTake: Partial<Record<Pen, number>> = {};
+
+export function pen(kind: Pen, seconds?: number) {
+  if (muted || !lib) return;
+  penHowl ??= new lib.Howl({ src: sources('about-pen'), sprite: penSprite });
+  const howl = penHowl;
+  let take = 1 + Math.floor(Math.random() * penTakes[kind]);
+  if (take === lastTake[kind]) take = (take % penTakes[kind]) + 1;
+  lastTake[kind] = take;
+  const id = howl.play(`${kind}${take}`);
+  howl.volume(penVolume[kind] * (0.9 + Math.random() * 0.2), id);
+  howl.rate(0.95 + Math.random() * 0.1, id);
+  // Lift the pen when the motion ends: fade over the last moment, then stop.
+  if (seconds && seconds < 1.55) {
+    const fade = Math.min(0.18, seconds / 3);
+    window.setTimeout(() => howl.fade(howl.volume(id) as number, 0, fade * 1000, id), (seconds - fade) * 1000);
+    window.setTimeout(() => howl.stop(id), seconds * 1000 + 30);
+  }
+}
+
+/** Load the pen's takes once audio is allowed (never before), so the first line is not late. */
+export function preloadPen() {
+  if (lib && !muted) penHowl ??= new lib.Howl({ src: sources('about-pen'), sprite: penSprite });
 }
 
 /** Press or release a physical sound (a random take each time, as the library does). */

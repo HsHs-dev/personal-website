@@ -11,6 +11,7 @@ import { ending, stops } from './journey';
 import type { Keepsake, Shape } from './journey';
 import { shapeBottom, shapeStrokes, shapeTop, trail } from './ink';
 import type { P } from './ink';
+import { pen, preloadPen, wantAmbience } from '../sound';
 
 gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
 
@@ -180,10 +181,14 @@ export function AboutJourney() {
       };
 
       const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
+      // Where the pen touches the paper: the path, each checkpoint, the first year. Played as the walk
+      // crosses them (forward), and the path is rubbed out again when it goes back.
+      const marks: { t: number; kind: 'line' | 'stroke'; length: number }[] = [];
       tl.addLabel('s0');
       tl.to(q('.journey-hint'), { autoAlpha: 0, duration: 0.3 }, 0)
         .to(map.current, { y: layout.cameras[1], duration: 0.8, ease: 'power2.inOut' }, 0);
       reveal(tl, 0, 0.45);
+      marks.push({ t: 0.45, kind: 'stroke', length: 0.38 });
       tl.addLabel('s1', '+=0.05');
 
       for (let i = 1; i <= last; i++) {
@@ -203,7 +208,9 @@ export function AboutJourney() {
           .to(head.firstElementChild, { y: -7, duration: walk / Math.max(2, Math.round(walk * 6)), ease: 'sine.inOut', yoyo: true, repeat: Math.max(2, Math.round(walk * 6)) * 2 - 1 }, '<')
           .to(path.classList.contains('journey-trail--ahead') ? q(`.journey-trail-mask[data-index="${i - 1}"]`) : path, { drawSVG: '100%', duration: walk * 0.92, ease: 'power1.inOut' }, '<')
           .to(map.current, { y: layout.cameras[i + 1], duration: walk + 0.3, ease: 'power2.inOut' }, begin + 0.05)
-          .to(shapeOf(i), { drawSVG: '100%', duration: 0.22, stagger: 0.1, ease: 'power1.inOut' }, '>-0.3')
+          .to(shapeOf(i), { drawSVG: '100%', duration: 0.22, stagger: 0.1, ease: 'power1.inOut' }, '>-0.3');
+        marks.push({ t: begin + 0.26, kind: 'line', length: walk }, { t: (tl.recent() as gsap.core.Tween).startTime(), kind: 'stroke', length: 0.4 });
+        tl
           .to(head, { ...stand(i), duration: 0.18, ease: 'power2.out' }, '<');
         reveal(tl, i, '<0.05');
         tl.addLabel('s' + (i + 1), '+=0.05');
@@ -227,9 +234,22 @@ export function AboutJourney() {
         tweenDir = dir;
         const section = room.current!;
         section.dataset.moving = '';
+        preloadPen();
+        let before = tl.time();
         tween = tl.tweenTo(rests[i], {
           duration: Math.abs(rests[i] - tl.time()) / (dir > 0 ? 1 : 2.2),
           ease: 'none',
+          // The pen follows the playhead: hurried steps draw faster, and going back rubs the line out.
+          onUpdate: () => {
+            const now = tl.time();
+            const speed = (dir > 0 ? 1 : 2.2) * (tween?.timeScale() ?? 1);
+            for (const mark of marks) {
+              if (dir > 0 && before < mark.t && now >= mark.t) pen(mark.kind, mark.length / speed);
+              const end = mark.t + mark.length;
+              if (dir < 0 && mark.kind === 'line' && before > end && now <= end) pen('erase', mark.length / speed);
+            }
+            before = now;
+          },
           onComplete: () => {
             tween = null;
             delete section.dataset.moving;
@@ -256,6 +276,12 @@ export function AboutJourney() {
       ctx.revert();
     };
   }, [layout, still]);
+
+  // The room's own sound: a clock across the room, while the page is open.
+  useEffect(() => {
+    wantAmbience('about');
+    return () => wantAmbience(null);
+  }, []);
 
   // Input: a wheel flick, a swipe or an arrow key is one step.
   useEffect(() => {
@@ -398,7 +424,7 @@ export function AboutJourney() {
       <p className="journey-hint" aria-hidden="true">Scroll, swipe or press ↓ to walk</p>
       <nav className="journey-tabs" aria-label="Years on the path">
         {entries.map((entry, i) => (
-          <button key={entry.place} type="button" aria-current={step === i + 1 ? 'step' : undefined} aria-label={entry.year ? `${entry.year}, ${entry.place}` : entry.place} onClick={() => jumpTo(i + 1)}>
+          <button key={entry.place} type="button" data-press="hi75-soft" aria-current={step === i + 1 ? 'step' : undefined} aria-label={entry.year ? `${entry.year}, ${entry.place}` : entry.place} onClick={() => jumpTo(i + 1)}>
             {entry.year ?? '?'}
           </button>
         ))}
