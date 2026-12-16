@@ -34,15 +34,12 @@ test('header links go directly to each room and browser history works', async ({
   }
 });
 
-test('theme switch is simple, accessible, and remembered', async ({ page }) => {
+test('sound can be muted, and the choice is remembered', async ({ page }) => {
   await page.goto('/');
-  const site = page.locator('html');
-  const initial = await site.getAttribute('data-theme');
-  const control = page.getByRole('button', { name: initial === 'dark' ? 'Switch to light theme' : 'Switch to dark theme' });
-  await control.click();
-  await expect(site).toHaveAttribute('data-theme', initial === 'dark' ? 'light' : 'dark');
+  await page.getByRole('button', { name: 'Mute sound' }).click();
+  await expect(page.getByRole('button', { name: 'Turn sound on' })).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
-  await expect(site).toHaveAttribute('data-theme', initial === 'dark' ? 'light' : 'dark');
+  await expect(page.getByRole('button', { name: 'Turn sound on' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('searchbox')).toHaveCount(0);
 });
@@ -51,7 +48,7 @@ test('primary links have usable touch target sizes', async ({ page }) => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    const targets = await page.locator('.main-nav a, .theme-toggle, .hds-label').evaluateAll((elements) => elements.map((element) => {
+    const targets = await page.locator('.main-nav a, .sound-toggle, .hds-label').evaluateAll((elements) => elements.map((element) => {
       const box = element.getBoundingClientRect();
       return { width: box.width, height: box.height };
     }));

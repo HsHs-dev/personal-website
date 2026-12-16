@@ -6,17 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hassan’s Digital Space</title>
   <meta name="description" content="A personal space for Hassan’s projects, books, and ideas—what he’s learning, making, reading, and following." />
-  <meta name="theme-color" content="#f5f0e2" />
-  <script>
-    /* Pick the saved or system theme before first paint so dark-mode visitors never see a light flash. */
-    (function () {
-      var theme;
-      try { theme = localStorage.getItem('hds-theme'); } catch (e) {}
-      if (theme !== 'light' && theme !== 'dark') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      document.documentElement.dataset.theme = theme;
-      document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#122b34' : '#f5f0e2';
-    })();
-  </script>
+  <meta name="theme-color" content="#f6d9b8" />
 
   <link rel="icon" href="/favicon.ico" sizes="32x32" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

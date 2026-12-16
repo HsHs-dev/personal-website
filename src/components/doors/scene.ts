@@ -20,14 +20,16 @@ interface SceneOptions {
 
 export function createDoorScene(options: SceneOptions) {
   const { canvas, container, labels, ids, veil } = options;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.max(1, Math.min(window.devicePixelRatio, options.maxPixelRatio, container.clientWidth <= 760 ? 1.5 : 2)));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color();
+  const backdrop = new THREE.Color();
+  scene.background = backdrop;
   const camera = new THREE.OrthographicCamera(-8, 8, 4, -4, .1, 60);
   const sun = new THREE.DirectionalLight('#fff1d8', 3.2);
   sun.position.set(-4, 9, 7);
@@ -67,7 +69,7 @@ export function createDoorScene(options: SceneOptions) {
 
   let moodInitialized = false;
   let moodTransition: { elapsed: number; apply: (t: number) => void } | null = null;
-  const moodColors = [scene.background as THREE.Color, sun.color, hemisphere.color, hemisphere.groundColor, fill.color, floor.material.color];
+  const moodColors = [backdrop, sun.color, hemisphere.color, hemisphere.groundColor, fill.color, floor.material.color];
   const moodNumbers = () => [sun.intensity, hemisphere.intensity, fill.intensity, floor.material.opacity];
   function applyNumbers(values: number[]) {
     [sun.intensity, hemisphere.intensity, fill.intensity, floor.material.opacity] = values;
@@ -76,16 +78,20 @@ export function createDoorScene(options: SceneOptions) {
     const before = moodColors.map(color => color.clone());
     const numbersBefore = moodNumbers();
     const night = mood === 'night';
-    (scene.background as THREE.Color).set(night ? '#122b34' : '#f5f0e2');
-    sun.color.set(night ? '#d2e6ed' : '#f4ecdd');
-    sun.intensity = night ? 1.65 : 2.7;
-    hemisphere.color.set(night ? '#b4c2c0' : '#eee6d7');
-    hemisphere.groundColor.set(night ? '#2d3d46' : '#dfd3bf');
-    hemisphere.intensity = night ? 1.55 : 1.8;
-    fill.color.set(night ? '#ffce84' : '#d9e2dc');
-    fill.intensity = night ? 1.15 : .7;
-    floor.material.color.set(night ? '#172f30' : '#343b39');
-    floor.material.opacity = night ? .35 : .17;
+    const afternoon = mood === 'afternoon';
+    // Afternoon: low orange sun from an unseen window on the left, the page itself is the wall behind.
+    scene.background = afternoon ? null : backdrop;
+    backdrop.set(night ? '#122b34' : '#f5f0e2');
+    sun.color.set(afternoon ? '#ffb877' : night ? '#d2e6ed' : '#f4ecdd');
+    sun.intensity = afternoon ? 3.1 : night ? 1.65 : 2.7;
+    sun.position.set(afternoon ? -11 : -4, afternoon ? 6.5 : 9, 7);
+    hemisphere.color.set(afternoon ? '#ffe3c2' : night ? '#b4c2c0' : '#eee6d7');
+    hemisphere.groundColor.set(afternoon ? '#c99b72' : night ? '#2d3d46' : '#dfd3bf');
+    hemisphere.intensity = afternoon ? 1.7 : night ? 1.55 : 1.8;
+    fill.color.set(afternoon ? '#ffd2a6' : night ? '#ffce84' : '#d9e2dc');
+    fill.intensity = afternoon ? .55 : night ? 1.15 : .7;
+    floor.material.color.set(afternoon ? '#6b2f0e' : night ? '#172f30' : '#343b39');
+    floor.material.opacity = afternoon ? .3 : night ? .35 : .17;
     for (const { model } of models) model.root.traverse(object => {
       if (object instanceof THREE.PointLight) {
         object.userData.dayIntensity ??= object.intensity;
@@ -131,6 +137,11 @@ export function createDoorScene(options: SceneOptions) {
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     renderer.setSize(width, height, false);
     positionLabels();
+    // Tell the page where the doors stand, so its floor and rug line up with the 3D doors.
+    const floorAt = (y: number) => ((-new THREE.Vector3(0, y, 0).project(camera).y * .5 + .5) * height).toFixed(1) + 'px';
+    container.dataset.layout = grid ? 'grid' : 'row';
+    container.style.setProperty('--hds-floor', floorAt(0));
+    container.style.setProperty('--hds-floor-top', grid ? floorAt(5.7) : floorAt(0));
   }
 
   function hover(id: DoorId | null) {

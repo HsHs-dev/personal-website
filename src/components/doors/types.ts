@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react';
 
 export type DoorId = 'about' | 'work' | 'library' | 'garden';
-export type DoorMood = 'day' | 'night';
+/** day and night paint their own background; afternoon is transparent so the page's room shows behind the doors. */
+export type DoorMood = 'day' | 'night' | 'afternoon';
 export type DoorInteraction = 'preview' | 'enter';
 
 export interface DoorGalleryProps {

@@ -17,8 +17,13 @@
     "prebuild": "npm run content:check"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource/sriracha": "^5.3.1",
+    "@gsap/react": "^2.1.2",
+    "gsap": "^3.15.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tone": "^15.1.22"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

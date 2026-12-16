@@ -29,27 +29,19 @@ img, svg { max-width: 100%; }
 ::selection { background: var(--honey); color: #203931; }
 
 .site { min-height: 100vh; background: var(--page); color: var(--ink); }
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #122b34;
-  --surface: #203c44;
-  --ink: #f2f0db;
-  --muted: #bbd2cd;
-  --line: #48626a;
-  --accent: #bbd2cd;
-  --soft-accent: #203c44;
-  --honey: #ebc878;
-  --focus: #ebc878;
-}
-.site-header { max-width: var(--content); min-height: 76px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; border-bottom: 1px solid var(--line); }
-.wordmark { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 10px; color: var(--ink); font-weight: 650; line-height: 1.25; text-decoration: none; }
+.site-header { background: var(--header-bg, var(--page)); color: var(--header-ink, var(--ink)); border-bottom: 1px solid var(--header-line, var(--line)); font-family: var(--header-font, inherit); }
+.site-header-inner { max-width: var(--content); min-height: 76px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; }
+/* Each room flavors the header. Home: warm plaster in afternoon light. */
+.site[data-room="home"] { --header-bg: #f6d9b8; --header-ink: #4a2210; --header-muted: #7a4529; --header-line: #dfae84; --header-accent: #b5541f; --header-font: 'Bricolage Grotesque Variable', system-ui, sans-serif; background: #efc49c; }
+.wordmark { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 10px; color: var(--header-ink, var(--ink)); font-weight: 650; line-height: 1.25; text-decoration: none; }
 .wordmark img { width: 34px; height: 34px; }
 .main-nav { display: flex; flex: 1; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 16px; }
-.main-nav a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; padding: 8px 2px; color: var(--muted); text-decoration: none; }
-.main-nav a:hover { color: var(--ink); }
-.main-nav a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; text-underline-offset: 6px; }
-.theme-toggle { min-width: 44px; min-height: 44px; padding: 8px 4px; border: 0; background: none; color: var(--muted); cursor: pointer; }
-.theme-toggle:hover { color: var(--ink); }
+.main-nav a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; padding: 8px 2px; color: var(--header-muted, var(--muted)); text-decoration: none; }
+.main-nav a:hover { color: var(--header-ink, var(--ink)); }
+.main-nav a[aria-current="page"] { color: var(--header-ink, var(--ink)); text-decoration: underline; text-decoration-color: var(--header-accent, var(--honey)); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.sound-toggle { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--header-muted, var(--muted)); cursor: pointer; transition: color 160ms ease, transform 160ms var(--ease-out); }
+.sound-toggle:hover { color: var(--header-ink, var(--ink)); }
+.sound-toggle:active { transform: scale(0.94); }
 .button-link, .copy-control button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 6px; padding: 8px 16px; background: transparent; color: var(--ink); text-decoration: none; cursor: pointer; }
 .button-link, .copy-control button { transition: transform 160ms var(--ease-out), border-color 160ms ease; }
 .button-link:active, .copy-control button:active { transform: scale(0.97); }
@@ -60,6 +52,7 @@ html[data-theme="dark"] {
 
 /* Layout: every page shares one column and one left edge. */
 .page-shell { max-width: var(--content); margin: 0 auto; padding: 56px 24px 96px; }
+.page-shell--room { max-width: none; padding: 0; }
 .page-column { max-width: var(--measure); margin-inline: auto; }
 .section-gap { margin-top: 64px; }
 
@@ -73,23 +66,10 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 .title-link { color: var(--ink); font-weight: 600; text-decoration: none; }
 .title-link:hover { text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; }
 
-/* Home */
-.home-page { max-width: var(--measure); margin: 0 auto; }
-.home-intro h1 { margin-bottom: 12px; }
-.home-doors { margin-block: 32px 24px; }
-/* The scene frames the 2×2 door grid by width; size the stage from width too so phones get no empty bands. */
-.home-doors .hds-stage { height: clamp(440px, 150cqi, 780px); }
-/* Door names follow the site's type and ink so they stay readable in both themes. */
-.home-doors .hds-label { text-decoration: none; }
-.home-doors .hds-label[data-door] .hds-name { color: var(--ink); font-family: inherit; font-size: 1.1rem; font-weight: 650; letter-spacing: -.01em; }
-.home-doors .hds-label:hover .hds-name, .home-doors .hds-label:focus-visible .hds-name { text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; text-underline-offset: 6px; }
-.home-contact { margin: 48px 0 0; padding-top: 24px; border-top: 1px solid var(--line); color: var(--muted); }
-
 /* Desk illustration */
 .home-desk { width: 100%; margin: 0; }
 .home-desk svg { display: block; width: 100%; height: auto; }
 .home-desk { --desk-shadow: #20393114; --desk-screen-frame: #364540; --desk-screen: #263530; --desk-metal: #9ca59a; --desk-note: #ebc878; --desk-screen-line: #c6d1c6; --desk-accent: #76a79a; --desk-screen-panel: #3f554b; --desk-chart: #9fd1ac; --desk-ink: #203931; --desk-wood: #c7a677; --desk-wood-edge: #a78155; --desk-wood-leg: #936f4c; --desk-laptop: #69746e; --desk-laptop-edge: #46524c; --desk-laptop-light: #aeb5ad; --desk-keyboard: #38423e; --desk-key: #8b958b; --desk-key-highlight: #bd8a6a; --desk-mouse: #46504b; --desk-mouse-line: #aab3aa; --desk-cable: #313a36; --desk-glass: #b7d0c9; --desk-water: #76a79a; --desk-glint: #f6f2e5; --desk-pen: #4b6680; --desk-pen-tip: #263d53; }
-html[data-theme="dark"] .home-desk { --desk-shadow: #00000038; --desk-screen-frame: #263531; --desk-screen: #172621; --desk-metal: #78877e; --desk-note: #d2ac62; --desk-screen-line: #98aaa0; --desk-accent: #79b6a4; --desk-screen-panel: #314a40; --desk-chart: #9fd1ac; --desk-ink: #203931; --desk-wood: #856949; --desk-wood-edge: #614a35; --desk-wood-leg: #74583e; --desk-laptop: #53615a; --desk-laptop-edge: #39443f; --desk-laptop-light: #839087; --desk-keyboard: #28342f; --desk-key: #69766e; --desk-key-highlight: #a57556; --desk-mouse: #37443d; --desk-mouse-line: #89978e; --desk-cable: #18211d; --desk-glass: #73978f; --desk-water: #94c4b6; --desk-glint: #e9ead9; --desk-pen: #7293ad; --desk-pen-tip: #263d53; }
 
 /* Room index pages */
 .page-heading { margin-bottom: 40px; }
@@ -146,19 +126,19 @@ html[data-theme="dark"] .home-desk { --desk-shadow: #00000038; --desk-screen-fra
 .swatch code { color: var(--muted); }
 
 @media (max-width: 760px) {
-  .site-header { flex-wrap: wrap; gap: 6px 12px; padding-inline: 18px; }
+  .site-header-inner { flex-wrap: wrap; gap: 6px 12px; padding-inline: 18px; }
   .wordmark { flex: 1; }
   .main-nav { order: 3; flex: 1 0 100%; justify-content: flex-start; gap: 2px 14px; }
-  .page-shell { padding: 36px 20px 72px; }
+  .page-shell:not(.page-shell--room) { padding: 36px 20px 72px; }
   .project-item { grid-template-columns: minmax(0, 1fr) 140px; gap: 16px; }
 }
 @media (max-width: 480px) {
-  .site-header { padding-inline: 16px; }
+  .site-header-inner { padding-inline: 16px; }
   .wordmark { font-size: .94rem; }
   .wordmark img { width: 30px; height: 30px; }
   .main-nav { gap: 0 12px; }
   .main-nav a { font-size: .94rem; }
-  .page-shell { padding-inline: 16px; }
+  .page-shell:not(.page-shell--room) { padding-inline: 16px; }
   .project-item { grid-template-columns: 1fr; }
   .project-image { order: -1; }
   .index-list { grid-template-columns: 1fr; }

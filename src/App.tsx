@@ -1,41 +1,28 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { books, notes, projects, topics } from './content/house';
 import { metadata } from './content/metadata';
 import { HouseHeader } from './site/HouseHeader';
-import { DoorGallery } from './components/doors';
 import { About } from './site/Notebook';
 import { Contact } from './site/Postcard';
 import { Book, Garden, Library, Note, Project, Work } from './site/Rooms';
 import { Accessibility, Colophon, Missing } from './site/Utilities';
-import { navigate, useRoute } from './site/useRoute';
+import { useRoute } from './site/useRoute';
+import { installSoundListeners } from './site/sound';
+import { HomeRoom } from './site/home/HomeRoom';
 
-const themeKey = 'hds-theme';
-
-function initialTheme(): 'light' | 'dark' {
-  if (typeof window === 'undefined') return 'light';
-  // index.html already chose the theme before first paint; reuse its decision.
-  const chosen = document.documentElement.dataset.theme;
-  if (chosen === 'light' || chosen === 'dark') return chosen;
-  try {
-    const saved = localStorage.getItem(themeKey);
-    if (saved === 'light' || saved === 'dark') return saved;
-  } catch { /* Theme preference is optional. */ }
-  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+/** Each room has its own atmosphere; the header and page take on the room's flavor. */
+function roomOf(path: string) {
+  const first = path.split('/')[1] ?? '';
+  return ['about', 'work', 'library', 'garden', 'contact'].includes(first) ? first : path ? 'other' : 'home';
 }
 
 export default function App({ initialPath }: { initialPath?: string } = {}) {
   const place = useRoute(initialPath);
   const [path] = place.url.split('?');
-  const [theme, setTheme] = useState<'light' | 'dark'>(initialTheme);
   const main = useRef<HTMLElement>(null);
   const last = useRef(place.url);
 
-  useEffect(() => {
-    // The theme lives on <html> so the page edges, scrollbars and browser chrome match it too.
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#122b34' : '#f5f0e2');
-    try { localStorage.setItem(themeKey, theme); } catch { /* Theme still applies for this visit. */ }
-  }, [theme]);
+  useEffect(() => installSoundListeners(), []);
 
   useLayoutEffect(() => {
     const meta = metadata(path, document.documentElement.dataset.imageOrigin);
@@ -62,7 +49,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   }, [place, path]);
 
   function page() {
-    if (!path) return <Home theme={theme} />;
+    if (!path) return <HomeRoom />;
     switch (path) {
       case '/about': return <About />;
       case '/work': return <Work />;
@@ -83,31 +70,12 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   }
 
   return (
-    <div className="site">
+    <div className="site" data-room={roomOf(path)}>
       <a className="skip-link" href="#content">Skip to content</a>
-      <HouseHeader path={path} theme={theme} toggleTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')} />
-      <main ref={main} key={place.url} id="content" className="page-shell" tabIndex={-1}>
+      <HouseHeader path={path} />
+      <main ref={main} key={place.url} id="content" className={path ? 'page-shell' : 'page-shell page-shell--room'} tabIndex={-1}>
         {page()}
       </main>
-    </div>
-  );
-}
-
-function Home({ theme }: { theme: 'light' | 'dark' }) {
-  return (
-    <div className="home-page">
-      <section className="home-intro" aria-labelledby="home-title">
-        <h1 id="home-title" tabIndex={-1}>Hassan’s Digital Space</h1>
-        <p className="intro-copy">A little about me, the things I make, the things I read, and the ideas I’m still thinking through.</p>
-      </section>
-      <DoorGallery
-        className="home-doors"
-        mood={theme === 'dark' ? 'night' : 'day'}
-        hrefForDoor={(door) => '/' + door}
-        onEnter={(door) => navigate('/' + door)}
-        style={{ background: 'transparent' }}
-      />
-      <p className="home-contact">Have a question or an idea? <a href="/contact">Get in touch</a>. <a href="/colophon">About this site</a>.</p>
     </div>
   );
 }

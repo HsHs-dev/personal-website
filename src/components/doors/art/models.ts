@@ -181,7 +181,7 @@ function room(root:THREE.Object3D,index:number){
     root,pivot,interior,leaves,angle:0,target:0,hover:0,index,
     update(dt:number,time:number,reduced:boolean){
       // Restore the gentle inviting crack on hover; explicit opening takes precedence.
-      const target=this.target>0?this.target:(!reduced && this.hover ? .045 : 0);
+      const target=this.target>0?this.target:(!reduced && this.hover ? .16 : 0);
       const rate=reduced?1:1-Math.exp(-dt*6);
       this.angle=THREE.MathUtils.lerp(this.angle,target,rate);
       if(Math.abs(this.angle-target)<.0002)this.angle=target;

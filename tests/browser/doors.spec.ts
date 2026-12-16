@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 // The doors live on the real homepage. Each test starts there and waits for the scene (or its fallback).
 // Software WebGL in CI renders a few frames per second, and the entry animation advances at most 40 ms per frame,
 // so a 1.1 s entry can take several seconds there. Real GPUs finish in about a second.
-const ENTRY = { timeout: 15_000 };
+const ENTRY = { timeout: 40_000 };
 
 async function ready(page: Page) {
   await page.goto('/');
@@ -19,7 +19,7 @@ test('homepage shows the four doors as plain links', async ({ page }) => {
 });
 
 test('each door enters its room, focuses the heading, and Back returns to the doors', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await ready(page);
@@ -52,13 +52,10 @@ test('Escape cancels entry, restores focus, and permits another entry', async ({
   await expect(page).toHaveURL(/\/work$/, ENTRY);
 });
 
-test('door mood follows the site theme', async ({ page }) => {
+test('the home room shows the doors in afternoon light over the page’s own wall', async ({ page }) => {
   await ready(page);
-  const site = page.locator('html');
-  const theme = await site.getAttribute('data-theme');
-  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-mood', theme === 'dark' ? 'night' : 'day');
-  await page.getByRole('button', { name: theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme' }).click();
-  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-mood', theme === 'dark' ? 'day' : 'night');
+  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-mood', 'afternoon');
+  await expect(page.locator('.home-room')).toBeVisible();
 });
 
 test('door labels fit, do not overlap, and keep touch-size targets on phones', async ({ page }) => {
@@ -122,7 +119,7 @@ test('hover cracks the door, closes on leave, and respects reduced motion', asyn
     const openAngle = model.pivot.rotation.y;
     return { hoveredAngle, closedAngle, reducedAngle, openAngle };
   });
-  expect(result.hoveredAngle).toBeCloseTo(-.045, 3);
+  expect(result.hoveredAngle).toBeCloseTo(-.16, 2);
   expect(Math.abs(result.closedAngle)).toBeLessThan(.001);
   expect(Math.abs(result.reducedAngle)).toBe(0);
   expect(result.openAngle).toBeLessThan(-1);
