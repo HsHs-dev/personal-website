@@ -8,7 +8,7 @@
  * Every sound is a free recording, credited on the colophon page:
  * - UI tones and door parts: Kenney's Interface Sounds and RPG Audio packs (CC0).
  * - Breeze and the whoosh: "Wind in the Trees" by Joseph Sardin, BigSoundBank (CC0).
- * - Distant cicadas and the bird phrases: iNaturalist observations released as CC0.
+ * - The bird phrases: iNaturalist observations released as CC0.
  * - The faraway chorus: Bryce Canyon National Park, NPS Sound Gallery (public domain).
  */
 import type { Howl as HowlType } from 'howler';
@@ -132,8 +132,8 @@ export function preload(...names: Cue[]) {
 }
 
 /**
- * The hall's afternoon, heard from inside through the window on the left: a soft breeze in the trees,
- * cicadas that swell and fade far away, and now and then a bird. Everything is muffled and low.
+ * The hall's afternoon, heard from inside through the window on the left: only a small breeze in the
+ * trees, and a bird here and there. Muffled and barely there.
  */
 function startAmbience() {
   const { Howl } = lib!;
@@ -144,7 +144,7 @@ function startAmbience() {
 
   // The breeze loops by crossfading two copies, so the seam never shows (and no codec gap can click).
   const breeze = new Howl({ src: sources('breeze'), volume: 0 });
-  const BREEZE = 0.2, XFADE = 7000;
+  const BREEZE = 0.07, XFADE = 7000;
   function layer() {
     if (stopped) return;
     const id = breeze.play();
@@ -154,21 +154,9 @@ function startAmbience() {
   }
   if (breeze.state() === 'loaded') layer(); else breeze.once('load', layer);
 
-  // Cicadas: a slow swell every so often, never constant.
-  const cicadas = new Howl({ src: sources('cicadas'), volume: 0 });
-  function swell() {
-    if (stopped) return;
-    const id = cicadas.play();
-    cicadas.stereo(between(-0.6, -0.2), id);
-    cicadas.fade(0, between(0.1, 0.16), 6000, id);
-    later(between(14000, 20000), () => cicadas.fade(cicadas.volume(id) as number, 0, 6000, id));
-    later(between(40000, 90000), swell);
-  }
-  later(between(4000, 9000), swell);
-
   // Birds: a phrase now and then, from somewhere left or right of the window.
   const birds = ['bird-chaffinch-1', 'bird-chaffinch-2', 'bird-blackbird', 'bird-robin-1', 'bird-robin-2', 'birds-far']
-    .map((name) => new Howl({ src: sources(name), volume: name === 'birds-far' ? 0.16 : 0.12, preload: true }));
+    .map((name) => new Howl({ src: sources(name), volume: name === 'birds-far' ? 0.06 : 0.05, preload: true }));
   let last = -1;
   function sing() {
     if (stopped) return;
@@ -179,15 +167,15 @@ function startAmbience() {
     // Birds are out past the window, which is on the left.
     birds[pick].stereo(between(-0.7, -0.15), id);
     birds[pick].rate(between(0.97, 1.03), id);
-    later(between(13000, 34000), sing);
+    later(between(20000, 48000), sing);
   }
-  later(between(5000, 9000), sing);
+  later(between(8000, 14000), sing);
 
   return {
     stop() {
       stopped = true;
       timers.forEach((t) => clearTimeout(t));
-      for (const howl of [breeze, cicadas, ...birds]) {
+      for (const howl of [breeze, ...birds]) {
         // Let everything fade out over a breath, then free it.
         howl.fade(howl.volume() as number, 0, 900);
         window.setTimeout(() => howl.unload(), 1000);

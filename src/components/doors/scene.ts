@@ -16,9 +16,11 @@ interface SceneOptions {
   reducedMotion: boolean;
   maxPixelRatio: number;
   /** Frame the doors inside a room: a wall behind them and the floor line at this fraction of the height. */
-  hall?: { floor: number; floorStacked: number } | null;
+  hall?: { floorSpace: number } | null;
+  /** In the hall: where the floor line falls (px from the top), how tall the floor is, and the arrangement. */
+  onHallLayout?: (layout: { floor: number; floorHeight: number; grid: boolean }) => void;
   /** In the hall: where the window's light falls on the floor in front of the doors, in stage pixels. */
-  onFloorLight?: (panes: [number, number][][]) => void;
+  onFloorLight?: (panes: [number, number][][], wall: [number, number][][]) => void;
   onSelect: (id: DoorId) => void;
   onHover: (id: DoorId | null) => void;
   onError: (error: Error) => void;
@@ -205,22 +207,36 @@ export async function createDoorScene(options: SceneOptions) {
 
   function fit() {
     const width = Math.max(container.clientWidth, 1), height = Math.max(container.clientHeight, 1);
-    const grid = width <= 1000 && ids.length > 2;
     // In the hall the stacked top row stands on a landing, with room under it for the lower row's labels.
     const upper = hall ? 6.9 : 5.7;
-    const columns = grid ? 2 : ids.length;
+    let grid = width <= 1000 && ids.length > 2;
     const aspect = width / height;
-    baseHeight = Math.max(grid ? 10.5 : 6.6, (columns === 2 ? 7.1 : columns * 3.35 + 1.1) / aspect);
-    // In the hall the doors are framed against the room: wide enough for the row, and tall enough
-    // that the doors (plaques included) stand on the floor line with headroom above them.
-    const floorFraction = hall ? (grid ? hall.floorStacked : hall.floor) : 0;
+    let floorFraction = 0;
     if (hall) {
-      const span = grid ? upper + 4.4 : 4.4;
-      const headroom = grid ? 0.05 : 0.11;
-      baseHeight = Math.max((columns === 2 ? 7.4 : columns * 3.35 + 4.4) / aspect, span / (floorFraction - headroom));
+      // Fit the doors to the room as large as they can be: a row of four, or two by two when that gives
+      // bigger doors (phones, tablets standing up). The floor keeps a fixed band for labels, rug and chalk;
+      // any height left over is shared between a little more wall and a little more floor, never a void.
+      const floorBand = Math.min(hall.floorSpace, height * 0.42);
+      const rowWidth = ids.length * 3.35 + (width < 1250 ? 2.2 : 4.4);
+      const rowScale = Math.min(width / rowWidth, (height - floorBand) / (4.4 + 0.7));
+      const gridScale = ids.length > 2 ? Math.min(width / 7.6, (height - floorBand) / (upper + 4.4 + 1.25)) : 0;
+      // A row needs room for each door's label under it; otherwise stack two by two.
+      const rowFits = width / ids.length >= 215;
+      grid = ids.length > 2 && (!rowFits || gridScale > rowScale * 1.08);
+      const scale = grid ? gridScale : rowScale;
+      const content = (grid ? upper + 4.4 + 1.25 : 4.4 + 0.7) * scale;
+      const spare = Math.max(0, height - floorBand - content);
+      const floorPx = content + spare * 0.3;
+      floorFraction = floorPx / height;
+      baseHeight = height / scale;
+      options.onHallLayout?.({ floor: floorPx, floorHeight: height - floorPx, grid });
     }
+    const columns = grid ? 2 : ids.length;
+    if (!hall) baseHeight = Math.max(grid ? 10.5 : 6.6, (columns === 2 ? 7.1 : columns * 3.35 + 1.1) / aspect);
     const labelHalfWidth = Math.min(width * .23, 100);
-    const gridX = Math.min(2.6, Math.max(1.3, (width / 2 - labelHalfWidth - 8) / (height / baseHeight)));
+    // Columns far enough apart that their labels never touch, close enough to stay on screen.
+    const unitPx = height / baseHeight;
+    const gridX = Math.max(1.3, Math.min(Math.max(2.6, (labelHalfWidth + 8) / unitPx), (width / 2 - labelHalfWidth - 8) / unitPx));
     camera.left = -baseHeight * aspect / 2; camera.right = baseHeight * aspect / 2;
     camera.top = baseHeight / 2; camera.bottom = -baseHeight / 2;
     baseTarget.set(0, grid ? 4.9 : 1.6, 0);
@@ -298,11 +314,31 @@ export async function createDoorScene(options: SceneOptions) {
       });
       return out;
     };
+    // The same panes where they land on the wall (above the floor line), for the page's leaf shadows.
+    const wallZ = -1.32;
+    const toWall = (u: number, v: number) => {
+      point.set(u * 2 - 1, (1 - v) * 2 - 1, 0.5).unproject(projector);
+      dir.copy(point).sub(light.position).normalize();
+      const t = (wallZ - light.position.z) / dir.z;
+      return { x: light.position.x + dir.x * t, y: light.position.y + dir.y * t };
+    };
+    const above = (poly: { x: number; y: number }[]) => {
+      const out: { x: number; y: number }[] = [];
+      poly.forEach((a, i) => {
+        const b = poly[(i + 1) % poly.length];
+        if (a.y >= 0) out.push(a);
+        if ((a.y >= 0) !== (b.y >= 0)) { const k = a.y / (a.y - b.y); out.push({ x: a.x + (b.x - a.x) * k, y: 0 }); }
+      });
+      return out;
+    };
     const screen = new THREE.Vector3();
     const panes = WINDOW_PANES.map(([u0, v0, u1, v1]) => clip([toFloor(u0, v0), toFloor(u1, v0), toFloor(u1, v1), toFloor(u0, v1)])
       .map(({ x, z }) => [(screen.set(x, 0, 0).project(camera).x * 0.5 + 0.5) * width, floorTop + z * depthPx] as [number, number]))
       .filter(poly => poly.length >= 3);
-    options.onFloorLight(panes);
+    const wall = WINDOW_PANES.map(([u0, v0, u1, v1]) => above([toWall(u0, v0), toWall(u1, v0), toWall(u1, v1), toWall(u0, v1)])
+      .map(({ x, y }) => { screen.set(x, y, wallZ).project(camera); return [(screen.x * 0.5 + 0.5) * width, (-screen.y * 0.5 + 0.5) * height] as [number, number]; }))
+      .filter(poly => poly.length >= 3);
+    options.onFloorLight(panes, wall);
   }
 
   function hover(id: DoorId | null) {

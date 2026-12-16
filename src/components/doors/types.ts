@@ -25,12 +25,14 @@ export interface DoorGalleryProps {
   onDoorSound?: (door: DoorId) => void;
   maxPixelRatio?: number;
   /**
-   * Stand the doors in a room: a lit plaster wall behind them, and the floor line at this fraction of
-   * the stage height (floorStacked applies when the doors stack two by two on narrow screens).
+   * Stand the doors in a room: a lit plaster wall behind them, sized to fill the stage, keeping
+   * floorSpace pixels of floor in front of them (for labels and whatever the page puts there).
    */
-  hall?: { floor: number; floorStacked: number };
+  hall?: { floorSpace: number };
+  /** In the hall: where the floor line falls, how tall the floor is, and whether the doors stack. */
+  onHallLayout?: (layout: { floor: number; floorHeight: number; grid: boolean }) => void;
   /** In the hall: the shapes the window's light makes on the floor in front of the doors, in stage pixels. */
-  onFloorLight?: (panes: [number, number][][]) => void;
+  onFloorLight?: (panes: [number, number][][], wall: [number, number][][]) => void;
   /** Called when the room's ambient door glow should follow a hovered door (for page-side effects). */
   onHoverChange?: (door: DoorId | null) => void;
   /** Replace the built-in loading message with the page's own (the page draws it). */

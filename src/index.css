@@ -37,7 +37,7 @@ img, svg { max-width: 100%; }
 /* Each room flavors the header. Home: warm plaster in afternoon light. */
 .site[data-room="home"] { --header-bg: #f6d9b8; --header-ink: #4a2210; --header-muted: #7a4529; --header-line: #dfae84; --header-accent: #b5541f; --header-font: 'Bricolage Grotesque Variable', system-ui, sans-serif; background: #b9774f; display: flex; flex-direction: column; height: 100svh; min-height: 0; }
 .site[data-room="home"] > main { flex: 1; min-height: 0; width: 100%; }
-@media (max-width: 1000px) { .site[data-room="home"] { height: auto; min-height: 100svh; } }
+@media (max-width: 599px) { .site[data-room="home"] { height: auto; min-height: 100svh; } }
 .wordmark { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; margin-left: -4px; border-radius: 12px; color: var(--header-ink, var(--ink)); font-weight: 650; line-height: 1.25; text-decoration: none; }
 .wordmark img { width: 36px; height: 36px; transition: transform 520ms var(--spring-bouncy); }
 .wordmark span { transition: transform 420ms var(--spring); }

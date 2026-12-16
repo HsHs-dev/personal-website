@@ -16,7 +16,7 @@ export const DoorGallery = forwardRef<DoorGalleryHandle, DoorGalleryProps>(funct
   return <DoorGalleryScene key={JSON.stringify([idsKey, maxPixelRatio])} {...props} idsKey={idsKey} maxPixelRatio={maxPixelRatio} ref={ref} />;
 });
 
-const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, hrefForDoor, onEnterStart, onError, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, hall, onHoverChange, onFloorLight, hideLoading = false, onReady, onStatusChange, resetKey, className = '', style }, ref) {
+const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, hrefForDoor, onEnterStart, onError, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, hall, onHoverChange, onFloorLight, onHallLayout, hideLoading = false, onReady, onStatusChange, resetKey, className = '', style }, ref) {
   const ids = useMemo(() => idsKey.split(',') as DoorId[], [idsKey]);
   const systemReduced = useSystemReducedMotion();
   const reduced = reducedMotion ?? systemReduced;
@@ -33,8 +33,8 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
   const [navigationError, setNavigationError] = useState('');
   const descriptionId = useId();
   const busy = status === 'entering' || status === 'arrived' || status === 'error';
-  const latest = useRef({ mood, reduced, onError, hall, onFloorLight });
-  useEffect(() => { latest.current = { mood, reduced, onError, hall, onFloorLight }; engine.current?.setMood(mood); engine.current?.setReducedMotion(reduced); }, [mood, reduced, onError, hall, onFloorLight]);
+  const latest = useRef({ mood, reduced, onError, hall, onFloorLight, onHallLayout });
+  useEffect(() => { latest.current = { mood, reduced, onError, hall, onFloorLight, onHallLayout }; engine.current?.setMood(mood); engine.current?.setReducedMotion(reduced); }, [mood, reduced, onError, hall, onFloorLight, onHallLayout]);
 
   const reset = useCallback(() => {
     generation.current++; busyRef.current = false;
@@ -87,7 +87,7 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
       clearTimeout(timer.id);
       if (cancelled || !canvas.current || !stage.current || !veil.current) return;
       const built = await module.createDoorScene({
-        canvas: canvas.current, container: stage.current, veil: veil.current, labels: labels.current, ids, hall: latest.current.hall, onFloorLight: panes => latest.current.onFloorLight?.(panes), mood: latest.current.mood, reducedMotion: latest.current.reduced, maxPixelRatio,
+        canvas: canvas.current, container: stage.current, veil: veil.current, labels: labels.current, ids, hall: latest.current.hall, onFloorLight: (panes, wall) => latest.current.onFloorLight?.(panes, wall), onHallLayout: layout => latest.current.onHallLayout?.(layout), mood: latest.current.mood, reducedMotion: latest.current.reduced, maxPixelRatio,
         onSelect: id => { void selectRef.current(id); },
         onHover: id => { if (mounted.current) setHovered(id); },
         onError: error => { if (mounted.current) { setSceneError(error.message); latest.current.onError?.(error); } },
