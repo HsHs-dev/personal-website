@@ -163,9 +163,6 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 .title-link:hover { text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; }
 
 /* Desk illustration */
-.home-desk { width: 100%; margin: 0; }
-.home-desk svg { display: block; width: 100%; height: auto; }
-.home-desk { --desk-shadow: #20393114; --desk-screen-frame: #364540; --desk-screen: #263530; --desk-metal: #9ca59a; --desk-note: #ebc878; --desk-screen-line: #c6d1c6; --desk-accent: #76a79a; --desk-screen-panel: #3f554b; --desk-chart: #9fd1ac; --desk-ink: #203931; --desk-wood: #c7a677; --desk-wood-edge: #a78155; --desk-wood-leg: #936f4c; --desk-laptop: #69746e; --desk-laptop-edge: #46524c; --desk-laptop-light: #aeb5ad; --desk-keyboard: #38423e; --desk-key: #8b958b; --desk-key-highlight: #bd8a6a; --desk-mouse: #46504b; --desk-mouse-line: #aab3aa; --desk-cable: #313a36; --desk-glass: #b7d0c9; --desk-water: #76a79a; --desk-glint: #f6f2e5; --desk-pen: #4b6680; --desk-pen-tip: #263d53; }
 
 /* Room index pages */
 .page-heading { margin-bottom: 40px; }
@@ -199,8 +196,6 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 .prose .meta { margin-block: 0 8px; }
 .back-link { margin-top: 48px; }
 .inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-block: 24px; }
-.about-desk { max-width: 400px; margin: 40px 0; }
-.about-desk figcaption { margin-top: 8px; color: var(--muted); font-size: .9rem; }
 .project-detail-image { margin: 24px 0 0; }
 .project-detail-image img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
 .project-detail-image figcaption { margin-top: 8px; color: var(--muted); font-size: .9rem; }

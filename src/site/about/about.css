@@ -1,0 +1,108 @@
+/* The About room: a page of ruled notebook paper, the path of a life drawn on it in blue ink,
+   highlighted in the colours of the About door's sunrise. Its fonts and colours belong to this room. */
+.site[data-room="about"] {
+  --header-bg: #fbf8ef;
+  --header-ink: #25307a;
+  --header-muted: #4d5794;
+  --header-line: #d6dff0;
+  --header-accent: #e2725b;
+  --header-font: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  background: #fbf8ef;
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 0;
+}
+.site[data-room="about"] > main { flex: 1; min-height: 0; width: 100%; }
+
+.journey {
+  --ink: #25307a;
+  --ink-soft: #4d5794;
+  --paper: #fbf8ef;
+  --rule: #d3ddef;
+  --margin: #f2a7a0;
+  position: relative;
+  height: 100%;
+  min-height: 420px;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Caveat Variable', 'Segoe Print', cursive;
+}
+.journey-viewport { position: absolute; inset: 0; overflow: hidden; }
+
+/* The page itself moves, rules and all, like sliding a notebook up the desk. */
+.journey-map {
+  position: relative;
+  margin: 0 auto;
+  min-height: 100%;
+  background:
+    linear-gradient(90deg, transparent 0 calc(var(--margin-x, 40px) - 1px), var(--margin) 0 calc(var(--margin-x, 40px) + 1px), transparent 0) ,
+    repeating-linear-gradient(transparent 0 33px, var(--rule) 33px 34px);
+  background-color: var(--paper);
+  will-change: transform;
+}
+@media (min-width: 760px) { .journey-map { --margin-x: 56px; } }
+@media (max-width: 759px) { .journey-map { --margin-x: 72px; background: linear-gradient(90deg, transparent 0 71px, var(--margin) 0 73px, transparent 0), repeating-linear-gradient(transparent 0 33px, var(--rule) 33px 34px), var(--paper); } }
+
+.journey-title { position: relative; z-index: 1; padding: 44px 24px 0 max(calc(var(--margin-x, 40px) + 28px), calc((100% - 1060px) / 2)); }
+.journey-title h1 { margin: 0; font: 400 clamp(2.4rem, 5vw, 3.6rem)/1 'Lilita One', 'Caveat Variable', cursive; color: #e2725b; letter-spacing: 0.01em; text-shadow: 2px 2px 0 #ffd9a8; outline: none; }
+.journey-title p { margin: 10px 0 0; font-size: clamp(1.45rem, 2.4vw, 1.8rem); font-weight: 600; color: var(--ink-soft); }
+@media (max-width: 759px) { .journey-title { padding: 26px 18px 0 88px; } }
+
+.journey-ink { position: absolute; inset: 0 auto auto 0; overflow: visible; pointer-events: none; }
+.journey-ink path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.journey-trail--ahead { stroke-dasharray: 10 12; }
+.journey-trail-mask { stroke: #fff !important; stroke-width: 14 !important; }
+.journey-shape path { stroke-width: 3.2; }
+
+.journey-stops { list-style: none; margin: 0; padding: 0; }
+.journey-stop { position: absolute; margin: 0; }
+.journey-year { margin: 0 0 4px; font: inherit; line-height: 1; }
+.journey-year-ink { position: relative; display: inline-flex; align-items: baseline; gap: 12px; padding: 0 8px; }
+.journey-swash { position: absolute; z-index: -1; left: 0; right: 0; bottom: 0.02em; height: 0.42em; border-radius: 40% 60% 45% 55% / 60% 40% 60% 40%; transform-origin: left center; opacity: 0.85; transform: rotate(-1.2deg); }
+.journey-year-number { font-size: clamp(2.8rem, 4.2vw, 3.6rem); font-weight: 700; }
+.journey-place { font-size: clamp(1.6rem, 2.3vw, 2rem); font-weight: 600; color: var(--ink-soft); }
+.journey-story p { margin: 0; font-size: clamp(1.4rem, 1.75vw, 1.6rem); font-weight: 500; line-height: 1.22; text-wrap: pretty; }
+.journey-arabic { font-family: 'Aref Ruqaa', 'Caveat Variable', serif; font-size: 0.92em; white-space: nowrap; unicode-bidi: isolate; }
+
+.journey-keepsakes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 10px; margin: 2px 0 8px; }
+.journey-keepsake { width: 66px; height: 66px; display: block; rotate: var(--tilt, 0deg); }
+.journey-note { width: auto; height: auto; position: relative; padding: 10px 12px 12px; background: #fff3a6; box-shadow: 0 2px 4px rgb(37 48 122 / 0.15); font-size: 1.3rem; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.journey-note svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.journey-note path { fill: none; stroke: #d6453a; stroke-width: 3.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+@media (max-width: 759px) {
+  .journey-keepsake { width: 50px; height: 50px; }
+  .journey-keepsake.journey-note { width: auto; height: auto; font-size: 1.1rem; padding: 7px 9px 9px; }
+}
+
+.journey-walker { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
+.journey-walker img { display: block; width: 60px; height: 60px; filter: drop-shadow(0 3px 0 rgb(37 48 122 / 0.18)); }
+@media (max-width: 759px) { .journey-walker img { width: 48px; height: 48px; } }
+
+.journey-hint { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; margin: 0; padding: 4px 14px; border-radius: 999px; background: rgb(251 248 239 / 0.9); font-size: 1.35rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; animation: journey-nudge 1.8s ease-in-out infinite; }
+@keyframes journey-nudge { 50% { translate: -50% 5px; } }
+
+/* Index tabs down the page edge: jump to any year. */
+.journey-tabs { position: absolute; right: 0; top: 50%; translate: 0 -50%; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
+.journey-tabs button { min-width: 64px; min-height: 44px; padding: 4px 12px 4px 14px; border: 0; border-radius: 12px 0 0 12px; background: var(--tab, #ffe6c2); color: var(--ink); font: 700 1.35rem/1 'Caveat Variable', cursive; cursor: pointer; translate: 10px 0; transition: translate 0.2s ease, background-color 0.2s ease; box-shadow: -2px 2px 0 rgb(37 48 122 / 0.12); }
+.journey-tabs button:nth-child(5n + 1) { --tab: #ffe6b0; }
+.journey-tabs button:nth-child(5n + 2) { --tab: #ffd3c2; }
+.journey-tabs button:nth-child(5n + 3) { --tab: #fcd6e4; }
+.journey-tabs button:nth-child(5n + 4) { --tab: #d7e5ff; }
+.journey-tabs button:nth-child(5n + 5) { --tab: #d5f2dd; }
+.journey-tabs button:hover, .journey-tabs button:focus-visible, .journey-tabs button[aria-current] { translate: 0 0; }
+.journey-tabs button[aria-current] { box-shadow: -2px 2px 0 rgb(37 48 122 / 0.12), inset 4px 0 0 var(--ink); }
+.journey-tabs button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 759px) {
+  .journey-tabs { top: auto; bottom: 0; right: 0; left: 0; translate: none; flex-direction: row; justify-content: center; gap: 4px; padding: 0 6px; }
+  .journey-tabs button { min-width: 44px; padding: 8px 6px 6px; border-radius: 12px 12px 0 0; translate: 0 8px; font-size: 1.15rem; }
+  .journey-hint { bottom: 60px; }
+}
+
+/* Before it has been measured (or with no script), and with reduced motion: the finished page, to scroll. */
+.journey:not([data-ready]) .journey-viewport, .journey[data-still] .journey-viewport { overflow-y: auto; }
+.journey:not([data-ready]) .journey-stops { display: grid; gap: 40px; padding: 48px 24px 120px calc(var(--margin-x, 40px) + 28px); max-width: 720px; }
+.journey:not([data-ready]) .journey-stop { position: static; width: auto !important; }
+.journey[data-still] .journey-hint { display: none; }
+@media (max-width: 759px) { .journey:not([data-ready]) .journey-stops { padding: 36px 16px 120px 88px; } }

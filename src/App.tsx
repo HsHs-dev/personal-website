@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { books, notes, projects, topics } from './content/house';
 import { metadata } from './content/metadata';
 import { HouseHeader } from './site/HouseHeader';
-import { About } from './site/Notebook';
+import { AboutJourney } from './site/about/AboutJourney';
 import { Contact } from './site/Postcard';
 import { Book, Garden, Library, Note, Project, Work } from './site/Rooms';
 import { Accessibility, Colophon, Missing } from './site/Utilities';
@@ -55,7 +55,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
 
   function page() {
     switch (path) {
-      case '/about': return <About />;
+      case '/about': return <AboutJourney />;
       case '/work': return <Work />;
       case '/library': return <Library />;
       case '/garden': return <Garden />;
@@ -83,7 +83,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
         </main>
       )}
       {path && (
-        <main ref={main} key={place.url} id="content" className="page-shell" tabIndex={-1}>
+        <main ref={main} key={place.url} id="content" className={path === '/about' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
           {page()}
         </main>
       )}

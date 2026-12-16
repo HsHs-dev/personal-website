@@ -1,0 +1,408 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import gsap from 'gsap';
+import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
+import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
+import '@fontsource-variable/caveat';
+import '@fontsource/aref-ruqaa/arabic-400.css';
+import '@fontsource/lilita-one/400.css';
+import './about.css';
+import { ending, stops } from './journey';
+import type { Keepsake, Shape } from './journey';
+import { shapeBottom, shapeStrokes, shapeTop, trail } from './ink';
+import type { P } from './ink';
+
+gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
+
+type Entry = { year?: string; place: string; shape: Shape; story: ReactNode; keepsakes: Keepsake[] };
+const entries: Entry[] = [...stops, { place: ending.title, shape: ending.shape, story: ending.story, keepsakes: ending.keepsakes }];
+/** Highlighter colours from the About door's sunrise fanlight. */
+const SUNRISE = ['#ffcf6e', '#ff9f7a', '#f6a6c1', '#a9c8ff', '#9fe0b4'];
+const PHONE = 760;
+
+type Frame = { w: number; h: number };
+type Layout = {
+  w: number;
+  h: number;
+  points: P[];
+  cards: { left: number; top: number }[];
+  trails: string[];
+  shapes: string[][];
+  /** Where the map sits (its y) when each step comes to rest; step 0 is the title. */
+  cameras: number[];
+};
+
+/** Card width follows the frame, so heights can be measured before anything is placed. */
+function cardWidth(frame: Frame) {
+  return frame.w < PHONE ? frame.w - 100 : Math.min(380, Math.min(frame.w - 120, 1060) * 0.36);
+}
+
+function plan(frame: Frame, titleBottom: number, heights: number[]): Layout {
+  const phone = frame.w < PHONE;
+  // The paper spans the screen; the walk keeps to a column in its middle.
+  const column = phone ? frame.w : Math.min(frame.w - 120, 1060);
+  const inset = phone ? 0 : (frame.w - column) / 2;
+  const width = cardWidth(frame);
+  // Desktop: the path winds down the middle of the page, each story on the outer side of its
+  // checkpoint, so the ink never crosses the writing. Phone: the path wanders down the margin.
+  const xs = phone ? [44, 39, 46, 39, 46, 39, 44] : [0.5, 0.39, 0.61, 0.39, 0.61, 0.39, 0.58].map((f) => inset + f * column);
+  const points: P[] = [];
+  const cards: Layout['cards'] = [];
+  let y = titleBottom + (phone ? 110 : 120);
+  entries.forEach((_, i) => {
+    const x = xs[i];
+    points.push({ x, y });
+    const left = phone ? 84 : x < frame.w / 2 - 1 ? x - 78 - width : x + 78;
+    const top = y - (phone ? 30 : 34);
+    cards.push({ left, top });
+    // Stories alternate sides, so the next one only has to clear the story two back on its side.
+    const clear = phone ? top + heights[i] + 96 : i > 0 ? cards[i - 1].top + heights[i - 1] + 84 : 0;
+    y = Math.max(y + (phone ? 150 : 210), clear, phone ? 0 : top + heights[i] * 0.55);
+  });
+  const last = cards.length - 1;
+  const h = cards[last].top + heights[last] + frame.h * 0.55;
+  const trails = points.slice(1).map((to, i) => {
+    const from = points[i];
+    return trail({ x: from.x, y: from.y + shapeBottom[entries[i].shape] + 5 }, { x: to.x, y: to.y + shapeTop[entries[i + 1].shape] - 6 }, i * 2.1 + 1);
+  });
+  const shapes = entries.map((entry, i) => shapeStrokes(entry.shape, points[i], i * 3.3));
+  const clamp = gsap.utils.clamp(-(h - frame.h), 0);
+  const cameras = [0, ...points.map((p, i) => {
+    const top = Math.min(p.y + shapeTop[entries[i].shape] - 80, cards[i].top - 12);
+    const bottom = Math.max(p.y + 40, cards[i].top + heights[i] + 12);
+    // Centre the stop; if it is taller than the screen, show its top.
+    return clamp(bottom - top > frame.h - 40 ? 24 - top : frame.h / 2 - (top + bottom) / 2 + 10);
+  })];
+  return { w: frame.w, h, points, cards, trails, shapes, cameras };
+}
+
+function KeepsakeArt({ keepsake, index }: { keepsake: Keepsake; index: number }) {
+  const tilt = [-8, 6, -4, 9, -6][index % 5];
+  if ('note' in keepsake)
+    return (
+      <span className="journey-keepsake journey-note" role="img" aria-label={keepsake.label} style={{ '--tilt': `${tilt}deg` } as CSSProperties}>
+        <span>{keepsake.note}</span>
+        <svg viewBox="0 0 100 30" aria-hidden="true"><path d="M4 18 C 26 10, 52 22, 96 12" /></svg>
+      </span>
+    );
+  return <img className="journey-keepsake" src={`/about/keepsakes/${keepsake.icon}.svg`} alt={keepsake.label} width="72" height="72" style={{ '--tilt': `${tilt}deg` } as CSSProperties} />;
+}
+
+/**
+ * The About room: a page of a notebook with the path of a life drawn down it in blue ink.
+ * One wheel flick, swipe or arrow key walks the pixel mascot on to the next checkpoint, and
+ * its story is written in. With reduced motion it is simply the finished page, to read and scroll.
+ */
+export function AboutJourney() {
+  const room = useRef<HTMLElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const map = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLElement>(null);
+  const walker = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState<Frame | null>(null);
+  const [layout, setLayout] = useState<Layout | null>(null);
+  const [still, setStill] = useState(false);
+  const [step, setStep] = useState(0);
+  const current = useRef(0);
+  const control = useRef<{ step(dir: 1 | -1): void; jump(i: number): void } | null>(null);
+
+  useLayoutEffect(() => {
+    const el = viewport.current!;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const measure = () => setFrame((old) => (old && old.w === el.clientWidth && old.h === el.clientHeight ? old : { w: el.clientWidth, h: el.clientHeight }));
+    const prefer = () => setStill(motion.matches);
+    prefer();
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    motion.addEventListener('change', prefer);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener('change', prefer);
+    };
+  }, []);
+
+  // Once the cards have their width, measure them and lay out the page. Fonts change the
+  // heights, so lay out again when they arrive.
+  useLayoutEffect(() => {
+    if (!frame) return;
+    let gone = false;
+    const lay = () => {
+      if (gone || !map.current || !title.current) return;
+      const heights = [...map.current.querySelectorAll<HTMLElement>('.journey-stop')].map((card) => card.offsetHeight);
+      setLayout(plan(frame, title.current.offsetTop + title.current.offsetHeight, heights));
+    };
+    lay();
+    document.fonts?.ready.then(lay);
+    return () => {
+      gone = true;
+    };
+  }, [frame]);
+
+  // The walk itself: one paused timeline, a label at every rest.
+  useLayoutEffect(() => {
+    if (!layout || !room.current) return;
+    const ctx = gsap.context(() => {
+      const q = gsap.utils.selector(room);
+      const cards = q('.journey-stop');
+      const trails = q('.journey-trail');
+      const shapeOf = (i: number) => q(`.journey-shape[data-index="${i}"] path`);
+      const keepsakesOf = (i: number) => cards[i].querySelectorAll('.journey-keepsake');
+      const head = walker.current!;
+      const stand = (i: number) => ({ x: layout.points[i].x, y: layout.points[i].y + shapeTop[entries[i].shape] + 2 });
+      const scale = (i: number) => Math.min(1.08, 0.62 + i * 0.075);
+      const last = entries.length - 1;
+
+      gsap.set(head, { xPercent: -50, yPercent: -100, transformOrigin: '50% 100%' });
+      if (still) {
+        gsap.set(map.current, { y: 0 });
+        gsap.set(head, { ...stand(last), scale: scale(last) });
+        return;
+      }
+
+      gsap.set(map.current, { y: layout.cameras[0] });
+      gsap.set([...trails.filter((t) => !t.classList.contains('journey-trail--ahead')), ...q('.journey-trail-mask')], { drawSVG: '0%' });
+      for (let i = 1; i <= last; i++) gsap.set(shapeOf(i), { drawSVG: '0%' });
+      gsap.set(cards, { autoAlpha: 0 });
+      gsap.set(q('.journey-keepsake'), { scale: 0, rotation: (i) => (i % 2 ? 24 : -24) });
+      gsap.set(q('.journey-year-ink'), { clipPath: 'inset(0 100% 0 0)' });
+      gsap.set(q('.journey-swash'), { scaleX: 0 });
+      gsap.set(q('.journey-story'), { autoAlpha: 0, y: 12 });
+      gsap.set(head, { ...stand(0), scale: scale(0) });
+
+      const reveal = (tl: gsap.core.Timeline, i: number, at: gsap.Position) => {
+        const card = cards[i];
+        tl.set(card, { autoAlpha: 1 }, at)
+          .to(card.querySelector('.journey-year-ink'), { clipPath: 'inset(0 0% 0 0)', duration: 0.38, ease: 'power1.inOut' }, '<')
+          .to(card.querySelector('.journey-swash'), { scaleX: 1, duration: 0.35, ease: 'power2.out' }, '<0.2')
+          .to(card.querySelector('.journey-story'), { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power2.out' }, '<0.05')
+          .to(keepsakesOf(i), { scale: 1, rotation: 0, duration: 0.38, ease: 'back.out(2.2)', stagger: 0.06 }, '<0.05');
+      };
+
+      const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
+      tl.addLabel('s0');
+      tl.to(q('.journey-hint'), { autoAlpha: 0, duration: 0.3 }, 0)
+        .to(map.current, { y: layout.cameras[1], duration: 0.8, ease: 'power2.inOut' }, 0);
+      reveal(tl, 0, 0.45);
+      tl.addLabel('s1', '+=0.05');
+
+      for (let i = 1; i <= last; i++) {
+        const path = trails[i - 1] as unknown as SVGPathElement;
+        const length = path.getTotalLength();
+        const walk = gsap.utils.clamp(0.75, 1.25, length / 700);
+        const from = stand(i - 1);
+        const start = layout.points[i - 1];
+        const off = { x: start.x, y: start.y + shapeBottom[entries[i - 1].shape] + 5 };
+        const begin = tl.duration();
+        tl.to(cards[i - 1], { opacity: 0.5, duration: 0.4 }, begin)
+          // A little hop off the checkpoint onto the path…
+          .to(head, { motionPath: { path: [from, { x: from.x + (start.x < layout.w / 2 ? 30 : -30), y: from.y - 18 }, off], curviness: 1.4 }, duration: 0.26, ease: 'power1.inOut' }, begin)
+          // …then along it, the line drawing itself just ahead, the page scrolling to follow.
+          .to(head, { motionPath: { path: path.getAttribute('d')! }, duration: walk, ease: 'power1.inOut' })
+          .to(head, { scale: scale(i), duration: walk, ease: 'power1.inOut' }, '<')
+          .to(head.firstElementChild, { y: -7, duration: walk / Math.max(2, Math.round(walk * 6)), ease: 'sine.inOut', yoyo: true, repeat: Math.max(2, Math.round(walk * 6)) * 2 - 1 }, '<')
+          .to(path.classList.contains('journey-trail--ahead') ? q(`.journey-trail-mask[data-index="${i - 1}"]`) : path, { drawSVG: '100%', duration: walk * 0.92, ease: 'power1.inOut' }, '<')
+          .to(map.current, { y: layout.cameras[i + 1], duration: walk + 0.3, ease: 'power2.inOut' }, begin + 0.05)
+          .to(shapeOf(i), { drawSVG: '100%', duration: 0.22, stagger: 0.1, ease: 'power1.inOut' }, '>-0.3')
+          .to(head, { ...stand(i), duration: 0.18, ease: 'power2.out' }, '<');
+        reveal(tl, i, '<0.05');
+        tl.addLabel('s' + (i + 1), '+=0.05');
+      }
+
+      // Stepping, as on momen.codes: each input plays one step at its own speed. Going back plays
+      // it in reverse, faster; asking again in the same direction mid-step hurries it along.
+      const rests = Array.from({ length: entries.length + 1 }, (_, i) => tl.labels['s' + i]);
+      let tween: gsap.core.Tween | null = null;
+      let tweenDir = 0;
+      const go = (i: number, from?: number) => {
+        i = gsap.utils.clamp(0, rests.length - 1, i);
+        tween?.kill();
+        tween = null;
+        delete room.current?.dataset.moving;
+        if (from !== undefined) tl.seek(from, false);
+        const dir = Math.sign(rests[i] - tl.time());
+        current.current = i;
+        setStep(i);
+        if (!dir) return;
+        tweenDir = dir;
+        const section = room.current!;
+        section.dataset.moving = '';
+        tween = tl.tweenTo(rests[i], {
+          duration: Math.abs(rests[i] - tl.time()) / (dir > 0 ? 1 : 2.2),
+          ease: 'none',
+          onComplete: () => {
+            tween = null;
+            delete section.dataset.moving;
+          },
+        });
+      };
+      control.current = {
+        step(dir) {
+          if (tween && dir === tweenDir) return void tween.timeScale(2.5);
+          const now = tl.time();
+          const next = dir > 0 ? rests.findIndex((r) => r > now + 0.001) : rests.findLastIndex((r) => r < now - 0.001);
+          if (next !== -1) go(next);
+        },
+        // Far jumps cut to the step before and play only the last one.
+        jump(i) {
+          go(i, Math.abs(i - current.current) > 1 ? rests[Math.max(0, i - 1)] : undefined);
+        },
+      };
+      // A new layout (a resize) picks up where the walk was.
+      tl.seek(rests[current.current], false);
+    }, room);
+    return () => {
+      control.current = null;
+      ctx.revert();
+    };
+  }, [layout, still]);
+
+  // Input: a wheel flick, a swipe or an arrow key is one step.
+  useEffect(() => {
+    if (still) return;
+    let lastWheel = 0;
+    let lastAbs = 0;
+    let lastFire = 0;
+    const wheel = (event: WheelEvent) => {
+      if ((event.target as Element).closest?.('.site-header, dialog')) return;
+      event.preventDefault();
+      const d = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+      const abs = Math.abs(d);
+      const now = performance.now();
+      // A trackpad flick fires a long tail of events: a new step needs a pause, or a clear new push.
+      const fresh = now - lastWheel > 180 || (now - lastFire > 700 && abs > lastAbs * 1.6 && abs > 24);
+      lastWheel = now;
+      lastAbs = abs;
+      if (!fresh || abs < 3) return;
+      lastFire = now;
+      control.current?.step(d > 0 ? 1 : -1);
+    };
+    let touchY: number | null = null;
+    let touchX = 0;
+    const touchStart = (event: TouchEvent) => {
+      touchY = (event.target as Element).closest?.('.site-header, .journey-tabs, dialog') ? null : event.touches[0].clientY;
+      touchX = event.touches[0].clientX;
+    };
+    const touchMove = (event: TouchEvent) => {
+      if (touchY !== null) event.preventDefault();
+    };
+    const touchEnd = (event: TouchEvent) => {
+      if (touchY === null) return;
+      const dy = touchY - event.changedTouches[0].clientY;
+      const dx = touchX - event.changedTouches[0].clientX;
+      touchY = null;
+      const d = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+      if (Math.abs(d) > 40) control.current?.step(d > 0 ? 1 : -1);
+    };
+    const key = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (event.altKey || event.ctrlKey || event.metaKey || target.closest('input, textarea, select, [contenteditable], dialog')) return;
+      const onControl = !!target.closest('a, button');
+      if (['ArrowDown', 'PageDown'].includes(event.key) || (event.key === ' ' && !event.shiftKey && !onControl)) {
+        event.preventDefault();
+        control.current?.step(1);
+      } else if (['ArrowUp', 'PageUp'].includes(event.key) || (event.key === ' ' && event.shiftKey && !onControl)) {
+        event.preventDefault();
+        control.current?.step(-1);
+      } else if (event.key === 'Home' || event.key === 'End') {
+        event.preventDefault();
+        control.current?.jump(event.key === 'Home' ? 0 : entries.length);
+      }
+    };
+    addEventListener('wheel', wheel, { passive: false });
+    addEventListener('touchstart', touchStart, { passive: true });
+    addEventListener('touchmove', touchMove, { passive: false });
+    addEventListener('touchend', touchEnd);
+    addEventListener('keydown', key);
+    return () => {
+      removeEventListener('wheel', wheel);
+      removeEventListener('touchstart', touchStart);
+      removeEventListener('touchmove', touchMove);
+      removeEventListener('touchend', touchEnd);
+      removeEventListener('keydown', key);
+    };
+  }, [still]);
+
+  const jumpTo = (i: number) => {
+    if (still) {
+      room.current?.querySelectorAll('.journey-stop')[i - 1]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    control.current?.jump(i);
+  };
+
+  const width = frame ? cardWidth(frame) : undefined;
+  return (
+    <section ref={room} className="journey" data-ready={layout ? '' : undefined} data-still={still ? '' : undefined} aria-labelledby="journey-title">
+      <div ref={viewport} className="journey-viewport">
+        <div ref={map} className="journey-map" style={layout ? { width: layout.w, height: layout.h } : undefined}>
+          <header ref={title} className="journey-title">
+            <h1 id="journey-title" tabIndex={-1}>Hi, I’m Hassan.</h1>
+            <p>Here’s how I got here. Walk it with me.</p>
+          </header>
+          {layout && (
+            <svg className="journey-ink" width={layout.w} height={layout.h} viewBox={`0 0 ${layout.w} ${layout.h}`} aria-hidden="true">
+              <defs>
+                {layout.trails.map((d, i) => i === layout.trails.length - 1 && (
+                  <mask key={i} id="journey-ahead" maskUnits="userSpaceOnUse" x="0" y="0" width={layout.w} height={layout.h}>
+                    <path className="journey-trail-mask" data-index={i} d={d} />
+                  </mask>
+                ))}
+              </defs>
+              {layout.trails.map((d, i) =>
+                i === layout.trails.length - 1 ? (
+                  <g key={i} mask="url(#journey-ahead)">
+                    {/* The way ahead is dashed; a solid twin, drawn on as a mask, reveals the dashes. */}
+                    <path className="journey-trail journey-trail--ahead" data-index={i} d={d} />
+                  </g>
+                ) : (
+                  <path key={i} className="journey-trail" data-index={i} d={d} />
+                ),
+              )}
+              {layout.shapes.map((strokes, i) => (
+                <g key={i} className="journey-shape" data-index={i}>
+                  {strokes.map((d, j) => <path key={j} d={d} />)}
+                </g>
+              ))}
+            </svg>
+          )}
+          <ol className="journey-stops">
+            {entries.map((entry, i) => (
+              <li
+                key={entry.place}
+                className="journey-stop"
+                data-side={layout && layout.points[i].x > layout.cards[i].left ? 'left' : 'right'}
+                style={{ width, ...(layout ? { left: layout.cards[i].left, top: layout.cards[i].top } : {}) }}
+              >
+                <h2 className="journey-year">
+                  <span className="journey-year-ink">
+                    <span className="journey-swash" style={{ background: SUNRISE[i % SUNRISE.length] }} aria-hidden="true" />
+                    {entry.year && <span className="journey-year-number">{entry.year}</span>}
+                    <span className="journey-place">{entry.place}</span>
+                  </span>
+                </h2>
+                <div className="journey-story">
+                  <div className="journey-keepsakes">
+                    {entry.keepsakes.map((keepsake, k) => <KeepsakeArt key={k} keepsake={keepsake} index={k + i} />)}
+                  </div>
+                  <p>{entry.story}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div ref={walker} className="journey-walker" aria-hidden="true" hidden={!layout}>
+            <img src="/brand/mark-120.webp" alt="" width="60" height="60" />
+          </div>
+        </div>
+      </div>
+      <p className="journey-hint" aria-hidden="true">Scroll, swipe or press ↓ to walk</p>
+      <nav className="journey-tabs" aria-label="Years on the path">
+        {entries.map((entry, i) => (
+          <button key={entry.place} type="button" aria-current={step === i + 1 ? 'step' : undefined} aria-label={entry.year ? `${entry.year}, ${entry.place}` : entry.place} onClick={() => jumpTo(i + 1)}>
+            {entry.year ?? '?'}
+          </button>
+        ))}
+      </nav>
+    </section>
+  );
+}
