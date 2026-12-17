@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { plasterTexture } from './light';
+import { buildClock, CLOCK_BOUNDS } from './clock';
 
 /**
  * The hall's right-hand wall, its wall clock and its antique pull-chain lamp.
@@ -40,57 +41,50 @@ const OUT = new THREE.Vector3(-0.86, 0, 0.5).normalize();
 const FACING = Math.atan2(-OUT.z, OUT.x); // rotation about y that turns +x into OUT
 const WALL_Z = 1.6;
 
-function riyadhTime() {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
-  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
-  return { h: get('hour') % 12, m: get('minute'), s: get('second') };
-}
-
-/** An enamel dial: cream, slightly aged, a minute track, serif numerals and the town's name. */
-function dialTexture() {
-  const size = 512, c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d')!;
-  const r = size / 2;
-  const face = g.createRadialGradient(r * 0.8, r * 0.7, r * 0.1, r, r, r);
-  face.addColorStop(0, '#fffaf0'); face.addColorStop(0.75, '#f3e8d0'); face.addColorStop(1, '#dccaa4');
-  g.fillStyle = face; g.beginPath(); g.arc(r, r, r, 0, Math.PI * 2); g.fill();
-  // A little age: faint speckle.
-  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(120,90,40,${Math.random() * 0.05})`; g.fillRect(Math.random() * size, Math.random() * size, 2, 2); }
-  g.translate(r, r);
-  g.strokeStyle = '#2a2015';
-  g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r * 0.9, 0, Math.PI * 2); g.stroke();
-  g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, r * 0.83, 0, Math.PI * 2); g.stroke();
-  for (let i = 0; i < 60; i++) {
-    g.save(); g.rotate((i / 60) * Math.PI * 2);
-    g.fillStyle = '#2a2015';
-    if (i % 5) g.fillRect(-1.5, -r * 0.9, 3, r * 0.07); else g.fillRect(-4, -r * 0.9, 8, r * 0.11);
-    g.restore();
-  }
-  g.fillStyle = '#231a10';
-  g.font = '600 52px "Cormorant Garamond", Georgia, serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (let n = 1; n <= 12; n++) {
-    const a = (n / 12) * Math.PI * 2;
-    g.fillText(String(n), Math.sin(a) * r * 0.66, -Math.cos(a) * r * 0.66 + 3);
-  }
-  g.font = '700 19px "Bricolage Grotesque Variable", system-ui, sans-serif';
-  g.fillStyle = '#7a5a20';
-  g.fillText('R I Y A D H', 0, r * 0.32);
-  const texture = new THREE.CanvasTexture(c);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
-
-/** A soft round glow, for the lamp's light on the wall and around the shade at night. */
+/** A soft round glow, for the halo around the shade at night. */
 function glowTexture() {
   const size = 128, c = document.createElement('canvas');
   c.width = c.height = size;
   const g = c.getContext('2d')!;
   const gradient = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  gradient.addColorStop(0, 'rgba(255,214,150,1)'); gradient.addColorStop(0.35, 'rgba(255,176,96,0.45)'); gradient.addColorStop(1, 'rgba(255,150,70,0)');
+  // A gaussian falloff (many stops), so the halo has no visible edge.
+  for (let i = 0; i <= 12; i++) {
+    const r = i / 12, a = Math.exp(-r * r * 6) * (1 - r);
+    gradient.addColorStop(r, `rgba(255,${Math.round(170 + 50 * a)},${Math.round(100 + 60 * a)},${a.toFixed(3)})`);
+  }
   g.fillStyle = gradient; g.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(c);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/**
+ * The lamp's light as it lands on the wall: no disc, but a wash. Most of it falls out of the open
+ * bottom of the shade (a broad, soft fan downwards), a little leaks up past the fitter, and it all
+ * fades the way light does, fast near the lamp and then a long, gentle tail.
+ */
+function wallWashTexture() {
+  const w = 256, h = 384, c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d')!;
+  const image = g.createImageData(w, h);
+  const cx = w / 2, cy = h * 0.34; // where the shade is
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = (x - cx) / (w / 2), dy = (y - cy) / (h / 2);
+    // Below the shade the light spreads wider the further it falls; above, it is a narrower, dimmer
+    // glow. The two blend smoothly into each other (t), so there is no seam at the shade.
+    const t0 = Math.min(1, Math.max(0, (dy + 0.25) / 0.45)), t = t0 * t0 * (3 - 2 * t0);
+    const spread = 0.62 + t * (Math.max(0, dy) * 0.9 - 0.07);
+    const r = Math.hypot(dx / spread, dy / (0.7 + 0.45 * t));
+    let k = Math.exp(-r * r * 2.2) * 0.8 + Math.exp(-r * 3.2) * 0.35;
+    k *= 0.55 + 0.45 * t; // less light goes up than comes out the bottom
+    const edge = Math.min(1, Math.min(x, w - x) / (w * 0.18), Math.min(y, h - y) / (h * 0.14)); // never a hard border
+    k *= edge * edge * (3 - 2 * edge);
+    const i = (y * w + x) * 4;
+    image.data[i] = 255; image.data[i + 1] = 170 + 60 * Math.min(1, k); image.data[i + 2] = 92 + 70 * Math.min(1, k);
+    image.data[i + 3] = Math.round(255 * Math.min(1, k));
+  }
+  g.putImageData(image, 0, 0);
   const texture = new THREE.CanvasTexture(c);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
@@ -98,58 +92,6 @@ function glowTexture() {
 
 const brass = () => new THREE.MeshStandardMaterial({ color: '#c79a45', metalness: 1, roughness: 0.32, envMapIntensity: 1.6 });
 const darkBrass = () => new THREE.MeshStandardMaterial({ color: '#8a6527', metalness: 1, roughness: 0.45, envMapIntensity: 1.2 });
-
-function buildClock() {
-  const group = new THREE.Group();
-  const R = 0.6;
-  // Case: a deep brass drum, a rolled bezel, the enamel dial, domed glass, blued steel hands.
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.02, R * 1.06, 0.16, 64, 1, true), darkBrass());
-  drum.rotation.x = Math.PI / 2; drum.position.z = -0.08;
-  const back = new THREE.Mesh(new THREE.CircleGeometry(R * 1.06, 48), darkBrass());
-  back.position.z = -0.16; back.rotation.y = Math.PI;
-  const bezel = new THREE.Mesh(new THREE.TorusGeometry(R * 1.02, 0.065, 20, 96), brass());
-  const inner = new THREE.Mesh(new THREE.TorusGeometry(R * 0.95, 0.018, 12, 96), brass());
-  inner.position.z = 0.01;
-  const dial = new THREE.Mesh(new THREE.CircleGeometry(R * 0.95, 64), new THREE.MeshStandardMaterial({ map: dialTexture(), roughness: 0.55, metalness: 0 }));
-  dial.position.z = -0.03;
-  const glass = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 2.2, 48, 12, 0, Math.PI * 2, 0, Math.asin(0.97 / 2.2)),
-    new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.14, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.4, depthWrite: false }),
-  );
-  glass.rotation.x = Math.PI / 2; glass.position.z = -R * 2.2 * Math.cos(Math.asin(0.97 / 2.2)) + 0.05;
-  const steel = new THREE.MeshStandardMaterial({ color: '#182235', metalness: 0.7, roughness: 0.3 });
-  const hand = (length: number, width: number, tail: number) => {
-    const shape = new THREE.Shape();
-    shape.moveTo(-width / 2, -tail); shape.lineTo(width / 2, -tail); shape.lineTo(width * 0.32, length * 0.86); shape.lineTo(0, length); shape.lineTo(-width * 0.32, length * 0.86); shape.closePath();
-    return new THREE.ExtrudeGeometry(shape, { depth: 0.012, bevelEnabled: false });
-  };
-  const hour = new THREE.Mesh(hand(R * 0.5, 0.07, 0.08), steel);
-  const minute = new THREE.Mesh(hand(R * 0.78, 0.05, 0.1), steel);
-  const second = new THREE.Mesh(hand(R * 0.84, 0.016, 0.18), new THREE.MeshStandardMaterial({ color: '#b2402a', metalness: 0.3, roughness: 0.4 }));
-  hour.position.z = -0.012; minute.position.z = 0.004; second.position.z = 0.02;
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 8), brass());
-  cap.position.z = 0.03;
-  // A ring on top, and its nail.
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.022, 10, 32), brass());
-  ring.position.set(0, R * 1.08 + 0.08, -0.06);
-  for (const part of [drum, back, bezel, inner, dial, ring]) { part.castShadow = true; part.receiveShadow = true; }
-  group.add(drum, back, bezel, inner, dial, hour, minute, second, cap, glass, ring);
-  let shown = -1;
-  return {
-    group,
-    /** Returns true when the hands moved (once a second). */
-    tick() {
-      const now = Math.floor(Date.now() / 1000);
-      if (now === shown) return false;
-      shown = now;
-      const { h, m, s } = riyadhTime();
-      hour.rotation.z = -((h + m / 60) / 12) * Math.PI * 2;
-      minute.rotation.z = -((m + s / 60) / 60) * Math.PI * 2;
-      second.rotation.z = -(s / 60) * Math.PI * 2;
-      return true;
-    },
-  };
-}
 
 /** A tulip shade: a lathe profile, gently fluted. */
 function tulipGeometry() {
@@ -207,11 +149,10 @@ function buildLamp() {
   const chain = new THREE.Group();
   chain.position.set(0.99, -0.14, 0.07);
   const BEADS = 22, step = 0.045;
-  // A few more beads above, hidden up in the fitter: a pull draws them out, as on a real switch.
-  const HIDDEN = 5;
-  const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.013, 10, 6), metal, BEADS + HIDDEN);
+  // The chain starts inside the shade, so even pulled all the way its top never shows.
+  const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.013, 10, 6), metal, BEADS);
   const m = new THREE.Matrix4();
-  for (let i = -HIDDEN; i < BEADS; i++) beads.setMatrixAt(i + HIDDEN, m.makeTranslation(0, -i * step, 0));
+  for (let i = 0; i < BEADS; i++) beads.setMatrixAt(i, m.makeTranslation(0, -i * step, 0));
   const pullPoints = [new THREE.Vector2(0.001, 0), new THREE.Vector2(0.02, -0.02), new THREE.Vector2(0.034, -0.07), new THREE.Vector2(0.03, -0.11), new THREE.Vector2(0.012, -0.135), new THREE.Vector2(0.001, -0.14)];
   const pull = new THREE.Mesh(new THREE.LatheGeometry(pullPoints, 24), metal);
   pull.position.y = -BEADS * step;
@@ -254,7 +195,7 @@ function buildLamp() {
     setNight(value: number) {
       shadeMaterial.emissiveIntensity = 1.35 * value;
       bulbMaterial.emissiveIntensity = 3 * value;
-      (glow.material as THREE.SpriteMaterial).opacity = 0.85 * value;
+      (glow.material as THREE.SpriteMaterial).opacity = 0.6 * value;
     },
   };
 }
@@ -268,11 +209,14 @@ export function createSideWall(scene: THREE.Scene) {
   skirt.receiveShadow = true;
   const clock = buildClock();
   const lamp = buildLamp();
-  const wallGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const wallGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: wallWashTexture(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(wall, skirt, clock.group, lamp.group, wallGlow);
   const lampLight = new THREE.PointLight('#ffad5a', 0, 0, 2);
   lampLight.castShadow = false;
-  scene.add(lampLight);
+  // Light bounces: a weak, wide second source further out in the room, so the warmth reaches the
+  // floor and the corner softly instead of stopping at the edge of the pool.
+  const bounce = new THREE.PointLight('#ff9e57', 0, 0, 1);
+  scene.add(lampLight, bounce);
 
   /**
    * The wall as a grid of points, each placed where one-point perspective puts it. Rows run from the
@@ -326,11 +270,20 @@ export function createSideWall(scene: THREE.Scene) {
       surface(skirt.geometry, l, 0, skirtHeight, (u) => 0.75 + 0.25 * ease(u * 2.5));
       const unitAt = (scale: number) => l.unit * scale;
       // The clock high on the wall, a little way in; the lamp further out towards us, at head height.
-      const clockAt = onWall(l, 0.26, l.unit * (l.upper ? l.upper + 3.6 : 4.7));
-      const lampAt = onWall(l, 0.8, l.unit * (l.upper ? 3.4 : 2.75));
+      const clockAt = onWall(l, 0.26, l.unit * (l.upper ? l.upper + 3.75 : 4.78));
+      const lampAt = onWall(l, 0.8, l.unit * (l.upper ? 3.4 : 2.55));
       const fit = l.upper ? 0.62 : 1;
-      const clockScale = (unitAt(clockAt.s) / l.unit) * 0.92 * fit;
+      let clockScale = (unitAt(clockAt.s) / l.unit) * 1.05 * fit;
       const lampScale = (unitAt(lampAt.s) / l.unit) * 1.15 * fit;
+      // On a short screen the clock must still hang whole between the ceiling and the lamp's arm:
+      // lower it if its ring would be cut off, and make it smaller if it then meets the lamp.
+      const pxPerUnit = 1 / l.toWorld(clockAt.x + 1, clockAt.y, WALL_Z).distanceTo(l.toWorld(clockAt.x, clockAt.y, WALL_Z));
+      const ceiling = 14, floorOfClock = lampAt.y - 0.3 * lampScale * pxPerUnit - 12;
+      const extent = CLOCK_BOUNDS.top + 0.12 - CLOCK_BOUNDS.bottom;
+      const room = floorOfClock - ceiling;
+      if (extent * clockScale * pxPerUnit > room) clockScale = room / (extent * pxPerUnit);
+      const k = clockScale * pxPerUnit;
+      clockAt.y = Math.min(Math.max(clockAt.y, ceiling + (CLOCK_BOUNDS.top + 0.12) * k), floorOfClock + CLOCK_BOUNDS.bottom * k);
       clock.group.position.copy(l.toWorld(clockAt.x, clockAt.y, WALL_Z + 0.4));
       // The dial faces out of the wall: turned towards us a little more than the wall itself, so it reads.
       clock.group.rotation.set(0, FACING + Math.PI / 2 + 0.38, 0);
@@ -340,22 +293,28 @@ export function createSideWall(scene: THREE.Scene) {
       lamp.group.scale.setScalar(lampScale);
       lamp.group.updateMatrixWorld(true);
       const shadeWorld = lamp.shade.getWorldPosition(new THREE.Vector3());
-      lampLight.position.copy(shadeWorld).add(new THREE.Vector3(0, -0.4 * lampScale, 0.6));
-      // The lamp's light on the wall around it, at night.
-      const glowAt = l.toWorld(lampAt.x, lampAt.y + 0.25 * l.unit * lampAt.s, WALL_Z + 0.02);
+      lampLight.position.copy(shadeWorld).add(new THREE.Vector3(0, -0.5 * lampScale, 1.4));
+      bounce.position.copy(shadeWorld).add(new THREE.Vector3(-2.2 * lampScale, -2.6 * lampScale, 3.5));
+      // The lamp's light washing the wall around it, at night.
+      const glowAt = l.toWorld(lampAt.x, lampAt.y + 0.55 * l.unit * lampAt.s, WALL_Z + 0.02);
       wallGlow.position.copy(glowAt);
-      wallGlow.scale.set(3.4 * lampScale * 0.55, 3.4 * lampScale, 1);
+      wallGlow.scale.set(4.2 * lampScale, 6.3 * lampScale, 1);
       // Where the page should put its controls: the clock (its spoken time) and the lamp with its chain (a button).
       lamp.chain.updateMatrixWorld(true);
+      // The clock's outline on screen (px).
       return {
-        clock: { x: clockAt.x, y: clockAt.y, size: 1.3 * l.unit * clockAt.s * fit },
+        clock: {
+          x: clockAt.x, y: clockAt.y, size: 2 * 0.6 * k,
+          rect: { left: clockAt.x - CLOCK_BOUNDS.halfWidth * k * 0.8, top: clockAt.y - CLOCK_BOUNDS.top * k, width: CLOCK_BOUNDS.halfWidth * k * 1.6, height: (CLOCK_BOUNDS.top - CLOCK_BOUNDS.bottom) * k },
+        },
         lampTop: shadeWorld,
         chainEnd: lamp.chain.localToWorld(new THREE.Vector3(0, -lamp.chainLength, 0)),
       };
     },
     setNight(value: number) {
       lamp.setNight(value);
-      (wallGlow.material as THREE.MeshBasicMaterial).opacity = 0.55 * value;
+      (wallGlow.material as THREE.MeshBasicMaterial).opacity = 0.42 * value;
+      bounce.intensity = 2.2 * value;
     },
     wallMaterial,
   };

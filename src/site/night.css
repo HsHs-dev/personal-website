@@ -1,6 +1,6 @@
 /* Night in the house. The pull-chain lamp in the hall switches it; every room keeps its own night.
-   - Work, the study: a green banker's lamp over dark walnut.
-   - Library: candlelight on old leather and parchment, the flame breathing.
+   - Work, the study: candlelight on old leather and parchment, the flame breathing.
+   - Library: a green banker's lamp over dark walnut, as in an old reading room.
    - Garden: a moonlit garden, fireflies drifting about.
    - Contact: a clear night sky to send a note under.
    - About: the notebook in the dark, lit by the lantern the mascot carries (about.css).
@@ -24,14 +24,32 @@
 :root[data-theme="dark"] .book-link img, :root[data-theme="dark"] .book-detail-cover { box-shadow: 0 1px 2px #0006, 0 10px 24px -10px #000c; }
 :root[data-theme="dark"] .button-link, :root[data-theme="dark"] .copy-control button { box-shadow: 0 3px 0 rgb(0 0 0 / 0.5); }
 
-/* Work: the study at night. A banker's lamp hangs its green glass over the top of the page. */
+/* Work: the study by candlelight. The flame sits top left; its light breathes now and then. */
 :root[data-theme="dark"] .site[data-room="work"] {
+  --page: #1c100e; --surface: #26160f; --ink: #f3e3c4; --muted: #cdb48d; --line: #3c2419; --accent: #eaaa5c; --honey: #eaaa5c; --soft-accent: #2a1812;
+  background: #1c100e;
+}
+:root[data-theme="dark"] .site[data-room="work"]::before {
+  content: '';
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle 70vmax at 12% 0%, rgb(255 170 80 / 0.2), rgb(255 140 60 / 0.07) 45%, transparent 70%),
+    radial-gradient(circle 40vmax at 100% 100%, rgb(120 30 20 / 0.25), transparent 70%);
+  animation: candle 5.2s ease-in-out infinite;
+}
+@keyframes candle { 0%, 100% { opacity: 1; } 22% { opacity: 0.86; } 26% { opacity: 0.97; } 61% { opacity: 0.9; } 64% { opacity: 1; } }
+
+/* Library: the reading room at night. A banker's lamp hangs its green glass over the top of the page. */
+:root[data-theme="dark"] .site[data-room="library"] {
   --page: #18110d; --surface: #22180f; --ink: #f2e6d2; --muted: #c9b79a; --line: #3b2c21; --accent: #e3bd6b; --honey: #e3bd6b; --soft-accent: #2a1f16;
   background:
     radial-gradient(ellipse min(760px, 90vw) 520px at 50% -80px, rgb(255 205 120 / 0.2), rgb(255 190 100 / 0.06) 55%, transparent 75%),
     #18110d;
 }
-:root[data-theme="dark"] .site[data-room="work"]::before {
+:root[data-theme="dark"] .site[data-room="library"]::before {
   content: '';
   position: absolute;
   z-index: 0;
@@ -48,24 +66,6 @@
   border-radius: 0 0 50% 50% / 0 0 100% 100%;
   box-shadow: 0 18px 60px 10px rgb(255 214 140 / 0.22), inset 0 -6px 10px rgb(255 240 200 / 0.4);
 }
-
-/* Library: candlelight. The flame sits top left; its light breathes now and then. */
-:root[data-theme="dark"] .site[data-room="library"] {
-  --page: #1c100e; --surface: #26160f; --ink: #f3e3c4; --muted: #cdb48d; --line: #3c2419; --accent: #eaaa5c; --honey: #eaaa5c; --soft-accent: #2a1812;
-  background: #1c100e;
-}
-:root[data-theme="dark"] .site[data-room="library"]::before {
-  content: '';
-  position: fixed;
-  z-index: 0;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(circle 70vmax at 12% 0%, rgb(255 170 80 / 0.2), rgb(255 140 60 / 0.07) 45%, transparent 70%),
-    radial-gradient(circle 40vmax at 100% 100%, rgb(120 30 20 / 0.25), transparent 70%);
-  animation: candle 5.2s ease-in-out infinite;
-}
-@keyframes candle { 0%, 100% { opacity: 1; } 22% { opacity: 0.86; } 26% { opacity: 0.97; } 61% { opacity: 0.9; } 64% { opacity: 1; } }
 
 /* Garden: moonlight on leaves, and fireflies. */
 :root[data-theme="dark"] .site[data-room="garden"] {
@@ -116,7 +116,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="dark"] .site[data-room="library"]::before,
+  :root[data-theme="dark"] .site[data-room="work"]::before,
   :root[data-theme="dark"] .site[data-room="garden"]::before,
   :root[data-theme="dark"] .site[data-room="garden"]::after { animation: none; }
 }

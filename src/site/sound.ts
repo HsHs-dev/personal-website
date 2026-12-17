@@ -16,6 +16,7 @@
  * - The About room's pen: "Pencil #1" and "Pencil #4" by Joseph Sardin, BigSoundBank (CC0); its
  *   eraser: "pencil_erase" by damsur (Freesound), from AntumDeluge's "Pencil Sounds" on
  *   OpenGameArt (CC0).
+ * - The hall clock's tick: "Tic tac mechanical alarm clock #4" by Joseph Sardin, BigSoundBank (CC0).
  */
 import type { Howl as HowlType } from 'howler';
 
@@ -237,6 +238,26 @@ export function pen(kind: Pen, seconds?: number) {
 /** Load the pen's takes once audio is allowed (never before), so the first line is not late. */
 export function preloadPen() {
   if (lib && !muted) penHowl ??= new lib.Howl({ src: sources('about-pen'), sprite: penSprite });
+}
+
+/**
+ * The hall clock, taken off the wall to look at: one real tick each time its second hand moves,
+ * four recorded beats taken in turn (tick, tock), so it never sounds like a loop.
+ */
+const tickSprite = { t1: [0, 260], t2: [1000, 260], t3: [2000, 260], t4: [3000, 260] } satisfies Record<string, [number, number]>;
+let tickHowl: HowlType | null = null;
+let tickTake = 0;
+export function clockTick() {
+  if (muted) return;
+  if (!lib) { void start(); return; }
+  tickHowl ??= new lib.Howl({ src: sources('clock-tick'), sprite: tickSprite });
+  tickTake = (tickTake % 4) + 1;
+  const id = tickHowl.play(`t${tickTake}`);
+  tickHowl.volume(0.5, id);
+}
+/** Load the tick once audio is allowed, so the first second is not silent. */
+export function preloadTick() {
+  if (lib && !muted) tickHowl ??= new lib.Howl({ src: sources('clock-tick'), sprite: tickSprite });
 }
 
 /** Press or release a physical sound (a random take each time, as the library does). */

@@ -51,11 +51,11 @@ export interface DoorGalleryProps {
   style?: CSSProperties;
 }
 
-export interface DoorGalleryHandle { reset: () => void; pullChain: () => void; holdChain: (amount: number, side: number) => void; releaseChain: () => void }
+export interface DoorGalleryHandle { reset: () => void; pullChain: () => void; holdChain: (amount: number, side: number) => void; releaseChain: () => void; setClockAway: (away: boolean) => void }
 
 export interface HallReport {
   floor: number; floorHeight: number; grid: boolean; side: number;
-  clock: { x: number; y: number; size: number } | null;
+  clock: { x: number; y: number; size: number; rect: { left: number; top: number; width: number; height: number } } | null;
   lamp: { x: number; y: number; width: number; height: number } | null;
 }
 

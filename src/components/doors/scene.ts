@@ -553,6 +553,7 @@ export async function createDoorScene(options: SceneOptions) {
       if (elapsed - lastSway > 1 / 30) {
         lastSway = elapsed;
         hallParts.gobo.update(elapsed);
+        hallParts.side.clock.swing();
         for (const { model } of models) model.ambient(elapsed);
         invalidate();
       }
@@ -614,6 +615,6 @@ export async function createDoorScene(options: SceneOptions) {
     // Keep the canvas context reusable for prop changes and React Fast Refresh.
     scene.clear(); renderer.dispose();
   }
-  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
+  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setClockAway(away: boolean) { if (hallParts) { hallParts.side.clock.group.visible = !away; invalidate(true); } }, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
 }
 export type DoorScene = Awaited<ReturnType<typeof createDoorScene>>;

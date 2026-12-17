@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { CSSProperties } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
@@ -7,6 +8,8 @@ import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource/lilita-one/400.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/cormorant-garamond/500-italic.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/600-italic.css';
 import '@fontsource-variable/fraunces';
 import { DoorGallery } from '../../components/doors';
 import type { DoorGalleryHandle, DoorId, HallReport } from '../../components/doors/types';
@@ -18,7 +21,11 @@ import { RugEgg } from './RugEgg';
 import { HallSign } from './HallSign';
 import { toggleTheme, useTheme } from '../theme';
 import { usePullChain } from '../pullChain';
+import type { ClockRect } from './ClockView';
 import './home.css';
+
+// The clock, taken down to look at: its own little 3D view, loaded only when someone clicks the clock.
+const ClockView = lazy(() => import('./ClockView'));
 
 gsap.registerPlugin(useGSAP);
 
@@ -44,6 +51,9 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   const gallery = useRef<DoorGalleryHandle>(null);
   const theme = useTheme();
   const [report, setReport] = useState<HallReport | null>(null);
+  const [clockLook, setClockLook] = useState<ClockRect | null>(null);
+  const lookAtClock = useCallback((rect: ClockRect) => { setClockLook(rect); gallery.current?.setClockAway(true); }, []);
+  const clockBack = useCallback(() => { gallery.current?.setClockAway(false); setClockLook(null); }, []);
   // Where the window's light lands on the floor, traced by the scene from the same sun that lights the wall.
   const [floorLight, setFloorLight] = useState<[number, number][][]>([]);
   // The chalk door stays until the hall is ready, then plays its opening and removes itself.
@@ -169,7 +179,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
       {/* The side wall's clock and lamp are drawn by the scene; these are the page's controls over them. */}
       {report && sceneReady && (
         <div className="hall-controls">
-          {report.clock && <HallClock {...report.clock} />}
+          {report.clock && <HallClock rect={report.clock.rect} away={!!clockLook} onLook={lookAtClock} />}
           {report.lamp && (
             <button
               className="hall-lamp-chain"
@@ -193,6 +203,11 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
         </p>
       </div>
 
+      {clockLook && createPortal(
+        <Suspense fallback={null}><ClockView from={clockLook} night={theme === 'dark'} onClosed={clockBack} /></Suspense>,
+        document.body,
+      )}
+
       {!loaderGone && <ChalkDoorLoader ready={sceneReady} onDone={hideLoader} />}
 
 
@@ -203,11 +218,27 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
 const spokenTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit' });
 
 /** The clock's time, for anyone who cannot see it: a label laid over the clock the scene draws. */
-function HallClock({ x, y, size }: { x: number; y: number; size: number }) {
+function HallClock({ rect, away, onLook }: { rect: { left: number; top: number; width: number; height: number }; away: boolean; onLook: (rect: ClockRect) => void }) {
   const [time, setTime] = useState(() => spokenTime.format(new Date()));
   useEffect(() => {
     const timer = window.setInterval(() => setTime(spokenTime.format(new Date())), 15000);
     return () => clearInterval(timer);
   }, []);
-  return <div className="hall-clock" role="img" aria-label={`A wall clock showing Hassan’s time in Riyadh: ${time}`} style={{ left: x - size / 2, top: y - size / 2, width: size, height: size } as CSSProperties} />;
+  return (
+    <button
+      className="hall-clock"
+      type="button"
+      aria-label={`The wall clock, showing Hassan’s time in Riyadh: ${time}. Take it down for a closer look`}
+      title="Hassan’s time"
+      aria-expanded={away}
+      style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height } as CSSProperties}
+      // Fetch the closer look while the pointer is on its way, so it opens at once.
+      onPointerEnter={() => { void import('./ClockView'); }}
+      onFocus={() => { void import('./ClockView'); }}
+      onClick={(event) => {
+        const box = event.currentTarget.getBoundingClientRect();
+        onLook({ left: box.left, top: box.top, width: box.width, height: box.height });
+      }}
+    />
+  );
 }

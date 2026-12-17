@@ -452,7 +452,7 @@
   color: #fff1dc;
 }
 .hall-sign-id { display: flex; align-items: center; gap: clamp(10px, 1.2vw, 18px); cursor: default; }
-.hall-sign-face { position: relative; display: block; width: clamp(88px, 7.4vw, 136px); aspect-ratio: 1; flex: none; filter: drop-shadow(0 8px 10px rgb(40 12 2 / 0.38)); transition: transform 420ms var(--spring-bouncy); }
+.hall-sign-face { --face: clamp(88px, 7.4vw, 136px); position: relative; display: block; width: var(--face); margin-left: calc(var(--face) * -0.0807); aspect-ratio: 1; flex: none; filter: drop-shadow(0 8px 10px rgb(40 12 2 / 0.38)); transition: transform 420ms var(--spring-bouncy); }
 .hall-sign-face img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hall-sign-happy { opacity: 0; transition: opacity 90ms linear; }
 .hall-sign-id:hover .hall-sign-happy, .hall-sign-id:active .hall-sign-happy { opacity: 1; }
@@ -467,7 +467,7 @@
 }
 .hall-sign-title span { display: block; }
 .hall-sign-title span + span { color: #ffd59a; }
-.hall-sign-links { display: flex; gap: 8px; margin: 0; padding: 0 0 0 4px; list-style: none; }
+.hall-sign-links { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .hall-sign-links a {
   display: grid;
   place-items: center;
@@ -484,11 +484,11 @@
 .hall-sign-links a:active { transform: translateY(2px) scale(0.94); transition-duration: 80ms; }
 .hall-sign-links a:focus-visible { outline: 2px solid #fff1dc; outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) { .hall-sign-links a:hover { transform: translateY(-3px); background: rgb(60 22 8 / 0.5); } }
-.hall-sign-plaque { padding-left: 4px; }
+.hall-sign-plaque { padding-left: 0; }
 .home-plaque-floor { display: none; position: absolute; z-index: 3; left: 16px; bottom: 16px; }
 /* Narrower screens: the sign hangs along the top, the plaque goes to the floor's bottom left. */
-.home-room[data-sign='top'] .hall-sign { top: 14px; bottom: auto; left: 14px; grid-template-columns: auto auto; align-items: center; gap: 6px 14px; }
-.home-room[data-sign='top'] .hall-sign-face { width: clamp(58px, 8vw, 72px); }
+.home-room[data-sign='top'] .hall-sign { --face-phone: clamp(58px, 8vw, 72px); top: 14px; bottom: auto; left: 14px; grid-template-columns: auto auto; align-items: center; gap: 6px 14px; }
+.home-room[data-sign='top'] .hall-sign-face { --face: clamp(58px, 8vw, 72px); }
 .home-room[data-sign='top'] .hall-sign-title { font-size: clamp(1.05rem, 2.6vw, 1.4rem); }
 .home-room[data-sign='top'] .hall-sign-title span { display: inline; }
 .home-room[data-sign='top'] .hall-sign-links { gap: 4px; }
@@ -497,15 +497,35 @@
 .home-room[data-sign='top'] .home-plaque-floor .home-plaque { font-size: 0.6rem; }
 @media (max-width: 560px) {
   .home-room[data-sign='top'] .hall-sign { grid-template-columns: auto; gap: 4px; }
-  .home-room[data-sign='top'] .hall-sign-id { gap: 10px; }
-  .home-room[data-sign='top'] .hall-sign-links { position: absolute; left: 66px; top: 36px; gap: 2px; }
+  /* Phones: the name on top, the icons on their own line under it with room between, both starting
+     where the face ends. */
+  .home-room[data-sign='top'] .hall-sign-id { gap: 10px; align-items: flex-start; }
+  .home-room[data-sign='top'] .hall-sign-title { padding-top: 4px; }
+  .home-room[data-sign='top'] .hall-sign-links { position: absolute; left: calc(var(--face-phone) * (1 - 0.0807) + 10px); top: 38px; gap: 6px; }
   .home-room[data-sign='top'] .hall-sign-links svg { width: 17px; height: 17px; }
 }
 
 /* The side wall's clock and lamp are the scene's; over them, the page's own controls: the clock's spoken
    time, and the lamp's chain as a real button. */
 .hall-controls { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.hall-clock { position: absolute; pointer-events: auto; border-radius: 50%; }
+.hall-clock { position: absolute; padding: 0; border: 0; background: none; pointer-events: auto; cursor: zoom-in; border-radius: 18px; min-width: 44px; min-height: 44px; }
+.hall-clock:focus-visible { outline: 2px dashed #fff1dc; outline-offset: 4px; }
+
+/* The clock, taken down to look at: it flies from the wall to the middle of the screen. */
+.clock-view { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; align-content: center; gap: 10px; cursor: zoom-out; }
+.clock-view-backdrop { position: absolute; inset: 0; background: radial-gradient(70% 70% at 50% 45%, rgb(54 22 8 / 0.55), rgb(30 10 4 / 0.82)); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+.clock-view[data-theme-night] .clock-view-backdrop { background: radial-gradient(70% 70% at 50% 45%, rgb(26 26 52 / 0.6), rgb(8 8 20 / 0.86)); }
+.clock-view-clock { position: relative; height: min(76vh, 720px); aspect-ratio: 0.66; max-width: 88vw; transform-origin: 50% 50%; will-change: transform; }
+.clock-view-clock canvas { display: block; width: 100%; height: 100%; }
+.clock-view-caption { position: relative; margin: 0; display: grid; justify-items: center; gap: 2px; color: #fff1dc; text-shadow: 0 2px 10px rgb(0 0 0 / 0.4); }
+.clock-view-time { font: 600 clamp(1.3rem, 2.4vw, 1.8rem)/1 'Cormorant Garamond', Georgia, serif; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.clock-view-where { font: italic 600 clamp(0.95rem, 1.4vw, 1.1rem)/1.2 'Cormorant Garamond', Georgia, serif; opacity: 0.8; }
+.clock-view-close { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; color: #fff1dc; background: rgb(255 241 220 / 0.12); box-shadow: inset 0 0 0 1px rgb(255 241 220 / 0.25); cursor: pointer; transition: transform 300ms var(--spring, ease), background-color 160ms ease; }
+.clock-view-close svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.clock-view-close:active { transform: scale(0.92); }
+.clock-view-close:focus-visible { outline: 2px solid #fff1dc; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .clock-view-close:hover { background: rgb(255 241 220 / 0.22); } }
+@media (max-height: 520px) { .clock-view-clock { height: 70vh; } .clock-view-caption { gap: 0; } }
 .hall-lamp-chain { position: absolute; padding: 0; border: 0; background: none; cursor: grab; pointer-events: auto; border-radius: 10px; min-width: 44px; min-height: 44px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .hall-lamp-chain:active { cursor: grabbing; }
 .hall-lamp-chain:focus-visible { outline: 2px dashed #fff1dc; outline-offset: 2px; }

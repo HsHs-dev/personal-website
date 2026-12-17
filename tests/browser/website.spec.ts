@@ -68,12 +68,21 @@ test('the lamp chain in the hall switches the whole house to night, and back', a
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
-test('the clock on the side wall tells the time in Riyadh', async ({ page }) => {
+test('the clock on the side wall tells the time in Riyadh, and comes down for a closer look', async ({ page }) => {
+  test.setTimeout(240_000);
   await page.goto('/');
-  const clock = page.getByRole('img', { name: /wall clock showing Hassan’s time in Riyadh/ });
+  const clock = page.getByRole('button', { name: /wall clock, showing Hassan’s time in Riyadh/ });
   await expect(clock).toBeVisible({ timeout: 60_000 });
   const expected = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Riyadh', hour: 'numeric' }).format(new Date()).replace(/\s.*/, '');
   await expect(clock).toHaveAttribute('aria-label', new RegExp(`Riyadh: ${expected}:`));
+  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
+  await clock.click();
+  const view = page.getByRole('dialog', { name: 'Hassan’s clock' });
+  await expect(view).toBeVisible({ timeout: 90_000 });
+  await expect(view).toContainText(/in Riyadh/);
+  await expect(page.getByRole('button', { name: 'Put the clock back on the wall' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(view).toHaveCount(0, { timeout: 60_000 });
 });
 
 test('sound can be muted, and the choice is remembered', async ({ page }) => {
