@@ -53,7 +53,7 @@
 .browse-open:hover span { translate: 4px 0; }
 
 /* ——— The index ——— */
-.browse-index { position: absolute; z-index: 300; left: 50%; bottom: 84px; width: min(520px, calc(100vw - 32px)); max-height: min(56svh, 520px); overflow-y: auto; translate: -50% 0; padding: 8px; border-radius: 14px; background: color-mix(in srgb, var(--page) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.45), inset 0 0 0 1px var(--line); animation: browse-in 300ms cubic-bezier(.2, .8, .2, 1) both; }
+.browse-index { position: absolute; z-index: 300; left: 50%; bottom: 84px; width: min(520px, calc(100vw - 32px)); max-height: min(56svh, 520px); overflow-y: auto; translate: -50% 0; padding: 8px; border-radius: 14px; background: color-mix(in srgb, var(--page) 97%, var(--ink)); box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.45), inset 0 0 0 1px var(--line); animation: browse-in 300ms cubic-bezier(.2, .8, .2, 1) both; }
 .browse-index ol { margin: 0; padding: 0; list-style: none; }
 .browse-index button { display: grid; grid-template-columns: 2.4em 1fr auto; align-items: baseline; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .browse-index button:hover, .browse-index button[aria-current] { background: var(--soft-accent); }
@@ -62,7 +62,7 @@
 .browse-index-shelf { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 
 /* ——— The views pill, bottom centre (both views) ——— */
-.library-views { position: fixed; z-index: 45; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 2px; translate: -50% 0; padding: 5px; border-radius: 999px; background: color-mix(in srgb, var(--page) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.4), inset 0 0 0 1px var(--line); }
+.library-views { position: fixed; z-index: 45; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 2px; translate: -50% 0; padding: 5px; border-radius: 999px; background: color-mix(in srgb, var(--page) 97%, var(--ink)); box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.4), inset 0 0 0 1px var(--line); }
 .library-views a, .library-views button { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 500 0.9rem/1 inherit; text-decoration: none; cursor: pointer; transition: color 160ms ease, background-color 160ms ease; }
 .library-views a:hover, .library-views button:hover { color: var(--ink); }
 .library-views [aria-current] { color: var(--ink); }
