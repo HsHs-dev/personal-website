@@ -205,8 +205,10 @@ test('the library draws one book at a time out of its shelf, by scrolling, the k
   }
   await page.getByRole('button', { name: /^Want to read \d/ }).click();
   await expect(room).not.toContainText('Want to read');
-  // The book in front opens its page. (It floats, so it is never "stable" for the test's click: force it.)
-  await page.locator('.library-row li.is-current .library-book').click({ force: true });
+  // The book that is out opens its page (from the keyboard: it floats and eases, so a test's click could
+  // land on it mid-move).
+  await page.locator('.library-row li.is-current .library-book').focus();
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/library\/[a-z0-9-]+$/);
 });
 
