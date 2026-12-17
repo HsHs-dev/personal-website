@@ -139,7 +139,7 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
       </div>
       <p className="clock-view-caption" aria-live="off">
         <span className="clock-view-time">{time}</span>
-        <span className="clock-view-where">in Riyadh, where Hassan is</span>
+        <span className="clock-view-where">Time where I am</span>
       </p>
       <button ref={closeButton} className="clock-view-close" type="button" aria-label="Put the clock back on the wall" data-press="hi75-soft" onClick={(event) => { event.stopPropagation(); closing.current(); }}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>

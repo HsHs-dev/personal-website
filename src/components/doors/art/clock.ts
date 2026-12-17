@@ -16,8 +16,8 @@ export function riyadhTime(date = new Date()) {
 }
 
 const R = 0.6; // the dial's radius
-/** The clock's extent in its own units, for whoever needs to frame it. */
-export const CLOCK_BOUNDS = { top: R * 1.36, bottom: -R * 2.55, halfWidth: R * 1.36 };
+/** The clock's extent in its own units (the hanging ring included), for whoever needs to frame it. */
+export const CLOCK_BOUNDS = { top: R * 1.66, bottom: -R * 2.55, halfWidth: R * 1.36 };
 
 let woodCache: THREE.CanvasTexture | null = null;
 /** Walnut: dark, warm, with long wavy grain and a few darker streaks. */
@@ -91,7 +91,9 @@ export function contactShadowTexture(draw: (g: CanvasRenderingContext2D, size: n
   return texture;
 }
 
-/** An aged enamel dial: cream, a little foxed, Roman hours, a minute track, and where it keeps time. */
+const ARABIC = '"Aref Ruqaa", "Noto Naskh Arabic", "Geeza Pro", "Times New Roman", serif';
+
+/** An aged enamel dial: cream, a little foxed, Arabic hours, a minute track, and where it keeps time. */
 function dialTexture() {
   const size = 1024, c = document.createElement('canvas');
   c.width = c.height = size;
@@ -99,9 +101,9 @@ function dialTexture() {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
   drawDial(c);
-  // The numerals are in Cormorant Garamond; if it was not loaded yet, paint them again once it is.
-  if (typeof document !== 'undefined' && document.fonts && !document.fonts.check('600 92px "Cormorant Garamond"')) {
-    void document.fonts.load('600 92px "Cormorant Garamond"').then(() => document.fonts.load('italic 600 34px "Cormorant Garamond"')).then(() => {
+  // The numerals are in Aref Ruqaa; if it was not loaded yet, paint them again once it is.
+  if (typeof document !== 'undefined' && document.fonts && !(document.fonts.check(`700 112px ${ARABIC}`, '١٢') && document.fonts.check(`400 44px ${ARABIC}`, 'الرياض'))) {
+    void Promise.all([document.fonts.load(`700 112px ${ARABIC}`, '١٢'), document.fonts.load(`400 44px ${ARABIC}`, 'الرياض'), document.fonts.load('600 18px "Cormorant Garamond"')]).then(() => {
       drawDial(c); texture.needsUpdate = true;
     }).catch(() => undefined);
   }
@@ -143,21 +145,18 @@ function drawDial(c: HTMLCanvasElement) {
     else { g.beginPath(); g.arc(0, -r * 0.885, 7, 0, Math.PI * 2); g.fill(); }
     g.restore();
   }
-  // Roman numerals, each turned to the centre, as on old dials (IIII, not IV).
-  const romans = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  // Arabic numerals (١ to ١٢) in Aref Ruqaa, upright, as on the old clocks in Saudi homes and mosques.
+  const numerals = ['١٢', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '١٠', '١١'];
   g.fillStyle = ink;
-  g.font = '600 92px "Cormorant Garamond", "Times New Roman", Georgia, serif';
+  g.font = `700 112px ${ARABIC}`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  romans.forEach((numeral, i) => {
-    g.save(); g.rotate((i / 12) * Math.PI * 2);
-    g.translate(0, -r * 0.7);
-    g.scale(0.78, 1);
-    g.fillText(numeral, 0, 4);
-    g.restore();
+  numerals.forEach((numeral, i) => {
+    const a = (i / 12) * Math.PI * 2;
+    g.fillText(numeral, Math.sin(a) * r * 0.68, -Math.cos(a) * r * 0.68 + 6);
   });
-  g.font = 'italic 600 34px "Cormorant Garamond", "Times New Roman", Georgia, serif';
+  g.font = `400 44px ${ARABIC}`;
   g.fillStyle = '#4a3519';
-  g.fillText('Riyadh', 0, r * 0.3);
+  g.fillText('الرياض', 0, r * 0.3);
   g.font = '600 18px "Cormorant Garamond", "Times New Roman", Georgia, serif';
   g.fillText('H · S · M', 0, -r * 0.32);
 }

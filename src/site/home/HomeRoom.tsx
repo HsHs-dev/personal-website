@@ -10,6 +10,8 @@ import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/cormorant-garamond/500-italic.css';
 import '@fontsource/cormorant-garamond/600.css';
 import '@fontsource/cormorant-garamond/600-italic.css';
+import '@fontsource/aref-ruqaa/arabic-400.css';
+import '@fontsource/aref-ruqaa/arabic-700.css';
 import '@fontsource-variable/fraunces';
 import { DoorGallery } from '../../components/doors';
 import type { DoorGalleryHandle, DoorId, HallReport } from '../../components/doors/types';

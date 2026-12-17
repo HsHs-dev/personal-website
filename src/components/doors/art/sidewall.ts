@@ -288,11 +288,11 @@ export function createSideWall(scene: THREE.Scene) {
       // lower it if its ring would be cut off, and make it smaller if it then meets the lamp.
       const pxPerUnit = 1 / l.toWorld(clockAt.x + 1, clockAt.y, WALL_Z).distanceTo(l.toWorld(clockAt.x, clockAt.y, WALL_Z));
       const ceiling = 14, floorOfClock = lampAt.y - 0.3 * lampScale * pxPerUnit - 12;
-      const extent = CLOCK_BOUNDS.top + 0.12 - CLOCK_BOUNDS.bottom;
+      const extent = CLOCK_BOUNDS.top + 0.02 - CLOCK_BOUNDS.bottom;
       const room = floorOfClock - ceiling;
       if (extent * clockScale * pxPerUnit > room) clockScale = room / (extent * pxPerUnit);
       const k = clockScale * pxPerUnit;
-      clockAt.y = Math.min(Math.max(clockAt.y, ceiling + (CLOCK_BOUNDS.top + 0.12) * k), floorOfClock + CLOCK_BOUNDS.bottom * k);
+      clockAt.y = Math.min(Math.max(clockAt.y, ceiling + (CLOCK_BOUNDS.top + 0.02) * k), floorOfClock + CLOCK_BOUNDS.bottom * k);
       // Its depth: far enough out that, turned to lie along the wall, no part of it goes into the wall.
       clock.group.position.copy(l.toWorld(clockAt.x, clockAt.y, WALL_Z + 0.15 + CLOCK_BOUNDS.halfWidth * clockScale));
       // Flat against the wall, as a clock hangs (turned just a touch our way, so the dial still reads).

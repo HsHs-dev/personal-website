@@ -79,7 +79,7 @@ test('the clock on the side wall tells the time in Riyadh, and comes down for a 
   await clock.click();
   const view = page.getByRole('dialog', { name: 'Hassan’s clock' });
   await expect(view).toBeVisible({ timeout: 90_000 });
-  await expect(view).toContainText(/in Riyadh/);
+  await expect(view).toContainText('Time where I am');
   await expect(page.getByRole('button', { name: 'Put the clock back on the wall' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(view).toHaveCount(0, { timeout: 60_000 });
