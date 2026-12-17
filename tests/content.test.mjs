@@ -115,5 +115,13 @@ test('a book added by ISBN gets its title, author, pages, shelf, the sharpest co
   await sharp({ create: { width: 400, height: 600, channels: 3, background: '#cccccc' } }).png().toFile(blank);
   assert.notEqual(run('cover', 'a-catalogued-book', blank).status, 0);
 
+  // A plain typographic cover someone chose (black words on white: little entropy) is taken.
+  const words = join(cwd, 'words.png');
+  const text = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="#fff"/><text x="60" y="300" font-size="90" font-family="sans-serif">STEAL</text></svg>';
+  await sharp(Buffer.from(text)).png().toFile(words);
+  const typographic = run('cover', 'a-catalogued-book', words);
+  assert.equal(typographic.status, 0, typographic.stderr);
+  assert.equal(JSON.parse(await readFile(join(cwd, 'content/books/a-catalogued-book.json'), 'utf8')).aspect, 1);
+
   assert.equal(run('check').status, 0);
 });

@@ -7,13 +7,16 @@ export const COVER_HEIGHT = 900;
 /**
  * What a downloaded picture is: its size, and whether it is a real cover at all. Catalogues answer a
  * missing cover with a 1-pixel image or a grey "image not available" card; those have almost no detail
- * (low entropy), and are refused.
+ * (low entropy), and are refused. A picture someone chose themselves is trusted further: a plain
+ * typographic cover (black words on white, as Steal Like an Artist has) has little entropy too, so only
+ * a picture of one flat colour is refused then.
  */
-export async function inspectCover(bytes) {
+export async function inspectCover(bytes, { chosen = false } = {}) {
   const { width = 0, height = 0 } = await sharp(bytes, { failOn: 'error' }).metadata();
   if (width < 80 || height < 100) throw new Error('not a usable cover (' + width + '×' + height + ')');
-  const { entropy } = await sharp(bytes).stats();
-  if (entropy < 2.2) throw new Error('a placeholder, not a cover');
+  const { entropy, channels } = await sharp(bytes).stats();
+  const flat = channels.slice(0, 3).every((channel) => channel.stdev < 4);
+  if (flat || (!chosen && entropy < 2.2)) throw new Error('a placeholder, not a cover');
   const aspect = width / height;
   // Books are portrait: about 0.5 to 0.88 as wide as they are tall. Square or landscape pictures are
   // usually a crop or a promotional image, so they rank lower.
@@ -26,8 +29,8 @@ export async function inspectCover(bytes) {
  * its spine will have (the average of the edge the spine is on: the left for left-to-right books, the
  * right for Arabic and other right-to-left ones), kept to a believable cloth or board shade.
  */
-export async function processCover(bytes, { rtl = false } = {}) {
-  const { width, height } = await inspectCover(bytes);
+export async function processCover(bytes, { rtl = false, chosen = false } = {}) {
+  const { width, height } = await inspectCover(bytes, { chosen });
   const webp = await sharp(bytes).rotate().resize({ height: COVER_HEIGHT, withoutEnlargement: true }).webp({ quality: 84, effort: 5 }).toBuffer();
   const strip = Math.max(2, Math.round(width * 0.12));
   // (sharp's stats() reads the input, not the crop, so the strip is cut out first and then measured.)

@@ -153,7 +153,7 @@ async function saveCover(slug, data, { source, urls = [], onlyIfTallerThan = 0 }
   }
   let cover;
   try {
-    cover = await processCover(bytes, { rtl: isRightToLeft(data.title) });
+    cover = await processCover(bytes, { rtl: isRightToLeft(data.title), chosen: Boolean(source) });
   } catch (error) {
     throw new Error('That picture cannot be a cover: ' + error.message);
   }
@@ -181,7 +181,7 @@ async function replaceCover(args, coverSource) {
   let current = 0;
   if (before && !source) {
     const { inspectCover } = await import('./cover.mjs');
-    current = (await inspectCover(await readFile(join('public', before))).catch(() => ({ height: 0 }))).height;
+    current = (await inspectCover(await readFile(join('public', before)), { chosen: true }).catch(() => ({ height: 0 }))).height;
   }
   let urls = [];
   if (!source) {
