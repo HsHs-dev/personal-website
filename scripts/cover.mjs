@@ -72,8 +72,9 @@ export async function bestCover(urls, { log = () => {} } = {}) {
       log('  cover ' + found.width + '×' + found.height + ' from ' + new URL(url).hostname);
       if (!best || found.score > best.score) best = { ...found, bytes, url };
       if (best.score >= 1400) break;
-    } catch {
+    } catch (error) {
       // not a usable picture: try the next source
+      log('  skipped ' + new URL(url).hostname + ': ' + error.message);
     }
   }
   return best;
