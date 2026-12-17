@@ -13,7 +13,9 @@
  * - Breeze and the whoosh: "Wind in the Trees" by Joseph Sardin, BigSoundBank (CC0).
  * - The bird phrases: iNaturalist observations released as CC0.
  * - The faraway chorus: Bryce Canyon National Park, NPS Sound Gallery (public domain).
- * - The About room's pen: "Pencil #1" and "Pencil #4" by Joseph Sardin, BigSoundBank (CC0).
+ * - The About room's pen: "Pencil #1" and "Pencil #4" by Joseph Sardin, BigSoundBank (CC0); its
+ *   eraser: "pencil_erase" by damsur (Freesound), from AntumDeluge's "Pencil Sounds" on
+ *   OpenGameArt (CC0).
  */
 import type { Howl as HowlType } from 'howler';
 
@@ -196,18 +198,18 @@ export function wantAmbience(room: Ambience | null) {
 }
 
 /**
- * The About room's pen, from one sprite of recorded takes: `line` while the path draws itself,
- * `erase` (the same takes backwards: the line being un-drawn) when the walk goes back, and `stroke`
- * as a checkpoint or a year is drawn. A different take each time, cut to the length of the motion.
+ * The About room's pencil, from one sprite of recorded takes: `line` while the path draws itself,
+ * `erase` (a pencil eraser rubbing it out) when the walk goes back, and `stroke` as a checkpoint or
+ * a year is drawn. A different take each time, cut to the length of the motion.
  */
 export type Pen = 'line' | 'erase' | 'stroke';
 const penSprite = {
-  line1: [0, 1620], erase1: [1870, 1620], line2: [3740, 1600], erase2: [5590, 1600],
-  line3: [7440, 1600], erase3: [9290, 1600], line4: [11140, 1600], erase4: [12990, 1600],
-  stroke1: [14840, 400], stroke2: [15490, 600], stroke3: [16340, 470], stroke4: [17060, 760],
+  line1: [0, 1620], line2: [1870, 1600], line3: [3720, 1600], line4: [5570, 1600],
+  stroke1: [7420, 400], stroke2: [8070, 600], stroke3: [8920, 470], stroke4: [9640, 760],
+  erase1: [10650, 640], erase2: [11540, 680], erase3: [12470, 640], erase4: [13360, 720],
 } satisfies Record<string, [number, number]>;
 const penTakes: Record<Pen, number> = { line: 4, erase: 4, stroke: 4 };
-const penVolume: Record<Pen, number> = { line: 0.32, erase: 0.26, stroke: 0.28 };
+const penVolume: Record<Pen, number> = { line: 0.32, erase: 0.3, stroke: 0.28 };
 let penHowl: HowlType | null = null;
 const lastTake: Partial<Record<Pen, number>> = {};
 
