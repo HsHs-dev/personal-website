@@ -1,4 +1,4 @@
-import { loadBuffer } from 'cheerio';
+import { load, loadBuffer } from 'cheerio';
 
 /** One catalogue request: two tries, fourteen seconds each, and never a thrown error (just nothing). */
 async function request(url) {
@@ -133,6 +133,27 @@ export async function findBook(title, author) {
     const edition = volumeOf(item);
     found.pages ??= edition?.pages;
     found.covers.push(...(edition?.covers ?? []));
+  }
+  // Goodreads knows the most editions, Arabic ones above all: its search page lists each with its
+  // cover at full size (without the "._SX50_" size in the link).
+  const page = await request('https://www.goodreads.com/search?q=' + encodeURIComponent(rtl ? mainTitle(title) : mainTitle(title) + ' ' + (author ?? '').split(/,|\band\b/)[0]));
+  const html = await page?.text().catch(() => undefined);
+  if (html) {
+    const $ = load(html);
+    const rows = $('img.bookCover')
+      .map((_, img) => {
+        const row = $(img).closest('tr');
+        return {
+          title: $(img).attr('alt') ?? '',
+          author: row.find('.authorName').first().text().trim(),
+          cover: ($(img).attr('src') ?? '').replace(/\._S[XY]\d+_/, ''),
+          ratings: Number((/([\d,]+) rating/.exec(row.find('.minirating').text())?.[1] ?? '0').replace(/,/g, '')),
+        };
+      })
+      .get()
+      .filter((row) => /^https:\/\//.test(row.cover) && !/nophoto/.test(row.cover) && sameTitle(row.title) && byAuthor([row.author]))
+      .sort((a, b) => b.ratings - a.ratings);
+    found.covers.push(...rows.slice(0, 2).map((row) => row.cover));
   }
   found.covers = [...new Set(found.covers)].slice(0, 12);
   return found;

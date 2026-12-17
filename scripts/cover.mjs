@@ -16,7 +16,9 @@ export async function inspectCover(bytes, { chosen = false } = {}) {
   if (width < 80 || height < 100) throw new Error('not a usable cover (' + width + '×' + height + ')');
   const { entropy, channels } = await sharp(bytes).stats();
   const flat = channels.slice(0, 3).every((channel) => channel.stdev < 4);
-  if (flat || (!chosen && entropy < 2.2)) throw new Error('a placeholder, not a cover');
+  // A catalogue's "no image" card is small as well as plain; a real cover can be mostly white (Outliers
+  // is), so only a small plain picture, or one of a single flat colour, is taken for a placeholder.
+  if (flat || (!chosen && entropy < 2.2 && height < 260)) throw new Error('a placeholder, not a cover');
   const aspect = width / height;
   // Books are portrait: about 0.5 to 0.88 as wide as they are tall. Square or landscape pictures are
   // usually a crop or a promotional image, so they rank lower.

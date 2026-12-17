@@ -28,6 +28,13 @@ globalThis.fetch = async (input) => {
   if (url.includes('openlibrary.org/search.json') && url.includes('title=')) return reply({ docs: [{ title: 'Searchable Book: A Subtitle', author_name: ['Bea Finder'], cover_i: 77, number_of_pages_median: 222 }] });
   if (url === 'https://covers.openlibrary.org/b/id/77-L.jpg') return reply(new Uint8Array(big), 'image/jpeg');
   if (url.includes('googleapis.com/books') && url.includes('intitle')) return reply({ totalItems: 0 });
+  // Goodreads' search page: an Arabic edition with its cover (two of them: the more read one wins).
+  if (url.startsWith('https://www.goodreads.com/search')) {
+    if (!decodeURIComponent(url).includes('كتاب عربي')) return reply(new Uint8Array(Buffer.from('<html><body></body></html>')), 'text/html');
+    const row = (cover, ratings) => `<tr itemscope itemtype="http://schema.org/Book"><td><img alt="كتاب عربي" class="bookCover" src="https://covers.example/${cover}._SX50_.jpg"></td><td><a class="authorName"><span>مؤلف</span></a><span class="minirating">4.1 avg rating — ${ratings} ratings</span></td></tr>`;
+    return reply(new Uint8Array(Buffer.from('<html><body><table>' + row('gr-less', 3) + row('gr', '1,204') + '</table></body></html>')), 'text/html');
+  }
+  if (url === 'https://covers.example/gr.jpg') return reply(new Uint8Array(big), 'image/jpeg');
   if (url.includes('googleapis.com/books')) {
     if (!url.includes('9780000000002')) return reply({ totalItems: 0 });
     return reply({ items: [{ id: 'vol1', volumeInfo: { title: 'A Catalogued Book', authors: ['Ada Writer'], pageCount: 412, industryIdentifiers: [{ type: 'ISBN_13', identifier: '9780000000002' }], imageLinks: { thumbnail: 'http://books.google.com/books/content?id=vol1&printsec=frontcover&img=1&zoom=1&edge=curl' } } }] });

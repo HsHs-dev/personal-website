@@ -38,6 +38,32 @@ async function retryCovers(slugs) {
   return found;
 }
 
+// npm run books -- --set-covers <file>: a cover for each book listed, one per line as "book | link"
+// (the book's file name in content/books). The lines that worked leave the file.
+if (process.argv[2] === '--set-covers') {
+  const file = process.argv[3];
+  const lines = (await readFile(file, 'utf8')).split(/\r?\n/);
+  const kept = [], done = [], failed = [];
+  for (const line of lines) {
+    const [slug, link] = line.split('|').map((part) => part.trim());
+    if (!line.trim() || line.trim().startsWith('#') || !link) { kept.push(line); continue; }
+    const output = await new Promise((resolve) => {
+      const child = spawn(process.execPath, [...process.execArgv, contentScript, 'cover', slug, link], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let text = '';
+      child.stdout.on('data', (chunk) => { text += chunk; });
+      child.stderr.on('data', (chunk) => { text += chunk; });
+      child.on('close', (code) => resolve({ code, text: text.trim() }));
+    });
+    if (output.code === 0 && /New cover for/.test(output.text)) { done.push(slug); console.log('Cover set: ' + slug); }
+    else { failed.push(slug + ': ' + output.text.split('\n').pop()); kept.push(line); console.log('FAILED: ' + slug + ': ' + output.text.split('\n').pop()); }
+  }
+  await writeFile(file, kept.join('\n').replace(/\n+$/, '') + '\n');
+  const summary = `Set ${done.length} cover${done.length === 1 ? '' : 's'}.` + (failed.length ? '\n\nNot set (still in the list):\n' + failed.map((line) => '- ' + line).join('\n') : '');
+  console.log('\n' + summary);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, '### Covers\n\n' + summary + '\n');
+  process.exit(0);
+}
+
 // npm run books -- --covers: look again for covers for every book on the shelves that has none.
 if (process.argv[2] === '--covers') {
   const bare = [];

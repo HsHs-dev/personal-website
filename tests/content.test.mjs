@@ -126,13 +126,16 @@ test('a book added by ISBN gets its title, author, pages, shelf, the sharpest co
   // Many books at once, from a list: searched by title for a cover and pages; the ones already on the
   // shelves and repeated lines skipped; an Arabic title never takes an English edition's cover.
   const list = join(cwd, 'to-add.txt');
-  await writeFile(list, ['# my list', 'Searchable Book — Bea Finder | Science', 'A Catalogued Book — Ada Writer', 'كتاب بلا غلاف — مؤلف ما', 'Searchable Book — Bea Finder', ''].join('\n'));
+  await writeFile(list, ['# my list', 'Searchable Book — Bea Finder | Science', 'A Catalogued Book — Ada Writer', 'كتاب بلا غلاف — مؤلف ما', 'كتاب عربي — مؤلف | Faith', 'Searchable Book — Bea Finder', ''].join('\n'));
   const batch = spawnSync(process.execPath, ['--import', resolve('tests/fixtures/fake-catalogue.mjs'), resolve('scripts/add-books.mjs'), list], { cwd, encoding: 'utf8' });
   assert.equal(batch.status, 0, batch.stderr + batch.stdout);
-  assert.match(batch.stdout, /Added 2 books, 1 with a plain cover/);
+  assert.match(batch.stdout, /Added 3 books, 1 with a plain cover/);
   const searched = JSON.parse(await readFile(join(cwd, 'content/books/searchable-book.json'), 'utf8'));
   assert.deepEqual([searched.status, searched.group, searched.pages, searched.cover], ['want', 'Science', 222, '/covers/searchable-book.webp']);
-  const arabicFile = (await readdir(join(cwd, 'content/books'))).find((name) => name.startsWith('ktab'));
+  // An Arabic edition's cover comes from Goodreads (the most read edition, at full size).
+  const goodreads = JSON.parse(await readFile(join(cwd, 'content/books/ktab-arby.json'), 'utf8'));
+  assert.deepEqual([goodreads.cover, goodreads.group], ['/covers/ktab-arby.webp', 'Faith']);
+  const arabicFile = (await readdir(join(cwd, 'content/books'))).find((name) => name.startsWith('ktab-bla'));
   assert.ok(arabicFile, 'the Arabic book is added');
   assert.equal(JSON.parse(await readFile(join(cwd, 'content/books', arabicFile), 'utf8')).cover, undefined);
   assert.equal(await readFile(list, 'utf8'), '# my list\n');
