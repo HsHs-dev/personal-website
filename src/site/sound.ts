@@ -13,8 +13,7 @@
  * - Breeze and the whoosh: "Wind in the Trees" by Joseph Sardin, BigSoundBank (CC0).
  * - The bird phrases: iNaturalist observations released as CC0.
  * - The faraway chorus: Bryce Canyon National Park, NPS Sound Gallery (public domain).
- * - The About room's pen and its clock: "Pencil #1", "Pencil #4" and "Tic tac mechanical alarm
- *   clock #4" by Joseph Sardin, BigSoundBank (CC0).
+ * - The About room's pen: "Pencil #1" and "Pencil #4" by Joseph Sardin, BigSoundBank (CC0).
  */
 import type { Howl as HowlType } from 'howler';
 
@@ -38,8 +37,8 @@ const listeners = new Set<(muted: boolean) => void>();
 let muted = readMuted();
 let lib: HowlerModule | null = null;
 let loading: Promise<HowlerModule | null> | null = null;
-/** Each room that has one asks for its own background: the hall's afternoon, the About room's clock. */
-export type Ambience = 'hall' | 'about';
+/** A room that has one asks for its own background; for now only the hall's afternoon. */
+export type Ambience = 'hall';
 let ambienceWanted: Ambience | null = null;
 let ambience: { room: Ambience; stop(): void } | null = null;
 const cues = new Map<string, HowlType>();
@@ -133,23 +132,7 @@ export function preload(...names: Cue[]) {
 }
 
 function startAmbience(room: Ambience) {
-  return { room, ...(room === 'about' ? clockAmbience() : hallAmbience()) };
-}
-
-/**
- * The About room: a clock somewhere across the room, one slow tick-tock a second, barely there.
- * Its clicks are real (a mechanical alarm clock), spaced out and muffled for this file.
- */
-function clockAmbience() {
-  const clock = new lib!.Howl({ src: sources('about-clock'), loop: true, volume: 0 });
-  const id = clock.play();
-  clock.fade(0, 0.11, 2500, id);
-  return {
-    stop() {
-      clock.fade(clock.volume() as number, 0, 700);
-      window.setTimeout(() => clock.unload(), 800);
-    },
-  };
+  return { room, ...hallAmbience() };
 }
 
 /**

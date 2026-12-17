@@ -11,7 +11,7 @@ import { ending, stops } from './journey';
 import type { Keepsake, Shape } from './journey';
 import { shapeBottom, shapeStrokes, shapeTop, trail } from './ink';
 import type { P } from './ink';
-import { pen, preloadPen, wantAmbience } from '../sound';
+import { pen, preloadPen } from '../sound';
 
 gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
 
@@ -276,12 +276,6 @@ export function AboutJourney() {
       ctx.revert();
     };
   }, [layout, still]);
-
-  // The room's own sound: a clock across the room, while the page is open.
-  useEffect(() => {
-    wantAmbience('about');
-    return () => wantAmbience(null);
-  }, []);
 
   // Input: a wheel flick, a swipe or an arrow key is one step.
   useEffect(() => {
