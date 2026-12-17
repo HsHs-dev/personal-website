@@ -1,9 +1,9 @@
 /**
  * Site sound: recorded, quiet, and only after the visitor has touched the page.
  *
- * Browsers allow audio only after a user gesture, so nothing loads until the first click or key
- * press. Howler (https://howlerjs.com/) is imported lazily at that moment and plays everything
- * through Web Audio. The mute choice is remembered in localStorage.
+ * Browsers allow audio only after a user gesture, so nothing plays or loads until the first click or
+ * key press. Howler (https://howlerjs.com/) plays everything through Web Audio; it is fetched and its
+ * (silent, suspended) audio engine set up once the page is idle, so the first click never waits for it. The mute choice is remembered in localStorage.
  *
  * Few sounds, each a real recording of something that makes sense for what was touched (after Josh
  * Comeau's approach: quiet, sparing, never the identical sample twice). Credited on the colophon page:
@@ -281,7 +281,14 @@ export function clickSound(name: Press) {
  * comes up, like a real key. data-sound plays a recorded cue on click. Nothing else makes a sound.
  */
 export function installSoundListeners() {
-  const unlock = () => { void start(); };
+  let prewarmed: HowlerModule | null = null;
+  // The visitor's first touch: wake the audio engine set up in idle time (it can only start running
+  // inside a gesture), then start everything as before.
+  const unlock = () => {
+    const ctx = prewarmed?.Howler.ctx;
+    if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => undefined);
+    void start();
+  };
   let held: { element: Element; name: Press } | null = null;
   const pressable = (target: EventTarget | null) => {
     const element = (target as Element | null)?.closest?.('[data-press]');
@@ -306,8 +313,21 @@ export function installSoundListeners() {
   };
   // Warm the keys up front once audio is allowed, so the first press is never late.
   const warm = () => { void start().then(() => buttonSounds()).then((m) => { m.load('hi75-soft'); m.load('guitar-toggle-on'); m.load('guitar-toggle-off'); }).catch(() => undefined); };
+  // Setting up the browser's audio engine can take a quarter of a second on some computers (Windows
+  // especially), and doing it on the first click froze whatever that click started (a door opening, the
+  // clock). So once the page is idle, Howler is fetched and the engine set up, still silent and suspended:
+  // nothing is played or loaded until the visitor touches the page, as before.
+  const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 3000));
+  const cancelIdle = window.cancelIdleCallback ?? window.clearTimeout;
+  const prewarm = idle(() => {
+    if (muted || lib) return;
+    void import('howler').then((module) => { if (!muted && !lib) { module.Howler.volume(); prewarmed = module; } }).catch(() => undefined);
+  }, { timeout: 8000 });
   window.addEventListener('pointerdown', unlock, { capture: true, once: true });
   window.addEventListener('keydown', unlock, { capture: true, once: true });
+  // Touch screens count only the end of a touch (or the click) as permission to start audio.
+  window.addEventListener('touchend', unlock, { capture: true, once: true });
+  window.addEventListener('click', unlock, { capture: true, once: true });
   window.addEventListener('pointerdown', warm, { capture: true, once: true });
   document.addEventListener('pointerdown', down, { capture: true });
   document.addEventListener('pointerup', up, { capture: true });
@@ -316,8 +336,11 @@ export function installSoundListeners() {
   document.addEventListener('keyup', keyUp, { capture: true });
   document.addEventListener('click', click, { capture: true });
   return () => {
+    cancelIdle(prewarm);
     window.removeEventListener('pointerdown', unlock, { capture: true });
     window.removeEventListener('keydown', unlock, { capture: true });
+    window.removeEventListener('touchend', unlock, { capture: true });
+    window.removeEventListener('click', unlock, { capture: true });
     window.removeEventListener('pointerdown', warm, { capture: true });
     document.removeEventListener('pointerdown', down, { capture: true });
     document.removeEventListener('pointerup', up, { capture: true });
