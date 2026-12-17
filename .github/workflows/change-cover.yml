@@ -24,6 +24,9 @@ jobs:
   cover:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Optional: a free Google Books API key, as a repository secret, so Google always answers.
+      GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

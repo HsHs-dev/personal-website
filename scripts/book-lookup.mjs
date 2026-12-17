@@ -99,7 +99,12 @@ export async function lookupBook(isbn) {
       'https://covers.openlibrary.org/b/isbn/' + isbn + '-L.jpg?default=false',
     ],
   });
-  take(googleVolume(await json('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn), isbn));
+  // Google Books' API answers anonymous requests from shared servers (like GitHub's) only now and then; a
+  // free API key, in GOOGLE_BOOKS_KEY, makes it answer every time.
+  const key = process.env.GOOGLE_BOOKS_KEY ? '&key=' + encodeURIComponent(process.env.GOOGLE_BOOKS_KEY) : '';
+  const google = await json('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn + key);
+  if (!google) console.warn('  Google Books did not answer' + (key ? '.' : ' (a free API key in GOOGLE_BOOKS_KEY helps).'));
+  take(googleVolume(google, isbn));
   if (!found.title || !found.author) {
     const page = await request('https://books.google.com/books?hl=en&vid=ISBN' + isbn);
     const bytes = await page?.arrayBuffer().catch(() => undefined);
