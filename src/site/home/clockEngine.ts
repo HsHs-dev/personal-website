@@ -9,6 +9,8 @@ import type { Clock } from '../../components/doors/art/clock';
  * kept for the visit, so every later look opens at once.
  */
 const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+/** Timings of each step, readable in the browser's performance panel. */
+const step = (name: string, from: number) => { try { performance.measure(`clock:${name}`, { start: from }); } catch { /* old browsers */ } return performance.now(); };
 
 function buildEngine() {
   const canvas = document.createElement('canvas');
@@ -29,21 +31,29 @@ function buildEngine() {
   // Built in small steps, each its own task, so getting it ready never holds the page up.
   const ready = (async () => {
     await breathe();
+    let mark = performance.now();
     clock = buildClock('close');
     clock.contact.visible = false; // its shadow on the wall stays on the wall
     clock.group.position.y = -(CLOCK_BOUNDS.top + CLOCK_BOUNDS.bottom) / 2;
     turntable.add(clock.group);
+    mark = step('build', mark);
     await breathe();
+    mark = performance.now();
     // A small studio environment is all the brass and the glass need to catch the light (128 px cube).
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04, 0.1, 100, { size: 128 }).texture;
     pmrem.dispose();
+    mark = step('environment', mark);
     await breathe();
+    mark = performance.now();
     await renderer.compileAsync(scene, camera).catch(() => undefined);
+    mark = step('compile', mark);
     await breathe();
+    mark = performance.now();
     // One small render so the textures and geometry are on the GPU too before the first real frame.
     renderer.setSize(8, 12, false);
     renderer.render(scene, camera);
+    step('warm-frame', mark);
     return clock;
   })();
   return {

@@ -91,6 +91,7 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
       yawStart = performance.now();
       if (reduced) yaw = yawFrom = yawTo = 0;
       frame(yawStart);
+      try { performance.measure('clock:first-frame', { start: yawStart }); } catch { /* old browsers */ }
       box.style.visibility = 'visible';
       if (!reduced) box.animate([{ transform: flight() }, { transform: 'none' }], { duration: OPEN_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
       renderer.setAnimationLoop(frame);
