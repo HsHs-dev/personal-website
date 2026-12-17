@@ -114,6 +114,16 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
     return () => wantAmbience(null);
   }, [active, theme]);
 
+  // On a computer (a mouse or trackpad), get the clock's closer look ready in idle time once the hall is
+  // up, so the first click on the clock opens at once. On touch screens it waits for the clock to be touched.
+  useEffect(() => {
+    if (!sceneReady || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 1500));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const id = idle(prepare, { timeout: 6000 });
+    return () => cancel(id);
+  }, [sceneReady]);
+
   // The door you come back out of is heard closing.
   useEffect(() => {
     if (active && exitFrom) play(`door:${exitFrom}`);

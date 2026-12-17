@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { CLOCK_BOUNDS } from '../../components/doors/art/clock';
+import type { Clock } from '../../components/doors/art/clock';
 import { prepareClock } from './clockEngine';
 import { clockTick, preloadTick } from '../sound';
 
@@ -26,7 +27,8 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
   useEffect(() => {
     const box = canvasBox.current!, root = stage.current!;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const { canvas, renderer, scene, clock, turntable, camera, ready: compiled, light } = prepareClock();
+    const { canvas, renderer, scene, turntable, camera, ready: compiled, light } = prepareClock();
+    let clock: Clock | null = null;
     light(night);
     box.appendChild(canvas);
 
@@ -55,6 +57,7 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
       yaw = yawFrom + (yawTo - yawFrom) * ease(t);
       turntable.rotation.y = yaw;
       turntable.rotation.x = 0.04 * (1 - Math.abs(yaw / WALL_YAW));
+      if (!clock) return;
       clock.swing(reduced);
       if (clock.tick()) {
         if (!first) clockTick();
@@ -80,8 +83,9 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
     root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced ? 120 : 320, easing: 'ease-out', fill: 'both' });
     closeButton.current?.focus({ preventScroll: true });
     let ready = false, closed = false, disposed = false;
-    void compiled.then(() => {
+    void compiled.then((built) => {
       if (disposed || closed) return;
+      clock = built;
       ready = true;
       size();
       yawStart = performance.now();

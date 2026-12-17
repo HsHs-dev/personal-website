@@ -164,6 +164,8 @@ export async function createDoorScene(options: SceneOptions) {
   // Living details (tree, fireflies) run only while this device keeps up. Judged on the typical length of
   // frames that drew the scene, against the shortest frames this display gives (60 Hz, 120 Hz, or a
   // power-saving 30), over a couple of seconds, so a single hiccup never switches them off.
+  // While the clock is taken down to look at, the hall behind the blur holds still: nothing to draw.
+  let clockAway = false;
   let swayOn = true, lastSway = 0, drewLastFrame = false, retryAt = 0, rest = 20000, slowStreak = 0;
   const samples: number[] = [];
   let fastest = 1;
@@ -544,18 +546,8 @@ export async function createDoorScene(options: SceneOptions) {
   for (const texture of textures) { await breathe(); if (disposed) break; renderer.initTexture(texture); }
   step('textures', mark);
 
-  // The first frame in two tasks, before the render loop starts: the shadow maps first (their shaders
-  // compile here: compileAsync does not cover them). The camera looks at a layer only the lights are on,
-  // so it draws nothing itself while the shadow cameras draw everything. Then the room itself.
-  mark = performance.now();
-  const lights: THREE.Light[] = [];
-  scene.traverse((object) => { if ((object as THREE.Light).isLight) lights.push(object as THREE.Light); });
-  lights.forEach((light) => light.layers.enable(31));
-  camera.layers.set(31);
-  renderer.render(scene, camera);
-  camera.layers.set(0);
-  lights.forEach((light) => light.layers.disable(31));
-  step('first-shadows', mark);
+  // The first frame, in a task of its own before the render loop starts (it uploads the geometry and
+  // compiles the shadow maps' shaders, which compileAsync does not cover).
   await breathe();
   mark = performance.now();
   if (!disposed) renderer.render(scene, camera);
@@ -584,13 +576,13 @@ export async function createDoorScene(options: SceneOptions) {
     for (const { model } of models) moved = model.update(dt, elapsed, reduced) || moved;
     // The clock ticks once a second; the lamp's chain swings for a moment after a pull.
     if (hallParts) {
-      if (hallParts.side.clock.tick()) invalidate();
+      if (hallParts.side.clock.tick() && !clockAway) invalidate();
       if (hallParts.side.lamp.tick(dt)) invalidate();
     }
     // Living details: the tree outside swaying in the sunbeam, the fireflies behind the garden glass.
     // 30 times a second, lighting only (no shadow pass), and they stop for good if this device takes
     // too long per frame, so they never cost smoothness.
-    if (hallParts && swayOn && !reduced && !entry) {
+    if (hallParts && swayOn && !reduced && !entry && !clockAway) {
       if (elapsed - lastSway > 1 / 30) {
         lastSway = elapsed;
         hallParts.gobo.update(elapsed);
@@ -655,6 +647,6 @@ export async function createDoorScene(options: SceneOptions) {
     // Keep the canvas context reusable for prop changes and React Fast Refresh.
     scene.clear(); renderer.dispose();
   }
-  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setClockAway(away: boolean) { if (hallParts) { hallParts.side.clock.group.visible = !away; invalidate(true); } }, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
+  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setClockAway(away: boolean) { clockAway = away; if (hallParts) { hallParts.side.clock.group.visible = !away; invalidate(true); } }, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
 }
 export type DoorScene = Awaited<ReturnType<typeof createDoorScene>>;

@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildClock, CLOCK_BOUNDS } from '../../components/doors/art/clock';
+import type { Clock } from '../../components/doors/art/clock';
 
 /**
  * The closer look's 3D: its own renderer, studio light, the clock and a camera. Built once, the first
  * time it is wanted (or as soon as the pointer heads for the clock), compiled in the background, then
  * kept for the visit, so every later look opens at once.
  */
+const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
 function buildEngine() {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
@@ -15,28 +18,36 @@ function buildEngine() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
-  // A small studio environment is all the brass and the glass need to catch the light (128 px cube).
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04, 0.1, 100, { size: 128 }).texture;
-  pmrem.dispose();
   const key = new THREE.DirectionalLight('#ffd2a0', 2.6);
   const fill = new THREE.HemisphereLight('#fff1dc', '#5a3218', 0.9);
   scene.add(key, fill);
-  const clock = buildClock('close');
-  clock.contact.visible = false; // its shadow on the wall stays on the wall
-  clock.group.position.y = -(CLOCK_BOUNDS.top + CLOCK_BOUNDS.bottom) / 2;
   const turntable = new THREE.Group();
-  turntable.add(clock.group);
   scene.add(turntable);
   const camera = new THREE.PerspectiveCamera(22, 0.66, 0.1, 50);
   camera.position.z = 8;
-  const ready = renderer.compileAsync(scene, camera).catch(() => undefined).then(() => {
-    // One small render so the textures are on the GPU too before the first real frame.
+  let clock: Clock | null = null;
+  // Built in small steps, each its own task, so getting it ready never holds the page up.
+  const ready = (async () => {
+    await breathe();
+    clock = buildClock('close');
+    clock.contact.visible = false; // its shadow on the wall stays on the wall
+    clock.group.position.y = -(CLOCK_BOUNDS.top + CLOCK_BOUNDS.bottom) / 2;
+    turntable.add(clock.group);
+    await breathe();
+    // A small studio environment is all the brass and the glass need to catch the light (128 px cube).
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04, 0.1, 100, { size: 128 }).texture;
+    pmrem.dispose();
+    await breathe();
+    await renderer.compileAsync(scene, camera).catch(() => undefined);
+    await breathe();
+    // One small render so the textures and geometry are on the GPU too before the first real frame.
     renderer.setSize(8, 12, false);
     renderer.render(scene, camera);
-  });
+    return clock;
+  })();
   return {
-    canvas, renderer, scene, clock, turntable, camera, ready,
+    canvas, renderer, scene, turntable, camera, ready,
     /** The room's light on it: warm low sun from the left by day, the lamp's glow from below right at night. */
     light(night: boolean) {
       renderer.toneMappingExposure = night ? 0.95 : 1.05;
