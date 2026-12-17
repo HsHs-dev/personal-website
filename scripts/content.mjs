@@ -304,7 +304,9 @@ async function run() {
       if (/^https?:\/\//.test(repo.homepage || ''))
         imported.live = repo.homepage;
     }
-    const generated = transliterate(title)
+    // A book's address is its main title (the subtitle would make it long).
+    const named = kind === 'book' ? title.split(/\s*[:«(]|\s+[-–—]\s+/)[0].replace(/[.…\s]+$/, '').trim() || title : title;
+    const generated = transliterate(named)
       .normalize('NFKD')
       .replace(/\p{M}/gu, '')
       .toLowerCase()
@@ -324,6 +326,13 @@ async function run() {
       data.group = await field('Shelf group', 'General');
       const status = shelf ?? (await field('Shelf: read, reading or want', 'want'));
       data.status = shelfWords.includes(status) ? status : 'want';
+      // No ISBN: the catalogues are searched by title and author for its cover and page count.
+      if (!coverSource && !process.env.BOOK_OFFLINE) {
+        const { findBook } = await import('./book-lookup.mjs');
+        const found = await findBook(title, data.author);
+        coverUrls = found.covers;
+        if (found.pages) data.pages = found.pages;
+      }
     }
     if (kind === 'project' && !imported) {
       data.description = await field('One-sentence description');
@@ -368,7 +377,7 @@ async function run() {
       )
     )
       throw new Error(file + ' already exists. Edit it directly.');
-    if (kind === 'book' && (imported || coverSource)) {
+    if (kind === 'book' && (imported || coverSource || coverUrls.length)) {
       // Your own cover if you gave one (it must work); otherwise the best the catalogues have. Either way
       // it is checked, resized, saved as WebP, and gives the spine its colour. No cover at all is fine
       // too: the Library draws a plain one.

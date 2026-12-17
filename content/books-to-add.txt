@@ -1,0 +1,100 @@
+# Books to add to the Library. One per line:
+#
+#   Title — Author
+#   Title — Author | Group
+#   Title — Author | Group | read        (the shelf: want, reading or read; want if left out)
+#
+# Commit this file (on GitHub: the pencil, then "Commit changes") and the "Add books" action adds every
+# book with a cover and page count from the catalogues, checks the site, publishes it, and empties this
+# list. A line that could not be added stays here, with the reason on the action's page.
+
+The Art of Doing Science and Engineering: Learning to Learn — Richard W. Hamming | Programming
+Top 10 Games You Can Play in Your Head, By Yourself — J. Theophrastus Bartholomew, Sam Gorski, and D. F. Lovett | Thinking
+Outliers: The Story of Success — Malcolm Gladwell | Thinking
+تأثير الشيطان: كيف يتحول الأخيار إلى أشرار — Philip G. Zimbardo | Thinking
+هيروشيما: حكاية ستة ناجين من كارثة القنبلة الذرية — John Hersey | History
+The Pragmatic Programmer — David Thomas and Andrew Hunt | Programming
+الماجريات — Ibrahim al-Sakran | Essays
+Zig Zag: The Surprising Path to Greater Creativity — Keith Sawyer | Making & work
+The Joy of X: A Guided Tour of Math, from One to Infinity — Steven H. Strogatz | Science
+The Sense of Style: The Thinking Person's Guide to Writing in the 21st Century — Steven Pinker | Writing
+The Art of Strategy: A Game Theorist's Guide to Success in Business & Life — Avinash K. Dixit and Barry J. Nalebuff | Thinking
+This Is Marketing — Seth Godin | Making & work
+New Sales. Simplified. — Mike Weinberg | Making & work
+The Creative Act: A Way of Being — Rick Rubin | Making & work
+العصفورية — Ghazi Abdul Rahman Al Gosaibi | Fiction
+In the Blink of an Eye: A Perspective on Film Editing — Walter Murch | Making & work
+بين القصرين — Naguib Mahfouz | Fiction
+The Last Mughal: The Fall of a Dynasty, Delhi 1857 — William Dalrymple | History
+الداء والدواء — Ibn Qayyim al-Jawziyya | Faith
+مدن الملح: التيه — Abdul Rahman Munif | Fiction
+ترمي بشرر... — Abdo Khal | Fiction
+غاتسبي العظيم — F. Scott Fitzgerald | Fiction
+شقة الحرية — Ghazi Abdul Rahman Al Gosaibi | Fiction
+The 5 Elements of Effective Thinking — Edward B. Burger and Michael Starbird | Thinking
+The Cathedral & the Bazaar — Eric S. Raymond | Programming
+Conn's Current Therapy 2020 — Rick D. Kellerman and David Rakel | Medicine
+مائة عام من العزلة — Gabriel García Márquez | Fiction
+Programming Pearls — Jon L. Bentley | Programming
+Coders at Work: Reflections on the Craft of Programming — Peter Seibel | Programming
+جمالية الدين: معارج القلب إلى حياة الروح — Farid al-Ansari | Faith
+رسالة في الطريق إلى ثقافتنا — Mahmoud Mohamed Shaker | Essays
+The Shallows: What the Internet Is Doing to Our Brains — Nicholas Carr | Essays
+Six Not So Easy Pieces — Richard P. Feynman | Science
+الانضباط الذاتي «طريق العظمة» — Abdul Karim Bakkar | Personal growth
+الفوز مع الناس — John C. Maxwell | Personal growth
+A Mind for Numbers — Barbara Oakley | Learning
+How to Solve It — George Pólya | Science
+كيف عاملهم — Muhammad Salih al-Munajjid | Faith
+The Last Lecture — Randy Pausch | Personal growth
+1984 — George Orwell | Fiction
+Keep Going: 10 Ways to Stay Creative in Good Times and Bad — Austin Kleon | Making & work
+الجنوبي — Abla al-Ruwayni | History
+رقصة القمر مع آينشتاين — Joshua Foer | Learning
+أبي الذي أكره — Emad Rashad Othman | Personal growth
+حدائق ذات بهجة — A'id al-Qarni | Faith
+المسيح يصلب من جديد — Nikos Kazantzakis | Fiction
+المنتظرة: سر مريم المجدلية — Kathleen McGowan | Fiction
+دون كيخوته — Miguel de Cervantes | Fiction
+الطريق — Cormac McCarthy | Fiction
+Crush It! — Gary Vaynerchuk | Making & work
+On Writing Well — William Zinsser | Writing
+البؤساء — Victor Hugo | Fiction
+The Psychology of Money — Morgan Housel | Personal growth
+The Diary of a CEO: The 33 Laws of Business & Life — Steven Bartlett | Making & work
+Third Door — Alex Banayan | Making & work
+Made to Stick — Chip Heath and Dan Heath | Writing
+Story for Leaders — David Pearl | Writing
+The Design of Everyday Things — Donald A. Norman | Programming
+The Human Web: A Bird's-Eye View of World History — J. R. McNeill and William H. McNeill | History
+Sapiens: A Brief History of Humankind — Yuval Noah Harari | History
+The Art of Learning — Josh Waitzkin | Learning
+The Black Swan: The Impact of the Highly Improbable — Nassim Nicholas Taleb | Thinking
+The Hardware Hacker — Andrew "bunnie" Huang | Programming
+النبأ العظيم — Muhammad Abdullah Draz | Faith
+الإسلام بين الشرق والغرب — Alija Izetbegović | Faith
+The Chemistry Book — Derek B. Lowe | Science
+Six Easy Pieces — Richard P. Feynman | Science
+Willpower: Rediscovering the Greatest Human Strength — Roy F. Baumeister and John Tierney | Personal growth
+The Big Bang of Numbers — Manil Suri | Science
+Show Your Work! — Austin Kleon | Making & work
+فوائت الحياة في مدح حياة لم نعشها — Adam Phillips | Essays
+Things Fall Apart — Chinua Achebe | Fiction
+وحي القلم — Mustafa Sadiq al-Rafi'i | Essays
+تدبر المفصل | Faith
+The Big Switch — Nicholas G. Carr | Essays
+مزرعة الحيوان — George Orwell | Fiction
+Oliver Twist — Charles Dickens | Fiction
+A Child's Dream of a Star — Charles Dickens | Fiction
+Digital Minimalism — Cal Newport | Making & work
+أفراح الروح — Sayyid Qutb | Faith
+الدليل إلى القرآن سؤال وجواب — Amr al-Sharqawi | Faith
+معاني الأذكار — Muhammad Salih al-Munajjid | Faith
+الفصل بين النفس والعقل — Abdulaziz al-Tariqi | Faith
+Never Split the Difference — Chris Voss and Tahl Raz | Making & work
+مسلكيات — Ibrahim al-Sakran | Essays
+اليوم النبوي — Abdul Wahhab al-Turayri | Faith
+مع الناس — Ali al-Tantawi | Essays
+The Man Who Mistook His Wife for a Hat — Oliver Sacks | Science
+المشوّق إلى القراءة وطلب العلم — Ali al-Imran | Learning
+مفسدات القلوب — Muhammad Salih al-Munajjid | Faith

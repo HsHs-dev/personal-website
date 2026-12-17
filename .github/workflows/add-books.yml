@@ -1,0 +1,62 @@
+# Add many books at once: list them in content/books-to-add.txt (one per line, "Title — Author | Group |
+# shelf") and commit the file, on GitHub's website or app or from a computer. This looks every book up by
+# title for its cover and page count, checks that the whole site still builds and its tests pass, and
+# only then publishes, and empties the list (a line that could not be added stays, with the reason on
+# this run's page). It can also be run by hand: Actions → "Add books" → Run workflow.
+name: Add books
+
+on:
+  push:
+    branches: [main]
+    paths: [content/books-to-add.txt]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One change to the shelves at a time, so two never race each other to main.
+concurrency:
+  group: add-book
+  cancel-in-progress: false
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Optional: a free Google Books API key, as a repository secret, so Google always answers.
+      GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Anything to add?
+        id: list
+        run: |
+          if grep -qvE '^\s*(#|$)' content/books-to-add.txt 2>/dev/null; then echo "books=yes" >> "$GITHUB_OUTPUT"; else echo "The list is empty: nothing to add." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/setup-node@v4
+        if: steps.list.outputs.books == 'yes'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.list.outputs.books == 'yes'
+        run: npm ci
+
+      - name: Look the books up and shelve them
+        if: steps.list.outputs.books == 'yes'
+        run: npm run books -- content/books-to-add.txt
+
+      - name: Check the site still builds and its tests pass
+        if: steps.list.outputs.books == 'yes'
+        run: |
+          npm run build
+          npm test
+
+      - name: Publish
+        if: steps.list.outputs.books == 'yes'
+        run: |
+          added=$(git ls-files --others --exclude-standard content/books | wc -l)
+          git config user.name "hshs-dev"
+          git config user.email "officialhassansmail@gmail.com"
+          git add content/books public/covers content/books-to-add.txt
+          git commit -m "Library: add $added books"
+          git pull --rebase origin main
+          git push origin HEAD:main

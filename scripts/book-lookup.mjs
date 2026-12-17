@@ -49,6 +49,10 @@ export function googleVolume(data, isbn) {
   const item = data?.items?.find((entry) =>
     entry.volumeInfo?.industryIdentifiers?.some((id) => id.identifier.toUpperCase() === isbn.toUpperCase()),
   );
+  return volumeOf(item);
+}
+
+function volumeOf(item) {
   const volume = item?.volumeInfo;
   if (!volume?.title) return undefined;
   const links = volume.imageLinks ?? {};
@@ -73,6 +77,67 @@ export function googleVolume(data, isbn) {
  * (the caller downloads them and keeps the best). Open Library first, then Google Books (its API, then
  * its web page). Each source fills in only what is still missing; every source adds its covers.
  */
+const googleKey = () => (process.env.GOOGLE_BOOKS_KEY ? '&key=' + encodeURIComponent(process.env.GOOGLE_BOOKS_KEY) : '');
+
+const arabicScript = /[\u0600-\u06FF]/;
+/** A title or name, folded for comparing: no accents or tashkeel, the alef, yaa and taa marbuta forms
+ *  made one, lower case, punctuation as spaces. */
+export function fold(text = '') {
+  return text
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/\u0640/g, '')
+    .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+/** A book's main title: what comes before its subtitle. */
+export const mainTitle = (title) => title.split(/\s*[:«(]|\s+[-–—]\s+/)[0].replace(/[.…\s]+$/, '').trim() || title;
+/** The family name of a book's first author ("David Thomas and Andrew Hunt" → "thomas"). */
+const surnameOf = (author = '') => fold(author.split(/,|\band\b|&|\s\u0648\s/)[0]).split(' ').filter((word) => word.length > 1).pop() ?? '';
+
+/**
+ * A book with no ISBN, found by its title and author: every cover worth trying and its page count, from
+ * the editions whose title is this one. A title in Arabic only takes Arabic editions, so a translation
+ * gets the cover of the edition in your hands, not the original's.
+ */
+export async function findBook(title, author) {
+  const rtl = arabicScript.test(title);
+  const wanted = fold(mainTitle(title));
+  const surname = rtl ? '' : surnameOf(author);
+  const sameTitle = (other) => {
+    if (!other || rtl !== arabicScript.test(other)) return false;
+    const found = fold(mainTitle(other));
+    return found === wanted || found.startsWith(wanted + ' ') || wanted.startsWith(found + ' ');
+  };
+  const byAuthor = (names = []) => !surname || names.some((name) => fold(name).split(' ').includes(surname));
+  const found = { pages: undefined, covers: [] };
+  const fields = 'title,author_name,cover_i,number_of_pages_median';
+  const query = '&title=' + encodeURIComponent(mainTitle(title)) + (surname ? '&author=' + encodeURIComponent(surname) : '');
+  const docs = (await json('https://openlibrary.org/search.json?fields=' + fields + '&limit=12' + query))?.docs ?? [];
+  for (const doc of docs.filter((entry) => sameTitle(entry.title) && byAuthor(entry.author_name))) {
+    found.pages ??= doc.number_of_pages_median || undefined;
+    if (doc.cover_i) found.covers.push('https://covers.openlibrary.org/b/id/' + doc.cover_i + '-L.jpg');
+  }
+  const google = await json(
+    'https://www.googleapis.com/books/v1/volumes?maxResults=12&q=' +
+      encodeURIComponent('intitle:' + mainTitle(title) + (surname ? ' inauthor:' + surname : '')) +
+      googleKey(),
+  );
+  for (const item of google?.items ?? []) {
+    const volume = item.volumeInfo;
+    if (!sameTitle(volume?.title) || !byAuthor(volume?.authors)) continue;
+    const edition = volumeOf(item);
+    found.pages ??= edition?.pages;
+    found.covers.push(...(edition?.covers ?? []));
+  }
+  found.covers = [...new Set(found.covers)].slice(0, 12);
+  return found;
+}
+
 export async function lookupBook(isbn) {
   const found = { title: undefined, author: undefined, pages: undefined, covers: [] };
   const take = (source) => {
@@ -101,7 +166,7 @@ export async function lookupBook(isbn) {
   });
   // Google Books' API answers anonymous requests from shared servers (like GitHub's) only now and then; a
   // free API key, in GOOGLE_BOOKS_KEY, makes it answer every time.
-  const key = process.env.GOOGLE_BOOKS_KEY ? '&key=' + encodeURIComponent(process.env.GOOGLE_BOOKS_KEY) : '';
+  const key = googleKey();
   const google = await json('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn + key);
   if (!google) console.warn('  Google Books did not answer' + (key ? '.' : ' (a free API key in GOOGLE_BOOKS_KEY helps).'));
   take(googleVolume(google, isbn));

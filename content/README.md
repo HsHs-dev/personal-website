@@ -4,6 +4,8 @@
 
 From anywhere, no computer needed: on GitHub, open the repository's **Actions** tab, choose **Add a book**, press **Run workflow**, type the ISBN and pick the shelf. It looks the book up, takes the sharpest cover the catalogues have (or the link you give in **cover**), gives it its spine colour, checks that the whole site builds and passes its tests, and only then publishes. If anything is wrong (an unknown ISBN, a book already on the shelves, a picture that is not a cover) it stops and nothing changes; the run's page says why.
 
+To add many books at once, list them in `content/books-to-add.txt`, one per line (`Title — Author`, and optionally `| Group | shelf`), and commit the file (on GitHub: open it, the pencil, **Commit changes**). The **Add books** action looks each one up by title for its cover and page count (an Arabic title only takes an Arabic edition's cover), skips books already on the shelves, publishes, and empties the list. Books with no cover anywhere get a cloth cover with their title stamped on it; the run's page lists them, so you can give each a picture with **Change a book's cover**. On a computer: `npm run books -- content/books-to-add.txt`.
+
 To change a cover later, use **Change a book's cover** the same way: the book's file name (for example `deep-work`) and a link to a picture, or no link to look again for a sharper one.
 
 From a terminal in the repository:

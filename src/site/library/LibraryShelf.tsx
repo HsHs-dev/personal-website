@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import type { BookStatus } from '../../content/house';
 import { Book3D } from './Book3D';
 import { inkOn, isRtl, shelved, shelves, spineOf, statusOf, thickness } from './books';
@@ -8,24 +8,33 @@ import './shelf.css';
 
 const shelfLabel = (book: Book) => shelves.find((shelf) => shelf.status === statusOf(book))!.label;
 const two = (n: number) => String(n).padStart(2, '0');
-/** How much scrolling a book takes: a screen and a half and a bit, so it never rushes past. */
-const STEP = 1.6;
-const stepPx = () => window.innerHeight * STEP;
-const ease = (t: number) => t * t * (3 - 2 * t);
-/** How far out of the shelf the book at `at` (in the scroll order) is when the scroll stands at `p`: all the
- *  way out around its own step, back in by the halfway point to the next, so only one is ever out. */
-const outness = (at: number, p: number) => ease(Math.min(1, Math.max(0, (0.5 - Math.abs(p - at)) / 0.32)));
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** A critically damped spring: eases in and settles without overshoot, and can be retargeted mid-way
+ *  without a jolt (it keeps its speed). */
+type Spring = { x: number; v: number; to: number };
+const SPRING_BOOK = 9, SPRING_PAN = 6.5;
+function stepSpring(s: Spring, k: number, dt: number) {
+  // A few small steps keep the integration steady on a slow frame.
+  for (let n = 0, h = dt / 4; n < 4; n++) {
+    const a = -k * k * (s.x - s.to) - 2 * k * s.v;
+    s.v += a * h;
+    s.x += s.v * h;
+  }
+  if (Math.abs(s.x - s.to) < 0.0005 && Math.abs(s.v) < 0.002) { s.x = s.to; s.v = 0; return false; }
+  return true;
+}
 
 /**
- * The Library: one long shelf with every book standing on it, spine out. Scrolling draws a book out of
- * its place: it comes towards you, turns to show its cover and floats in front of the shelf with its
- * details beside it; scroll on and it slides back into its gap as the next one comes out (after the A24
- * film library, on a real shelf). The shelf moves along as you go. Read, Reading and Want to read pick
- * which books come out (the others stay, dimmed); the index jumps to any of them.
+ * The Library: one long shelf with every book standing on it, spine out, in a room that stays still.
+ * One book at a time is drawn out: it comes towards you, turns to show its cover and floats in front of
+ * the shelf with its details beside it. Choosing another (click its spine, the wheel, a swipe, the arrow
+ * keys or the index) puts the one that is out straight back and draws the new one straight out: the
+ * books between stay where they are, and the shelf glides along to it. Read, Reading and Want to read
+ * pick which books can come out (the others stay, dimmed).
  */
 export function LibraryShelf() {
   const stage = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLUListElement>(null);
   const slots = useRef<(HTMLLIElement | null)[]>([]);
   const [filter, setFilter] = useState<BookStatus | null>(null);
@@ -36,93 +45,157 @@ export function LibraryShelf() {
   const count = order.length;
   const book = order[current]?.book;
   const shelf = shelves.find((item) => item.status === filter);
+  const out = order[current]?.at;
+
+  const go = (k: number) => { if (count) setCurrent(Math.min(count - 1, Math.max(0, k))); };
 
   // Changing the shelf keeps the same book out when it is on the new shelf (and going back to all).
-  const keep = useRef<string | null | undefined>(undefined);
   const choose = (status: BookStatus) => {
-    keep.current = book?.slug ?? null;
-    setFilter((now) => (now === status ? null : status));
+    const next = filter === status ? null : status;
+    const keep = shelved.map((item, at) => ({ item, at })).filter(({ item }) => !next || statusOf(item) === next);
+    setFilter(next);
+    setCurrent(Math.max(0, keep.findIndex(({ item }) => item.slug === book?.slug)));
     setIndexOpen(false);
   };
-  useLayoutEffect(() => {
-    const node = track.current;
-    if (!node || keep.current === undefined) return;
-    const at = Math.max(0, order.findIndex((item) => item.book.slug === keep.current));
-    keep.current = undefined;
-    setCurrent(at);
-    window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY + at * stepPx(), behavior: 'auto' });
-  // Only when the shelf changes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter]);
 
-  // Every frame the page scrolls: move the shelf along, and draw out (or put back) the books.
+  // The motion: a spring for each book (0 on the shelf, 1 out) and one for where the shelf stands.
+  const motion = useRef<{ target: (at: number | undefined) => void } | null>(null);
   useEffect(() => {
-    const node = track.current!, view = stage.current!, line = row.current!;
-    let frame = 0, shown = -1, last = 0;
-    // The books follow the scroll with a little lag, eased, so even a quick flick of the wheel draws a book
-    // out at a calm pace instead of snapping it there (none with reduced motion).
-    const calm = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let p = -1;
-    let measured: { centers: number[]; width: number; inner: number; stageW: number; stageH: number; shelfTop: number } | null = null;
+    const view = stage.current!, line = row.current!;
+    const books = new Map<number, Spring>();
+    const pan: Spring = { x: NaN, v: 0, to: 0 };
+    let chosen: number | undefined;
+    let frame = 0, last = 0;
+    let m: { centers: number[]; width: number; inner: number; stageW: number; stageH: number; shelfTop: number; left: number } | null = null;
     const measure = () => {
-      const centers = slots.current.map((slot) => (slot ? slot.offsetLeft + slot.offsetWidth / 2 : 0));
-      measured = { centers, width: line.scrollWidth, inner: line.parentElement!.clientWidth, stageW: view.clientWidth, stageH: view.clientHeight, shelfTop: line.parentElement!.offsetTop };
+      m = {
+        centers: slots.current.map((slot) => (slot ? slot.offsetLeft + slot.offsetWidth / 2 : 0)),
+        width: line.scrollWidth, inner: line.parentElement!.clientWidth,
+        stageW: view.clientWidth, stageH: view.clientHeight,
+        shelfTop: line.parentElement!.offsetTop, left: line.parentElement!.offsetLeft,
+      };
     };
-    const update = (now = performance.now()) => {
+    const panFor = (at: number | undefined) => {
+      if (!m) measure();
+      const { width, inner, centers } = m!;
+      if (width <= inner) return (inner - width) / 2;
+      return Math.min(0, Math.max(inner - width, inner / 2 - (at === undefined ? width / 2 : centers[at])));
+    };
+    const draw = (now: number) => {
       frame = 0;
-      if (!measured) measure();
-      const m = measured!;
-      const target = Math.min(Math.max(0, count - 1), Math.max(0, -node.getBoundingClientRect().top / stepPx()));
-      const dt = last ? Math.min(0.1, (now - last) / 1000) : 1;
+      if (!m) measure();
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
-      p = p < 0 || !calm ? target : p + (target - p) * (1 - Math.exp(-dt * 3.2));
-      if (Math.abs(target - p) < 0.0008) p = target;
-      else frame = requestAnimationFrame(update);
-      // The shelf slides so the book being drawn out is in view (when the shelf is wider than the room).
-      const i0 = Math.floor(p), f = p - i0;
-      const centerOf = (k: number) => m.centers[order[Math.min(count - 1, k)]?.at ?? 0] ?? 0;
-      const focus = count ? centerOf(i0) + (centerOf(i0 + 1) - centerOf(i0)) * f : m.width / 2;
-      const pan = m.width <= m.inner ? (m.inner - m.width) / 2 : Math.min(0, Math.max(m.inner - m.width, m.inner / 2 - focus));
-      line.style.transform = `translateX(${pan.toFixed(1)}px)`;
+      const still = reduced();
+      let moving = false;
+      if (still || Number.isNaN(pan.x)) { pan.x = pan.to; pan.v = 0; } else moving = stepSpring(pan, SPRING_PAN, dt) || moving;
+      line.style.transform = `translateX(${pan.x.toFixed(1)}px)`;
       // Where a book goes when it is out: in front of the shelf, right of the middle, at eye height.
-      const wide = m.stageW > 760;
-      const targetX = m.stageW * (wide ? 0.6 : 0.5), targetY = m.stageH * (wide ? 0.45 : 0.53), lift = wide ? 440 : 280;
-      const left = line.parentElement!.offsetLeft;
-      order.forEach(({ at }, k) => {
+      const wide = m!.stageW > 760;
+      const targetX = m!.stageW * (wide ? 0.6 : 0.5), targetY = m!.stageH * (wide ? 0.41 : 0.5), lift = wide ? 440 : 280;
+      for (const [at, s] of books) {
+        if (still) { s.x = s.to; s.v = 0; } else moving = stepSpring(s, SPRING_BOOK, dt) || moving;
         const slot = slots.current[at];
-        if (!slot) return;
-        const t = outness(k, p);
-        const pose = slot.firstElementChild as HTMLElement;
-        if (t <= 0.001) { if (pose.dataset.out) { pose.style.transform = ''; delete pose.dataset.out; slot.classList.remove('is-out'); } return; }
+        const pose = slot?.firstElementChild as HTMLElement | undefined;
+        if (!slot || !pose) { books.delete(at); continue; }
+        const t = Math.min(1.02, Math.max(0, s.x));
+        if (t <= 0.001 && s.to === 0) {
+          pose.style.transform = ''; delete pose.dataset.out; slot.classList.remove('is-out'); books.delete(at);
+          continue;
+        }
         pose.dataset.out = '1';
+        slot.classList.toggle('is-out', s.to === 1 && t > 0.6);
         // Right-to-left books turn the other way: their spine is on the right.
         const turn = slot.dataset.rtl ? -1 : 1;
-        slot.classList.toggle('is-out', t > 0.5);
-        const x = (targetX - (left + pan + m.centers[at])) * t;
-        const y = (targetY - (m.shelfTop + slot.offsetTop + slot.offsetHeight / 2)) * t;
+        const x = (targetX - (m!.left + pan.x + m!.centers[at])) * t;
+        const y = (targetY - (m!.shelfTop + slot.offsetTop + slot.offsetHeight / 2)) * t;
         pose.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, calc(${(t * lift).toFixed(1)}px + var(--w) / -2 * ${(1 - t).toFixed(3)})) rotateX(${(-9 * t).toFixed(2)}deg) rotateY(${(turn * (90 - 64 * t)).toFixed(2)}deg)`;
-      });
-      const nearest = Math.round(p);
-      if (nearest !== shown) { shown = nearest; setCurrent(nearest); }
+      }
+      if (moving) frame = requestAnimationFrame(draw);
+      else last = 0;
     };
-    const onScroll = () => { if (!frame) { last = 0; frame = requestAnimationFrame(update); } };
-    const onResize = () => { measured = null; onScroll(); };
-    // Books not in the current selection rest in their places.
-    slots.current.forEach((slot) => { const pose = slot?.firstElementChild as HTMLElement | undefined; if (pose) { pose.style.transform = ''; delete pose.dataset.out; slot!.classList.remove('is-out'); } });
-    p = -1;
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    const kick = () => { if (!frame) frame = requestAnimationFrame(draw); };
+    motion.current = {
+      target(at) {
+        if (chosen !== undefined && chosen !== at) { const s = books.get(chosen); if (s) s.to = 0; }
+        chosen = at;
+        if (at !== undefined) {
+          const s = books.get(at) ?? { x: 0, v: 0, to: 1 };
+          s.to = 1;
+          books.set(at, s);
+        }
+        pan.to = panFor(at);
+        kick();
+      },
+    };
+    const onResize = () => { measure(); pan.to = panFor(chosen); pan.x = pan.to; kick(); };
     window.addEventListener('resize', onResize);
     void document.fonts?.ready.then(onResize);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize); };
-  // The order changes only with the filter.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter, count]);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', onResize); motion.current = null; };
+  }, []);
+  useEffect(() => { motion.current?.target(out); }, [out]);
+
+  // The wheel and the trackpad: a notch of a mouse wheel is a book; a trackpad stroke is a book too, and
+  // its glide afterwards is ignored, so a flick never races through the shelf.
+  useEffect(() => {
+    const view = stage.current!;
+    let sum = 0, quietUntil = 0, lastEvent = 0, lastStep = 0;
+    const step = (direction: number, now: number) => {
+      lastStep = now;
+      setCurrent((k) => Math.min(Math.max(0, count - 1), Math.max(0, k + direction)));
+    };
+    const wheel = (event: WheelEvent) => {
+      if ((event.target as HTMLElement).closest('.library-index') || event.ctrlKey) return;
+      event.preventDefault();
+      const now = performance.now();
+      const raw = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      const delta = event.deltaMode === 1 ? raw * 40 : event.deltaMode === 2 ? raw * window.innerHeight : raw;
+      if (now - lastEvent > 220) { sum = 0; quietUntil = 0; } // a new stroke
+      lastEvent = now;
+      // A mouse wheel: big, whole steps. One book per notch, at most one every 170 ms.
+      if (event.deltaMode !== 0 || Math.abs(delta) >= 60) {
+        if (now - lastStep > 170) step(Math.sign(delta), now);
+        return;
+      }
+      // A trackpad: small, smooth deltas. A stroke of 110 px is a book; then its glide is let go.
+      if (now < quietUntil) return;
+      sum += delta;
+      if (Math.abs(sum) >= 110) { step(Math.sign(sum), now); sum = 0; quietUntil = now + 480; }
+    };
+    view.addEventListener('wheel', wheel, { passive: false });
+    return () => view.removeEventListener('wheel', wheel);
+  }, [count]);
+
+  // Touch: a swipe left or up is the next book (a longer one skips a few, straight to the one it lands
+  // on); a tap on a spine draws that book out.
+  const swipe = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null);
+  const onPointerDown = (event: ReactPointerEvent) => {
+    if (event.pointerType === 'mouse' || (event.target as HTMLElement).closest('.library-index, .library-views, .library-details')) return;
+    swipe.current = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: false };
+  };
+  const onPointerMove = (event: ReactPointerEvent) => {
+    const s = swipe.current;
+    if (s && s.id === event.pointerId && Math.hypot(event.clientX - s.x, event.clientY - s.y) > 12) s.moved = true;
+  };
+  const onPointerUp = (event: ReactPointerEvent) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s || s.id !== event.pointerId || !s.moved) return;
+    const dx = event.clientX - s.x, dy = event.clientY - s.y;
+    const along = Math.abs(dx) > Math.abs(dy) ? -dx : -dy;
+    if (Math.abs(along) < 40) return;
+    const books = Math.min(6, 1 + Math.floor((Math.abs(along) - 40) / 140));
+    go(current + Math.sign(along) * books);
+    // The swipe is not a tap on whatever spine it ended on.
+    const stop = (click: MouseEvent) => { click.preventDefault(); click.stopPropagation(); };
+    window.addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
+  };
 
   // The book that is out leans a little towards the pointer.
   useEffect(() => {
     const node = stage.current!;
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches || reduced()) return;
     const move = (event: PointerEvent) => {
       node.style.setProperty('--px', ((event.clientX / window.innerWidth) * 2 - 1).toFixed(3));
       node.style.setProperty('--py', ((event.clientY / window.innerHeight) * 2 - 1).toFixed(3));
@@ -131,34 +204,25 @@ export function LibraryShelf() {
     return () => window.removeEventListener('pointermove', move);
   }, []);
 
-  const go = (k: number) => {
-    const node = track.current;
-    if (!node || !count) return;
-    const target = Math.min(count - 1, Math.max(0, k));
-    window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY + target * stepPx(), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  };
-
-  // The arrow keys step through the books; Escape closes the index.
+  // The arrow keys (and Page Up/Down, Home, End) step through the books; Escape closes the index.
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || (event.target as HTMLElement).closest?.('input, textarea')) return;
       if (event.key === 'Escape') setIndexOpen(false);
-      const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+      if ((event.target as HTMLElement).closest?.('.library-index')) return;
+      const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1, Home: -Infinity, End: Infinity };
+      const step = keys[event.key];
       if (!step) return;
       event.preventDefault();
-      go(current + step);
+      go(Number.isFinite(step) ? current + step : step < 0 ? 0 : count - 1);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   });
 
-  const out = order[current]?.at;
   return (
-    <div className="library" style={{ '--count': Math.max(1, count) } as CSSProperties}>
-      <div className="library-track" ref={track} key={filter ?? 'all'}>
-        {order.map(({ book: item }) => <div key={item.slug} className="library-slot" aria-hidden="true" />)}
-      </div>
-      <div className="library-stage" ref={stage}>
+    <div className="library">
+      <div className="library-stage" ref={stage} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { swipe.current = null; }}>
         <div className="library-room" aria-hidden="true">
           <span className="library-light" />
           <span className="library-lamp"><span className="library-lamp-shade" /></span>

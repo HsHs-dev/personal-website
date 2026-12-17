@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -13,7 +13,7 @@ test('authoring books, projects, categories and posts uses independent files', a
     await mkdir(join(cwd, 'content', type), { recursive: true });
   const script = resolve('scripts/content.mjs');
   const run = (...args) =>
-    spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8' });
+    spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8', env: { ...process.env, BOOK_OFFLINE: '1' } });
   for (const args of [
     ['book', 'A Test Book', 'An Author', 'Fiction'],
     [
@@ -122,6 +122,20 @@ test('a book added by ISBN gets its title, author, pages, shelf, the sharpest co
   const typographic = run('cover', 'a-catalogued-book', words);
   assert.equal(typographic.status, 0, typographic.stderr);
   assert.equal(JSON.parse(await readFile(join(cwd, 'content/books/a-catalogued-book.json'), 'utf8')).aspect, 1);
+
+  // Many books at once, from a list: searched by title for a cover and pages; the ones already on the
+  // shelves and repeated lines skipped; an Arabic title never takes an English edition's cover.
+  const list = join(cwd, 'to-add.txt');
+  await writeFile(list, ['# my list', 'Searchable Book — Bea Finder | Science', 'A Catalogued Book — Ada Writer', 'كتاب بلا غلاف — مؤلف ما', 'Searchable Book — Bea Finder', ''].join('\n'));
+  const batch = spawnSync(process.execPath, ['--import', resolve('tests/fixtures/fake-catalogue.mjs'), resolve('scripts/add-books.mjs'), list], { cwd, encoding: 'utf8' });
+  assert.equal(batch.status, 0, batch.stderr + batch.stdout);
+  assert.match(batch.stdout, /Added 2 books, 1 with a plain cover/);
+  const searched = JSON.parse(await readFile(join(cwd, 'content/books/searchable-book.json'), 'utf8'));
+  assert.deepEqual([searched.status, searched.group, searched.pages, searched.cover], ['want', 'Science', 222, '/covers/searchable-book.webp']);
+  const arabicFile = (await readdir(join(cwd, 'content/books'))).find((name) => name.startsWith('ktab'));
+  assert.ok(arabicFile, 'the Arabic book is added');
+  assert.equal(JSON.parse(await readFile(join(cwd, 'content/books', arabicFile), 'utf8')).cover, undefined);
+  assert.equal(await readFile(list, 'utf8'), '# my list\n');
 
   assert.equal(run('check').status, 0);
 });

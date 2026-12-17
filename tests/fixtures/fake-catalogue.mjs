@@ -24,6 +24,10 @@ globalThis.fetch = async (input) => {
     if (url.includes('9780000000002')) return reply({ 'ISBN:9780000000002': { title: 'A Catalogued Book', authors: [{ name: 'Ada Writer' }], cover: { large: 'https://covers.example/small.jpg' } } });
     return reply({});
   }
+  // Searched by title: one book, in English, with a big cover (a title in Arabic must not take it).
+  if (url.includes('openlibrary.org/search.json') && url.includes('title=')) return reply({ docs: [{ title: 'Searchable Book: A Subtitle', author_name: ['Bea Finder'], cover_i: 77, number_of_pages_median: 222 }] });
+  if (url === 'https://covers.openlibrary.org/b/id/77-L.jpg') return reply(new Uint8Array(big), 'image/jpeg');
+  if (url.includes('googleapis.com/books') && url.includes('intitle')) return reply({ totalItems: 0 });
   if (url.includes('googleapis.com/books')) {
     if (!url.includes('9780000000002')) return reply({ totalItems: 0 });
     return reply({ items: [{ id: 'vol1', volumeInfo: { title: 'A Catalogued Book', authors: ['Ada Writer'], pageCount: 412, industryIdentifiers: [{ type: 'ISBN_13', identifier: '9780000000002' }], imageLinks: { thumbnail: 'http://books.google.com/books/content?id=vol1&printsec=frontcover&img=1&zoom=1&edge=curl' } } }] });
