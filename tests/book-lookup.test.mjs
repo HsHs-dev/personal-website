@@ -29,3 +29,11 @@ test('secondary catalog keeps Arabic metadata and requires the requested edition
   );
   assert.equal(googleEdition(html, '9780735211292'), undefined);
 });
+
+test('catalogue titles are tidied for the shelf', async () => {
+  const { tidyTitle } = await import('../scripts/book-lookup.mjs');
+  assert.equal(tidyTitle("Computer Systems: A Programmer's Perspective (3rd Edition)"), 'Computer Systems: A Programmer’s Perspective');
+  assert.equal(tidyTitle('Clean Code [Revised]'), 'Clean Code');
+  assert.equal(tidyTitle('The Elements of Computing Systems, second edition'), 'The Elements of Computing Systems, second edition');
+  assert.equal(tidyTitle('النظرات'), 'النظرات');
+});

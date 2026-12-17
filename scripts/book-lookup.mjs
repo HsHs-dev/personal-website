@@ -92,5 +92,15 @@ export async function lookupBook(isbn) {
     const bytes = await page?.arrayBuffer().catch(() => undefined);
     take(bytes && googleEdition(Buffer.from(bytes), isbn));
   }
+  found.title &&= tidyTitle(found.title);
+  found.author &&= found.author.replace(/(\w)'(\w)/g, '$1’$2');
   return found;
+}
+
+/** Catalogue titles, shelf-ready: no "(3rd Edition)" on the end, and proper apostrophes. */
+export function tidyTitle(title) {
+  return title
+    .replace(/\s*[([](?:[^)\]]*\b(?:edition|ed\.)|revised|updated)[^)\]]*[)\]]\s*$/i, '')
+    .replace(/(\w)'(\w)/g, '$1’$2')
+    .trim();
 }
