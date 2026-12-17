@@ -17,7 +17,7 @@ test('every page opens directly on phone and desktop without horizontal overflow
       await expect(page.locator('main:not([hidden]) h1')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' at ' + width).toBe(true);
       // No navigation bar: the home key bottom left everywhere, and in every room its little door back.
-      await expect(page.locator('.house-mark')).toBeVisible();
+      await expect(page.locator('.sound-toggle')).toBeVisible();
       await expect(page.locator('.room-exit')).toHaveCount(path === '/' ? 0 : 1);
     }
   }
@@ -91,11 +91,11 @@ test('primary links have usable touch target sizes', async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await expect(page.locator('.hall-lamp-chain')).toBeVisible({ timeout: 60_000 });
-    const targets = await page.locator('.house-mark, .sound-toggle, .hds-label, .hall-lamp-chain').evaluateAll((elements) => elements.map((element) => {
+    const targets = await page.locator('.hall-sign-links a, .sound-toggle, .hds-label, .hall-lamp-chain').evaluateAll((elements) => elements.map((element) => {
       const box = element.getBoundingClientRect();
       return { width: box.width, height: box.height };
     }));
-    expect(targets.length).toBe(7);
+    expect(targets.length).toBe(10);
     for (const target of targets) {
       expect(target.width).toBeGreaterThanOrEqual(44);
       expect(target.height).toBeGreaterThanOrEqual(44);

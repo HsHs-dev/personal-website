@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import '@fontsource/sriracha/400.css';
@@ -8,26 +9,29 @@ import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/cormorant-garamond/500-italic.css';
 import '@fontsource-variable/fraunces';
 import { DoorGallery } from '../../components/doors';
-import type { DoorId } from '../../components/doors/types';
+import type { DoorGalleryHandle, DoorId, HallReport } from '../../components/doors/types';
 import { navigate } from '../useRoute';
 import { play, preload, wantAmbience } from '../sound';
 import { ChalkDoorLoader } from './ChalkDoorLoader';
 import { ChalkLink } from './ChalkLink';
 import { RugEgg } from './RugEgg';
-import { SideWall } from './SideWall';
-import type { HallLayout } from './SideWall';
-import { useTheme } from '../theme';
+import { HallSign } from './HallSign';
+import { toggleTheme, useTheme } from '../theme';
 import './home.css';
 
 gsap.registerPlugin(useGSAP);
 
+/** Wide enough for the hall's sign to stand on the floor, bottom left; narrower, it hangs along the top. */
+const SIGN_ON_FLOOR = 1200;
+
 /**
- * Floor kept in front of the doors, in pixels (door labels, the rug and the chalk invitation), and the
- * strip of the stage the right-hand wall takes.
+ * Floor kept in front of the doors, in pixels (door labels, the rug and the chalk invitation), the
+ * strip of the stage the right-hand wall takes, and (on narrower screens) a band at the top for the sign.
  */
 const HALL = {
   floorSpace: 330,
   side: (width: number, grid: boolean) => Math.round(grid ? Math.max(58, width * 0.15) : Math.min(260, Math.max(150, width * 0.14))),
+  top: (width: number, grid: boolean) => (!grid && width >= SIGN_ON_FLOOR ? 0 : grid ? 104 : 92),
 };
 
 /**
@@ -36,40 +40,41 @@ const HALL = {
  */
 export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean; exitFrom?: DoorId | null }) {
   const room = useRef<HTMLDivElement>(null);
+  const gallery = useRef<DoorGalleryHandle>(null);
   const theme = useTheme();
-  const [layout, setLayout] = useState<HallLayout | null>(null);
+  const [report, setReport] = useState<HallReport | null>(null);
   // Where the window's light lands on the floor, traced by the scene from the same sun that lights the wall.
   const [floorLight, setFloorLight] = useState<[number, number][][]>([]);
   // The chalk door stays until the hall is ready, then plays its opening and removes itself.
   const [sceneReady, setSceneReady] = useState(false);
   const [loaderGone, setLoaderGone] = useState(false);
   const hideLoader = useCallback(() => setLoaderGone(true), []);
-  // While a door is being entered, the page's own layers (floor, rug, chalk, plaque) get out of the camera's way.
-  const [entering, setEntering] = useState(false);
-  // Coming back out of a room the page's layers start where an entry left them and glide back.
-  const [snap, setSnap] = useState(false);
 
   // Stable handlers: the door scene never needs to hear about a re-render of this page.
   const markReady = useCallback(() => setSceneReady(true), []);
-  const followStatus = useCallback((status: string) => {
-    if (status === 'exiting') {
-      // Start where an entry left them (no transition), then glide back as the camera clears the doorway.
-      setSnap(true); setEntering(true);
-      requestAnimationFrame(() => requestAnimationFrame(() => setSnap(false)));
-      window.setTimeout(() => setEntering(false), 320);
-      return;
-    }
-    setEntering(status === 'entering' || status === 'arrived');
-  }, []);
-  const followLayout = useCallback(({ floor, floorHeight, grid, side }: { floor: number; floorHeight: number; grid: boolean; side: number }) => {
+  const followLayout = useCallback((next: HallReport) => {
     // The scene decides where the floor meets the wall; the page's floor, rug and chalk follow it.
     const node = room.current;
     if (!node) return;
-    node.style.setProperty('--floor-line', `${floor}px`);
-    node.style.setProperty('--floor-h', `${floorHeight}px`);
-    node.style.setProperty('--side', `${side}px`);
-    node.dataset.layout = grid ? 'stacked' : 'row';
-    setLayout({ width: node.clientWidth, height: node.clientHeight, floor, side, grid });
+    node.style.setProperty('--floor-line', `${next.floor}px`);
+    node.style.setProperty('--floor-h', `${next.floorHeight}px`);
+    node.style.setProperty('--side', `${next.side}px`);
+    node.dataset.layout = next.grid ? 'stacked' : 'row';
+    node.dataset.sign = !next.grid && node.clientWidth >= SIGN_ON_FLOOR ? 'floor' : 'top';
+    setReport(next);
+  }, []);
+  /**
+   * Going into a door and coming back out, the page's own layers move with the camera, frame by frame:
+   * the floor slides away under it (and back), and what lies on the floor fades as the doorway nears.
+   */
+  const followTravel = useCallback((travel: number) => {
+    const node = room.current;
+    if (!node) return;
+    const floor = node.querySelector<HTMLElement>('.home-floor');
+    if (floor) floor.style.transform = travel ? `translateY(${(travel * 70).toFixed(2)}%) scaleX(${(1 + travel * 0.6).toFixed(3)})` : '';
+    const fade = travel ? String(Math.max(0, 1 - travel * 3.2).toFixed(3)) : '';
+    node.querySelectorAll<HTMLElement>('.home-front, .home-floor-light, .hall-sign, .home-plaque-floor, .hall-controls').forEach((layer) => { layer.style.opacity = fade; });
+    if (travel) node.dataset.entering = ''; else delete node.dataset.entering;
   }, []);
 
   // The afternoon outside belongs to this room only: it fades in here and out when the visitor leaves.
@@ -94,7 +99,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
         .from('.home-doors', { opacity: 0, duration: 0.6 }, 0.25)
         .from('.home-rug-egg', { opacity: 0, y: 12, duration: 0.9 }, 0.5)
         .from('.home-contact', { opacity: 0, duration: 0.8 }, 0.9)
-        .from('.side-wall', { opacity: 0, duration: 0.8 }, 0.3);
+        .from('.hall-sign', { opacity: 0, y: 10, duration: 0.8 }, 0.35);
     });
   }, { scope: room, dependencies: [sceneReady] });
 
@@ -107,7 +112,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   );
 
   return (
-    <div className="home-room" ref={room} data-entering={entering || undefined} data-snap={snap || undefined}>
+    <div className="home-room" ref={room}>
       <svg className="home-defs" width="0" height="0" aria-hidden="true" focusable="false">
         {/* Chalk: the stroke is eaten by fine grain and wobbles slightly, like dusty chalk on wood. */}
         <filter id="chalk" x="-5%" y="-20%" width="110%" height="140%">
@@ -119,7 +124,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
         </filter>
       </svg>
 
-      <h1 id="home-title" tabIndex={-1} className="home-visually-hidden">Hassan’s Digital Space</h1>
+      <HallSign plaque={plaque} />
 
       {/* The floor sits behind the doors; the scene draws the wall, the doors and their shadows over it. */}
       <div className="home-floor" aria-hidden="true" />
@@ -133,6 +138,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
       {/* Door sounds come from the doors themselves, so the shared click tap stays out of it. */}
       <div data-sound="none">
         <DoorGallery
+          ref={gallery}
           className="home-doors"
           mood={theme === 'dark' ? 'night' : 'afternoon'}
           hall={HALL}
@@ -146,14 +152,31 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
           onHallLayout={followLayout}
           hideLoading
           onReady={markReady}
-          onStatusChange={followStatus}
+          onTravel={followTravel}
           style={{ background: 'transparent' }}
         />
       </div>
 
-      {/* The brass plaque: on the side wall when there is room, else top left of the back wall. */}
-      {layout && <SideWall layout={layout} theme={theme}>{plaque}</SideWall>}
-      {layout?.grid && <div className="home-plaque-corner">{plaque}</div>}
+      {/* The side wall's clock and lamp are drawn by the scene; these are the page's controls over them. */}
+      {report && sceneReady && (
+        <div className="hall-controls">
+          {report.clock && <HallClock {...report.clock} />}
+          {report.lamp && (
+            <button
+              className="hall-lamp-chain"
+              type="button"
+              data-press="led-blacklight"
+              aria-pressed={theme === 'dark'}
+              aria-label={theme === 'dark' ? 'Pull the lamp chain: switch to daytime' : 'Pull the lamp chain: switch to night'}
+              title={theme === 'dark' ? 'Daytime' : 'Night'}
+              style={{ left: report.lamp.x, top: report.lamp.y, width: report.lamp.width, height: report.lamp.height }}
+              onClick={() => { gallery.current?.pullChain(); toggleTheme(); }}
+            />
+          )}
+        </div>
+      )}
+      {/* Narrow screens: the plaque lies bottom left on the floor (the sign has the top). */}
+      <div className="home-plaque-floor">{plaque}</div>
 
       <div className="home-front">
         <RugEgg />
@@ -167,4 +190,16 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
 
     </div>
   );
+}
+
+const spokenTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit' });
+
+/** The clock's time, for anyone who cannot see it: a label laid over the clock the scene draws. */
+function HallClock({ x, y, size }: { x: number; y: number; size: number }) {
+  const [time, setTime] = useState(() => spokenTime.format(new Date()));
+  useEffect(() => {
+    const timer = window.setInterval(() => setTime(spokenTime.format(new Date())), 15000);
+    return () => clearInterval(timer);
+  }, []);
+  return <div className="hall-clock" role="img" aria-label={`A wall clock showing Hassan’s time in Riyadh: ${time}`} style={{ left: x - size / 2, top: y - size / 2, width: size, height: size } as CSSProperties} />;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { books, notes, projects, topics } from './content/house';
 import { metadata } from './content/metadata';
-import { HouseCorner, RoomExit } from './site/HouseCorner';
+import { HouseCorner, RoomExit, RoomLightChain } from './site/HouseCorner';
 import { AboutJourney } from './site/about/AboutJourney';
 import { Contact } from './site/Postcard';
 import { Book, Garden, Library, Note, Project, Work } from './site/Rooms';
@@ -93,6 +93,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
         </main>
       )}
       {path && <RoomExit room={roomOf(path)} />}
+      {path && <RoomLightChain />}
       <HouseCorner />
     </div>
   );

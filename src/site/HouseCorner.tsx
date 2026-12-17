@@ -1,20 +1,52 @@
 import { useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { clickSound, isMuted, onMuteChange, setMuted } from './sound';
+import { toggleTheme, useTheme } from './theme';
 
 /**
- * No navigation bar: the doors in the hall are the way into each room. What stays is a small corner,
- * bottom left: the pixel portrait (home) and the sound switch.
+ * No navigation bar: the doors in the hall are the way into each room, and the hall's sign carries the
+ * name and the face. What stays everywhere is a small corner, bottom right: the sound switch.
  */
 export function HouseCorner() {
   return (
     <div className="house-corner">
-      <a className="house-mark" href="/" data-press="hi75-soft" aria-label="Hassan’s Digital Space, the hall" title="Hassan’s Digital Space">
-        {/* The pixel portrait, pre-scaled smoothly for each screen density. */}
-        <img src="/brand/mark-40.webp" srcSet="/brand/mark-40.webp 1x, /brand/mark-80.webp 2x, /brand/mark-120.webp 3x" width="40" height="40" alt="" decoding="async" />
-      </a>
       <SoundToggle />
     </div>
+  );
+}
+
+/**
+ * In every room, top right beside its little door: a brass pull chain, like the one on the hall's lamp.
+ * A pull switches the whole house between day and night without going back to the hall.
+ */
+export function RoomLightChain() {
+  const theme = useTheme();
+  const night = theme === 'dark';
+  return (
+    <button
+      className="room-chain"
+      type="button"
+      data-press="led-blacklight"
+      aria-pressed={night}
+      aria-label={night ? 'Pull the light chain: switch to daytime' : 'Pull the light chain: switch to night'}
+      title={night ? 'Daytime' : 'Night'}
+      onClick={(event) => {
+        // Down and back up with a swing, even when the visitor clicks rather than holds.
+        const chain = event.currentTarget;
+        chain.classList.remove('is-pulled');
+        void chain.offsetWidth;
+        chain.classList.add('is-pulled');
+        toggleTheme();
+      }}
+    >
+      <svg viewBox="0 0 16 96" aria-hidden="true">
+        <defs>
+          <linearGradient id="room-chain-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4d98f" /><stop offset=".55" stopColor="#b48a3a" /><stop offset="1" stopColor="#6e4f1b" /></linearGradient>
+        </defs>
+        <path d="M8 0 V74" stroke="#c9a24f" strokeWidth="2.2" strokeDasharray="2.6 1.6" />
+        <path d="M8 72 C 3 79, 4 88, 8 92 C 12 88, 13 79, 8 72 Z" fill="url(#room-chain-brass)" stroke="#6e4f1b" strokeWidth=".7" />
+      </svg>
+    </button>
   );
 }
 

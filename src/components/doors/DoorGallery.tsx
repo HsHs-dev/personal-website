@@ -16,7 +16,7 @@ export const DoorGallery = forwardRef<DoorGalleryHandle, DoorGalleryProps>(funct
   return <DoorGalleryScene key={JSON.stringify([idsKey, maxPixelRatio])} {...props} idsKey={idsKey} maxPixelRatio={maxPixelRatio} ref={ref} />;
 });
 
-const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, hrefForDoor, onEnterStart, onError, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, hall, onHoverChange, onFloorLight, onHallLayout, hideLoading = false, onReady, onStatusChange, resetKey, exitFrom, className = '', style }, ref) {
+const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, hrefForDoor, onEnterStart, onError, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, hall, onHoverChange, onFloorLight, onHallLayout, hideLoading = false, onReady, onStatusChange, resetKey, exitFrom, onTravel, className = '', style }, ref) {
   const ids = useMemo(() => idsKey.split(',') as DoorId[], [idsKey]);
   const systemReduced = useSystemReducedMotion();
   const reduced = reducedMotion ?? systemReduced;
@@ -33,9 +33,9 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
   const [navigationError, setNavigationError] = useState('');
   const descriptionId = useId();
   const busy = status === 'entering' || status === 'arrived' || status === 'exiting' || status === 'error';
-  const latest = useRef({ mood, reduced, onError, hall, onFloorLight, onHallLayout });
+  const latest = useRef({ mood, reduced, onError, hall, onFloorLight, onHallLayout, onTravel });
   // Callbacks are read through a ref, so a parent passing fresh functions never touches the scene.
-  useEffect(() => { latest.current = { mood, reduced, onError, hall, onFloorLight, onHallLayout }; });
+  useEffect(() => { latest.current = { mood, reduced, onError, hall, onFloorLight, onHallLayout, onTravel }; });
   useEffect(() => { engine.current?.setMood(mood); }, [mood]);
   useEffect(() => { engine.current?.setReducedMotion(reduced); }, [reduced]);
 
@@ -46,7 +46,7 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
     setStatus(engine.current || sceneError ? 'ready' : 'loading');
     setSelected(null); setNavigationError(''); setHovered(null);
   }, [sceneError]);
-  useImperativeHandle(ref, () => ({ reset }), [reset]);
+  useImperativeHandle(ref, () => ({ reset, pullChain: () => engine.current?.pullChain() }), [reset]);
 
   function playSound(id: DoorId) {
     if (sound) { try { onDoorSound?.(id); } catch { /* Optional host audio cannot block navigation. */ } }
@@ -91,7 +91,7 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
       clearTimeout(timer.id);
       if (cancelled || !canvas.current || !stage.current || !veil.current) return;
       const built = await module.createDoorScene({
-        canvas: canvas.current, container: stage.current, veil: veil.current, labels: labels.current, ids, hall: latest.current.hall, onFloorLight: panes => latest.current.onFloorLight?.(panes), onHallLayout: layout => latest.current.onHallLayout?.(layout), mood: latest.current.mood, reducedMotion: latest.current.reduced, maxPixelRatio,
+        canvas: canvas.current, container: stage.current, veil: veil.current, labels: labels.current, ids, hall: latest.current.hall, onFloorLight: panes => latest.current.onFloorLight?.(panes), onHallLayout: layout => latest.current.onHallLayout?.(layout), onTravel: travel => latest.current.onTravel?.(travel), mood: latest.current.mood, reducedMotion: latest.current.reduced, maxPixelRatio,
         onSelect: id => { void selectRef.current(id); },
         onHover: id => { if (mounted.current) setHovered(id); },
         onError: error => { if (mounted.current) { setSceneError(error.message); latest.current.onError?.(error); } },

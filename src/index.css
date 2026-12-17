@@ -37,21 +37,20 @@ img, svg { max-width: 100%; }
 .site[data-room="home"] > main { flex: 1; min-height: 0; width: 100%; }
 @media (max-width: 599px) { .site[data-room="home"] { height: auto; min-height: 100svh; } }
 
-/* No navigation bar. Bottom left, always: the pixel portrait (home) and the sound switch, two small
-   round keys on a little shelf of their own. */
+/* No navigation bar. Bottom right, always: the sound switch, a small round key. */
 .house-corner {
   --corner-ink: #4a2210;
   --corner-key: rgb(255 244 228 / 0.9);
   position: fixed;
   z-index: 40;
-  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
   bottom: max(12px, env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   gap: 8px;
 }
 :root[data-theme="dark"] .house-corner { --corner-ink: #f3e6cf; --corner-key: rgb(28 32 48 / 0.88); }
-.house-mark, .sound-toggle {
+.sound-toggle {
   display: inline-grid;
   place-items: center;
   width: 46px;
@@ -66,10 +65,36 @@ img, svg { max-width: 100%; }
   backdrop-filter: blur(6px);
   transition: transform 460ms var(--spring), box-shadow 160ms ease, background-color 200ms ease;
 }
-.house-mark img { width: 34px; height: 34px; transition: transform 520ms var(--spring-bouncy); }
-.house-mark:active, .sound-toggle:active { transform: translateY(3px); box-shadow: 0 0 0 transparent, inset 0 2px 3px color-mix(in srgb, var(--corner-ink), transparent 80%); transition-duration: 80ms; }
-.house-mark:active img { transform: scale(0.86) rotate(4deg); transition-duration: 90ms; }
-.house-mark:focus-visible, .sound-toggle:focus-visible, .room-exit:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.sound-toggle:active { transform: translateY(3px); box-shadow: 0 0 0 transparent, inset 0 2px 3px color-mix(in srgb, var(--corner-ink), transparent 80%); transition-duration: 80ms; }
+.sound-toggle:focus-visible, .room-exit:focus-visible, .room-chain:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* Every room: a brass pull chain hanging from the top edge, beside the little door. A pull switches day
+   and night; it comes down, springs back and swings a little. */
+.room-chain {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  right: calc(max(14px, env(safe-area-inset-right)) + 76px);
+  width: 44px;
+  height: 104px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  transform-origin: 50% 0;
+}
+.room-chain svg { display: block; width: 16px; height: 96px; margin: 0 auto; overflow: visible; filter: drop-shadow(1px 3px 2px rgb(0 0 0 / 0.25)); }
+.room-chain.is-pulled { animation: chain-pull 1.4s ease-out; }
+@keyframes chain-pull {
+  0% { translate: 0 0; rotate: 0deg; }
+  8% { translate: 0 14px; rotate: 0deg; }
+  22% { translate: 0 0; rotate: 7deg; }
+  40% { rotate: -5deg; }
+  58% { rotate: 3deg; }
+  76% { rotate: -1.5deg; }
+  100% { translate: 0 0; rotate: 0deg; }
+}
+@media (hover: hover) and (pointer: fine) { .room-chain:hover:not(.is-pulled) { rotate: 3deg; transition: rotate 300ms var(--spring); } }
 
 /* Sound: while sound is on its waves breathe slowly; muted, they fold away. */
 .sound-toggle[aria-pressed="true"] { opacity: 0.8; }
@@ -91,9 +116,9 @@ img, svg { max-width: 100%; }
   top: max(12px, env(safe-area-inset-top));
   right: max(14px, env(safe-area-inset-right));
   display: block;
-  width: 44px;
-  height: 70px;
-  perspective: 240px;
+  width: 60px;
+  height: 96px;
+  perspective: 300px;
   filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.22));
   transition: transform 420ms var(--spring);
 }
@@ -104,9 +129,8 @@ img, svg { max-width: 100%; }
 @media (hover: hover) and (pointer: fine) {
   .room-exit:hover { transform: translateY(-2px); }
   .room-exit:hover .room-exit-leaf { transform: rotateY(-28deg); }
-  .house-mark:hover, .sound-toggle:hover { transform: translateY(-2px); }
-  .house-mark:hover img { transform: translateY(-2px) rotate(-9deg) scale(1.06); }
-  .house-mark:active:hover, .sound-toggle:active:hover { transform: translateY(3px); }
+  .sound-toggle:hover { transform: translateY(-2px); }
+  .sound-toggle:active:hover { transform: translateY(3px); }
 }
 .room-exit:focus-visible .room-exit-leaf { transform: rotateY(-28deg); }
 
@@ -137,7 +161,7 @@ img, svg { max-width: 100%; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 /* Layout: every page shares one column and one left edge. */
-.page-shell { max-width: var(--content); margin: 0 auto; padding: 72px 24px 112px; }
+.page-shell { max-width: var(--content); margin: 0 auto; padding: 96px 24px 112px; }
 .page-shell--room { max-width: none; padding: 0; }
 .page-column { max-width: var(--measure); margin-inline: auto; }
 .section-gap { margin-top: 64px; }

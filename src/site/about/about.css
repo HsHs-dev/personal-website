@@ -89,8 +89,8 @@
 .journey-tabs button[aria-current] { box-shadow: -2px 2px 0 rgb(37 48 122 / 0.12), inset 4px 0 0 var(--ink); }
 .journey-tabs button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (max-width: 759px) {
-  /* Along the bottom, starting after the corner keys (home and sound). */
-  .journey-tabs { top: auto; bottom: 0; right: 0; left: 116px; translate: none; flex-direction: row; justify-content: flex-start; gap: 3px; padding: 0 6px 0 0; }
+  /* Along the bottom, stopping short of the sound key in the corner. */
+  .journey-tabs { top: auto; bottom: 0; right: 66px; left: 4px; translate: none; flex-direction: row; justify-content: flex-start; gap: 3px; padding: 0 6px 0 0; }
   .journey-tabs button { min-width: 34px; flex: 1 1 0; max-width: 48px; padding: 8px 2px 6px; border-radius: 12px 12px 0 0; translate: 0 8px; font-size: 1.05rem; }
   .journey-hint { bottom: 60px; }
 }

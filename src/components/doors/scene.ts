@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createDoorModel } from './art/models';
 import { WINDOW_PANES, contactShadowTexture, createWindowGobo, plasterTexture } from './art/light';
+import { createSideWall } from './art/sidewall';
 import { DOOR_IDS } from './catalog';
 import { entryFrame, ENTER_DURATION, REDUCED_ENTER_DURATION } from './transition';
-import type { DoorId, DoorMood } from './types';
+import type { DoorId, DoorMood, HallReport } from './types';
 
 interface SceneOptions {
   canvas: HTMLCanvasElement;
@@ -16,9 +17,12 @@ interface SceneOptions {
   reducedMotion: boolean;
   maxPixelRatio: number;
   /** Frame the doors inside a room: a wall behind them and the floor line at this fraction of the height. */
-  hall?: { floorSpace: number; side?: (width: number, grid: boolean) => number } | null;
-  /** In the hall: where the floor line falls (px from the top), how tall the floor is, the arrangement, and the side wall's width. */
-  onHallLayout?: (layout: { floor: number; floorHeight: number; grid: boolean; side: number }) => void;
+  hall?: { floorSpace: number; side?: (width: number, grid: boolean) => number; top?: (width: number, grid: boolean) => number } | null;
+  /** In the hall: where the floor line falls (px from the top), how tall the floor is, the arrangement, the side wall's width,
+   *  and where its clock and lamp are on screen (for the page's own controls over them). */
+  onHallLayout?: (layout: HallReport) => void;
+  /** During a doorway move: how far the camera has travelled into the door (0 out in the hall, 1 in the doorway). */
+  onTravel?: (travel: number) => void;
   /** In the hall: where the window's light falls on the floor in front of the doors, in stage pixels. */
   onFloorLight?: (panes: [number, number][][]) => void;
   onSelect: (id: DoorId) => void;
@@ -28,6 +32,7 @@ interface SceneOptions {
 
 /** The colour each room's doorway fills the view with, going in and coming out. */
 const VEIL: Record<DoorId, string> = { about: '#f4ecdd', work: '#e4e5da', library: '#49392f', garden: '#172f30' };
+const NIGHT_VEIL: Record<DoorId, string> = { about: '#0e1120', work: '#18110d', library: '#1c100e', garden: '#0c1a1a' };
 const EXIT_DURATION = 1.05;
 
 /** Yield to the browser so loading animations keep moving while the hall is built. */
@@ -120,10 +125,10 @@ export async function createDoorScene(options: SceneOptions) {
     upperSkirting.position.y = 5.86;
     landing.add(deck, nosing, upperSkirting);
     for (const part of [skirting, deck, nosing, upperSkirting]) { part.receiveShadow = true; part.castShadow = part === deck; }
-    // The antique lamp on the right wall: off by day; at night a warm pool on the right of the hall.
-    const lamp = new THREE.PointLight('#ffad5a', 0, 0, 2);
-    scene.add(wall, skirting, landing, light, light.target, lamp);
-    return { wall, light, contacts, landing, gobo, lamp };
+    scene.add(wall, skirting, landing, light, light.target);
+    // The right-hand wall, its clock and its pull-chain lamp (off by day, a warm pool at night).
+    const side = createSideWall(scene);
+    return { wall, light, contacts, landing, gobo, side, lamp: side.lampLight };
   })() : null;
 
   // Artwork resources are owned by this scene, never shared across mounts.
@@ -179,11 +184,15 @@ export async function createDoorScene(options: SceneOptions) {
 
   let moodInitialized = false;
   let moodTransition: { elapsed: number; apply: (t: number) => void } | null = null;
-  const moodColors = [backdrop, sun.color, hemisphere.color, hemisphere.groundColor, fill.color, floor.material.color, ...(hallParts ? [hallParts.light.color, (hallParts.wall.material as THREE.MeshStandardMaterial).color] : [])];
-  const moodNumbers = () => [sun.intensity, hemisphere.intensity, fill.intensity, floor.material.opacity, hallParts?.light.intensity ?? 0, hallParts?.lamp.intensity ?? 0];
+  const moodColors = [backdrop, sun.color, hemisphere.color, hemisphere.groundColor, fill.color, floor.material.color, ...(hallParts ? [hallParts.light.color, (hallParts.wall.material as THREE.MeshStandardMaterial).color, hallParts.side.wallMaterial.color] : [])];
+  let nightness = 0;
+  const moodNumbers = () => [sun.intensity, hemisphere.intensity, fill.intensity, floor.material.opacity, hallParts?.light.intensity ?? 0, hallParts?.lamp.intensity ?? 0, nightness, scene.environmentIntensity];
   function applyNumbers(values: number[]) {
     [sun.intensity, hemisphere.intensity, fill.intensity, floor.material.opacity] = values;
-    if (hallParts) [hallParts.light.intensity, hallParts.lamp.intensity] = [values[4], values[5]];
+    if (hallParts) {
+      [hallParts.light.intensity, hallParts.lamp.intensity, nightness, scene.environmentIntensity] = [values[4], values[5], values[6], values[7]];
+      hallParts.side.setNight(nightness);
+    }
   }
   let currentMood: DoorMood | null = null;
   function setMood(mood: DoorMood) {
@@ -234,11 +243,15 @@ export async function createDoorScene(options: SceneOptions) {
         scene.environmentIntensity = 0.05;
         // Under the moon the warm plaster reads cool and grey.
         (hallParts.wall.material as THREE.MeshStandardMaterial).color.set('#ab9c9a');
+        hallParts.side.wallMaterial.color.set('#ab9c9a');
+        nightness = 1;
       } else {
         hallParts.light.color.set('#ffa63f');
         hallParts.lamp.intensity = 0;
         scene.environmentIntensity = 0.18;
         (hallParts.wall.material as THREE.MeshStandardMaterial).color.set('#d6a377');
+        hallParts.side.wallMaterial.color.set('#d6a377');
+        nightness = 0;
       }
     }
     for (const { model } of models) model.root.traverse(object => {
@@ -254,7 +267,7 @@ export async function createDoorScene(options: SceneOptions) {
         applyNumbers(numbersBefore.map((value, i) => THREE.MathUtils.lerp(value, numbersAfter[i], t)));
       };
       moodTransition = { elapsed: 0, apply }; apply(0);
-    } else moodTransition = null;
+    } else { moodTransition = null; hallParts?.side.setNight(nightness); }
     moodInitialized = true;
     invalidate(true);
   }
@@ -268,13 +281,17 @@ export async function createDoorScene(options: SceneOptions) {
     }
   }
 
+  let report: HallReport | null = null;
+  let travel = 0;
   function fit() {
-    const width = Math.max(container.clientWidth, 1), height = Math.max(container.clientHeight, 1);
+    // A hidden hall (while a room is open) keeps its last layout: no shrinking to nothing and back.
+    if (!container.clientWidth || !container.clientHeight) return;
+    const width = container.clientWidth, height = container.clientHeight;
     // In the hall the stacked top row stands on a landing, with room under it for the lower row's labels.
     const upper = hall ? 7.8 : 5.7;
     let grid = width <= 1000 && ids.length > 2;
     const aspect = width / height;
-    let floorFraction = 0, side = 0;
+    let floorFraction = 0, side = 0, floorPx = 0;
     if (hall) {
       // Fit the doors to the room as large as they can be: a row of four, or two by two when that gives
       // bigger doors (phones, tablets standing up). The floor keeps a fixed band for labels, rug and chalk;
@@ -282,22 +299,24 @@ export async function createDoorScene(options: SceneOptions) {
       const floorBand = Math.min(hall.floorSpace, height * 0.42);
       // The right side wall takes a strip of the stage; the doors stand on the back wall that is left.
       const rowSide = hall.side?.(width, false) ?? 0, gridSide = hall.side?.(width, true) ?? 0;
+      // A band at the top kept for the page's own sign, where it asks for one.
+      const rowTop = hall.top?.(width, false) ?? 0, gridTop = hall.top?.(width, true) ?? 0;
       const rowWidth = ids.length * 3.35 + (width - rowSide < 1250 ? 2.2 : 4.4);
       // Doors with their crowns (arch, transom, pediment, arbor) stand about 5.3 tall.
       const tall = 5.3;
-      const rowScale = Math.min((width - rowSide) / rowWidth, (height - floorBand) / (tall + 0.5));
-      const gridScale = ids.length > 2 ? Math.min((width - gridSide) / 7.6, (height - floorBand) / (upper + tall + 1)) : 0;
+      const rowScale = Math.min((width - rowSide) / rowWidth, (height - floorBand - rowTop) / (tall + 0.5));
+      const gridScale = ids.length > 2 ? Math.min((width - gridSide) / 7.6, (height - floorBand - gridTop) / (upper + tall + 1)) : 0;
       // A row needs room for each door's label under it; otherwise stack two by two.
       const rowFits = (width - rowSide) / ids.length >= 215;
       grid = ids.length > 2 && (!rowFits || gridScale > rowScale * 1.08);
       side = grid ? gridSide : rowSide;
+      const top = grid ? gridTop : rowTop;
       const scale = grid ? gridScale : rowScale;
       const content = (grid ? upper + tall + 1 : tall + 0.5) * scale;
-      const spare = Math.max(0, height - floorBand - content);
-      const floorPx = content + spare * 0.3;
+      const spare = Math.max(0, height - floorBand - top - content);
+      floorPx = top + content + spare * 0.3;
       floorFraction = floorPx / height;
       baseHeight = height / scale;
-      options.onHallLayout?.({ floor: floorPx, floorHeight: height - floorPx, grid, side });
     }
     const columns = grid ? 2 : ids.length;
     if (!hall) baseHeight = Math.max(grid ? 10.5 : 6.6, (columns === 2 ? 7.1 : columns * 3.35 + 1.1) / aspect);
@@ -343,12 +362,33 @@ export async function createDoorScene(options: SceneOptions) {
       hallParts.light.angle = grid ? 0.19 : 0.2;
       hallParts.light.target.updateMatrixWorld();
       hallParts.landing.visible = grid;
-      // The lamp hangs on the side wall, out towards the room: just past the right edge of the back wall.
-      const wallEdge = baseTarget.x + (width / 2 - side) / unitPx;
-      hallParts.lamp.position.set(wallEdge + 0.4, grid ? upper + 3.2 : 4.3, 3.2);
       hallParts.landing.position.y = upper - 5.7;
+      // The side wall, from the back wall's own corner: its foot and skirting continue the back wall's.
+      // Measured with the camera at rest, even if a doorway move has it elsewhere right now.
+      const rest = new THREE.OrthographicCamera(camera.left, camera.right, camera.top, camera.bottom, camera.near, camera.far);
+      rest.position.copy(baseTarget).add(new THREE.Vector3(0, 2.3, 26)); rest.lookAt(baseTarget); rest.updateProjectionMatrix(); rest.updateMatrixWorld();
+      const toScreen = (point: THREE.Vector3) => { const p = point.clone().project(rest); return { x: (p.x * 0.5 + 0.5) * width, y: (-p.y * 0.5 + 0.5) * height }; };
+      const forward = new THREE.Vector3(); rest.getWorldDirection(forward);
+      const toWorld = (x: number, y: number, depth: number) => {
+        const origin = new THREE.Vector3((x / width) * 2 - 1, -(y / height) * 2 + 1, -1).unproject(rest);
+        return origin.addScaledVector(forward, (depth - origin.z) / forward.z);
+      };
+      const edge = baseTarget.x + (width / 2 - side) / unitPx;
+      const corner = width - side;
+      const foot = toScreen(new THREE.Vector3(edge, 0, -1.21)).y;
+      const skirtTop = toScreen(new THREE.Vector3(edge, 0.32, -1.21)).y;
+      // The eye: the middle of the back wall, a little under door-handle height.
+      const vy = toScreen(new THREE.Vector3(0, 2.2, -1.21)).y;
+      const placed = hallParts.side.layout({ width, height, corner, foot, skirtTop, vx: corner / 2, vy, unit: unitPx, toWorld, upper: grid ? upper : null });
+      const lampTop = toScreen(placed.lampTop), chainEnd = toScreen(placed.chainEnd);
+      report = {
+        floor: floorPx, floorHeight: height - floorPx, grid, side,
+        clock: placed.clock,
+        lamp: { x: Math.min(lampTop.x, chainEnd.x) - 26, y: lampTop.y - 10, width: Math.abs(chainEnd.x - lampTop.x) + 52, height: chainEnd.y - lampTop.y + 22 },
+      };
       models.forEach(({ model }, i) => hallParts.contacts[i].position.set(model.root.position.x + 0.28, model.root.position.y - 0.42, 0.45));
       reportFloorLight(width, height, floorFraction, grid);
+      if (report) options.onHallLayout?.(report);
     }
     // Tell the page where the doors stand, so its floor and rug line up with the 3D doors.
     const floorAt = (y: number) => ((-new THREE.Vector3(0, y, 0).project(camera).y * .5 + .5) * height).toFixed(1) + 'px';
@@ -412,13 +452,14 @@ export async function createDoorScene(options: SceneOptions) {
     veil.style.opacity = '0';
     models.forEach(({ model }) => { model.target = 0; model.angle = 0; model.hover = 0; model.pivot.rotation.y = 0; });
     labels.forEach(label => label.style.opacity = '1');
+    travel = 0; options.onTravel?.(0);
     fit();
     invalidate(true);
   }
   function enter(id: DoorId): Promise<void> {
     if (locked || disposed) return Promise.reject(new Error('A doorway transition is already running.'));
     locked = true;
-    veil.style.background = VEIL[id];
+    veil.style.background = (currentMood === 'night' ? NIGHT_VEIL : VEIL)[id];
     models.forEach(item => { item.model.hover = 0; item.model.target = item.id === id ? 1.14 : 0; });
     return new Promise((resolve, reject) => { entry = { id, elapsed: 0, duration: reduced ? REDUCED_ENTER_DURATION : ENTER_DURATION, reduced, resolve, reject }; });
   }
@@ -431,7 +472,7 @@ export async function createDoorScene(options: SceneOptions) {
     if (disposed) return Promise.resolve();
     if (entry) entry.reject(new DOMException('Door entry cancelled', 'AbortError'));
     locked = true;
-    veil.style.background = VEIL[id];
+    veil.style.background = (currentMood === 'night' ? NIGHT_VEIL : VEIL)[id];
     veil.style.opacity = '1';
     labels.forEach(label => { label.style.opacity = '0'; });
     models.forEach(({ id: other, model }) => { model.hover = 0; model.target = 0; if (other !== id) model.angle = 0; });
@@ -500,6 +541,11 @@ export async function createDoorScene(options: SceneOptions) {
     }
     let moved = false;
     for (const { model } of models) moved = model.update(dt, elapsed, reduced) || moved;
+    // The clock ticks once a second; the lamp's chain swings for a moment after a pull.
+    if (hallParts) {
+      if (hallParts.side.clock.tick()) invalidate();
+      if (hallParts.side.lamp.tick(dt)) invalidate();
+    }
     // Living details: the tree outside swaying in the sunbeam, the fireflies behind the garden glass.
     // 30 times a second, lighting only (no shadow pass), and they stop for good if this device takes
     // too long per frame, so they never cost smoothness.
@@ -513,7 +559,8 @@ export async function createDoorScene(options: SceneOptions) {
     }
     // A moving door moves its shadow too (on itself as well as the wall), so shadows follow it.
     // During an entry the veil covers the hall, so they can wait.
-    if (moved) invalidate(!entry || !!entry.reverse);
+    // Coming back out, shadows catch up only once the camera has nearly cleared the doorway.
+    if (moved) invalidate(!entry || (!!entry.reverse && travel < 0.3));
     if (!dirty && !entry && !moodTransition) return;
     dirty = false;
     if (entry) {
@@ -530,6 +577,8 @@ export async function createDoorScene(options: SceneOptions) {
       camera.lookAt(aim);
       camera.zoom = THREE.MathUtils.lerp(1, baseHeight / 1.35, frame.travel);
       camera.updateProjectionMatrix();
+      travel = frame.travel;
+      options.onTravel?.(done && entry.reverse ? 0 : frame.travel);
       veil.style.opacity = String(frame.veil);
       labels.forEach(label => { label.style.opacity = String(frame.labels); });
       if (done) {
@@ -565,6 +614,6 @@ export async function createDoorScene(options: SceneOptions) {
     // Keep the canvas context reusable for prop changes and React Fast Refresh.
     scene.clear(); renderer.dispose();
   }
-  return { hover, preview, enter, exit, reset, setMood, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
+  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
 }
 export type DoorScene = Awaited<ReturnType<typeof createDoorScene>>;

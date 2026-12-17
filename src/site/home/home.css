@@ -230,12 +230,9 @@
 .chalk-link:focus-visible { outline: 2px dashed var(--chalk); outline-offset: 4px; border-radius: 6px; }
 .chalk-link:active .chalk-text { transform: scale(0.97); }
 
-/* A small brass plaque low on the wall, right of the doors. */
+/* A small brass plaque: with the sign on the floor, under it; on narrow screens, bottom left of the floor. */
 .home-plaque {
-  position: absolute;
-  z-index: 2;
-  right: calc(var(--side, 0px) + clamp(14px, 2vw, 32px));
-  top: calc(var(--floor-line) - 78px);
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -316,17 +313,13 @@
   .loader-words { animation: none; opacity: 1; }
 }
 
-/* Entering a door: the camera dives in, so the floor slides away below it and the things lying on
-   it fade out at once. Timed with the camera move (it starts at about 0.18 s and lasts about 0.85 s). */
-.home-floor, .home-floor-light { transform-origin: 50% 0; transition: transform 0.85s 0.16s cubic-bezier(.45, 0, .55, 1), opacity 0.3s ease; }
-.home-front, .home-plaque { transition: opacity 0.22s ease; }
-.home-room[data-entering] .home-front,
-.home-room[data-entering] .home-plaque,
-.home-room[data-entering] .home-floor-light { opacity: 0; pointer-events: none; }
-.home-room[data-entering] .home-floor { transform: translateY(70%) scaleX(1.6); }
-@media (prefers-reduced-motion: reduce) {
-  .home-room[data-entering] .home-floor { transform: none; }
-}
+/* Entering a door (and coming back out), the scene moves the page's layers with its camera, frame by
+   frame (see HomeRoom): the floor slides away under it, and what lies on the floor fades. */
+/* Their own compositor layers, so moving and fading them each frame never repaints the chalk, the rug
+   or the blurred light (that repainting is what made the way back out stutter). */
+.home-floor { transform-origin: 50% 0; will-change: transform; }
+.home-front, .home-floor-light, .hall-sign, .home-plaque-floor, .hall-controls { will-change: opacity; }
+.home-room[data-entering] .home-front, .home-room[data-entering] .hall-sign, .home-room[data-entering] .hall-controls, .home-room[data-entering] .home-plaque-floor { pointer-events: none; }
 
 /* The retro pad for touch screens. */
 .konami { position: fixed; inset: 0; z-index: 900; display: grid; grid-template-columns: minmax(0, 420px); justify-content: center; align-content: end; padding: 0 12px max(24px, env(safe-area-inset-bottom)); }
@@ -424,69 +417,6 @@
   .chalk-text { font-size: 1.1rem; }
 }
 
-/* Coming back out of a room: jump to where an entry left the page's layers, then glide back. */
-.home-room[data-snap] .home-floor, .home-room[data-snap] .home-floor-light, .home-room[data-snap] .home-front, .home-room[data-snap] .home-plaque { transition: none; }
-
-/* The right-hand wall, in perspective: plaster lit by the afternoon (it faces the window), darker
-   into the corner, a skirting board along the floor. Its clock hangs on it; its lamp stands out from it. */
-.side-wall { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
-.side-wall-plane {
-  position: absolute;
-  transform-origin: 0 50%;
-  transform: rotateY(-90deg);
-  background:
-    linear-gradient(90deg, rgb(60 20 4 / 0.38) 0, rgb(60 20 4 / 0.12) 24px, transparent 70px),
-    linear-gradient(90deg, #b97a4f 0%, #cf9466 45%, #d69a6a 100%);
-  backface-visibility: visible;
-}
-.side-wall-skirting { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: linear-gradient(180deg, #8a4626, #6e3519); box-shadow: 0 -2px 0 rgb(0 0 0 / 0.12); }
-.wall-clock { position: absolute; filter: drop-shadow(3px 5px 4px rgb(40 12 2 / 0.35)); pointer-events: auto; }
-.wall-clock svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.wall-clock-hand { transform-origin: 50px 50px; transform-box: view-box; }
-.wall-clock-second { transition: rotate 180ms cubic-bezier(.3, 1.6, .5, 1); }
-@media (prefers-reduced-motion: reduce) { .wall-clock-second { display: none; } }
-
-/* The lamp: placed where it is fixed to the wall, scaled by how near that point is. */
-.hall-lamp { position: absolute; width: calc(92px * var(--k, 1)); height: calc(150px * var(--k, 1)); translate: -88% -24%; }
-.hall-lamp-art { position: absolute; inset: 0 0 auto 0; width: 100%; height: auto; overflow: visible; filter: drop-shadow(4px 6px 5px rgb(40 12 2 / 0.3)); }
-.hall-lamp-glow { position: absolute; left: 44%; top: 40%; width: 0; height: 0; pointer-events: none; }
-.hall-lamp-glow::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(420px * var(--k, 1)); height: calc(420px * var(--k, 1)); translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 214 150 / 0.55), rgb(255 170 90 / 0.18) 45%, transparent); mix-blend-mode: screen; opacity: 0; transition: opacity 500ms ease; }
-.side-wall[data-night] .hall-lamp-glow::before { opacity: 1; }
-.hall-lamp-chain {
-  position: absolute;
-  left: 52%;
-  top: 38%;
-  width: 44px;
-  height: calc(64px * var(--k, 1) + 16px);
-  min-height: 44px;
-  margin-left: -22px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: grab;
-  pointer-events: auto;
-  touch-action: manipulation;
-  transform-origin: 50% 0;
-  transition: translate 620ms var(--spring-bouncy), rotate 900ms var(--spring-bouncy);
-}
-.hall-lamp-chain svg { display: block; width: 12px; height: calc(64px * var(--k, 1)); margin: 0 auto; overflow: visible; }
-/* Pulled: down it comes, then it springs back with a little swing. */
-.hall-lamp-chain:active { translate: 0 10px; transition-duration: 90ms; cursor: grabbing; }
-@media (hover: hover) and (pointer: fine) { .hall-lamp-chain:hover { rotate: 4deg; } }
-.hall-lamp-chain:focus-visible { outline: 2px solid #fff3dc; outline-offset: 2px; border-radius: 8px; }
-.side-wall-pool { position: absolute; width: 0; height: 0; }
-.side-wall-pool::before { content: ''; position: absolute; width: 520px; height: 150px; translate: -60% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 180 100 / 0.34), transparent); mix-blend-mode: screen; opacity: 0; transition: opacity 500ms ease; }
-.side-wall[data-night] .side-wall-pool::before { opacity: 1; }
-.side-wall[data-night] .side-wall-plane {
-  background:
-    radial-gradient(circle at var(--lamp-x) var(--lamp-y), rgb(255 186 110 / 0.75) 0, rgb(214 128 66 / 0.32) 120px, transparent 300px),
-    linear-gradient(90deg, rgb(0 0 0 / 0.45) 0, rgb(0 0 0 / 0.15) 24px, transparent 70px),
-    linear-gradient(90deg, #262c45 0%, #34395a 60%, #3a3f60 100%);
-}
-.side-wall[data-night] .side-wall-skirting { background: linear-gradient(180deg, #3b2418, #2a170f); }
-.side-wall[data-night] .wall-clock { filter: drop-shadow(3px 5px 4px rgb(0 0 0 / 0.5)) brightness(0.92); }
-.home-room[data-entering] .side-wall { opacity: 0; transition: opacity 0.22s ease; }
-.side-wall { transition: opacity 0.4s ease; }
 
 /* Night in the hall: a full moon through the window (its panes pale blue on the floor), the room
    blue and dim, and the lamp's warm pool on the right. The scene relights the wall and the doors. */
@@ -505,8 +435,79 @@
 :root[data-theme="dark"] .site[data-room="home"] { background: #1b1a26; }
 :root[data-theme="dark"] .chalk-loader { background: radial-gradient(60% 50% at 30% 30%, rgb(150 180 255 / 0.18), transparent 70%), linear-gradient(180deg, #3a3550 0%, #34304a 62%, #3e2c2a 62%, #33262a 100%); }
 
-/* On the side wall the plaque is part of its surface, in its perspective. */
-.side-wall-plaque { position: absolute; translate: 0 -50%; pointer-events: auto; }
-.side-wall-plaque .home-plaque { position: relative; right: auto; top: auto; white-space: nowrap; font-size: 0.78rem; padding: 9px 13px; }
-.home-plaque-corner { position: absolute; z-index: 2; left: 12px; top: 12px; }
-.home-plaque-corner .home-plaque { position: relative; right: auto; top: auto; font-size: 0.62rem; }
+
+/* The hall's sign: Hassan's face and the name of the place, big, on the floor in the bottom left; on
+   narrower screens it hangs along the top of the back wall. Hovering the face or the name, he closes
+   his eyes and smiles. */
+.hall-sign {
+  --sign-bg: #8f4f2b;
+  position: absolute;
+  z-index: 3;
+  left: clamp(20px, 2.6vw, 48px);
+  bottom: clamp(18px, 3vh, 40px);
+  display: grid;
+  grid-template-columns: auto;
+  justify-items: start;
+  gap: 10px;
+  color: #fff1dc;
+}
+.hall-sign-id { display: flex; align-items: center; gap: clamp(10px, 1.2vw, 18px); cursor: default; }
+.hall-sign-face { position: relative; display: block; width: clamp(88px, 7.4vw, 136px); aspect-ratio: 1; flex: none; filter: drop-shadow(0 8px 10px rgb(40 12 2 / 0.38)); transition: transform 420ms var(--spring-bouncy); }
+.hall-sign-face img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hall-sign-happy { opacity: 0; transition: opacity 90ms linear; }
+.hall-sign-id:hover .hall-sign-happy, .hall-sign-id:active .hall-sign-happy { opacity: 1; }
+.hall-sign-id:hover .hall-sign-face { transform: translateY(-4px) rotate(-4deg) scale(1.04); }
+.hall-sign-title {
+  margin: 0;
+  font: 800 clamp(1.45rem, 2.05vw, 2.4rem)/0.98 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  color: #fff1dc;
+  text-shadow: 0 2px 0 rgb(74 34 16 / 0.55), 0 8px 18px rgb(40 12 2 / 0.35);
+  outline: none;
+}
+.hall-sign-title span { display: block; }
+.hall-sign-title span + span { color: #ffd59a; }
+.hall-sign-links { display: flex; gap: 8px; margin: 0; padding: 0 0 0 4px; list-style: none; }
+.hall-sign-links a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #fff1dc;
+  background: rgb(60 22 8 / 0.32);
+  box-shadow: inset 0 0 0 1px rgb(255 241 220 / 0.22), 0 3px 0 rgb(40 12 2 / 0.3);
+  transition: transform 420ms var(--spring), background-color 160ms ease;
+}
+.hall-sign-links svg { width: 20px; height: 20px; fill: currentColor; }
+.hall-sign-links svg.is-line { fill: none; }
+.hall-sign-links a:active { transform: translateY(2px) scale(0.94); transition-duration: 80ms; }
+.hall-sign-links a:focus-visible { outline: 2px solid #fff1dc; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .hall-sign-links a:hover { transform: translateY(-3px); background: rgb(60 22 8 / 0.5); } }
+.hall-sign-plaque { padding-left: 4px; }
+.home-plaque-floor { display: none; position: absolute; z-index: 3; left: 16px; bottom: 16px; }
+/* Narrower screens: the sign hangs along the top, the plaque goes to the floor's bottom left. */
+.home-room[data-sign='top'] .hall-sign { top: 14px; bottom: auto; left: 14px; grid-template-columns: auto auto; align-items: center; gap: 6px 14px; }
+.home-room[data-sign='top'] .hall-sign-face { width: clamp(58px, 8vw, 72px); }
+.home-room[data-sign='top'] .hall-sign-title { font-size: clamp(1.05rem, 2.6vw, 1.4rem); }
+.home-room[data-sign='top'] .hall-sign-title span { display: inline; }
+.home-room[data-sign='top'] .hall-sign-links { gap: 4px; }
+.home-room[data-sign='top'] .hall-sign-plaque { display: none; }
+.home-room[data-sign='top'] .home-plaque-floor { display: block; }
+.home-room[data-sign='top'] .home-plaque-floor .home-plaque { font-size: 0.6rem; }
+@media (max-width: 560px) {
+  .home-room[data-sign='top'] .hall-sign { grid-template-columns: auto; gap: 4px; }
+  .home-room[data-sign='top'] .hall-sign-id { gap: 10px; }
+  .home-room[data-sign='top'] .hall-sign-links { position: absolute; left: 66px; top: 36px; gap: 2px; }
+  .home-room[data-sign='top'] .hall-sign-links svg { width: 17px; height: 17px; }
+}
+
+/* The side wall's clock and lamp are the scene's; over them, the page's own controls: the clock's spoken
+   time, and the lamp's chain as a real button. */
+.hall-controls { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.hall-clock { position: absolute; pointer-events: auto; border-radius: 50%; }
+.hall-lamp-chain { position: absolute; padding: 0; border: 0; background: none; cursor: grab; pointer-events: auto; border-radius: 10px; min-width: 44px; min-height: 44px; }
+.hall-lamp-chain:active { cursor: grabbing; }
+.hall-lamp-chain:focus-visible { outline: 2px dashed #fff1dc; outline-offset: 2px; }
+:root[data-theme="dark"] .hall-sign { --sign-bg: #33262a; }
+:root[data-theme="dark"] .hall-sign-links a { background: rgb(10 12 24 / 0.4); }

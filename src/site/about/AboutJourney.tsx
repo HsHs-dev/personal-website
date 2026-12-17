@@ -184,20 +184,31 @@ export function AboutJourney() {
       // mascot and the story being written, and follows them down the page.
       const lantern = () => {
         const box = room.current?.getBoundingClientRect();
-        if (!box) return;
-        const a = head.getBoundingClientRect();
-        const step = Math.max(0, current.current - 1);
-        const b = current.current > 0 ? cards[step].getBoundingClientRect() : a;
-        const left = Math.min(a.left, b.left), right = Math.max(a.right, b.right);
-        const top = Math.min(a.top, b.top), bottom = Math.max(a.bottom, b.bottom);
+        if (!box || !tl) return;
+        // Where the light rests at step k: the mascot, and the story written at that step.
+        const restAt = (k: number) => (k > 0 ? cards[Math.min(k, cards.length) - 1].getBoundingClientRect() : head.getBoundingClientRect());
+        // Between two rests it slides from one story to the next with the walk, never jumping.
+        const time = tl.time();
+        let k = 0;
+        while (k < rests.length - 1 && rests[k + 1] <= time) k++;
+        const span = k < rests.length - 1 ? rests[k + 1] - rests[k] : 1;
+        const f = k < rests.length - 1 ? gsap.parseEase('power1.inOut')(Math.min(1, Math.max(0, (time - rests[k]) / span))) : 0;
+        const a = restAt(k), b = k < rests.length - 1 ? restAt(k + 1) : a;
+        const mix = (p: number, q: number) => p + (q - p) * f;
+        const story = { left: mix(a.left, b.left), right: mix(a.right, b.right), top: mix(a.top, b.top), bottom: mix(a.bottom, b.bottom) };
+        const me = head.getBoundingClientRect();
+        const left = Math.min(me.left, story.left), right = Math.max(me.right, story.right);
+        const top = Math.min(me.top, story.top), bottom = Math.max(me.bottom, story.bottom);
         const style = room.current!.style;
         style.setProperty('--lx', `${(left + right) / 2 - box.left}px`);
         style.setProperty('--ly', `${(top + bottom) / 2 - box.top}px`);
         style.setProperty('--lrx', `${Math.max(260, (right - left) / 2 + 170)}px`);
         style.setProperty('--lry', `${Math.max(220, (bottom - top) / 2 + 150)}px`);
       };
+      let tl: gsap.core.Timeline | null = null;
+      let rests: number[] = [];
 
-      const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
+      tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
       // Where the pen touches the paper: the path, each checkpoint, the first year. Played as the walk
       // crosses them (forward), and the path is rubbed out again when it goes back.
       const marks: { t: number; kind: 'line' | 'stroke'; length: number }[] = [];
@@ -235,7 +246,7 @@ export function AboutJourney() {
 
       // Stepping, as on momen.codes: each input plays one step at its own speed. Going back plays
       // it in reverse, faster; asking again in the same direction mid-step hurries it along.
-      const rests = Array.from({ length: entries.length + 1 }, (_, i) => tl.labels['s' + i]);
+      rests = Array.from({ length: entries.length + 1 }, (_, i) => tl!.labels['s' + i]);
       let tween: gsap.core.Tween | null = null;
       let tweenDir = 0;
       const go = (i: number, from?: number) => {
@@ -303,7 +314,7 @@ export function AboutJourney() {
     let lastAbs = 0;
     let lastFire = 0;
     const wheel = (event: WheelEvent) => {
-      if ((event.target as Element).closest?.('.house-corner, .room-exit, dialog')) return;
+      if ((event.target as Element).closest?.('.house-corner, .room-exit, .room-chain, dialog')) return;
       event.preventDefault();
       const d = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
       const abs = Math.abs(d);
@@ -319,7 +330,7 @@ export function AboutJourney() {
     let touchY: number | null = null;
     let touchX = 0;
     const touchStart = (event: TouchEvent) => {
-      touchY = (event.target as Element).closest?.('.house-corner, .room-exit, .journey-tabs, dialog') ? null : event.touches[0].clientY;
+      touchY = (event.target as Element).closest?.('.house-corner, .room-exit, .room-chain, .journey-tabs, dialog') ? null : event.touches[0].clientY;
       touchX = event.touches[0].clientX;
     };
     const touchMove = (event: TouchEvent) => {

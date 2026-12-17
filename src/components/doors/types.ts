@@ -28,9 +28,11 @@ export interface DoorGalleryProps {
    * Stand the doors in a room: a lit plaster wall behind them, sized to fill the stage, keeping
    * floorSpace pixels of floor in front of them (for labels and whatever the page puts there).
    */
-  hall?: { floorSpace: number; side?: (width: number, grid: boolean) => number };
-  /** In the hall: where the floor line falls, how tall the floor is, whether the doors stack, and the side wall's width. */
-  onHallLayout?: (layout: { floor: number; floorHeight: number; grid: boolean; side: number }) => void;
+  hall?: { floorSpace: number; side?: (width: number, grid: boolean) => number; top?: (width: number, grid: boolean) => number };
+  /** In the hall: where the floor line falls, how tall the floor is, whether the doors stack, the side wall's width, and where its clock and lamp are. */
+  onHallLayout?: (layout: HallReport) => void;
+  /** During a doorway move, each frame: how far the camera is into the door (0 in the hall, 1 in the doorway). */
+  onTravel?: (travel: number) => void;
   /** In the hall: the shapes the window's light makes on the floor in front of the doors, in stage pixels. */
   onFloorLight?: (panes: [number, number][][]) => void;
   /** Called when the room's ambient door glow should follow a hovered door (for page-side effects). */
@@ -49,7 +51,13 @@ export interface DoorGalleryProps {
   style?: CSSProperties;
 }
 
-export interface DoorGalleryHandle { reset: () => void }
+export interface DoorGalleryHandle { reset: () => void; pullChain: () => void }
+
+export interface HallReport {
+  floor: number; floorHeight: number; grid: boolean; side: number;
+  clock: { x: number; y: number; size: number } | null;
+  lamp: { x: number; y: number; width: number; height: number } | null;
+}
 
 export interface DoorEntranceProps extends DoorGalleryProps {
   title?: string;
