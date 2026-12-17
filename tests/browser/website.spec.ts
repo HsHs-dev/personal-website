@@ -106,6 +106,12 @@ test('the clock on the side wall tells the time in Riyadh, and comes down for a 
   await page.keyboard.press('Escape');
   await expect(view).toHaveCount(0, { timeout: 60_000 });
   await expect(clock).toBeFocused();
+  // A second look uses the same prepared clock, and opens and closes just the same.
+  await clock.click();
+  await expect(view).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.clock-view-clock canvas')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Put the clock back on the wall' }).click();
+  await expect(view).toHaveCount(0, { timeout: 60_000 });
 });
 
 test('sound can be muted, and the choice is remembered', async ({ page }) => {

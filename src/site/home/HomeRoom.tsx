@@ -228,6 +228,12 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
 const spokenTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit' });
 
 /** The clock's time, for anyone who cannot see it: a label laid over the clock the scene draws. */
+// Get the closer look ready while the pointer is on its way to the clock, so it opens at once.
+const prepare = () => {
+  void import('./ClockView');
+  void import('./clockEngine').then((module) => module.prepareClock());
+};
+
 function HallClock({ rect, away, onLook }: { rect: { left: number; top: number; width: number; height: number }; away: boolean; onLook: (rect: ClockRect) => void }) {
   const [time, setTime] = useState(() => spokenTime.format(new Date()));
   useEffect(() => {
@@ -243,9 +249,8 @@ function HallClock({ rect, away, onLook }: { rect: { left: number; top: number; 
       aria-haspopup="dialog"
       aria-expanded={away}
       style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height } as CSSProperties}
-      // Fetch the closer look while the pointer is on its way, so it opens at once.
-      onPointerEnter={() => { void import('./ClockView'); }}
-      onFocus={() => { void import('./ClockView'); }}
+      onPointerEnter={prepare}
+      onFocus={prepare}
       onClick={(event) => {
         const box = event.currentTarget.getBoundingClientRect();
         onLook({ left: box.left, top: box.top, width: box.width, height: box.height });

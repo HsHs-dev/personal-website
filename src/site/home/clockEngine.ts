@@ -1,0 +1,56 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildClock, CLOCK_BOUNDS } from '../../components/doors/art/clock';
+
+/**
+ * The closer look's 3D: its own renderer, studio light, the clock and a camera. Built once, the first
+ * time it is wanted (or as soon as the pointer heads for the clock), compiled in the background, then
+ * kept for the visit, so every later look opens at once.
+ */
+function buildEngine() {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  // A small studio environment is all the brass and the glass need to catch the light (128 px cube).
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04, 0.1, 100, { size: 128 }).texture;
+  pmrem.dispose();
+  const key = new THREE.DirectionalLight('#ffd2a0', 2.6);
+  const fill = new THREE.HemisphereLight('#fff1dc', '#5a3218', 0.9);
+  scene.add(key, fill);
+  const clock = buildClock('close');
+  clock.contact.visible = false; // its shadow on the wall stays on the wall
+  clock.group.position.y = -(CLOCK_BOUNDS.top + CLOCK_BOUNDS.bottom) / 2;
+  const turntable = new THREE.Group();
+  turntable.add(clock.group);
+  scene.add(turntable);
+  const camera = new THREE.PerspectiveCamera(22, 0.66, 0.1, 50);
+  camera.position.z = 8;
+  const ready = renderer.compileAsync(scene, camera).catch(() => undefined).then(() => {
+    // One small render so the textures are on the GPU too before the first real frame.
+    renderer.setSize(8, 12, false);
+    renderer.render(scene, camera);
+  });
+  return {
+    canvas, renderer, scene, clock, turntable, camera, ready,
+    /** The room's light on it: warm low sun from the left by day, the lamp's glow from below right at night. */
+    light(night: boolean) {
+      renderer.toneMappingExposure = night ? 0.95 : 1.05;
+      scene.environmentIntensity = night ? 0.35 : 0.55;
+      key.color.set(night ? '#ffb46a' : '#ffd2a0'); key.intensity = night ? 2.2 : 2.6;
+      key.position.set(night ? 2 : -2.5, night ? -0.6 : 1.8, 3);
+      fill.color.set(night ? '#7f9cff' : '#fff1dc'); fill.intensity = night ? 0.7 : 0.9;
+    },
+  };
+}
+type Engine = ReturnType<typeof buildEngine>;
+let engine: Engine | null = null;
+/** Get the closer look ready ahead of time (on the way to a click). Safe to call any number of times. */
+export function prepareClock() {
+  engine ??= buildEngine();
+  return engine;
+}

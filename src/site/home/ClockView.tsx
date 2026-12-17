@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildClock, CLOCK_BOUNDS } from '../../components/doors/art/clock';
+import { CLOCK_BOUNDS } from '../../components/doors/art/clock';
+import { prepareClock } from './clockEngine';
 import { clockTick, preloadTick } from '../sound';
 
 export interface ClockRect { left: number; top: number; width: number; height: number }
@@ -19,36 +19,16 @@ const OPEN_MS = 720, CLOSE_MS = 520;
 export default function ClockView({ from, night, onClosed }: { from: ClockRect; night: boolean; onClosed: () => void }) {
   const stage = useRef<HTMLDivElement>(null);
   const canvasBox = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const [time, setTime] = useState(() => spoken.format(new Date()));
   const closing = useRef<() => void>(() => undefined);
 
   useEffect(() => {
-    const node = canvas.current!, box = canvasBox.current!, root = stage.current!;
+    const box = canvasBox.current!, root = stage.current!;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const renderer = new THREE.WebGLRenderer({ canvas: node, antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = night ? 0.95 : 1.05;
-    const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = night ? 0.35 : 0.55;
-    // The room's light on it: warm low sun from the left by day, the lamp's glow from below right at night.
-    const key = new THREE.DirectionalLight(night ? '#ffb46a' : '#ffd2a0', night ? 2.2 : 2.6);
-    key.position.set(night ? 2 : -2.5, night ? -0.6 : 1.8, 3);
-    const fill = new THREE.HemisphereLight(night ? '#7f9cff' : '#fff1dc', '#5a3218', night ? 0.7 : 0.9);
-    scene.add(key, fill);
-    const clock = buildClock('close');
-    clock.contact.visible = false; // its shadow on the wall stays on the wall
-    const centreY = (CLOCK_BOUNDS.top + CLOCK_BOUNDS.bottom) / 2;
-    clock.group.position.y = -centreY;
-    const turntable = new THREE.Group();
-    turntable.add(clock.group);
-    scene.add(turntable);
-    const camera = new THREE.PerspectiveCamera(22, 1, 0.1, 50);
+    const { canvas, renderer, scene, clock, turntable, camera, ready: compiled, light } = prepareClock();
+    light(night);
+    box.appendChild(canvas);
 
     function size() {
       // Layout size, not on-screen size: while it flies in the box is scaled, and the canvas must
@@ -63,7 +43,6 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
       camera.position.z = Math.max(tall / 2 / tan, wide / 2 / (tan * camera.aspect));
       camera.updateProjectionMatrix();
     }
-    size();
     const resize = new ResizeObserver(size);
     resize.observe(box);
 
@@ -101,9 +80,10 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
     root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced ? 120 : 320, easing: 'ease-out', fill: 'both' });
     closeButton.current?.focus({ preventScroll: true });
     let ready = false, closed = false, disposed = false;
-    void renderer.compileAsync(scene, camera).catch(() => undefined).then(() => {
+    void compiled.then(() => {
       if (disposed || closed) return;
       ready = true;
+      size();
       yawStart = performance.now();
       if (reduced) yaw = yawFrom = yawTo = 0;
       frame(yawStart);
@@ -134,26 +114,17 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
       window.removeEventListener('keydown', onKey);
       resize.disconnect();
       renderer.setAnimationLoop(null);
-      scene.environment?.dispose(); pmrem.dispose();
-      scene.traverse((object) => {
-        const mesh = object as THREE.Mesh;
-        mesh.geometry?.dispose();
-        const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
-        // The wood and the dial are shared with the clock on the wall: leave those to it.
-        materials.forEach((material) => { const map = (material as THREE.MeshStandardMaterial).map; if (map && !map.userData.shared) map.dispose(); material.dispose(); });
-      });
-      renderer.dispose();
+      // The engine stays, ready for the next look; only its canvas leaves the page.
+      canvas.remove();
     };
-  // The view lives for one look at the clock; where it came from is fixed for that look.
+  // Where it came from and the light are fixed for one look at the clock.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <div className="clock-view" ref={stage} role="dialog" aria-modal="true" aria-label="Hassan’s clock" data-theme-night={night || undefined} onClick={() => closing.current()}>
       <div className="clock-view-backdrop" aria-hidden="true" />
-      <div className="clock-view-clock" ref={canvasBox} style={{ visibility: 'hidden' }}>
-        <canvas ref={canvas} aria-hidden="true" />
-      </div>
+      <div className="clock-view-clock" ref={canvasBox} style={{ visibility: 'hidden' }} />
       <p className="clock-view-caption" aria-live="off">
         <span className="clock-view-time">{time}</span>
         <span className="clock-view-where">Time where I am</span>

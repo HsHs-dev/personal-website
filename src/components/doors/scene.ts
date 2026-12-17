@@ -544,6 +544,25 @@ export async function createDoorScene(options: SceneOptions) {
   for (const texture of textures) { await breathe(); if (disposed) break; renderer.initTexture(texture); }
   step('textures', mark);
 
+  // The first frame in two tasks, before the render loop starts: the shadow maps first (their shaders
+  // compile here: compileAsync does not cover them). The camera looks at a layer only the lights are on,
+  // so it draws nothing itself while the shadow cameras draw everything. Then the room itself.
+  mark = performance.now();
+  const lights: THREE.Light[] = [];
+  scene.traverse((object) => { if ((object as THREE.Light).isLight) lights.push(object as THREE.Light); });
+  lights.forEach((light) => light.layers.enable(31));
+  camera.layers.set(31);
+  renderer.render(scene, camera);
+  camera.layers.set(0);
+  lights.forEach((light) => light.layers.disable(31));
+  step('first-shadows', mark);
+  await breathe();
+  mark = performance.now();
+  if (!disposed) renderer.render(scene, camera);
+  step('first-frame', mark);
+  dirty = false;
+  last = performance.now();
+
   if (import.meta.env.DEV) (window as unknown as { __hall?: unknown }).__hall = { scene, renderer, camera, hallParts };
   renderer.setAnimationLoop(now => {
     // Keep to real time even if frames are slow (up to 100 ms a frame), so an entry never drags.
@@ -613,17 +632,6 @@ export async function createDoorScene(options: SceneOptions) {
     renderer.render(scene, camera);
     drewLastFrame = true;
   });
-  // The first frame in two tasks: the shadow maps first (their shaders compile here, as compileAsync
-  // does not cover them) with the camera looking at nothing, then the room itself.
-  mark = performance.now();
-  camera.layers.set(31);
-  renderer.render(scene, camera);
-  camera.layers.set(0);
-  step('first-shadows', mark);
-  await breathe();
-  mark = performance.now();
-  if (!disposed) renderer.render(scene, camera);
-  step('first-frame', mark);
 
   function dispose() {
     if (disposed) return;
