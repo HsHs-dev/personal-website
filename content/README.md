@@ -1,5 +1,19 @@
 # Publishing
 
+## Add a book (the quick way)
+
+From anywhere, no computer needed: on GitHub, open the repository's **Actions** tab, choose **Add a book**, press **Run workflow**, type the ISBN and pick the shelf. It looks the book up, saves its cover and spine colour, checks that the whole site builds and passes its tests, and only then publishes. If anything is wrong (an unknown ISBN, a book already on the shelves) it stops and nothing changes; the run's page says why.
+
+From a terminal in the repository:
+
+```sh
+npm run book -- 9780134092669 want          # by ISBN: want, reading or read
+npm run book -- 9780134092669 reading "CS"  # and a group, in any order
+npm run book -- "A Wizard of Earthsea" "Ursula K. Le Guin" read   # no ISBN: title and author
+```
+
+Then commit the new file in `content/books` and its cover in `public/covers`, and push.
+
 Run `npm run add` in the repository root. Pick a book, project, category, or post. The command prints the new file. With `npm run dev` running, the entry appears immediately. The filename determines its permanent URL.
 
 ## Import from an ISBN or GitHub

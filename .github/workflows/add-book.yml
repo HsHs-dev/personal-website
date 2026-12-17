@@ -1,0 +1,80 @@
+# Add a book to the Library from anywhere (the GitHub website or app): Actions → "Add a book" → Run
+# workflow. It looks the book up, saves its cover and spine colour, checks that the whole site still
+# builds and its tests pass, and only then commits to main, which publishes the site.
+name: Add a book
+
+on:
+  workflow_dispatch:
+    inputs:
+      book:
+        description: ISBN (10 or 13 digits, dashes are fine), or the title for a book with no ISBN
+        required: true
+      shelf:
+        description: Which shelf
+        type: choice
+        options: [want, reading, read]
+        default: want
+      author:
+        description: Author (only when adding by title)
+        required: false
+      group:
+        description: Group (optional)
+        required: false
+        default: General
+
+permissions:
+  contents: write
+
+# One book at a time, so two additions never race each other to main.
+concurrency:
+  group: add-book
+  cancel-in-progress: false
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Look the book up and shelve it
+        env:
+          BOOK: ${{ inputs.book }}
+          SHELF: ${{ inputs.shelf }}
+          AUTHOR: ${{ inputs.author }}
+          GROUP: ${{ inputs.group }}
+        run: |
+          if [ -n "$AUTHOR" ]; then
+            npm run book -- "$BOOK" "$AUTHOR" "$SHELF" "${GROUP:-General}"
+          else
+            npm run book -- "$BOOK" "$SHELF" "${GROUP:-General}"
+          fi
+
+      - name: Check the site still builds and its tests pass
+        run: |
+          npm run build
+          npm test
+
+      - name: Publish
+        run: |
+          file=$(git ls-files --others --exclude-standard content/books | head -n 1)
+          title=$(node -p "require('./$file').title")
+          shelf=$(node -p "require('./$file').status")
+          git config user.name "hshs-dev"
+          git config user.email "officialhassansmail@gmail.com"
+          git add content/books public/covers
+          git commit -m "Library: add “$title” to the $shelf shelf"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          {
+            echo "### Added “$title”"
+            echo
+            echo '```json'
+            cat "$file"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

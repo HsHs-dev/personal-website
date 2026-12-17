@@ -22,6 +22,7 @@ const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const nonempty = (value) =>
   typeof value === 'string' && value.trim().length > 0;
 const base = 'content';
+const shelfWords = ['read', 'reading', 'want'];
 
 async function validate(kind, slug, data) {
   function requireField(condition, message) {
@@ -165,26 +166,31 @@ async function run() {
     const repository = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/?$/.exec(
       title,
     );
-    let coverUrl;
+    let coverUrls = [];
     let imported;
     if (kind === 'book' && /^(?:\d{9}[\dX]|\d{13})$/i.test(isbn)) {
-      const group = args.shift() || 'General';
+      // After the ISBN, in any order: the shelf (read, reading or want) and the group.
+      const status = args.find((arg) => shelfWords.includes(arg)) ?? 'want';
+      const group = args.find((arg) => !shelfWords.includes(arg)) || 'General';
+      args.length = 0;
       const {lookupBook} = await import('./book-lookup.mjs');
       const book = await lookupBook(isbn);
       if ((!book.title || !book.author) && !terminal)
         throw new Error(
-          'Incomplete catalog record for ' +
+          'No catalogue knows ISBN ' +
             isbn +
-            '. Run in a terminal to fill in the missing fields.',
+            ' (or the network is down). Check the number, or add it by hand: npm run book -- "Title" "Author" ' +
+            status,
         );
       title = book.title || (await field('Book title'));
       imported = {
         isbn,
         author: book.author || (await field('Author')),
         group,
-        status: args.shift() || 'want',
+        status,
+        ...(book.pages ? { pages: book.pages } : {}),
       };
-      coverUrl = book.coverUrl;
+      coverUrls = book.covers;
     } else if (kind === 'project' && repository) {
       const response = await fetch(
         'https://api.github.com/repos/' + repository[1] + '/' + repository[2],
@@ -222,9 +228,13 @@ async function run() {
     let data = { title, ...imported };
     let markdown;
     if (kind === 'book' && !imported) {
+      // A shelf word anywhere after the title is the shelf; the rest are author, then group.
+      const given = args.findIndex((arg) => shelfWords.includes(arg));
+      const shelf = given >= 0 ? args.splice(given, 1)[0] : undefined;
       data.author = await field('Author');
       data.group = await field('Shelf group', 'General');
-      data.status = await field('Shelf: read, reading or want', 'want');
+      const status = shelf ?? (await field('Shelf: read, reading or want', 'want'));
+      data.status = shelfWords.includes(status) ? status : 'want';
     }
     if (kind === 'project' && !imported) {
       data.description = await field('One-sentence description');
@@ -270,38 +280,26 @@ async function run() {
     )
       throw new Error(file + ' already exists. Edit it directly.');
     if (kind === 'book' && imported) {
-      try {
-        const cover = await fetch(
-          coverUrl ||
-            'https://covers.openlibrary.org/b/isbn/' +
-              isbn +
-              '-L.jpg?default=false',
-          { signal: AbortSignal.timeout(12000) },
-        );
-        if (
-          cover.ok &&
-          cover.headers.get('content-type')?.includes('image/jpeg')
-        ) {
-          const bytes = Buffer.from(await cover.arrayBuffer());
-          if (bytes[0] === 255 && bytes[1] === 216) {
-            await mkdir('public/covers', { recursive: true });
-            const name = '/covers/isbn-' + isbn + '.jpg';
-            const cached = join('public', name);
-            const staging = cached + '.' + randomUUID() + '.tmp';
-            await writeFile(staging, bytes, { flag: 'wx' });
-            try {
-              await link(staging, cached);
-            } catch (error) {
-              if (error.code !== 'EEXIST') throw error;
-            } finally {
-              await unlink(staging);
-            }
-            data.cover = name;
-          }
+      // The first cover that downloads and is a real picture: resized, saved as WebP, and its spine
+      // colour taken from it. No cover at all is fine too: the bookcase draws a plain one.
+      const { processCover } = await import('./cover.mjs');
+      for (const url of coverUrls) {
+        try {
+          const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+          if (!response.ok) continue;
+          const { webp, spine } = await processCover(Buffer.from(await response.arrayBuffer()));
+          await mkdir('public/covers', { recursive: true });
+          const name = '/covers/' + slug + '.webp';
+          await writeFile(join('public', name), webp);
+          data.cover = name;
+          data.spine = spine;
+          break;
+        } catch {
+          // not a usable picture: try the next source
         }
-      } catch {
-        console.warn('Cover unavailable. Saving the book without artwork.');
       }
+      if (!data.cover) console.warn('No cover found. The book stands on the shelf with a plain one.');
+      await validate(kind, slug, data);
     }
     const temp = file + '.' + randomUUID() + '.tmp';
     await writeFile(temp, markdown ?? JSON.stringify(data, null, 2) + '\n', {
