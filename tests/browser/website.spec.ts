@@ -129,6 +129,9 @@ test('primary links have usable touch target sizes', async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await expect(page.locator('.hall-lamp-chain')).toBeVisible({ timeout: 60_000 });
+    // Measure once the hall is up and its entrance animations are over (they move things as they settle).
+    await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
+    await page.waitForTimeout(2000);
     const targets = await page.locator('.hall-sign-links a, .sound-toggle, .hds-label, .hall-lamp-chain').evaluateAll((elements) => elements.map((element) => {
       const box = element.getBoundingClientRect();
       return { width: box.width, height: box.height };
@@ -204,4 +207,13 @@ test('the library shows one book at a time, by scrolling, the keyboard or the in
   // The book in front opens its page. (It floats, so it is never "stable" for the test's click: force it.)
   await page.locator('.browse-books li.is-current .browse-book').click({ force: true });
   await expect(page).toHaveURL(/\/library\/[a-z0-9-]+$/);
+});
+
+test('the colophon is a wall of posters: each room, the typefaces, the colours and the sounds', async ({ page }) => {
+  await page.goto('/colophon');
+  await expect(page.getByRole('heading', { level: 1, name: 'How this house was made' })).toBeVisible();
+  for (const name of ['The Hall', 'About', 'Things I’ve put into the world', 'Library', 'Garden', 'The Sounds', 'Typefaces', 'Colours', 'Thank you'])
+    await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
+  await expect(page.locator('.poster-type li')).toHaveCount(8);
+  await expect(page.getByRole('link', { name: 'Accessibility' })).toHaveAttribute('href', '/accessibility');
 });

@@ -1,0 +1,152 @@
+/* The colophon: the hall's plaster wall, with posters pinned to it. Each room's poster wears that room's
+   own typeface and colours. The wall is in afternoon light by day and lit by the lamp at night. */
+
+.site[data-room="colophon"] {
+  background:
+    linear-gradient(115deg, transparent 18%, rgb(255 214 150 / 0.22) 30%, rgb(255 214 150 / 0.08) 46%, transparent 60%),
+    radial-gradient(90% 70% at 15% 0%, #f0b276, transparent 70%),
+    #d4945c;
+}
+.site[data-room="colophon"]::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .35 0 0 0 0 .2 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] .site[data-room="colophon"] {
+  background:
+    radial-gradient(60% 50% at 92% 8%, rgb(255 190 110 / 0.28), transparent 70%),
+    radial-gradient(80% 70% at 10% 0%, rgb(140 170 255 / 0.16), transparent 70%),
+    #34304a;
+}
+:root[data-theme="dark"] .site[data-room="colophon"]::before { opacity: 0.3; mix-blend-mode: soft-light; }
+
+.colophon { position: relative; max-width: 1180px; margin: 0 auto; padding: clamp(96px, 12svh, 130px) clamp(16px, 4vw, 48px) 120px; }
+
+.colophon-head { max-width: 700px; margin: 0 0 clamp(40px, 6svh, 64px); }
+.colophon-chalk { margin: 0 0 10px; font: 400 1.25rem/1 'Sriracha', cursive; color: #fff3dc; text-shadow: 0 1px 0 rgb(80 30 10 / 0.3); }
+.colophon-head h1 { margin: 0; font: 800 clamp(2.4rem, 6vw, 4.6rem)/0.95 'Bricolage Grotesque Variable', sans-serif; letter-spacing: -0.03em; color: #fff1dc; text-shadow: 0 3px 0 rgb(74 34 16 / 0.45), 0 14px 30px rgb(40 12 2 / 0.35); outline: none; }
+.colophon-lead { margin: 14px 0 0; font-size: 1.1rem; color: #fff1dc; opacity: 0.9; }
+
+/* The wall: three columns of posters (one on phones). */
+.colophon-wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(24px, 3vw, 40px); align-items: start; }
+.colophon-column:nth-child(2) { padding-top: 22px; }
+.colophon-column:nth-child(3) { padding-top: 8px; }
+
+.poster {
+  position: relative;
+  display: block;
+  margin: 0 0 clamp(28px, 4vw, 44px);
+  padding: 30px 24px 24px;
+  border-radius: 2px;
+  rotate: var(--tilt, 0deg);
+  box-shadow: 0 1px 2px rgb(60 20 4 / 0.25), 0 16px 30px -14px rgb(60 20 4 / 0.6);
+  transition: rotate 520ms var(--spring-bouncy, cubic-bezier(.3, 1.4, .5, 1)), translate 520ms var(--spring, ease), box-shadow 300ms ease;
+}
+.poster:hover, .poster:focus-within { rotate: 0deg; translate: 0 -4px; box-shadow: 0 2px 4px rgb(60 20 4 / 0.25), 0 30px 46px -18px rgb(60 20 4 / 0.65); }
+.poster h2 { margin: 0; }
+.poster p { margin: 0; }
+.poster ul { margin: 0; padding: 0; list-style: none; }
+.poster a { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.poster a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+.poster-small { font-size: 0.78rem; line-height: 1.5; opacity: 0.8; }
+
+/* What holds a poster up: a pin, or a strip of tape. */
+.poster-pin { position: absolute; z-index: 2; top: 9px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9b8a, #c8302a 55%, #7d1410); box-shadow: 2px 4px 4px rgb(40 10 0 / 0.45); }
+.poster-tape { position: absolute; z-index: 2; top: -10px; left: 50%; width: 96px; height: 24px; margin-left: -48px; rotate: -3deg; background: rgb(250 240 215 / 0.62); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+
+/* ——— The hall: a cinema poster in the hall sign's type ——— */
+.poster-hall { color: #fff1dc; background: radial-gradient(120% 80% at 20% 0%, #c76a36, #8f4f2b 45%, #4d2412); padding: 36px 28px 30px; }
+.poster-kicker { font: 700 0.7rem/1 'Bricolage Grotesque Variable', sans-serif !important; letter-spacing: 0.28em; text-transform: uppercase; opacity: 0.8; }
+.poster-hall h2 { margin-top: 10px; font: 800 clamp(3rem, 6vw, 4.4rem)/0.9 'Bricolage Grotesque Variable', sans-serif; letter-spacing: -0.04em; color: #ffd59a; }
+.poster-hall .poster-sub { margin: 8px 0 20px; font: 400 1.15rem/1.3 'Sriracha', cursive; color: #fff1dc; }
+.poster-hall li { padding: 10px 0; border-top: 1px solid rgb(255 241 220 / 0.25); font-size: 0.95rem; line-height: 1.45; }
+
+/* ——— The architect, a polaroid ——— */
+.poster-polaroid { width: min(100%, 250px); margin-inline: auto; padding: 14px 14px 18px; background: #fbfaf6; color: #2c2620; }
+.poster-polaroid img { display: block; width: 100%; height: auto; aspect-ratio: 1; background: linear-gradient(160deg, #f6c58e, #d98a4e); }
+.poster-polaroid figcaption { margin-top: 12px; text-align: center; font: 600 1.5rem/1 'Caveat Variable', cursive; }
+.poster-polaroid figcaption span { font-size: 1.05rem; opacity: 0.7; }
+
+/* ——— About: cream, with the door's stained-glass fan ——— */
+.poster-about { padding-top: 70px; color: #3a2a1c; background: #f8eedb; overflow: hidden; }
+.poster-glass { position: absolute; top: -70px; left: 50%; width: 220px; height: 140px; margin-left: -110px; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: conic-gradient(from 90deg at 50% 0%, #a9d98f 0 30deg, #a9c8ff 0 60deg, #c9b6f2 0 90deg, #f6a6c1 0 120deg, #ffb08a 0 150deg, #ffd36e 0 180deg, transparent 0); opacity: 0.9; }
+.poster-about h2 { font: 400 clamp(2.6rem, 5vw, 3.4rem)/1 'Lilita One', sans-serif; color: #ff8a3d; text-shadow: 2px 3px 0 #ffd36e; }
+.poster-hand { margin: 4px 0 14px !important; font: 600 1.6rem/1 'Caveat Variable', cursive; color: #2c5fb3; }
+.poster-about p:last-of-type { line-height: 1.55; }
+
+/* ——— Work: the study's grey-blue paper and its navy plate ——— */
+.poster-work { color: #23282e; background: #e4e5da; }
+.poster-plate { display: inline-block; margin-bottom: 12px !important; padding: 6px 14px; border-radius: 3px; background: #2b3542; color: #e4e5da; font: 600 1.4rem/1 'Barlow Condensed', sans-serif; letter-spacing: 0.32em; text-transform: uppercase; box-shadow: inset 0 0 0 2px #4a5a6e; }
+.poster-work h2 { margin-bottom: 14px; font: 600 0.95rem/1.2 'Barlow Condensed', sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: #5b6470; }
+.poster-work dl { margin: 0; }
+.poster-work dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px dashed #9aa1a8; }
+.poster-work dt { font: 600 0.8rem/1.5 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #5b6470; }
+.poster-work dd { margin: 0; font-weight: 600; text-align: right; }
+
+/* ——— Library: walnut, a banker's lamp green, Cormorant ——— */
+.poster-library { color: #f3e6cc; background: linear-gradient(180deg, #1e6b47 0 10px, #0f3b2a 10px 14px, transparent 14px), #2c1a10; }
+.poster-library h2 { margin-top: 6px; font: italic 600 clamp(2.6rem, 5vw, 3.3rem)/1 'Cormorant Garamond', serif; color: #f0d79a; }
+.poster-library .poster-sub { margin: 2px 0 14px; font: italic 500 1.2rem/1.2 'Cormorant Garamond', serif; color: #cdb48d; }
+.poster-library p:last-of-type { font: 500 1.08rem/1.5 'Cormorant Garamond', serif; }
+
+/* ——— The sounds: a photocopied gig flyer, with tear-off tabs ——— */
+.poster-flyer { padding-bottom: 0; color: #141414; background: #f3dd45; background-image: radial-gradient(rgb(0 0 0 / 0.06) 1px, transparent 1px); background-size: 5px 5px; }
+.poster-flyer .poster-kicker { font-family: 'Barlow Condensed', sans-serif !important; letter-spacing: 0.32em; }
+.poster-flyer h2 { margin: 6px 0 14px; font: 800 clamp(2.6rem, 5vw, 3.6rem)/0.9 'Barlow Condensed', sans-serif; letter-spacing: -0.01em; text-transform: uppercase; }
+.poster-flyer li { padding: 6px 0; font-size: 0.9rem; line-height: 1.4; border-top: 2px solid #141414; }
+.poster-flyer strong { text-transform: uppercase; font-family: 'Barlow Condensed', sans-serif; font-size: 1.05rem; letter-spacing: 0.04em; }
+.poster-flyer .poster-small { margin: 12px 0 16px; }
+.poster-tabs { display: flex; margin: 0 -24px !important; border-top: 2px dashed #141414; }
+.poster-tabs li { flex: 1; border: 0 !important; padding: 0 !important; }
+.poster-tabs li + li { border-left: 2px dashed #141414 !important; }
+.poster-tabs a { display: grid; place-items: center; min-height: 90px; padding: 8px 4px; writing-mode: vertical-rl; rotate: 180deg; font: 600 0.82rem/1 'Barlow Condensed', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
+.poster-tabs a:hover { background: rgb(0 0 0 / 0.08); }
+
+/* ——— Garden: moss green, Fraunces, a few fireflies ——— */
+.poster-garden { color: #eaf3e4; background: radial-gradient(4px 4px at 80% 30%, #f6ffc4, transparent), radial-gradient(3px 3px at 70% 58%, #f6ffc4, transparent), radial-gradient(3px 3px at 88% 72%, #e9ff9a, transparent), linear-gradient(160deg, #4f7b56, #355c3b); }
+.poster-garden h2 { font: 600 clamp(2.4rem, 5vw, 3.1rem)/1 'Fraunces Variable', serif; color: #c8f0b8; }
+.poster-garden .poster-sub { margin: 4px 0 12px; font: italic 500 1.1rem/1.2 'Fraunces Variable', serif; }
+.poster-garden p:last-of-type { line-height: 1.5; }
+
+/* ——— Typefaces: an index card, each name in its own type ——— */
+.poster-type { color: #1d2330; background: linear-gradient(180deg, transparent 54px, #e05b5b 54px 56px, transparent 56px), repeating-linear-gradient(180deg, #fffefa 0 29px, #c7d7ea 29px 30px); background-color: #fffefa; }
+.poster-type h2 { margin-bottom: 18px; font: 700 0.8rem/1.6 system-ui, sans-serif; letter-spacing: 0.24em; text-transform: uppercase; color: #6b7280; }
+.poster-type li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 30px; }
+.poster-type li span { font-size: 1.35rem; line-height: 1.2; }
+.poster-type li small { font-size: 0.72rem; color: #6b7280; text-align: right; }
+.poster-type .poster-small { margin-top: 12px; }
+
+/* ——— Colours: a paint-chip card ——— */
+.poster-chips { color: #2c2620; background: #f4f1ea; }
+.poster-chips h2 { margin-bottom: 14px; font: 700 0.8rem/1 system-ui, sans-serif; letter-spacing: 0.24em; text-transform: uppercase; color: #6b6158; }
+.poster-chips ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; }
+.poster-chips li { display: grid; gap: 3px; padding: 4px 4px 7px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.poster-chips span { height: 46px; background: var(--chip); }
+.poster-chips strong { font: 600 0.72rem/1.2 system-ui, sans-serif; text-transform: capitalize; }
+.poster-chips code { font-size: 0.66rem; color: #7a7066; }
+
+/* ——— Thanks: a sticky note ——— */
+.poster-note { width: min(100%, 300px); margin-inline: auto; padding: 26px 22px 22px; color: #3b3320; background: linear-gradient(180deg, #fff59d, #fbe86b); box-shadow: 0 1px 1px rgb(0 0 0 / 0.1), 6px 14px 20px -10px rgb(60 30 0 / 0.5); }
+.poster-note h2 { margin-bottom: 8px; font: 700 2rem/1 'Caveat Variable', cursive; }
+.poster-note p { font: 600 1.3rem/1.25 'Caveat Variable', cursive; }
+.poster-note .poster-small { margin-top: 10px; font: 500 0.8rem/1.4 system-ui, sans-serif; }
+
+/* Night: the posters catch the lamp, a little dimmer. */
+:root[data-theme="dark"] .poster { filter: brightness(0.9) saturate(0.92); }
+:root[data-theme="dark"] .colophon-chalk, :root[data-theme="dark"] .colophon-lead { color: #e7e0f2; }
+
+@media (max-width: 980px) {
+  .colophon-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .colophon-column:nth-child(3) { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 3vw, 40px); align-items: start; }
+}
+@media (max-width: 680px) {
+  .colophon-wall, .colophon-column:nth-child(3) { grid-template-columns: 1fr; }
+  .colophon-column { padding-top: 0 !important; }
+  .poster { rotate: calc(var(--tilt, 0deg) * 0.5); }
+}
+@media (hover: none) { .poster:hover { rotate: var(--tilt, 0deg); translate: none; } }
+@media (prefers-reduced-motion: reduce) { .poster { transition: none; } }

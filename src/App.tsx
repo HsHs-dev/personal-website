@@ -13,7 +13,7 @@ import { HomeRoom } from './site/home/HomeRoom';
 /** Each room has its own atmosphere; the header and page take on the room's flavor. */
 function roomOf(path: string) {
   const first = path.split('/')[1] ?? '';
-  return ['about', 'work', 'library', 'garden', 'contact'].includes(first) ? first : path ? 'other' : 'home';
+  return ['about', 'work', 'library', 'garden', 'contact', 'colophon'].includes(first) ? first : path ? 'other' : 'home';
 }
 
 export default function App({ initialPath }: { initialPath?: string } = {}) {
@@ -88,7 +88,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
         </main>
       )}
       {path && (
-        <main ref={main} key={place.url} id="content" className={path === '/about' || path === '/library' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
+        <main ref={main} key={place.url} id="content" className={path === '/about' || path === '/library' || path === '/colophon' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
           {page()}
         </main>
       )}
