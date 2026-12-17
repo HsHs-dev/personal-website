@@ -22,13 +22,11 @@ export function usePullChain({ onToggle, onMove, onRelease, onTug }: {
   onTug: () => void;
 }) {
   const grip = useRef<{ id: number; x: number; y: number; engaged: boolean; moved: boolean } | null>(null);
-  const skipClick = useRef(false);
 
   const letGo = (toggle: boolean) => {
     const held = grip.current;
     grip.current = null;
     if (!held) return;
-    skipClick.current = true;
     if (toggle && !held.moved) {
       // A tap: one quick tug, the whole click.
       pressSound('led-blacklight', 'press');
@@ -69,8 +67,9 @@ export function usePullChain({ onToggle, onMove, onRelease, onTug }: {
       if (grip.current?.id === event.pointerId) letGo(false);
     },
     onClick(event: MouseEvent<HTMLElement>) {
-      // The pointer already did its work; a click here is the keyboard (or assistive technology).
-      if (skipClick.current) { skipClick.current = false; event.preventDefault(); return; }
+      // A click from a pointer (detail > 0) was already handled by the pointer events above; only the
+      // keyboard and assistive technology (detail 0) pull the chain from here.
+      if (event.detail > 0) { event.preventDefault(); return; }
       pressSound('led-blacklight', 'press');
       onTug();
       onToggle();

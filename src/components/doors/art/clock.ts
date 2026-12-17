@@ -9,8 +9,9 @@ import * as THREE from 'three';
  * when the clock is taken down to look at.
  */
 
+const riyadh = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
 export function riyadhTime(date = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(date);
+  const parts = riyadh.formatToParts(date);
   const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
   return { h: get('hour') % 12, m: get('minute'), s: get('second') };
 }
@@ -32,25 +33,36 @@ function woodTexture() {
   g.fillStyle = base; g.fillRect(0, 0, w, h);
   let seed = 7;
   const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  // Fine grain: many thin wavy lines that drift together, like a real plank.
-  for (let i = 0; i < 520; i++) {
-    const x0 = random() * w, dark = random() < 0.6;
-    g.strokeStyle = dark ? `rgba(30,12,4,${0.08 + random() * 0.22})` : `rgba(150,92,48,${0.05 + random() * 0.12})`;
-    g.lineWidth = 0.4 + random() * 1.4;
+  // Fine grain: many thin wavy lines that drift together, like a real plank. The waves are long, so a
+  // point every 32 px is plenty; lines of one tone are batched into a few strokes (far fewer draw calls).
+  const tones = [
+    ...[0.1, 0.17, 0.24, 0.3].map((a) => ({ style: `rgba(30,12,4,${a})`, width: 0.6 })),
+    ...[0.06, 0.11, 0.16].map((a) => ({ style: `rgba(150,92,48,${a})`, width: 1.1 })),
+  ];
+  for (let pass = 0; pass < 2; pass++) for (const tone of tones) {
+    g.strokeStyle = tone.style;
+    g.lineWidth = tone.width * (pass ? 1.8 : 1);
     g.beginPath();
-    for (let y = 0; y <= h; y += 6) g.lineTo(x0 + Math.sin(y * 0.006 + x0 * 0.02) * 9 + Math.sin(y * 0.031 + i) * 1.2, y);
+    for (let i = 0; i < 37; i++) {
+      const x0 = random() * w, phase = random() * 6;
+      g.moveTo(x0 + Math.sin(x0 * 0.02) * 9, 0);
+      for (let y = 32; y <= h; y += 32) g.lineTo(x0 + Math.sin(y * 0.006 + x0 * 0.02) * 9 + Math.sin(y * 0.031 + phase) * 1.2, y);
+    }
     g.stroke();
   }
-  // Pores: tiny dark flecks along the grain.
-  for (let i = 0; i < 2600; i++) {
-    g.fillStyle = `rgba(25,10,3,${0.15 + random() * 0.25})`;
-    g.fillRect(random() * w, random() * h, 0.8, 2 + random() * 4);
+  // Pores: tiny dark flecks along the grain, in four tones (one fill each).
+  for (const alpha of [0.16, 0.22, 0.28, 0.36]) {
+    g.fillStyle = `rgba(25,10,3,${alpha})`;
+    g.beginPath();
+    for (let i = 0; i < 650; i++) g.rect(random() * w, random() * h, 0.8, 2 + random() * 4);
+    g.fill();
   }
   const texture = new THREE.CanvasTexture(c);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(1.6, 0.9);
   texture.anisotropy = 8;
+  texture.userData.shared = true; // used by the hall's clock and by the closer look: never disposed by either
   woodCache = texture;
   return texture;
 }
@@ -94,7 +106,9 @@ export function contactShadowTexture(draw: (g: CanvasRenderingContext2D, size: n
 const ARABIC = '"Aref Ruqaa", "Noto Naskh Arabic", "Geeza Pro", "Times New Roman", serif';
 
 /** An aged enamel dial: cream, a little foxed, Arabic hours, a minute track, and where it keeps time. */
+let dialCache: THREE.CanvasTexture | null = null;
 function dialTexture() {
+  if (dialCache) return dialCache;
   const size = 1024, c = document.createElement('canvas');
   c.width = c.height = size;
   const texture = new THREE.CanvasTexture(c);
@@ -107,6 +121,8 @@ function dialTexture() {
       drawDial(c); texture.needsUpdate = true;
     }).catch(() => undefined);
   }
+  texture.userData.shared = true;
+  dialCache = texture;
   return texture;
 }
 
@@ -122,9 +138,11 @@ function drawDial(c: HTMLCanvasElement) {
   // Age: faint speckle and foxing.
   let seed = 11;
   const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let i = 0; i < 1600; i++) {
-    g.fillStyle = `rgba(120,90,40,${random() * 0.08})`;
-    g.fillRect(random() * size, random() * size, 1 + random() * 2, 1 + random() * 2);
+  for (const alpha of [0.02, 0.045, 0.07]) {
+    g.fillStyle = `rgba(120,90,40,${alpha})`;
+    g.beginPath();
+    for (let i = 0; i < 530; i++) g.rect(random() * size, random() * size, 1 + random() * 2, 1 + random() * 2);
+    g.fill();
   }
   for (let i = 0; i < 7; i++) {
     const x = random() * size, y = random() * size, s = 20 + random() * 60;
@@ -179,9 +197,18 @@ function spadeHand(length: number, width: number, tail: number, spade: number) {
   return new THREE.ExtrudeGeometry(s, { depth: 0.01, bevelEnabled: false, curveSegments: 10 });
 }
 
-export function buildClock() {
+/**
+ * `wall`: as it hangs in the hall, a hundred-odd pixels tall, so it is built lighter (plain standard
+ * materials, fewer segments) for the hall's frame budget. `close`: the closer look, where the lacquer
+ * and the glass catch the light.
+ */
+export function buildClock(detail: 'wall' | 'close' = 'wall') {
+  const close = detail === 'close';
+  const seg = (n: number) => (close ? n : Math.max(8, Math.round(n / 2)));
   const group = new THREE.Group();
-  const wood = new THREE.MeshPhysicalMaterial({ map: woodTexture(), color: '#ffffff', roughness: 0.42, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.28 });
+  const wood = close
+    ? new THREE.MeshPhysicalMaterial({ map: woodTexture(), color: '#ffffff', roughness: 0.42, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.28 })
+    : new THREE.MeshStandardMaterial({ map: woodTexture(), color: '#ffffff', roughness: 0.36, metalness: 0 });
   const woodDark = new THREE.MeshStandardMaterial({ map: woodTexture(), color: '#6d5040', roughness: 0.7 });
   const brass = new THREE.MeshStandardMaterial({ color: '#c79a45', metalness: 1, roughness: 0.3, envMapIntensity: 1.6 });
   const black = new THREE.MeshStandardMaterial({ color: '#141010', metalness: 0.6, roughness: 0.35 });
@@ -197,7 +224,7 @@ export function buildClock() {
   head.closePath();
   const opening = new THREE.Path(); opening.absarc(0, 0, R * 1.04, 0, Math.PI * 2, true);
   head.holes.push(opening);
-  const frameGeometry = new THREE.ExtrudeGeometry(head, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3, curveSegments: 48 });
+  const frameGeometry = new THREE.ExtrudeGeometry(head, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: close ? 3 : 2, curveSegments: seg(48) });
   frameGeometry.translate(0, 0, -0.08);
   const frame = new THREE.Mesh(frameGeometry, wood);
 
@@ -214,7 +241,7 @@ export function buildClock() {
   pane.absarc(0, windowTop, windowHalf, 0, Math.PI, false);
   pane.lineTo(-windowHalf, windowBottom);
   drop.holes.push(pane);
-  const dropGeometry = new THREE.ExtrudeGeometry(drop, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 24 });
+  const dropGeometry = new THREE.ExtrudeGeometry(drop, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: close ? 3 : 2, curveSegments: seg(24) });
   dropGeometry.translate(0, 0, -0.08);
   const dropCase = new THREE.Mesh(dropGeometry, wood);
   // Inside the case: its back, darker.
@@ -230,8 +257,10 @@ export function buildClock() {
   for (let i = 1; i < 24; i++) { const a = (i / 24) * Math.PI; beadPoints.push(new THREE.Vector3(Math.cos(a) * windowHalf, windowTop + Math.sin(a) * windowHalf, 0.008)); }
   for (let i = 0; i <= 6; i++) beadPoints.push(new THREE.Vector3(-windowHalf, windowTop - (windowTop - windowBottom) * (i / 6), 0.008));
   for (let i = 1; i < 6; i++) beadPoints.push(new THREE.Vector3(-windowHalf + 2 * windowHalf * (i / 6), windowBottom, 0.008));
-  const bead = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(beadPoints, true, 'catmullrom', 0.1), 120, 0.012, 8, true), brass);
-  const glassMaterial = new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 2.2, depthWrite: false });
+  const bead = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(beadPoints, true, 'catmullrom', 0.1), seg(120), 0.012, close ? 8 : 5, true), brass);
+  const glassMaterial = close
+    ? new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 2.2, depthWrite: false })
+    : new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0, envMapIntensity: 2.2, depthWrite: false });
   const windowGlass = new THREE.Mesh(new THREE.ShapeGeometry(paneShape), glassMaterial);
   windowGlass.position.z = -0.02;
 
@@ -248,15 +277,17 @@ export function buildClock() {
   pendulum.add(rod, bob, bobBoss);
 
   // The bezel: a rolled brass ring, the dial, and convex glass over it.
-  const bezel = new THREE.Mesh(new THREE.TorusGeometry(R * 1.0, 0.045, 20, 96), brass);
+  const bezel = new THREE.Mesh(new THREE.TorusGeometry(R * 1.0, 0.045, seg(20), seg(96)), brass);
   bezel.position.z = 0.02;
-  const dial = new THREE.Mesh(new THREE.CircleGeometry(R * 0.98, 96), new THREE.MeshStandardMaterial({ map: dialTexture(), roughness: 0.5, metalness: 0 }));
+  const dial = new THREE.Mesh(new THREE.CircleGeometry(R * 0.98, seg(96)), new THREE.MeshStandardMaterial({ map: dialTexture(), roughness: 0.5, metalness: 0 }));
   dial.position.z = -0.02;
   const dialBack = new THREE.Mesh(new THREE.CircleGeometry(R * 1.06, 48), woodDark);
   dialBack.position.z = -0.1;
   const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 2.4, 48, 12, 0, Math.PI * 2, 0, Math.asin(0.99 / 2.4)),
-    new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.6, depthWrite: false }),
+    new THREE.SphereGeometry(R * 2.4, seg(48), close ? 12 : 4, 0, Math.PI * 2, 0, Math.asin(0.99 / 2.4)),
+    close
+      ? new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.6, depthWrite: false })
+      : new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, roughness: 0.03, metalness: 0, envMapIntensity: 2.6, depthWrite: false }),
   );
   dome.rotation.x = Math.PI / 2; dome.position.z = -R * 2.4 * Math.cos(Math.asin(0.99 / 2.4)) + 0.05;
 

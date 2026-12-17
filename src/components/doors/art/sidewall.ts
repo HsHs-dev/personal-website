@@ -64,7 +64,8 @@ function glowTexture() {
  * fades the way light does, fast near the lamp and then a long, gentle tail.
  */
 function wallWashTexture() {
-  const w = 256, h = 384, c = document.createElement('canvas');
+  // A soft wash with no detail: 128 by 192 is plenty (the GPU smooths it as it scales it up).
+  const w = 128, h = 192, c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d')!;
   const image = g.createImageData(w, h);

@@ -68,6 +68,26 @@ test('the lamp chain in the hall switches the whole house to night, and back', a
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
+test('a room\'s light chain can be drawn down by hand, or pulled from the keyboard', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/garden');
+  const chain = page.getByRole('button', { name: /Pull the light chain/ });
+  const box = (await chain.boundingBox())!;
+  const x = box.x + box.width / 2, y = box.y + box.height - 20;
+  // A little tug that stops short of the click changes nothing.
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + 12, { steps: 4 }); await page.mouse.up();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  // Drawn all the way down, it clicks over.
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 10, y + 90, { steps: 8 });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.mouse.up();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  // The keyboard: one pull per press.
+  await chain.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
 test('the clock on the side wall tells the time in Riyadh, and comes down for a closer look', async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto('/');
@@ -81,8 +101,11 @@ test('the clock on the side wall tells the time in Riyadh, and comes down for a 
   await expect(view).toBeVisible({ timeout: 90_000 });
   await expect(view).toContainText('Time where I am');
   await expect(page.getByRole('button', { name: 'Put the clock back on the wall' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Put the clock back on the wall' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(view).toHaveCount(0, { timeout: 60_000 });
+  await expect(clock).toBeFocused();
 });
 
 test('sound can be muted, and the choice is remembered', async ({ page }) => {

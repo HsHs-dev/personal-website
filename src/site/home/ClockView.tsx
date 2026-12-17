@@ -41,7 +41,7 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
     key.position.set(night ? 2 : -2.5, night ? -0.6 : 1.8, 3);
     const fill = new THREE.HemisphereLight(night ? '#7f9cff' : '#fff1dc', '#5a3218', night ? 0.7 : 0.9);
     scene.add(key, fill);
-    const clock = buildClock();
+    const clock = buildClock('close');
     clock.contact.visible = false; // its shadow on the wall stays on the wall
     const centreY = (CLOCK_BOUNDS.top + CLOCK_BOUNDS.bottom) / 2;
     clock.group.position.y = -centreY;
@@ -57,8 +57,10 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
       if (!width || !height) return;
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
-      const tall = (CLOCK_BOUNDS.top - CLOCK_BOUNDS.bottom) * 1.08;
-      camera.position.z = tall / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      // Far enough back that the whole clock fits, its height and its width.
+      const tall = (CLOCK_BOUNDS.top - CLOCK_BOUNDS.bottom) * 1.08, wide = CLOCK_BOUNDS.halfWidth * 2 * 1.08;
+      const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      camera.position.z = Math.max(tall / 2 / tan, wide / 2 / (tan * camera.aspect));
       camera.updateProjectionMatrix();
     }
     size();
@@ -69,7 +71,7 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
     let yaw = WALL_YAW, yawFrom = WALL_YAW, yawTo = 0, yawStart = performance.now(), yawMs = reduced ? 1 : OPEN_MS;
     const ease = (t: number) => 1 - Math.pow(1 - t, 3);
     let first = true;
-    renderer.setAnimationLoop((now) => {
+    const frame = (now: number) => {
       const t = Math.min(1, (now - yawStart) / yawMs);
       yaw = yawFrom + (yawTo - yawFrom) * ease(t);
       turntable.rotation.y = yaw;
@@ -81,7 +83,7 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
         setTime(spoken.format(new Date()));
       }
       renderer.render(scene, camera);
-    });
+    };
 
     // The flight: from the clock's place on the wall to the middle of the screen.
     const flight = () => {
@@ -94,27 +96,41 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
     };
     preloadTick();
     clockTick(); // wakes the sound up if this click was the page's first
-    if (!reduced) {
-      box.animate([{ transform: flight() }, { transform: 'none' }], { duration: OPEN_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
-    } else yaw = 0;
+    // The room dims at once; the clock sets off only once its shaders are ready, so its flight never
+    // stutters on a first frame that is still compiling.
     root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced ? 120 : 320, easing: 'ease-out', fill: 'both' });
     closeButton.current?.focus({ preventScroll: true });
+    let ready = false, closed = false, disposed = false;
+    void renderer.compileAsync(scene, camera).catch(() => undefined).then(() => {
+      if (disposed || closed) return;
+      ready = true;
+      yawStart = performance.now();
+      if (reduced) yaw = yawFrom = yawTo = 0;
+      frame(yawStart);
+      box.style.visibility = 'visible';
+      if (!reduced) box.animate([{ transform: flight() }, { transform: 'none' }], { duration: OPEN_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      renderer.setAnimationLoop(frame);
+    });
 
-    let closed = false;
     closing.current = () => {
       if (closed) return;
       closed = true;
-      yawFrom = yaw; yawTo = WALL_YAW; yawStart = performance.now(); yawMs = reduced ? 1 : CLOSE_MS;
       const done = () => onClosed();
-      if (reduced) { root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'both' }).onfinish = done; return; }
+      if (reduced || !ready) { root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'both' }).onfinish = done; return; }
+      yawFrom = yaw; yawTo = WALL_YAW; yawStart = performance.now(); yawMs = CLOSE_MS;
       box.animate([{ transform: 'none' }, { transform: flight() }], { duration: CLOSE_MS, easing: 'cubic-bezier(0.55, 0, 0.75, 0.35)', fill: 'both' }).onfinish = done;
       root.querySelector<HTMLElement>('.clock-view-backdrop')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLOSE_MS, fill: 'both' });
       root.querySelector<HTMLElement>('.clock-view-caption')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'both' });
     };
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') closing.current(); };
+    // Escape puts it back; Tab stays on the one control in here (the close button).
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closing.current();
+      else if (event.key === 'Tab') { event.preventDefault(); closeButton.current?.focus(); }
+    };
     window.addEventListener('keydown', onKey);
 
     return () => {
+      disposed = true;
       window.removeEventListener('keydown', onKey);
       resize.disconnect();
       renderer.setAnimationLoop(null);
@@ -123,7 +139,8 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
         const mesh = object as THREE.Mesh;
         mesh.geometry?.dispose();
         const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
-        materials.forEach((material) => { (material as THREE.MeshStandardMaterial).map?.dispose(); material.dispose(); });
+        // The wood and the dial are shared with the clock on the wall: leave those to it.
+        materials.forEach((material) => { const map = (material as THREE.MeshStandardMaterial).map; if (map && !map.userData.shared) map.dispose(); material.dispose(); });
       });
       renderer.dispose();
     };
@@ -134,7 +151,7 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
   return (
     <div className="clock-view" ref={stage} role="dialog" aria-modal="true" aria-label="Hassan’s clock" data-theme-night={night || undefined} onClick={() => closing.current()}>
       <div className="clock-view-backdrop" aria-hidden="true" />
-      <div className="clock-view-clock" ref={canvasBox}>
+      <div className="clock-view-clock" ref={canvasBox} style={{ visibility: 'hidden' }}>
         <canvas ref={canvas} aria-hidden="true" />
       </div>
       <p className="clock-view-caption" aria-live="off">

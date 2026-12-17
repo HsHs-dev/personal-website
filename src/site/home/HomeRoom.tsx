@@ -55,7 +55,15 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   const [report, setReport] = useState<HallReport | null>(null);
   const [clockLook, setClockLook] = useState<ClockRect | null>(null);
   const lookAtClock = useCallback((rect: ClockRect) => { setClockLook(rect); gallery.current?.setClockAway(true); }, []);
-  const clockBack = useCallback(() => { gallery.current?.setClockAway(false); setClockLook(null); }, []);
+  const clockBack = useCallback(() => {
+    gallery.current?.setClockAway(false);
+    setClockLook(null);
+    // Back to where the visitor was: the clock on the wall.
+    room.current?.querySelector<HTMLElement>('.hall-clock')?.focus({ preventScroll: true });
+  }, []);
+  // Leaving the hall (the back button, say) while looking at the clock: it goes straight back up.
+  if (!active && clockLook) setClockLook(null);
+  useEffect(() => { if (!active) gallery.current?.setClockAway(false); }, [active]);
   // Where the window's light lands on the floor, traced by the scene from the same sun that lights the wall.
   const [floorLight, setFloorLight] = useState<[number, number][][]>([]);
   // The chalk door stays until the hall is ready, then plays its opening and removes itself.
@@ -205,7 +213,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
         </p>
       </div>
 
-      {clockLook && createPortal(
+      {active && clockLook && createPortal(
         <Suspense fallback={null}><ClockView from={clockLook} night={theme === 'dark'} onClosed={clockBack} /></Suspense>,
         document.body,
       )}
@@ -232,6 +240,7 @@ function HallClock({ rect, away, onLook }: { rect: { left: number; top: number; 
       type="button"
       aria-label={`The wall clock, showing Hassan’s time in Riyadh: ${time}. Take it down for a closer look`}
       title="Hassan’s time"
+      aria-haspopup="dialog"
       aria-expanded={away}
       style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height } as CSSProperties}
       // Fetch the closer look while the pointer is on its way, so it opens at once.
