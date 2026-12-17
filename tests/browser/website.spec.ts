@@ -153,7 +153,7 @@ test('work, books, and garden remain browsable as ordinary links', async ({ page
   await page.goto('/library');
   await page.getByRole('button', { name: /Index/ }).click();
   await page.getByRole('button', { name: /Crime and Punishment/ }).click();
-  await expect(page.locator('.browse-card h2')).toHaveText('Crime and Punishment');
+  await expect(page.locator('.library-card h2')).toHaveText('Crime and Punishment');
   await page.getByRole('link', { name: 'Open its page' }).click();
   await expect(page.locator('main:not([hidden]) h1')).toHaveText('Crime and Punishment');
   await expect(page.getByRole('link', { name: /Back to the library/ })).toBeVisible();
@@ -180,16 +180,16 @@ test('share metadata follows internal navigation and browser history', async ({ 
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://hshsdev.pages.dev/garden/');
 });
 
-test('the library shows one book at a time, by scrolling, the keyboard or the index, and filters by shelf', async ({ page }) => {
+test('the library draws one book at a time out of its shelf, by scrolling, the keyboard or the index, and filters by shelf', async ({ page }) => {
   await page.goto('/library');
-  const title = page.locator('.browse-card h2');
-  const room = page.locator('.browse-room');
+  const title = page.locator('.library-card h2');
+  const room = page.locator('.library-heading');
   const first = await title.textContent();
   await page.keyboard.press('ArrowDown');
   await expect(title).not.toHaveText(first!, { timeout: 5000 });
   await page.getByRole('button', { name: /Index/ }).click();
-  const last = page.locator('.browse-index button').last();
-  const lastTitle = (await last.locator('.browse-index-title').textContent())!;
+  const last = page.locator('.library-index button').last();
+  const lastTitle = (await last.locator('.library-index-title').textContent())!;
   await last.click();
   await expect(title).toHaveText(lastTitle, { timeout: 5000 });
   // One shelf at a time: only its books, counted; the same button again shows them all.
@@ -199,13 +199,14 @@ test('the library shows one book at a time, by scrolling, the keyboard or the in
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect(room).toContainText(name + ' · 01 / ' + String(total).padStart(2, '0'));
-    await expect(page.locator('.browse-books li')).toHaveCount(total);
-    await expect(page.locator('.browse-card dd').nth(1)).toHaveText(shelf);
+    // Every book stays on the shelf; the others rest in the shade.
+    await expect(page.locator('.library-row li:not(.library-bookend):not(.library-plant):not(.is-away)')).toHaveCount(total);
+    await expect(page.locator('.library-card dd').nth(1)).toHaveText(shelf);
   }
   await page.getByRole('button', { name: /^Want to read \d/ }).click();
   await expect(room).not.toContainText('Want to read');
   // The book in front opens its page. (It floats, so it is never "stable" for the test's click: force it.)
-  await page.locator('.browse-books li.is-current .browse-book').click({ force: true });
+  await page.locator('.library-row li.is-current .library-book').click({ force: true });
   await expect(page).toHaveURL(/\/library\/[a-z0-9-]+$/);
 });
 

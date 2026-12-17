@@ -1,4 +1,4 @@
-import { LibraryBrowse } from './library/LibraryBrowse';
+import { LibraryShelf } from './library/LibraryShelf';
 import { workbench } from '../content/workbench';
 import { books, notes, projects, topics } from '../content/house';
 import { CopyButton, Hero } from './shared';
@@ -70,7 +70,7 @@ export function Project({ project }: { project: typeof projects[number] }) {
 }
 
 export function Library() {
-  return <LibraryBrowse />;
+  return <LibraryShelf />;
 }
 
 export function Book({ book }: { book: typeof books[number] }) {
