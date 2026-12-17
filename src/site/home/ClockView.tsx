@@ -8,7 +8,7 @@ export interface ClockRect { left: number; top: number; width: number; height: n
 
 const spoken = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit', second: '2-digit' });
 // On the wall the clock is turned to face out of the right-hand wall: mostly towards the left.
-const WALL_YAW = -0.62;
+const WALL_YAW = -0.85;
 const OPEN_MS = 720, CLOSE_MS = 520;
 
 /**
@@ -42,6 +42,7 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
     const fill = new THREE.HemisphereLight(night ? '#7f9cff' : '#fff1dc', '#5a3218', night ? 0.7 : 0.9);
     scene.add(key, fill);
     const clock = buildClock();
+    clock.contact.visible = false; // its shadow on the wall stays on the wall
     const centreY = (CLOCK_BOUNDS.top + CLOCK_BOUNDS.bottom) / 2;
     clock.group.position.y = -centreY;
     const turntable = new THREE.Group();
@@ -50,11 +51,14 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
     const camera = new THREE.PerspectiveCamera(22, 1, 0.1, 50);
 
     function size() {
-      const rect = box.getBoundingClientRect();
-      renderer.setSize(rect.width, rect.height, false);
-      camera.aspect = rect.width / rect.height;
-      const height = (CLOCK_BOUNDS.top - CLOCK_BOUNDS.bottom) * 1.08;
-      camera.position.z = height / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      // Layout size, not on-screen size: while it flies in the box is scaled, and the canvas must
+      // still be drawn at its full size (or it comes out pixelated).
+      const width = box.clientWidth, height = box.clientHeight;
+      if (!width || !height) return;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      const tall = (CLOCK_BOUNDS.top - CLOCK_BOUNDS.bottom) * 1.08;
+      camera.position.z = tall / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       camera.updateProjectionMatrix();
     }
     size();

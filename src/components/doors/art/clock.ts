@@ -55,6 +55,42 @@ function woodTexture() {
   return texture;
 }
 
+/**
+ * A soft contact shadow: the shape, filled dark and blurred, as a texture for a plane laid flat on the
+ * wall just behind whatever hangs there. The blur is done by drawing it small and scaling it up twice
+ * (smooth in every browser, no canvas filters needed).
+ */
+export function contactShadowTexture(draw: (g: CanvasRenderingContext2D, size: number) => void, softness = 0.12) {
+  const size = 256, c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d')!;
+  const small = document.createElement('canvas');
+  const s = Math.max(8, Math.round(size * softness));
+  small.width = small.height = s;
+  const sg = small.getContext('2d')!;
+  // The silhouette, inset so the blur has room to spread inside the canvas.
+  const shape = document.createElement('canvas');
+  shape.width = shape.height = size;
+  const shapeG = shape.getContext('2d')!;
+  shapeG.fillStyle = '#000';
+  shapeG.translate(size * 0.15, size * 0.15); shapeG.scale(0.7, 0.7);
+  draw(shapeG, size);
+  sg.imageSmoothingQuality = 'high';
+  sg.drawImage(shape, 0, 0, s, s);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(small, 0, 0, size, size);
+  // A second, tighter pass: dark right at the edge where the thing touches the wall.
+  g.globalAlpha = 0.55;
+  const mid = document.createElement('canvas');
+  mid.width = mid.height = s * 3;
+  const mg = mid.getContext('2d')!;
+  mg.imageSmoothingQuality = 'high';
+  mg.drawImage(shape, 0, 0, s * 3, s * 3);
+  g.drawImage(mid, 0, 0, size, size);
+  const texture = new THREE.CanvasTexture(c);
+  return texture;
+}
+
 /** An aged enamel dial: cream, a little foxed, Roman hours, a minute track, and where it keeps time. */
 function dialTexture() {
   const size = 1024, c = document.createElement('canvas');
@@ -162,8 +198,8 @@ export function buildClock() {
   head.closePath();
   const opening = new THREE.Path(); opening.absarc(0, 0, R * 1.04, 0, Math.PI * 2, true);
   head.holes.push(opening);
-  const frameGeometry = new THREE.ExtrudeGeometry(head, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3, curveSegments: 48 });
-  frameGeometry.translate(0, 0, -0.1);
+  const frameGeometry = new THREE.ExtrudeGeometry(head, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3, curveSegments: 48 });
+  frameGeometry.translate(0, 0, -0.08);
   const frame = new THREE.Mesh(frameGeometry, wood);
 
   // The drop case below: a tapering box with an arched window onto the pendulum.
@@ -179,8 +215,8 @@ export function buildClock() {
   pane.absarc(0, windowTop, windowHalf, 0, Math.PI, false);
   pane.lineTo(-windowHalf, windowBottom);
   drop.holes.push(pane);
-  const dropGeometry = new THREE.ExtrudeGeometry(drop, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 24 });
-  dropGeometry.translate(0, 0, -0.1);
+  const dropGeometry = new THREE.ExtrudeGeometry(drop, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 24 });
+  dropGeometry.translate(0, 0, -0.08);
   const dropCase = new THREE.Mesh(dropGeometry, wood);
   // Inside the case: its back, darker.
   const backShape = new THREE.Shape();
@@ -189,10 +225,16 @@ export function buildClock() {
   caseBack.position.z = -0.12;
   // A gilt bead round the window, and the glass in it.
   const paneShape = new THREE.Shape(pane.getPoints(32));
-  const bead = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(paneShape.getPoints(40).map((p) => new THREE.Vector3(p.x, p.y, 0.012)), true), 80, 0.012, 8, true), brass);
+  // The bead's path, point by point: up the right side, over the arch, down the left, along the bottom.
+  const beadPoints: THREE.Vector3[] = [];
+  for (let i = 0; i <= 6; i++) beadPoints.push(new THREE.Vector3(windowHalf, windowBottom + (windowTop - windowBottom) * (i / 6), 0.008));
+  for (let i = 1; i < 24; i++) { const a = (i / 24) * Math.PI; beadPoints.push(new THREE.Vector3(Math.cos(a) * windowHalf, windowTop + Math.sin(a) * windowHalf, 0.008)); }
+  for (let i = 0; i <= 6; i++) beadPoints.push(new THREE.Vector3(-windowHalf, windowTop - (windowTop - windowBottom) * (i / 6), 0.008));
+  for (let i = 1; i < 6; i++) beadPoints.push(new THREE.Vector3(-windowHalf + 2 * windowHalf * (i / 6), windowBottom, 0.008));
+  const bead = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(beadPoints, true, 'catmullrom', 0.1), 120, 0.012, 8, true), brass);
   const glassMaterial = new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 2.2, depthWrite: false });
   const windowGlass = new THREE.Mesh(new THREE.ShapeGeometry(paneShape), glassMaterial);
-  windowGlass.position.z = -0.01;
+  windowGlass.position.z = -0.02;
 
   // The pendulum: a brass rod and a big polished bob, hung from behind the dial.
   const pendulum = new THREE.Group();
@@ -208,34 +250,59 @@ export function buildClock() {
 
   // The bezel: a rolled brass ring, the dial, and convex glass over it.
   const bezel = new THREE.Mesh(new THREE.TorusGeometry(R * 1.0, 0.045, 20, 96), brass);
-  bezel.position.z = 0.01;
+  bezel.position.z = 0.02;
   const dial = new THREE.Mesh(new THREE.CircleGeometry(R * 0.98, 96), new THREE.MeshStandardMaterial({ map: dialTexture(), roughness: 0.5, metalness: 0 }));
-  dial.position.z = -0.05;
+  dial.position.z = -0.02;
   const dialBack = new THREE.Mesh(new THREE.CircleGeometry(R * 1.06, 48), woodDark);
   dialBack.position.z = -0.1;
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(R * 2.4, 48, 12, 0, Math.PI * 2, 0, Math.asin(0.99 / 2.4)),
     new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.6, depthWrite: false }),
   );
-  dome.rotation.x = Math.PI / 2; dome.position.z = -R * 2.4 * Math.cos(Math.asin(0.99 / 2.4)) + 0.02;
+  dome.rotation.x = Math.PI / 2; dome.position.z = -R * 2.4 * Math.cos(Math.asin(0.99 / 2.4)) + 0.05;
 
   const hour = new THREE.Mesh(spadeHand(R * 0.52, 0.11, 0.07, 0.055), black);
   const minute = new THREE.Mesh(spadeHand(R * 0.8, 0.085, 0.09, 0.04), black);
   const secondShape = new THREE.Shape();
   secondShape.moveTo(-0.006, -0.16); secondShape.lineTo(0.006, -0.16); secondShape.lineTo(0.003, R * 0.84); secondShape.lineTo(-0.003, R * 0.84); secondShape.closePath();
   const second = new THREE.Mesh(new THREE.ExtrudeGeometry(secondShape, { depth: 0.006, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: '#8c2a1c', metalness: 0.3, roughness: 0.4 }));
-  hour.position.z = -0.045; minute.position.z = -0.033; second.position.z = -0.022;
+  hour.position.z = -0.016; minute.position.z = -0.005; second.position.z = 0.006;
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 8), brass);
-  cap.scale.z = 0.6; cap.position.z = -0.012;
+  cap.scale.z = 0.6; cap.position.z = 0.016;
 
   // Two little brass winding holes, low on the dial, and the ring it hangs by.
   const winders = [-1, 1].map((side) => {
     const winder = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.007, 8, 20), brass);
-    winder.position.set(side * R * 0.3, -R * 0.36, -0.045);
+    winder.position.set(side * R * 0.3, -R * 0.36, -0.018);
     return winder;
   });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.016, 10, 32), brass);
   ring.position.set(0, corner + 0.06, -0.08);
+
+  // Where it touches the wall: a soft dark shadow of the whole outline, a little below (light comes
+  // from above), so the clock sits on the plaster instead of floating in front of it.
+  const reach = R * 1.5, low = -R * 2.6, high = R * 1.45; // the shadow plane's extent in clock units
+  const shadowTexture = contactShadowTexture((g, size) => {
+    const toX = (x: number) => ((x + reach) / (reach * 2)) * size;
+    const toY = (y: number) => ((high - y) / (high - low)) * size;
+    g.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = Math.PI / 8 + (i / 8) * Math.PI * 2;
+      const x = toX(Math.cos(a) * corner), y = toY(Math.sin(a) * corner);
+      if (i) g.lineTo(x, y); else g.moveTo(x, y);
+    }
+    g.closePath(); g.fill();
+    g.beginPath();
+    g.moveTo(toX(-R * 0.86), toY(top)); g.lineTo(toX(R * 0.86), toY(top)); g.lineTo(toX(R * 0.6), toY(bottom)); g.lineTo(toX(-R * 0.6), toY(bottom));
+    g.closePath(); g.fill();
+  }, 0.09);
+  const contact = new THREE.Mesh(
+    new THREE.PlaneGeometry(reach * 2 / 0.7, (high - low) / 0.7),
+    new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, opacity: 0.7, depthWrite: false, color: '#1a0a02' }),
+  );
+  contact.position.set(0.05, (high + low) / 2 - 0.07, -0.13);
+  contact.renderOrder = -1;
+  group.add(contact);
 
   for (const part of [frame, dropCase, bezel, ring]) { part.castShadow = true; part.receiveShadow = true; }
   for (const part of [dial, caseBack, dialBack]) part.receiveShadow = true;
@@ -249,7 +316,7 @@ export function buildClock() {
     second.rotation.z = -(s / 60) * Math.PI * 2;
   };
   return {
-    group,
+    group, contact,
     /** Returns true when the hands moved (once a second). */
     tick() {
       const now = Math.floor(Date.now() / 1000);

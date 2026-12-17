@@ -253,7 +253,7 @@ export function clockTick() {
   tickHowl ??= new lib.Howl({ src: sources('clock-tick'), sprite: tickSprite });
   tickTake = (tickTake % 4) + 1;
   const id = tickHowl.play(`t${tickTake}`);
-  tickHowl.volume(0.5, id);
+  tickHowl.volume(0.12, id);
 }
 /** Load the tick once audio is allowed, so the first second is not silent. */
 export function preloadTick() {

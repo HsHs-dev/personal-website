@@ -27,7 +27,7 @@ function Icon({ name, path }: { name: string; path: string | null }) {
 /**
  * The hall's sign: Hassan's face and the name of the place, big, on the floor in the bottom left (or
  * along the top on narrower screens), with where else to find him. Hover the face or the name and he
- * closes his eyes and smiles.
+ * closes his eyes.
  */
 export function HallSign({ plaque }: { plaque: ReactNode }) {
   return (
@@ -35,7 +35,7 @@ export function HallSign({ plaque }: { plaque: ReactNode }) {
       <div className="hall-sign-id">
         <span className="hall-sign-face" aria-hidden="true">
           <img className="hall-sign-open" src="/brand/hall-face-128.webp" srcSet="/brand/hall-face-128.webp 1x, /brand/hall-face-256.webp 2x, /brand/hall-face-384.webp 3x" width="128" height="128" alt="" decoding="async" />
-          <img className="hall-sign-happy" src="/brand/hall-face-happy-128.webp" srcSet="/brand/hall-face-happy-128.webp 1x, /brand/hall-face-happy-256.webp 2x, /brand/hall-face-happy-384.webp 3x" width="128" height="128" alt="" decoding="async" />
+          <img className="hall-sign-closed" src="/brand/hall-face-closed-128.webp" srcSet="/brand/hall-face-closed-128.webp 1x, /brand/hall-face-closed-256.webp 2x, /brand/hall-face-closed-384.webp 3x" width="128" height="128" alt="" decoding="async" />
         </span>
         <h1 id="home-title" tabIndex={-1} className="hall-sign-title">
           <span>Hassan’s</span> <span>Digital Space</span>
@@ -44,7 +44,7 @@ export function HallSign({ plaque }: { plaque: ReactNode }) {
       <ul className="hall-sign-links">
         {links.map((link) => (
           <li key={link.name}>
-            <a href={link.href} aria-label={link.name} title={link.name} data-press="hi75-soft" {...(link.href.startsWith('http') ? { rel: 'me' } : {})}>
+            <a href={link.href} aria-label={link.name} title={link.name} data-press="hi75-soft" {...(link.href.startsWith('http') ? { rel: 'me noopener noreferrer', target: '_blank' } : {})}>
               <Icon name={link.name} path={link.path} />
             </a>
           </li>

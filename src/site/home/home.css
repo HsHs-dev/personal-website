@@ -438,7 +438,7 @@
 
 /* The hall's sign: Hassan's face and the name of the place, big, on the floor in the bottom left; on
    narrower screens it hangs along the top of the back wall. Hovering the face or the name, he closes
-   his eyes and smiles. */
+   his eyes. */
 .hall-sign {
   --sign-bg: #8f4f2b;
   position: absolute;
@@ -454,9 +454,8 @@
 .hall-sign-id { display: flex; align-items: center; gap: clamp(10px, 1.2vw, 18px); cursor: default; }
 .hall-sign-face { --face: clamp(88px, 7.4vw, 136px); position: relative; display: block; width: var(--face); margin-left: calc(var(--face) * -0.0807); aspect-ratio: 1; flex: none; filter: drop-shadow(0 8px 10px rgb(40 12 2 / 0.38)); transition: transform 420ms var(--spring-bouncy); }
 .hall-sign-face img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hall-sign-happy { opacity: 0; transition: opacity 90ms linear; }
-.hall-sign-id:hover .hall-sign-happy, .hall-sign-id:active .hall-sign-happy { opacity: 1; }
-.hall-sign-id:hover .hall-sign-face { transform: translateY(-4px) rotate(-4deg) scale(1.04); }
+.hall-sign-closed { opacity: 0; transition: opacity 90ms linear; }
+.hall-sign-id:hover .hall-sign-closed, .hall-sign-id:active .hall-sign-closed { opacity: 1; }
 .hall-sign-title {
   margin: 0;
   font: 800 clamp(1.45rem, 2.05vw, 2.4rem)/0.98 'Bricolage Grotesque Variable', system-ui, sans-serif;

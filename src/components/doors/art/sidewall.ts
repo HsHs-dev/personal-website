@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { plasterTexture } from './light';
-import { buildClock, CLOCK_BOUNDS } from './clock';
+import { buildClock, CLOCK_BOUNDS, contactShadowTexture } from './clock';
 
 /**
  * The hall's right-hand wall, its wall clock and its antique pull-chain lamp.
@@ -157,6 +157,15 @@ function buildLamp() {
   const pull = new THREE.Mesh(new THREE.LatheGeometry(pullPoints, 24), metal);
   pull.position.y = -BEADS * step;
   chain.add(beads, pull);
+  // Where the back plate meets the wall: a soft dark ring of shadow, so it is fixed to the plaster.
+  const plateShadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.5, 0.72),
+    new THREE.MeshBasicMaterial({ color: '#1a0a02', transparent: true, opacity: 0.6, depthWrite: false, map: contactShadowTexture((g, size) => { g.beginPath(); g.ellipse(size / 2, size / 2, size * 0.3, size * 0.44, 0, 0, Math.PI * 2); g.fill(); }, 0.1) }),
+  );
+  plateShadow.rotation.y = Math.PI / 2; // lying on the wall (its normal along +x, out of the wall)
+  plateShadow.position.set(0.004, -0.035, -0.01);
+  plateShadow.renderOrder = -1;
+  group.add(plateShadow);
   for (const part of [plate, knob, arm, scroll, fitter, shade, pull]) { part.castShadow = true; part.receiveShadow = true; }
   group.add(plate, knob, arm, scroll, fitter, shade, bulb, chain);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -284,9 +293,10 @@ export function createSideWall(scene: THREE.Scene) {
       if (extent * clockScale * pxPerUnit > room) clockScale = room / (extent * pxPerUnit);
       const k = clockScale * pxPerUnit;
       clockAt.y = Math.min(Math.max(clockAt.y, ceiling + (CLOCK_BOUNDS.top + 0.12) * k), floorOfClock + CLOCK_BOUNDS.bottom * k);
-      clock.group.position.copy(l.toWorld(clockAt.x, clockAt.y, WALL_Z + 0.4));
-      // The dial faces out of the wall: turned towards us a little more than the wall itself, so it reads.
-      clock.group.rotation.set(0, FACING + Math.PI / 2 + 0.38, 0);
+      // Its depth: far enough out that, turned to lie along the wall, no part of it goes into the wall.
+      clock.group.position.copy(l.toWorld(clockAt.x, clockAt.y, WALL_Z + 0.15 + CLOCK_BOUNDS.halfWidth * clockScale));
+      // Flat against the wall, as a clock hangs (turned just a touch our way, so the dial still reads).
+      clock.group.rotation.set(0, FACING + Math.PI / 2 + 0.2, 0);
       clock.group.scale.setScalar(clockScale);
       lamp.group.position.copy(l.toWorld(lampAt.x, lampAt.y, WALL_Z + 0.45));
       lamp.group.rotation.set(0, FACING, 0);
@@ -305,7 +315,7 @@ export function createSideWall(scene: THREE.Scene) {
       return {
         clock: {
           x: clockAt.x, y: clockAt.y, size: 2 * 0.6 * k,
-          rect: { left: clockAt.x - CLOCK_BOUNDS.halfWidth * k * 0.8, top: clockAt.y - CLOCK_BOUNDS.top * k, width: CLOCK_BOUNDS.halfWidth * k * 1.6, height: (CLOCK_BOUNDS.top - CLOCK_BOUNDS.bottom) * k },
+          rect: { left: clockAt.x - CLOCK_BOUNDS.halfWidth * k * 0.65, top: clockAt.y - CLOCK_BOUNDS.top * k, width: CLOCK_BOUNDS.halfWidth * k * 1.3, height: (CLOCK_BOUNDS.top - CLOCK_BOUNDS.bottom) * k },
         },
         lampTop: shadeWorld,
         chainEnd: lamp.chain.localToWorld(new THREE.Vector3(0, -lamp.chainLength, 0)),
