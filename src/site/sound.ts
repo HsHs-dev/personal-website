@@ -98,6 +98,10 @@ function start(): Promise<HowlerModule | null> {
   if (muted) return Promise.resolve(lib);
   loading ??= import('howler').then((module) => {
     lib = module;
+    // Howler's own "unlock" is a mobile workaround that, when the audio device does not run at 44.1 kHz
+    // (most Windows computers run at 48), throws the audio engine away and builds a new one: a
+    // quarter-second freeze on the first click. The page wakes the engine itself instead (below).
+    module.Howler.autoUnlock = false;
     module.Howler.volume(1);
     // A hidden tab goes quiet; it comes back softly.
     document.addEventListener('visibilitychange', () => { if (!muted) rampMaster(document.hidden ? 0 : 1, document.hidden ? 0.2 : 1.2); });
@@ -282,13 +286,14 @@ export function clickSound(name: Press) {
  */
 export function installSoundListeners() {
   let prewarmed: HowlerModule | null = null;
-  // The visitor's first touch: wake the audio engine set up in idle time (it can only start running
-  // inside a gesture), then start everything as before.
-  const unlock = () => {
-    const ctx = prewarmed?.Howler.ctx;
-    if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => undefined);
-    void start();
+  // The visitor's touches wake the audio engine (it can only start running inside a gesture), until it
+  // runs: the first touch also starts everything else.
+  const wake = () => {
+    const ctx = (lib ?? prewarmed)?.Howler.ctx;
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => undefined);
   };
+  const unlock = () => { wake(); void start(); };
+  const gestures = ['pointerdown', 'keydown', 'touchend', 'click'] as const;
   let held: { element: Element; name: Press } | null = null;
   const pressable = (target: EventTarget | null) => {
     const element = (target as Element | null)?.closest?.('[data-press]');
@@ -319,15 +324,19 @@ export function installSoundListeners() {
   // nothing is played or loaded until the visitor touches the page, as before.
   const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 3000));
   const cancelIdle = window.cancelIdleCallback ?? window.clearTimeout;
-  const prewarm = idle(() => {
-    if (muted || lib) return;
-    void import('howler').then((module) => { if (!muted && !lib) { module.Howler.volume(); prewarmed = module; } }).catch(() => undefined);
-  }, { timeout: 8000 });
+  // Not while the page is still loading (the hall is being built then): a few seconds in, when idle.
+  let prewarm = 0;
+  const later = window.setTimeout(() => {
+    prewarm = idle(() => {
+      if (muted || lib) return;
+      void import('howler').then((module) => { if (!muted && !lib) { module.Howler.autoUnlock = false; module.Howler.volume(); prewarmed = module; } }).catch(() => undefined);
+    }, { timeout: 8000 });
+  }, 4000);
   window.addEventListener('pointerdown', unlock, { capture: true, once: true });
   window.addEventListener('keydown', unlock, { capture: true, once: true });
-  // Touch screens count only the end of a touch (or the click) as permission to start audio.
-  window.addEventListener('touchend', unlock, { capture: true, once: true });
-  window.addEventListener('click', unlock, { capture: true, once: true });
+  // Touch screens count only the end of a touch (or the click) as permission to start audio, so every
+  // kind of gesture keeps waking it until it runs.
+  gestures.forEach((type) => window.addEventListener(type, wake, { capture: true }));
   window.addEventListener('pointerdown', warm, { capture: true, once: true });
   document.addEventListener('pointerdown', down, { capture: true });
   document.addEventListener('pointerup', up, { capture: true });
@@ -336,11 +345,10 @@ export function installSoundListeners() {
   document.addEventListener('keyup', keyUp, { capture: true });
   document.addEventListener('click', click, { capture: true });
   return () => {
-    cancelIdle(prewarm);
+    window.clearTimeout(later); cancelIdle(prewarm);
     window.removeEventListener('pointerdown', unlock, { capture: true });
     window.removeEventListener('keydown', unlock, { capture: true });
-    window.removeEventListener('touchend', unlock, { capture: true });
-    window.removeEventListener('click', unlock, { capture: true });
+    gestures.forEach((type) => window.removeEventListener(type, wake, { capture: true }));
     window.removeEventListener('pointerdown', warm, { capture: true });
     document.removeEventListener('pointerdown', down, { capture: true });
     document.removeEventListener('pointerup', up, { capture: true });
