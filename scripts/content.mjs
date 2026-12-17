@@ -63,6 +63,11 @@ async function validate(kind, slug, data) {
         Number.isInteger(data.pages) && data.pages > 0,
         'pages must be a whole number',
       );
+    if (data.aspect !== undefined)
+      requireField(
+        Number.isFinite(data.aspect) && data.aspect >= 0.4 && data.aspect <= 1.5,
+        'aspect (the cover\'s width for its height) must be between 0.4 and 1.5',
+      );
     if (data.spine !== undefined)
       requireField(
         /^#[0-9a-f]{6}$/i.test(data.spine),
@@ -158,6 +163,7 @@ async function saveCover(slug, data, { source, urls = [], onlyIfTallerThan = 0 }
   await writeFile(join('public', name), cover.webp);
   data.cover = name;
   data.spine = cover.spine;
+  data.aspect = cover.aspect;
   return cover.height;
 }
 

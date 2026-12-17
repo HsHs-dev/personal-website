@@ -6,5 +6,6 @@
   "cover": "/covers/seven-habits.webp",
   "status": "read",
   "pages": 268,
-  "spine": "#5c1a1f"
+  "spine": "#5c1a1f",
+  "aspect": 0.66
 }

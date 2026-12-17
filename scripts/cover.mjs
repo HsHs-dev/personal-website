@@ -34,7 +34,7 @@ export async function processCover(bytes, { rtl = false } = {}) {
   const edge = await sharp(bytes).extract({ left: rtl ? width - strip : 0, top: 0, width: strip, height }).png().toBuffer();
   const { channels } = await sharp(edge).stats();
   const [r, g, b] = channels.map((channel) => channel.mean / 255);
-  return { webp, spine: spineColour(r, g, b), height: Math.min(height, COVER_HEIGHT) };
+  return { webp, spine: spineColour(r, g, b), height: Math.min(height, COVER_HEIGHT), aspect: Math.round((width / height) * 100) / 100 };
 }
 
 /** A cover from a link, or a file on this computer. An SVG cover (some publishers, Hindawi for one, serve

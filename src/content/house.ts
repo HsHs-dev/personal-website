@@ -15,6 +15,8 @@ type Book = RecordBase & {
   pages?: number;
   /** The spine's colour (a CSS colour); missing, one is picked from the title. */
   spine?: string;
+  /** The cover's width for its height (most books about 0.66; square ones 1). */
+  aspect?: number;
 };
 type Project = RecordBase & {
   description: string;

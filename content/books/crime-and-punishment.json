@@ -6,5 +6,6 @@
   "cover": "/covers/crime-and-punishment.webp",
   "status": "reading",
   "pages": 671,
-  "spine": "#4d4b3a"
+  "spine": "#4d4b3a",
+  "aspect": 0.67
 }

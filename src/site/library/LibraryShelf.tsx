@@ -191,7 +191,8 @@ export function LibraryShelf() {
             {shelved.map((item, at) => {
               const k = order.findIndex((entry) => entry.at === at);
               const spine = spineOf(item);
-              const style = { '--tn': thickness(item), '--spine': spine, '--ink': inkOn(spine) } as CSSProperties;
+              // A book as wide as its cover says (a square book is square), most about two thirds.
+              const style = { '--tn': thickness(item), '--spine': spine, '--ink': inkOn(spine), ...(item.aspect ? { '--w': `calc(var(--h) * ${item.aspect})` } : {}) } as CSSProperties;
               return (
                 <li key={item.slug} ref={(node) => { slots.current[at] = node; }} className={(k < 0 ? 'is-away' : '') + (at === out ? ' is-current' : '')} data-rtl={isRtl(item) || undefined} style={style}>
                   <div className="library-pose">

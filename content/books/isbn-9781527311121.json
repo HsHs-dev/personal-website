@@ -6,5 +6,6 @@
   "cover": "/covers/isbn-9781527311121.webp",
   "status": "reading",
   "pages": 450,
-  "spine": "#cea96e"
+  "spine": "#cea96e",
+  "aspect": 0.75
 }

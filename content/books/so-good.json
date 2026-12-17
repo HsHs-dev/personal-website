@@ -6,5 +6,6 @@
   "cover": "/covers/so-good.webp",
   "status": "want",
   "pages": 288,
-  "spine": "#d4562d"
+  "spine": "#d4562d",
+  "aspect": 0.65
 }

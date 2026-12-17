@@ -6,5 +6,6 @@
   "cover": "/covers/atomic-habits.webp",
   "status": "read",
   "pages": 320,
-  "spine": "#c4ac78"
+  "spine": "#c4ac78",
+  "aspect": 0.66
 }

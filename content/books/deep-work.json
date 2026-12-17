@@ -6,5 +6,6 @@
   "cover": "/covers/deep-work.webp",
   "status": "want",
   "pages": 296,
-  "spine": "#7b5d2c"
+  "spine": "#7b5d2c",
+  "aspect": 0.66
 }
