@@ -2,11 +2,19 @@ import { parsePost } from './parsePost';
 import { rooms } from './catalog';
 export { rooms };
 type RecordBase = { title: string; order?: number };
+/** Which shelf of the Library's bookcase a book stands on. */
+export type BookStatus = 'read' | 'reading' | 'want';
 type Book = RecordBase & {
   author: string;
   group: string;
   cover?: string;
   notes?: string;
+  /** Read, reading now, or want to read. Missing means read. */
+  status?: BookStatus;
+  /** Page count: how thick its spine is on the shelf. */
+  pages?: number;
+  /** The spine's colour (a CSS colour); missing, one is picked from the title. */
+  spine?: string;
 };
 type Project = RecordBase & {
   description: string;

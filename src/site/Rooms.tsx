@@ -1,3 +1,4 @@
+import { Bookcase } from './library/Bookcase';
 import { workbench } from '../content/workbench';
 import { books, notes, projects, topics } from '../content/house';
 import { CopyButton, Hero } from './shared';
@@ -71,19 +72,9 @@ export function Project({ project }: { project: typeof projects[number] }) {
 export function Library() {
   return (
     <>
-      <Hero title="Library"><p className="lead">Books I’ve read or want to spend time with.</p></Hero>
-      <section className="page-column" aria-label="Books">
-        <ul className="shelf">
-          {books.map((book) => (
-            <li key={book.slug}>
-              <a className="book-link" href={'/library/' + book.slug}>
-                {book.cover ? <img src={book.cover} alt="" width={200} height={300} loading="lazy" /> : <span className="book-placeholder" aria-hidden="true">{book.title.slice(0, 1)}</span>}
-                <strong dir="auto">{book.title}</strong>
-                <small dir="auto">{book.author}</small>
-              </a>
-            </li>
-          ))}
-        </ul>
+      <Hero title="Library"><p className="lead">What I’m reading, what I’ve read, and what’s waiting its turn.</p></Hero>
+      <section className="page-column page-wide" aria-label="Bookcase">
+        <Bookcase />
       </section>
     </>
   );
@@ -96,6 +87,7 @@ export function Book({ book }: { book: typeof books[number] }) {
       <div>
         <h1 tabIndex={-1} dir="auto">{book.title}</h1>
         <p className="lead" dir="auto">{book.author}</p>
+        <p className="book-shelf">{{ read: 'On the Read shelf', reading: 'Reading it now', want: 'On the Want to read pile' }[book.status ?? 'read']}</p>
         {book.notes && <section><h2>Reading notes</h2><p>{book.notes}</p></section>}
         <p><a href="/library">Back to the library</a></p>
       </div>

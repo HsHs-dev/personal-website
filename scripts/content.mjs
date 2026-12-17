@@ -48,6 +48,21 @@ async function validate(kind, slug, data) {
     }
     if (data.notes !== undefined)
       requireField(typeof data.notes === 'string', 'notes must be text');
+    if (data.status !== undefined)
+      requireField(
+        ['read', 'reading', 'want'].includes(data.status),
+        'status must be read, reading or want',
+      );
+    if (data.pages !== undefined)
+      requireField(
+        Number.isInteger(data.pages) && data.pages > 0,
+        'pages must be a whole number',
+      );
+    if (data.spine !== undefined)
+      requireField(
+        /^#[0-9a-f]{6}$/i.test(data.spine),
+        'spine must be a colour such as #7b5d2c',
+      );
   }
   if (kind === 'project') {
     requireField(
@@ -167,6 +182,7 @@ async function run() {
         isbn,
         author: book.author || (await field('Author')),
         group,
+        status: args.shift() || 'want',
       };
       coverUrl = book.coverUrl;
     } else if (kind === 'project' && repository) {
@@ -208,6 +224,7 @@ async function run() {
     if (kind === 'book' && !imported) {
       data.author = await field('Author');
       data.group = await field('Shelf group', 'General');
+      data.status = await field('Shelf: read, reading or want', 'want');
     }
     if (kind === 'project' && !imported) {
       data.description = await field('One-sentence description');

@@ -3,5 +3,8 @@
   "author": "Fyodor Dostoevsky",
   "group": "Fiction",
   "order": 1,
-  "cover": "/covers/crime-and-punishment.webp"
+  "cover": "/covers/crime-and-punishment.webp",
+  "status": "reading",
+  "pages": 671,
+  "spine": "#4d4b3a"
 }

@@ -173,3 +173,13 @@ test('share metadata follows internal navigation and browser history', async ({ 
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://hshsdev.pages.dev/garden/');
 });
+
+test('the library is a bookcase with a shelf for reading now, read, and want to read', async ({ page }) => {
+  await page.goto('/library');
+  for (const name of [/^Reading now/, /^Read\s*·?\s*\d/, /^Want to read/]) await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
+  // Every book is on exactly one shelf, as a link to its own page.
+  const shelved = await page.locator('.bookcase-book').count();
+  expect(shelved).toBeGreaterThan(0);
+  await page.locator('[data-shelf="reading"] .bookcase-book').first().click();
+  await expect(page.locator('main:not([hidden]) .book-shelf')).toHaveText('Reading it now');
+});

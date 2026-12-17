@@ -3,5 +3,8 @@
   "author": "Austin Kleon",
   "group": "Making & work",
   "order": 6,
-  "cover": "/covers/steal-like-an-artist.webp"
+  "cover": "/covers/steal-like-an-artist.webp",
+  "status": "read",
+  "pages": 160,
+  "spine": "#2d2526"
 }

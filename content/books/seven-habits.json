@@ -3,5 +3,8 @@
   "author": "Sean Covey",
   "group": "Personal growth",
   "order": 2,
-  "cover": "/covers/seven-habits.webp"
+  "cover": "/covers/seven-habits.webp",
+  "status": "read",
+  "pages": 268,
+  "spine": "#5c1a1f"
 }

@@ -3,5 +3,8 @@
   "isbn": "9781527311121",
   "author": "مصطفى لطفي المنفلوطي",
   "group": "General",
-  "cover": "/covers/isbn-9781527311121.jpg"
+  "cover": "/covers/isbn-9781527311121.jpg",
+  "status": "reading",
+  "pages": 450,
+  "spine": "#d3ad69"
 }

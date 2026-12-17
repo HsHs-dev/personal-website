@@ -3,5 +3,8 @@
   "author": "James Clear",
   "group": "Personal growth",
   "order": 3,
-  "cover": "/covers/atomic-habits.webp"
+  "cover": "/covers/atomic-habits.webp",
+  "status": "read",
+  "pages": 320,
+  "spine": "#c4ac78"
 }
