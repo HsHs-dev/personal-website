@@ -8,24 +8,36 @@ import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/cormorant-garamond/500-italic.css';
 import '@fontsource-variable/fraunces';
 import { DoorGallery } from '../../components/doors';
+import type { DoorId } from '../../components/doors/types';
 import { navigate } from '../useRoute';
 import { play, preload, wantAmbience } from '../sound';
 import { ChalkDoorLoader } from './ChalkDoorLoader';
 import { ChalkLink } from './ChalkLink';
 import { RugEgg } from './RugEgg';
+import { SideWall } from './SideWall';
+import type { HallLayout } from './SideWall';
+import { useTheme } from '../theme';
 import './home.css';
 
 gsap.registerPlugin(useGSAP);
 
-/** Floor kept in front of the doors, in pixels: door labels, the rug and the chalk invitation. */
-const HALL = { floorSpace: 330 };
+/**
+ * Floor kept in front of the doors, in pixels (door labels, the rug and the chalk invitation), and the
+ * strip of the stage the right-hand wall takes.
+ */
+const HALL = {
+  floorSpace: 330,
+  side: (width: number, grid: boolean) => Math.round(grid ? Math.max(58, width * 0.15) : Math.min(260, Math.max(150, width * 0.14))),
+};
 
 /**
  * The home room: a quiet hall on a late afternoon. Orange sun falls in through a window the
  * visitor never sees, onto a plaster wall and four doors standing on a wooden floor with a Sadu rug.
  */
-export function HomeRoom({ active = true }: { active?: boolean }) {
+export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean; exitFrom?: DoorId | null }) {
   const room = useRef<HTMLDivElement>(null);
+  const theme = useTheme();
+  const [layout, setLayout] = useState<HallLayout | null>(null);
   // Where the window's light lands on the floor, traced by the scene from the same sun that lights the wall.
   const [floorLight, setFloorLight] = useState<[number, number][][]>([]);
   // The chalk door stays until the hall is ready, then plays its opening and removes itself.
@@ -34,26 +46,44 @@ export function HomeRoom({ active = true }: { active?: boolean }) {
   const hideLoader = useCallback(() => setLoaderGone(true), []);
   // While a door is being entered, the page's own layers (floor, rug, chalk, plaque) get out of the camera's way.
   const [entering, setEntering] = useState(false);
+  // Coming back out of a room the page's layers start where an entry left them and glide back.
+  const [snap, setSnap] = useState(false);
 
   // Stable handlers: the door scene never needs to hear about a re-render of this page.
   const markReady = useCallback(() => setSceneReady(true), []);
-  const followStatus = useCallback((status: string) => setEntering(status === 'entering' || status === 'arrived'), []);
-  const followLayout = useCallback(({ floor, floorHeight, grid }: { floor: number; floorHeight: number; grid: boolean }) => {
+  const followStatus = useCallback((status: string) => {
+    if (status === 'exiting') {
+      // Start where an entry left them (no transition), then glide back as the camera clears the doorway.
+      setSnap(true); setEntering(true);
+      requestAnimationFrame(() => requestAnimationFrame(() => setSnap(false)));
+      window.setTimeout(() => setEntering(false), 320);
+      return;
+    }
+    setEntering(status === 'entering' || status === 'arrived');
+  }, []);
+  const followLayout = useCallback(({ floor, floorHeight, grid, side }: { floor: number; floorHeight: number; grid: boolean; side: number }) => {
     // The scene decides where the floor meets the wall; the page's floor, rug and chalk follow it.
     const node = room.current;
     if (!node) return;
     node.style.setProperty('--floor-line', `${floor}px`);
     node.style.setProperty('--floor-h', `${floorHeight}px`);
+    node.style.setProperty('--side', `${side}px`);
     node.dataset.layout = grid ? 'stacked' : 'row';
+    setLayout({ width: node.clientWidth, height: node.clientHeight, floor, side, grid });
   }, []);
 
   // The afternoon outside belongs to this room only: it fades in here and out when the visitor leaves.
   useEffect(() => {
     if (!active) return;
-    wantAmbience('hall');
+    wantAmbience(theme === 'dark' ? 'hall-night' : 'hall');
     preload('door:about', 'door:work', 'door:library', 'door:garden');
     return () => wantAmbience(null);
-  }, [active]);
+  }, [active, theme]);
+
+  // The door you come back out of is heard closing.
+  useEffect(() => {
+    if (active && exitFrom) play(`door:${exitFrom}`);
+  }, [active, exitFrom]);
 
   useGSAP(() => {
     if (!sceneReady) return;
@@ -64,12 +94,20 @@ export function HomeRoom({ active = true }: { active?: boolean }) {
         .from('.home-doors', { opacity: 0, duration: 0.6 }, 0.25)
         .from('.home-rug-egg', { opacity: 0, y: 12, duration: 0.9 }, 0.5)
         .from('.home-contact', { opacity: 0, duration: 0.8 }, 0.9)
-        .from('.home-plaque', { opacity: 0, rotation: -6, duration: 0.8, ease: 'back.out(2)' }, 1.1);
+        .from('.side-wall', { opacity: 0, duration: 0.8 }, 0.3);
     });
   }, { scope: room, dependencies: [sceneReady] });
 
+  const plaque = (
+    <a className="home-plaque" href="/colophon">
+      <span className="home-plaque-screw" aria-hidden="true" />
+      <span className="home-plaque-text">About this site</span>
+      <span className="home-plaque-screw" aria-hidden="true" />
+    </a>
+  );
+
   return (
-    <div className="home-room" ref={room} data-entering={entering || undefined}>
+    <div className="home-room" ref={room} data-entering={entering || undefined} data-snap={snap || undefined}>
       <svg className="home-defs" width="0" height="0" aria-hidden="true" focusable="false">
         {/* Chalk: the stroke is eaten by fine grain and wobbles slightly, like dusty chalk on wood. */}
         <filter id="chalk" x="-5%" y="-20%" width="110%" height="140%">
@@ -96,9 +134,10 @@ export function HomeRoom({ active = true }: { active?: boolean }) {
       <div data-sound="none">
         <DoorGallery
           className="home-doors"
-          mood="afternoon"
+          mood={theme === 'dark' ? 'night' : 'afternoon'}
           hall={HALL}
           resetKey={active ? 'here' : 'away'}
+          exitFrom={exitFrom}
           maxPixelRatio={1.5}
           hrefForDoor={(door) => '/' + door}
           onEnterStart={(door) => play(`door:${door}`)}
@@ -112,6 +151,10 @@ export function HomeRoom({ active = true }: { active?: boolean }) {
         />
       </div>
 
+      {/* The brass plaque: on the side wall when there is room, else top left of the back wall. */}
+      {layout && <SideWall layout={layout} theme={theme}>{plaque}</SideWall>}
+      {layout?.grid && <div className="home-plaque-corner">{plaque}</div>}
+
       <div className="home-front">
         <RugEgg />
         <p className="home-contact">
@@ -121,11 +164,7 @@ export function HomeRoom({ active = true }: { active?: boolean }) {
 
       {!loaderGone && <ChalkDoorLoader ready={sceneReady} onDone={hideLoader} />}
 
-      <a className="home-plaque" href="/colophon">
-        <span className="home-plaque-screw" aria-hidden="true" />
-        <span className="home-plaque-text">About this site</span>
-        <span className="home-plaque-screw" aria-hidden="true" />
-      </a>
+
     </div>
   );
 }

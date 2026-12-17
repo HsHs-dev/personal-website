@@ -23,9 +23,11 @@ type HowlerModule = typeof import('howler');
 type Door = 'about' | 'work' | 'library' | 'garden';
 export type Cue = 'whoosh' | 'rug' | `door:${Door}`;
 /** Physical sounds from Button Sounds, self-hosted under /audio/buttons. */
-export type Press = 'hi75-soft' | 'guitar-toggle-on' | 'guitar-toggle-off' | 'ps5-snappy' | 'ps5-clicky' | 'tonal-on';
+export type Press = 'hi75-soft' | 'guitar-toggle-on' | 'guitar-toggle-off' | 'ps5-snappy' | 'ps5-clicky' | 'tonal-on' | 'led-blacklight';
 const pressVolume: Record<Press, number> = {
   'hi75-soft': 0.35, 'guitar-toggle-on': 0.4, 'guitar-toggle-off': 0.4, 'ps5-snappy': 0.4, 'ps5-clicky': 0.4, 'tonal-on': 0.35,
+  // The hall lamp's pull chain: a real lamp switch, clicking as the chain goes down and as it comes back.
+  'led-blacklight': 0.45,
 };
 type Buttons = typeof import('button-sounds');
 let buttons: Promise<Buttons> | null = null;
@@ -39,8 +41,8 @@ const listeners = new Set<(muted: boolean) => void>();
 let muted = readMuted();
 let lib: HowlerModule | null = null;
 let loading: Promise<HowlerModule | null> | null = null;
-/** A room that has one asks for its own background; for now only the hall's afternoon. */
-export type Ambience = 'hall';
+/** A room that has one asks for its own background: the hall's afternoon, or the hall at night. */
+export type Ambience = 'hall' | 'hall-night';
 let ambienceWanted: Ambience | null = null;
 let ambience: { room: Ambience; stop(): void } | null = null;
 const cues = new Map<string, HowlType>();
@@ -134,14 +136,15 @@ export function preload(...names: Cue[]) {
 }
 
 function startAmbience(room: Ambience) {
-  return { room, ...hallAmbience() };
+  return { room, ...hallAmbience(room === 'hall-night') };
 }
 
 /**
  * The hall's afternoon, heard from inside through the window on the left: only a small breeze in the
- * trees, and a bird here and there. Muffled and barely there.
+ * trees, and a bird here and there. Muffled and barely there. At night the birds are asleep and the
+ * breeze is softer still.
  */
-function hallAmbience() {
+function hallAmbience(night: boolean) {
   const { Howl } = lib!;
   const timers = new Set<number>();
   const later = (ms: number, fn: () => void) => { const t = window.setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
@@ -150,7 +153,7 @@ function hallAmbience() {
 
   // The breeze loops by crossfading two copies, so the seam never shows (and no codec gap can click).
   const breeze = new Howl({ src: sources('breeze'), volume: 0 });
-  const BREEZE = 0.07, XFADE = 7000;
+  const BREEZE = night ? 0.05 : 0.07, XFADE = 7000;
   function layer() {
     if (stopped) return;
     const id = breeze.play();
@@ -161,7 +164,7 @@ function hallAmbience() {
   if (breeze.state() === 'loaded') layer(); else breeze.once('load', layer);
 
   // Birds: a phrase now and then, from somewhere left or right of the window.
-  const birds = ['bird-chaffinch-1', 'bird-chaffinch-2', 'bird-blackbird', 'bird-robin-1', 'bird-robin-2', 'birds-far']
+  const birds = (night ? [] : ['bird-chaffinch-1', 'bird-chaffinch-2', 'bird-blackbird', 'bird-robin-1', 'bird-robin-2', 'birds-far'])
     .map((name) => new Howl({ src: sources(name), volume: name === 'birds-far' ? 0.06 : 0.05, preload: true }));
   let last = -1;
   function sing() {
@@ -175,7 +178,7 @@ function hallAmbience() {
     birds[pick].rate(between(0.97, 1.03), id);
     later(between(20000, 48000), sing);
   }
-  later(between(8000, 14000), sing);
+  if (birds.length) later(between(8000, 14000), sing);
 
   return {
     stop() {

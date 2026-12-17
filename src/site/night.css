@@ -1,0 +1,122 @@
+/* Night in the house. The pull-chain lamp in the hall switches it; every room keeps its own night.
+   - Work, the study: a green banker's lamp over dark walnut.
+   - Library: candlelight on old leather and parchment, the flame breathing.
+   - Garden: a moonlit garden, fireflies drifting about.
+   - Contact: a clear night sky to send a note under.
+   - About: the notebook in the dark, lit by the lantern the mascot carries (about.css).
+   Everything else: a quiet warm dark. */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #15171f;
+  --surface: #1e212b;
+  --ink: #eee6d6;
+  --muted: #b9b0a0;
+  --line: #343744;
+  --accent: #f0c674;
+  --soft-accent: #262a36;
+  --honey: #c79a3a;
+  --focus: #f0a76c;
+}
+:root[data-theme="dark"] ::selection { background: #c79a3a; color: #15171f; }
+:root[data-theme="dark"] .site:not([data-room="home"]) > main { position: relative; z-index: 1; }
+:root[data-theme="dark"] .project-image, :root[data-theme="dark"] .project-detail-image img { border-color: var(--line); }
+:root[data-theme="dark"] .book-link img, :root[data-theme="dark"] .book-detail-cover { box-shadow: 0 1px 2px #0006, 0 10px 24px -10px #000c; }
+:root[data-theme="dark"] .button-link, :root[data-theme="dark"] .copy-control button { box-shadow: 0 3px 0 rgb(0 0 0 / 0.5); }
+
+/* Work: the study at night. A banker's lamp hangs its green glass over the top of the page. */
+:root[data-theme="dark"] .site[data-room="work"] {
+  --page: #18110d; --surface: #22180f; --ink: #f2e6d2; --muted: #c9b79a; --line: #3b2c21; --accent: #e3bd6b; --honey: #e3bd6b; --soft-accent: #2a1f16;
+  background:
+    radial-gradient(ellipse min(760px, 90vw) 520px at 50% -80px, rgb(255 205 120 / 0.2), rgb(255 190 100 / 0.06) 55%, transparent 75%),
+    #18110d;
+}
+:root[data-theme="dark"] .site[data-room="work"]::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: -6px;
+  width: 240px;
+  height: 62px;
+  translate: -50% 0;
+  pointer-events: none;
+  /* The lamp's green glass shade, lit from beneath. */
+  background:
+    radial-gradient(ellipse 60% 26% at 50% 100%, rgb(255 236 180 / 0.95), transparent 70%),
+    linear-gradient(180deg, #0f3b2a, #1e6b47 70%, #2f8a5c);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  box-shadow: 0 18px 60px 10px rgb(255 214 140 / 0.22), inset 0 -6px 10px rgb(255 240 200 / 0.4);
+}
+
+/* Library: candlelight. The flame sits top left; its light breathes now and then. */
+:root[data-theme="dark"] .site[data-room="library"] {
+  --page: #1c100e; --surface: #26160f; --ink: #f3e3c4; --muted: #cdb48d; --line: #3c2419; --accent: #eaaa5c; --honey: #eaaa5c; --soft-accent: #2a1812;
+  background: #1c100e;
+}
+:root[data-theme="dark"] .site[data-room="library"]::before {
+  content: '';
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle 70vmax at 12% 0%, rgb(255 170 80 / 0.2), rgb(255 140 60 / 0.07) 45%, transparent 70%),
+    radial-gradient(circle 40vmax at 100% 100%, rgb(120 30 20 / 0.25), transparent 70%);
+  animation: candle 5.2s ease-in-out infinite;
+}
+@keyframes candle { 0%, 100% { opacity: 1; } 22% { opacity: 0.86; } 26% { opacity: 0.97; } 61% { opacity: 0.9; } 64% { opacity: 1; } }
+
+/* Garden: moonlight on leaves, and fireflies. */
+:root[data-theme="dark"] .site[data-room="garden"] {
+  --page: #0c1a1a; --surface: #12241f; --ink: #def0e3; --muted: #a8c6b2; --line: #1f3a33; --accent: #a5e6b6; --honey: #6fbf86; --soft-accent: #143029;
+  background:
+    radial-gradient(circle 60vmax at 85% -10%, rgb(170 200 255 / 0.14), transparent 60%),
+    linear-gradient(180deg, #0c1a1a, #0a1716);
+}
+:root[data-theme="dark"] .site[data-room="garden"]::before,
+:root[data-theme="dark"] .site[data-room="garden"]::after {
+  content: '';
+  position: fixed;
+  z-index: 0;
+  inset: -40px;
+  pointer-events: none;
+  background-image:
+    radial-gradient(7px 7px at 12% 28%, #f6ffc4, rgb(214 255 122 / 0.55) 35%, transparent 70%),
+    radial-gradient(6px 6px at 31% 72%, #f6ffc4, rgb(214 255 122 / 0.55) 35%, transparent 70%),
+    radial-gradient(8px 8px at 57% 18%, #f6ffc4, rgb(214 255 122 / 0.55) 35%, transparent 70%),
+    radial-gradient(6px 6px at 78% 55%, #f6ffc4, rgb(214 255 122 / 0.55) 35%, transparent 70%),
+    radial-gradient(7px 7px at 91% 82%, #f6ffc4, rgb(214 255 122 / 0.55) 35%, transparent 70%),
+    radial-gradient(6px 6px at 44% 91%, #f6ffc4, rgb(214 255 122 / 0.55) 35%, transparent 70%),
+    radial-gradient(7px 7px at 6% 63%, #f6ffc4, rgb(214 255 122 / 0.55) 35%, transparent 70%);
+  animation: fireflies 19s ease-in-out infinite alternate, blink 3.1s ease-in-out infinite;
+}
+:root[data-theme="dark"] .site[data-room="garden"]::after {
+  background-position: 37% 11%;
+  rotate: 180deg;
+  animation-duration: 23s, 4.3s;
+  animation-delay: -7s, -1.2s;
+}
+@keyframes fireflies { 0% { translate: 0 0; } 30% { translate: 22px -18px; } 60% { translate: -14px -30px; } 100% { translate: 10px 16px; } }
+@keyframes blink { 0%, 100% { opacity: 0.9; } 45% { opacity: 0.25; } 60% { opacity: 1; } }
+
+/* Contact: a clear night sky. */
+:root[data-theme="dark"] .site[data-room="contact"] {
+  --page: #101630; --surface: #18203f; --ink: #ecebf6; --muted: #b5b8d6; --line: #2a3360; --accent: #ffd27a; --honey: #ffd27a; --soft-accent: #1b2448;
+  background:
+    radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 70% 12%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 85% 40%, #fff, transparent),
+    radial-gradient(1px 1px at 40% 70%, #dfe6ff, transparent),
+    radial-gradient(1px 1px at 8% 85%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 60% 88%, #dfe6ff, transparent),
+    radial-gradient(circle 45vmax at 85% 0%, rgb(255 244 210 / 0.12), transparent 60%),
+    linear-gradient(180deg, #101630, #0b1022);
+  background-size: 340px 300px, 260px 380px, 420px 330px, 300px 260px, 380px 420px, 280px 340px, auto, auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="dark"] .site[data-room="library"]::before,
+  :root[data-theme="dark"] .site[data-room="garden"]::before,
+  :root[data-theme="dark"] .site[data-room="garden"]::after { animation: none; }
+}

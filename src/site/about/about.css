@@ -1,12 +1,6 @@
 /* The About room: a page of ruled notebook paper, the path of a life drawn on it in blue ink,
    highlighted in the colours of the About door's sunrise. Its fonts and colours belong to this room. */
 .site[data-room="about"] {
-  --header-bg: #fbf8ef;
-  --header-ink: #25307a;
-  --header-muted: #4d5794;
-  --header-line: #d6dff0;
-  --header-accent: #e2725b;
-  --header-font: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   background: #fbf8ef;
   display: flex;
   flex-direction: column;
@@ -80,7 +74,7 @@
 .journey-walker img { display: block; width: 60px; height: 60px; filter: drop-shadow(0 3px 0 rgb(37 48 122 / 0.18)); }
 @media (max-width: 759px) { .journey-walker img { width: 48px; height: 48px; } }
 
-.journey-hint { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; margin: 0; padding: 4px 14px; border-radius: 999px; background: rgb(251 248 239 / 0.9); font-size: 1.35rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; animation: journey-nudge 1.8s ease-in-out infinite; }
+.journey-hint { z-index: 3; position: absolute; left: 50%; bottom: 18px; translate: -50% 0; margin: 0; padding: 4px 14px; border-radius: 999px; background: rgb(251 248 239 / 0.9); font-size: 1.35rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; animation: journey-nudge 1.8s ease-in-out infinite; }
 @keyframes journey-nudge { 50% { translate: -50% 5px; } }
 
 /* Index tabs down the page edge: jump to any year. */
@@ -95,8 +89,9 @@
 .journey-tabs button[aria-current] { box-shadow: -2px 2px 0 rgb(37 48 122 / 0.12), inset 4px 0 0 var(--ink); }
 .journey-tabs button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (max-width: 759px) {
-  .journey-tabs { top: auto; bottom: 0; right: 0; left: 0; translate: none; flex-direction: row; justify-content: center; gap: 4px; padding: 0 6px; }
-  .journey-tabs button { min-width: 44px; padding: 8px 6px 6px; border-radius: 12px 12px 0 0; translate: 0 8px; font-size: 1.15rem; }
+  /* Along the bottom, starting after the corner keys (home and sound). */
+  .journey-tabs { top: auto; bottom: 0; right: 0; left: 116px; translate: none; flex-direction: row; justify-content: flex-start; gap: 3px; padding: 0 6px 0 0; }
+  .journey-tabs button { min-width: 34px; flex: 1 1 0; max-width: 48px; padding: 8px 2px 6px; border-radius: 12px 12px 0 0; translate: 0 8px; font-size: 1.05rem; }
   .journey-hint { bottom: 60px; }
 }
 
@@ -106,3 +101,34 @@
 .journey:not([data-ready]) .journey-stop { position: static; width: auto !important; }
 .journey[data-still] .journey-hint { display: none; }
 @media (max-width: 759px) { .journey:not([data-ready]) .journey-stops { padding: 36px 16px 120px 88px; } }
+
+/* Night: the notebook in the dark. Only the lantern the mascot carries lights the page, taking in the
+   mascot and the story being written; the rest of the path sinks into a blue dark. */
+.journey-dark { display: none; }
+:root[data-theme="dark"] .site[data-room="about"] { background: #0e1120; }
+:root[data-theme="dark"] .journey { --paper: #efe7d2; --rule: #cdd3e3; }
+:root[data-theme="dark"] .journey-dark {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse var(--lrx, 360px) var(--lry, 300px) at var(--lx, 50%) var(--ly, 40%), rgb(255 196 110 / 0.12) 0%, rgb(10 13 30 / 0) 55%, rgb(10 13 30 / 0.7) 100%),
+    radial-gradient(ellipse calc(var(--lrx, 360px) * 1.6) calc(var(--lry, 300px) * 1.6) at var(--lx, 50%) var(--ly, 40%), transparent 60%, rgb(8 10 24 / 0.55) 100%);
+}
+:root[data-theme="dark"] .journey[data-still] .journey-dark { background: radial-gradient(ellipse 80% 70% at 50% 45%, transparent 40%, rgb(10 13 30 / 0.45) 100%); }
+/* The lantern itself: a warm glow at the mascot's side. */
+:root[data-theme="dark"] .journey-walker::after {
+  content: '';
+  position: absolute;
+  right: -10px;
+  bottom: 6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6d8 0 30%, #ffc56e 55%, transparent 72%);
+  box-shadow: 0 0 18px 8px rgb(255 190 100 / 0.45);
+}
+:root[data-theme="dark"] .journey-hint { background: rgb(14 17 32 / 0.85); color: #e8dfc7; }
+:root[data-theme="dark"] .journey-tabs button { filter: brightness(0.85); }

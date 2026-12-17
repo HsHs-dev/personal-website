@@ -234,7 +234,7 @@
 .home-plaque {
   position: absolute;
   z-index: 2;
-  right: clamp(14px, 2.4vw, 40px);
+  right: calc(var(--side, 0px) + clamp(14px, 2vw, 32px));
   top: calc(var(--floor-line) - 78px);
   display: inline-flex;
   align-items: center;
@@ -394,12 +394,10 @@
 @media (prefers-reduced-motion: reduce) { .trophy-rays { animation: none; } }
 
 /* Less wall beside the doors: the plaque moves up to the empty wall in the top right corner. */
-@media (max-width: 1199px) { .home-plaque { top: 18px; } }
 @media (max-height: 760px) and (min-width: 1001px) { .chalk-text { font-size: 1.2rem; } .home-doors .hds-description { font-size: 0.74rem; } }
 
 /* Doors stacked two by two (phones, tablets standing up): the plaque hangs in the top right corner,
    the work line wraps instead of running off the edge, and the rug takes a phone-sized width. */
-.home-room[data-layout='stacked'] .home-plaque { top: 12px; right: 14px; font-size: 0.62rem; }
 /* Side by side with room to spare, every description stays on one line. */
 @media (min-width: 1200px) { .home-room:not([data-layout='stacked']) .home-doors .hds-description { white-space: nowrap; max-width: none; } }
 /* Tighter rows give each description a narrower column, so neighbours never touch. */
@@ -410,7 +408,8 @@
   .home-room:not([data-layout='stacked']) .hds-label[data-door='work'] .hds-description::before,
   .home-room:not([data-layout='stacked']) .hds-label[data-door='work'] .hds-description::after { display: none; }
 }
-.home-room[data-layout='stacked'] .hds-label { max-width: 46vw; min-width: 0; }
+/* Two labels side by side share the back wall left of the side wall. */
+.home-room[data-layout='stacked'] .hds-label { max-width: calc((100% - var(--side, 0px)) / 2 - 8px); min-width: 0; }
 .home-room[data-layout='stacked'] .hds-label[data-door='work'] .hds-description { display: block; white-space: normal; letter-spacing: 0.12em; max-width: 20ch; }
 .home-room[data-layout='stacked'] .hds-label[data-door='work'] .hds-description::before,
 .home-room[data-layout='stacked'] .hds-label[data-door='work'] .hds-description::after { display: none; }
@@ -420,6 +419,94 @@
   .home-room { height: auto; min-height: max(100svh - 122px, 100vw * 1.86 + 330px); }
 }
 @media (max-width: 560px) {
-  .home-front { padding-bottom: 10px; }
+  /* Clear of the corner keys (home and sound) in the bottom left. */
+  .home-front { padding-bottom: 66px; }
   .chalk-text { font-size: 1.1rem; }
 }
+
+/* Coming back out of a room: jump to where an entry left the page's layers, then glide back. */
+.home-room[data-snap] .home-floor, .home-room[data-snap] .home-floor-light, .home-room[data-snap] .home-front, .home-room[data-snap] .home-plaque { transition: none; }
+
+/* The right-hand wall, in perspective: plaster lit by the afternoon (it faces the window), darker
+   into the corner, a skirting board along the floor. Its clock hangs on it; its lamp stands out from it. */
+.side-wall { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.side-wall-plane {
+  position: absolute;
+  transform-origin: 0 50%;
+  transform: rotateY(-90deg);
+  background:
+    linear-gradient(90deg, rgb(60 20 4 / 0.38) 0, rgb(60 20 4 / 0.12) 24px, transparent 70px),
+    linear-gradient(90deg, #b97a4f 0%, #cf9466 45%, #d69a6a 100%);
+  backface-visibility: visible;
+}
+.side-wall-skirting { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: linear-gradient(180deg, #8a4626, #6e3519); box-shadow: 0 -2px 0 rgb(0 0 0 / 0.12); }
+.wall-clock { position: absolute; filter: drop-shadow(3px 5px 4px rgb(40 12 2 / 0.35)); pointer-events: auto; }
+.wall-clock svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wall-clock-hand { transform-origin: 50px 50px; transform-box: view-box; }
+.wall-clock-second { transition: rotate 180ms cubic-bezier(.3, 1.6, .5, 1); }
+@media (prefers-reduced-motion: reduce) { .wall-clock-second { display: none; } }
+
+/* The lamp: placed where it is fixed to the wall, scaled by how near that point is. */
+.hall-lamp { position: absolute; width: calc(92px * var(--k, 1)); height: calc(150px * var(--k, 1)); translate: -88% -24%; }
+.hall-lamp-art { position: absolute; inset: 0 0 auto 0; width: 100%; height: auto; overflow: visible; filter: drop-shadow(4px 6px 5px rgb(40 12 2 / 0.3)); }
+.hall-lamp-glow { position: absolute; left: 44%; top: 40%; width: 0; height: 0; pointer-events: none; }
+.hall-lamp-glow::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(420px * var(--k, 1)); height: calc(420px * var(--k, 1)); translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 214 150 / 0.55), rgb(255 170 90 / 0.18) 45%, transparent); mix-blend-mode: screen; opacity: 0; transition: opacity 500ms ease; }
+.side-wall[data-night] .hall-lamp-glow::before { opacity: 1; }
+.hall-lamp-chain {
+  position: absolute;
+  left: 52%;
+  top: 38%;
+  width: 44px;
+  height: calc(64px * var(--k, 1) + 16px);
+  min-height: 44px;
+  margin-left: -22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transform-origin: 50% 0;
+  transition: translate 620ms var(--spring-bouncy), rotate 900ms var(--spring-bouncy);
+}
+.hall-lamp-chain svg { display: block; width: 12px; height: calc(64px * var(--k, 1)); margin: 0 auto; overflow: visible; }
+/* Pulled: down it comes, then it springs back with a little swing. */
+.hall-lamp-chain:active { translate: 0 10px; transition-duration: 90ms; cursor: grabbing; }
+@media (hover: hover) and (pointer: fine) { .hall-lamp-chain:hover { rotate: 4deg; } }
+.hall-lamp-chain:focus-visible { outline: 2px solid #fff3dc; outline-offset: 2px; border-radius: 8px; }
+.side-wall-pool { position: absolute; width: 0; height: 0; }
+.side-wall-pool::before { content: ''; position: absolute; width: 520px; height: 150px; translate: -60% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 180 100 / 0.34), transparent); mix-blend-mode: screen; opacity: 0; transition: opacity 500ms ease; }
+.side-wall[data-night] .side-wall-pool::before { opacity: 1; }
+.side-wall[data-night] .side-wall-plane {
+  background:
+    radial-gradient(circle at var(--lamp-x) var(--lamp-y), rgb(255 186 110 / 0.75) 0, rgb(214 128 66 / 0.32) 120px, transparent 300px),
+    linear-gradient(90deg, rgb(0 0 0 / 0.45) 0, rgb(0 0 0 / 0.15) 24px, transparent 70px),
+    linear-gradient(90deg, #262c45 0%, #34395a 60%, #3a3f60 100%);
+}
+.side-wall[data-night] .side-wall-skirting { background: linear-gradient(180deg, #3b2418, #2a170f); }
+.side-wall[data-night] .wall-clock { filter: drop-shadow(3px 5px 4px rgb(0 0 0 / 0.5)) brightness(0.92); }
+.home-room[data-entering] .side-wall { opacity: 0; transition: opacity 0.22s ease; }
+.side-wall { transition: opacity 0.4s ease; }
+
+/* Night in the hall: a full moon through the window (its panes pale blue on the floor), the room
+   blue and dim, and the lamp's warm pool on the right. The scene relights the wall and the doors. */
+:root[data-theme="dark"] .home-room { background: #2b201d; --chalk: #f3e6cf; }
+:root[data-theme="dark"] .home-floor {
+  background:
+    linear-gradient(180deg, rgb(4 6 16 / 0.6) 0%, rgb(4 6 16 / 0.25) 8%, transparent 30%),
+    repeating-linear-gradient(180deg, transparent 0 46px, rgb(0 0 0 / 0.22) 46px 48px, transparent 48px 50px),
+    linear-gradient(180deg, #33262a 0%, #3e2c2a 35%, #4a3430 100%);
+}
+:root[data-theme="dark"] .home-floor-light { mix-blend-mode: screen; }
+:root[data-theme="dark"] .home-floor-light polygon { fill: #9fb8ff; opacity: 0.3; }
+:root[data-theme="dark"] .rug-top { filter: drop-shadow(0 10px 6px rgb(0 0 0 / 0.45)) brightness(0.62) saturate(0.85); }
+:root[data-theme="dark"] .home-plaque { filter: brightness(0.78); }
+:root[data-theme="dark"] .home-doors .hds-description { color: #f3e6cf; }
+:root[data-theme="dark"] .site[data-room="home"] { background: #1b1a26; }
+:root[data-theme="dark"] .chalk-loader { background: radial-gradient(60% 50% at 30% 30%, rgb(150 180 255 / 0.18), transparent 70%), linear-gradient(180deg, #3a3550 0%, #34304a 62%, #3e2c2a 62%, #33262a 100%); }
+
+/* On the side wall the plaque is part of its surface, in its perspective. */
+.side-wall-plaque { position: absolute; translate: 0 -50%; pointer-events: auto; }
+.side-wall-plaque .home-plaque { position: relative; right: auto; top: auto; white-space: nowrap; font-size: 0.78rem; padding: 9px 13px; }
+.home-plaque-corner { position: absolute; z-index: 2; left: 12px; top: 12px; }
+.home-plaque-corner .home-plaque { position: relative; right: auto; top: auto; font-size: 0.62rem; }

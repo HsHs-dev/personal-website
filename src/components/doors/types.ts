@@ -28,9 +28,9 @@ export interface DoorGalleryProps {
    * Stand the doors in a room: a lit plaster wall behind them, sized to fill the stage, keeping
    * floorSpace pixels of floor in front of them (for labels and whatever the page puts there).
    */
-  hall?: { floorSpace: number };
-  /** In the hall: where the floor line falls, how tall the floor is, and whether the doors stack. */
-  onHallLayout?: (layout: { floor: number; floorHeight: number; grid: boolean }) => void;
+  hall?: { floorSpace: number; side?: (width: number, grid: boolean) => number };
+  /** In the hall: where the floor line falls, how tall the floor is, whether the doors stack, and the side wall's width. */
+  onHallLayout?: (layout: { floor: number; floorHeight: number; grid: boolean; side: number }) => void;
   /** In the hall: the shapes the window's light makes on the floor in front of the doors, in stage pixels. */
   onFloorLight?: (panes: [number, number][][]) => void;
   /** Called when the room's ambient door glow should follow a hovered door (for page-side effects). */
@@ -38,11 +38,13 @@ export interface DoorGalleryProps {
   /** Replace the built-in loading message with the page's own (the page draws it). */
   hideLoading?: boolean;
   /** Follows the gallery through loading, ready, entering, arrived and error (to move page-side layers with it). */
-  onStatusChange?: (status: 'loading' | 'ready' | 'entering' | 'arrived' | 'error') => void;
+  onStatusChange?: (status: 'loading' | 'ready' | 'entering' | 'arrived' | 'exiting' | 'error') => void;
   /** Called once the scene (or its fallback) is ready to show. */
   onReady?: () => void;
   /** Change to restore the closed gallery when keeping it mounted across routes. */
   resetKey?: string | number;
+  /** With a resetKey change: the room just left. Its door plays the entry backwards, closing behind. */
+  exitFrom?: DoorId | null;
   className?: string;
   style?: CSSProperties;
 }

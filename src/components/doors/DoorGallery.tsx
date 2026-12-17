@@ -1,11 +1,11 @@
-import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DOOR_DETAILS, DOOR_IDS } from './catalog';
 import type { DoorScene } from './scene';
 import type { DoorGalleryHandle, DoorGalleryProps, DoorId } from './types';
 import { useSystemReducedMotion } from './useSystemReducedMotion';
 import './doors.css';
 
-type Status = 'loading' | 'ready' | 'entering' | 'arrived' | 'error';
+type Status = 'loading' | 'ready' | 'entering' | 'arrived' | 'exiting' | 'error';
 // Start fetching the 3D code as soon as this module runs in a browser, not after the first render.
 const scenePromise = typeof window === 'undefined' ? null : import('./scene');
 scenePromise?.catch(() => undefined);
@@ -16,7 +16,7 @@ export const DoorGallery = forwardRef<DoorGalleryHandle, DoorGalleryProps>(funct
   return <DoorGalleryScene key={JSON.stringify([idsKey, maxPixelRatio])} {...props} idsKey={idsKey} maxPixelRatio={maxPixelRatio} ref={ref} />;
 });
 
-const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, hrefForDoor, onEnterStart, onError, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, hall, onHoverChange, onFloorLight, onHallLayout, hideLoading = false, onReady, onStatusChange, resetKey, className = '', style }, ref) {
+const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, hrefForDoor, onEnterStart, onError, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, hall, onHoverChange, onFloorLight, onHallLayout, hideLoading = false, onReady, onStatusChange, resetKey, exitFrom, className = '', style }, ref) {
   const ids = useMemo(() => idsKey.split(',') as DoorId[], [idsKey]);
   const systemReduced = useSystemReducedMotion();
   const reduced = reducedMotion ?? systemReduced;
@@ -32,7 +32,7 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
   const [sceneError, setSceneError] = useState('');
   const [navigationError, setNavigationError] = useState('');
   const descriptionId = useId();
-  const busy = status === 'entering' || status === 'arrived' || status === 'error';
+  const busy = status === 'entering' || status === 'arrived' || status === 'exiting' || status === 'error';
   const latest = useRef({ mood, reduced, onError, hall, onFloorLight, onHallLayout });
   // Callbacks are read through a ref, so a parent passing fresh functions never touches the scene.
   useEffect(() => { latest.current = { mood, reduced, onError, hall, onFloorLight, onHallLayout }; });
@@ -121,8 +121,24 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
   useEffect(() => { hoverListener.current = onHoverChange; });
   useEffect(() => { hoverListener.current?.(hovered); }, [hovered]);
 
+  // Back in the hall: close the gallery, and if the visitor came out of a room, walk back out of its door.
+  // Before paint, so the hall never shows for a frame before the doorway covers it.
   const previousReset = useRef(resetKey);
-  useEffect(() => { if (previousReset.current !== resetKey) { previousReset.current = resetKey; reset(); } }, [resetKey, reset]);
+  useLayoutEffect(() => {
+    if (previousReset.current === resetKey) return;
+    previousReset.current = resetKey;
+    reset();
+    const scene = engine.current;
+    if (!exitFrom || !scene || sceneError) return;
+    const token = ++generation.current;
+    busyRef.current = true;
+    setStatus('exiting');
+    scene.exit(exitFrom).then(() => {
+      if (!mounted.current || token !== generation.current) return;
+      busyRef.current = false;
+      setStatus('ready');
+    }, () => undefined);
+  }, [resetKey, reset, exitFrom, sceneError]);
   function hover(id: DoorId | null) { if (!busy) { setHovered(id); engine.current?.hover(id); } }
   function close() { const id = selected; reset(); if (id) requestAnimationFrame(() => { if (mounted.current) labels.current.get(id)?.focus({ preventScroll: true }); }); }
 
@@ -158,7 +174,7 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
     </div>
     <div ref={veil} className="hds-entry-veil" aria-hidden="true" />
     {/* Entering is announced to screen readers only; the camera move says it to everyone else. Errors stay visible. */}
-    {busy && status !== 'error' && <p className="hds-visually-hidden" role="status" aria-live="polite">{status === 'arrived' && selected ? `${DOOR_DETAILS[selected].name} is ready.` : selected ? `Entering ${DOOR_DETAILS[selected].name.toLowerCase()}…` : ''}</p>}
+    {busy && status !== 'error' && status !== 'exiting' && <p className="hds-visually-hidden" role="status" aria-live="polite">{status === 'arrived' && selected ? `${DOOR_DETAILS[selected].name} is ready.` : selected ? `Entering ${DOOR_DETAILS[selected].name.toLowerCase()}…` : ''}</p>}
     {status === 'error' && <div className="hds-entry-status" role="status" aria-live="polite"><p>{navigationError}</p><button onClick={close}>Back to the doors</button></div>}
   </section>;
 });

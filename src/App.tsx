@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { books, notes, projects, topics } from './content/house';
 import { metadata } from './content/metadata';
-import { HouseHeader } from './site/HouseHeader';
+import { HouseCorner, RoomExit } from './site/HouseCorner';
 import { AboutJourney } from './site/about/AboutJourney';
 import { Contact } from './site/Postcard';
 import { Book, Garden, Library, Note, Project, Work } from './site/Rooms';
@@ -25,7 +25,13 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   // Once the hall has been built it stays: hidden and paused while a room is open, shown again
   // instantly on the way back, with no second loading.
   const [hallBuilt, setHallBuilt] = useState(!path);
+  // Coming back to the hall from a door's room (by its little door, the logo or the back button), the
+  // camera walks back out through that door. Only when the hall was already built: a first visit loads.
+  const [visit, setVisit] = useState({ path, from: '', built: hallBuilt });
+  if (visit.path !== path) setVisit({ path, from: visit.path, built: hallBuilt });
   if (!path && !hallBuilt) setHallBuilt(true);
+  const door = visit.from.split('/')[1];
+  const exitFrom = !path && visit.built && (door === 'about' || door === 'work' || door === 'library' || door === 'garden') ? door : null;
 
   useEffect(() => installSoundListeners(), []);
 
@@ -76,10 +82,9 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   return (
     <div className="site" data-room={roomOf(path)}>
       <a className="skip-link" href="#content">Skip to content</a>
-      <HouseHeader path={path} />
       {hallBuilt && (
         <main ref={homeMain} id={path ? undefined : 'content'} className="page-shell page-shell--room" tabIndex={-1} hidden={!!path} style={path ? { display: 'none' } : undefined}>
-          <HomeRoom active={!path} />
+          <HomeRoom active={!path} exitFrom={exitFrom} />
         </main>
       )}
       {path && (
@@ -87,6 +92,8 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
           {page()}
         </main>
       )}
+      {path && <RoomExit room={roomOf(path)} />}
+      <HouseCorner />
     </div>
   );
 }

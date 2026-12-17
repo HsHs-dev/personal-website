@@ -16,22 +16,64 @@ test('every page opens directly on phone and desktop without horizontal overflow
       await page.goto(path);
       await expect(page.locator('main:not([hidden]) h1')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' at ' + width).toBe(true);
-      await expect(page.locator('.main-nav a')).toHaveCount(5);
+      // No navigation bar: the home key bottom left everywhere, and in every room its little door back.
+      await expect(page.locator('.house-mark')).toBeVisible();
+      await expect(page.locator('.room-exit')).toHaveCount(path === '/' ? 0 : 1);
     }
   }
   expect(errors).toEqual([]);
 });
 
-test('header links go directly to each room and browser history works', async ({ page }) => {
+test('the doors lead into each room, and each room\'s little door leads back to the hall', async ({ page }) => {
+  test.setTimeout(300_000);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Hassan’s Digital Space' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hassan’s Digital Space' })).toBeAttached();
+  const gallery = page.locator('.hds-gallery');
+  await expect(gallery).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
   for (const room of ['About', 'Work', 'Library', 'Garden']) {
-    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: room, exact: true }).click();
-    await expect(page).toHaveURL(new RegExp('/' + room.toLowerCase() + '$'));
+    await page.locator(`.hds-label[data-door="${room.toLowerCase()}"]`).click();
+    await expect(page).toHaveURL(new RegExp('/' + room.toLowerCase() + '$'), { timeout: 30_000 });
     await expect(page.locator('main:not([hidden]) h1')).toBeFocused();
-    await page.goBack();
+    // Back out through the room's own door: the hall plays the entry backwards, then is ready again.
+    await page.getByRole('link', { name: 'Back to the hall' }).click();
     await expect(page).toHaveURL(/\/$/);
+    await expect(gallery).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
+    // And history still holds the room.
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp('/' + room.toLowerCase() + '$'));
+    await page.goForward();
+    await expect(gallery).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
   }
+});
+
+test('the lamp chain in the hall switches the whole house to night, and back', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
+  const chain = page.getByRole('button', { name: /Pull the lamp chain/ });
+  await chain.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(chain).toHaveAttribute('aria-pressed', 'true');
+  // It holds across a reload and into every room.
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.goto('/garden');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  // The garden keeps its own night: moonlit green.
+  expect(await page.locator('.site').evaluate((element) => getComputedStyle(element).getPropertyValue('--page').trim())).toBe('#0c1a1a');
+  await page.goto('/');
+  await page.getByRole('button', { name: /Pull the lamp chain/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('the clock on the side wall tells the time in Riyadh', async ({ page }) => {
+  await page.goto('/');
+  const clock = page.getByRole('img', { name: /wall clock showing Hassan’s time in Riyadh/ });
+  await expect(clock).toBeVisible({ timeout: 60_000 });
+  const expected = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Riyadh', hour: 'numeric' }).format(new Date()).replace(/\s.*/, '');
+  await expect(clock).toHaveAttribute('aria-label', new RegExp(`Riyadh: ${expected}:`));
 });
 
 test('sound can be muted, and the choice is remembered', async ({ page }) => {
@@ -48,11 +90,12 @@ test('primary links have usable touch target sizes', async ({ page }) => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    const targets = await page.locator('.main-nav a, .sound-toggle, .hds-label').evaluateAll((elements) => elements.map((element) => {
+    await expect(page.locator('.hall-lamp-chain')).toBeVisible({ timeout: 60_000 });
+    const targets = await page.locator('.house-mark, .sound-toggle, .hds-label, .hall-lamp-chain').evaluateAll((elements) => elements.map((element) => {
       const box = element.getBoundingClientRect();
       return { width: box.width, height: box.height };
     }));
-    expect(targets.length).toBe(10);
+    expect(targets.length).toBe(7);
     for (const target of targets) {
       expect(target.width).toBeGreaterThanOrEqual(44);
       expect(target.height).toBeGreaterThanOrEqual(44);

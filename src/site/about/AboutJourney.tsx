@@ -180,6 +180,23 @@ export function AboutJourney() {
           .to(keepsakesOf(i), { scale: 1, rotation: 0, duration: 0.38, ease: 'back.out(2.2)', stagger: 0.06 }, '<0.05');
       };
 
+      // At night the page is dark but for the lantern the mascot carries: its light takes in the
+      // mascot and the story being written, and follows them down the page.
+      const lantern = () => {
+        const box = room.current?.getBoundingClientRect();
+        if (!box) return;
+        const a = head.getBoundingClientRect();
+        const step = Math.max(0, current.current - 1);
+        const b = current.current > 0 ? cards[step].getBoundingClientRect() : a;
+        const left = Math.min(a.left, b.left), right = Math.max(a.right, b.right);
+        const top = Math.min(a.top, b.top), bottom = Math.max(a.bottom, b.bottom);
+        const style = room.current!.style;
+        style.setProperty('--lx', `${(left + right) / 2 - box.left}px`);
+        style.setProperty('--ly', `${(top + bottom) / 2 - box.top}px`);
+        style.setProperty('--lrx', `${Math.max(260, (right - left) / 2 + 170)}px`);
+        style.setProperty('--lry', `${Math.max(220, (bottom - top) / 2 + 150)}px`);
+      };
+
       const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
       // Where the pen touches the paper: the path, each checkpoint, the first year. Played as the walk
       // crosses them (forward), and the path is rubbed out again when it goes back.
@@ -241,6 +258,7 @@ export function AboutJourney() {
           ease: 'none',
           // The pen follows the playhead: hurried steps draw faster, and going back rubs the line out.
           onUpdate: () => {
+            lantern();
             const now = tl.time();
             const speed = (dir > 0 ? 1 : 2.2) * (tween?.timeScale() ?? 1);
             for (const mark of marks) {
@@ -270,6 +288,7 @@ export function AboutJourney() {
       };
       // A new layout (a resize) picks up where the walk was.
       tl.seek(rests[current.current], false);
+      lantern();
     }, room);
     return () => {
       control.current = null;
@@ -284,7 +303,7 @@ export function AboutJourney() {
     let lastAbs = 0;
     let lastFire = 0;
     const wheel = (event: WheelEvent) => {
-      if ((event.target as Element).closest?.('.site-header, dialog')) return;
+      if ((event.target as Element).closest?.('.house-corner, .room-exit, dialog')) return;
       event.preventDefault();
       const d = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
       const abs = Math.abs(d);
@@ -300,7 +319,7 @@ export function AboutJourney() {
     let touchY: number | null = null;
     let touchX = 0;
     const touchStart = (event: TouchEvent) => {
-      touchY = (event.target as Element).closest?.('.site-header, .journey-tabs, dialog') ? null : event.touches[0].clientY;
+      touchY = (event.target as Element).closest?.('.house-corner, .room-exit, .journey-tabs, dialog') ? null : event.touches[0].clientY;
       touchX = event.touches[0].clientX;
     };
     const touchMove = (event: TouchEvent) => {
@@ -415,6 +434,7 @@ export function AboutJourney() {
           </div>
         </div>
       </div>
+      <div className="journey-dark" aria-hidden="true" />
       <p className="journey-hint" aria-hidden="true">Scroll, swipe or press ↓ to walk</p>
       <nav className="journey-tabs" aria-label="Years on the path">
         {entries.map((entry, i) => (

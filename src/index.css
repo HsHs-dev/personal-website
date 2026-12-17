@@ -31,74 +31,48 @@ button { color: inherit; }
 img, svg { max-width: 100%; }
 ::selection { background: var(--honey); color: #203931; }
 
-.site { min-height: 100vh; background: var(--page); color: var(--ink); }
-.site-header { background: var(--header-bg, var(--page)); color: var(--header-ink, var(--ink)); border-bottom: 1px solid var(--header-line, var(--line)); font-family: var(--header-font, inherit); }
-.site-header-inner { max-width: var(--content); min-height: 76px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; }
-/* Each room flavors the header. Home: warm plaster in afternoon light. */
-.site[data-room="home"] { --header-bg: #f6d9b8; --header-ink: #4a2210; --header-muted: #7a4529; --header-line: #dfae84; --header-accent: #b5541f; --header-font: 'Bricolage Grotesque Variable', system-ui, sans-serif; background: #b9774f; display: flex; flex-direction: column; height: 100svh; min-height: 0; }
+.site { position: relative; min-height: 100vh; background: var(--page); color: var(--ink); }
+/* Home: the hall fills the whole screen. */
+.site[data-room="home"] { background: #b9774f; display: flex; flex-direction: column; height: 100svh; min-height: 0; }
 .site[data-room="home"] > main { flex: 1; min-height: 0; width: 100%; }
 @media (max-width: 599px) { .site[data-room="home"] { height: auto; min-height: 100svh; } }
-.wordmark { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; margin-left: -4px; border-radius: 12px; color: var(--header-ink, var(--ink)); font-weight: 650; line-height: 1.25; text-decoration: none; }
-.wordmark img { width: 40px; height: 40px; transition: transform 520ms var(--spring-bouncy); }
-.wordmark span { transition: transform 420ms var(--spring); }
-.wordmark:active img { transform: scale(0.86) rotate(4deg); transition-duration: 90ms; }
 
-/* Navigation: each link is a small key. It lifts toward you on hover while an ink line is drawn under it,
-   sinks when pressed, and the current room's key stays pressed in. */
-.main-nav { display: flex; flex: 1; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 6px; }
-.main-nav a {
-  position: relative;
-  display: inline-flex;
-  min-width: 44px;
-  min-height: 44px;
+/* No navigation bar. Bottom left, always: the pixel portrait (home) and the sound switch, two small
+   round keys on a little shelf of their own. */
+.house-corner {
+  --corner-ink: #4a2210;
+  --corner-key: rgb(255 244 228 / 0.9);
+  position: fixed;
+  z-index: 40;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 8px 14px 10px;
-  border-radius: 12px;
-  color: var(--header-muted, var(--muted));
-  font-weight: 560;
-  text-decoration: none;
-  transition: transform 460ms var(--spring), background-color 200ms ease, color 200ms ease, box-shadow 220ms ease;
+  gap: 8px;
 }
-.main-nav a::after {
-  content: '';
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 8px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--header-accent, var(--honey));
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform 420ms var(--spring);
-}
-.main-nav a[aria-current="page"] {
-  color: var(--header-ink, var(--ink));
-  background: color-mix(in srgb, var(--header-ink, var(--ink)), transparent 91%);
-  box-shadow: inset 0 2px 3px color-mix(in srgb, var(--header-ink, var(--ink)), transparent 82%);
-}
-.main-nav a[aria-current="page"]::after { transform: scaleX(1); }
-.main-nav a:active { transform: translateY(1px) scale(0.95); box-shadow: inset 0 2px 4px color-mix(in srgb, var(--header-ink, var(--ink)), transparent 78%); transition-duration: 80ms; }
-.main-nav a:focus-visible, .wordmark:focus-visible, .sound-toggle:focus-visible { outline: 2px solid var(--header-accent, var(--focus)); outline-offset: 2px; }
-
-/* Sound: a round key. While sound is on its waves breathe slowly; muted, they fold away. */
-.sound-toggle {
+:root[data-theme="dark"] .house-corner { --corner-ink: #f3e6cf; --corner-key: rgb(28 32 48 / 0.88); }
+.house-mark, .sound-toggle {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--header-ink, var(--ink)), transparent 93%);
-  color: var(--header-ink, var(--ink));
+  background: var(--corner-key);
+  color: var(--corner-ink);
   cursor: pointer;
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--header-ink, var(--ink)), transparent 80%), inset 0 1px 0 rgb(255 255 255 / 0.5);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--corner-ink), transparent 72%), 0 6px 14px rgb(0 0 0 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  backdrop-filter: blur(6px);
   transition: transform 460ms var(--spring), box-shadow 160ms ease, background-color 200ms ease;
 }
-.sound-toggle:active { transform: translateY(3px); box-shadow: 0 0 0 transparent, inset 0 2px 3px color-mix(in srgb, var(--header-ink, var(--ink)), transparent 80%); transition-duration: 80ms; }
-.sound-toggle[aria-pressed="true"] { color: var(--header-muted, var(--muted)); }
+.house-mark img { width: 34px; height: 34px; transition: transform 520ms var(--spring-bouncy); }
+.house-mark:active, .sound-toggle:active { transform: translateY(3px); box-shadow: 0 0 0 transparent, inset 0 2px 3px color-mix(in srgb, var(--corner-ink), transparent 80%); transition-duration: 80ms; }
+.house-mark:active img { transform: scale(0.86) rotate(4deg); transition-duration: 90ms; }
+.house-mark:focus-visible, .sound-toggle:focus-visible, .room-exit:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* Sound: while sound is on its waves breathe slowly; muted, they fold away. */
+.sound-toggle[aria-pressed="true"] { opacity: 0.8; }
 .sound-toggle .wave { transform-origin: 12px 12px; transition: opacity 240ms ease, transform 360ms var(--spring); }
 .sound-toggle[aria-pressed="true"] .wave { opacity: 0; transform: scale(0.5); }
 .sound-toggle .cross { transition: opacity 200ms ease, transform 360ms var(--spring-bouncy); transform-origin: 18.5px 12px; }
@@ -109,16 +83,32 @@ img, svg { max-width: 100%; }
 }
 @keyframes wave { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-@media (hover: hover) and (pointer: fine) {
-  .wordmark:hover img { transform: translateY(-3px) rotate(-9deg) scale(1.06); }
-  .wordmark:hover span { transform: translateX(2px); }
-  .main-nav a:hover { color: var(--header-ink, var(--ink)); transform: translateY(-2px); background: color-mix(in srgb, var(--header-ink, var(--ink)), transparent 94%); box-shadow: 0 3px 0 color-mix(in srgb, var(--header-ink, var(--ink)), transparent 84%); }
-  .main-nav a:hover::after { transform: scaleX(1); }
-  .main-nav a[aria-current="page"]:hover { transform: none; box-shadow: inset 0 2px 3px color-mix(in srgb, var(--header-ink, var(--ink)), transparent 82%); }
-  .main-nav a:active:hover { transform: translateY(1px) scale(0.95); }
-  .sound-toggle:hover { transform: translateY(-2px); box-shadow: 0 5px 0 color-mix(in srgb, var(--header-ink, var(--ink)), transparent 82%), inset 0 1px 0 rgb(255 255 255 / 0.5); }
-  .sound-toggle:active:hover { transform: translateY(3px); }
+/* Top right of every room: its own door in miniature. Hovered, it opens a crack and the hall's warm
+   light shows through; pressed, it swings open. */
+.room-exit {
+  position: fixed;
+  z-index: 40;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  display: block;
+  width: 44px;
+  height: 70px;
+  perspective: 240px;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.22));
+  transition: transform 420ms var(--spring);
 }
+.room-exit-frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.room-exit-leaf { position: absolute; left: 16.67%; top: 29.17%; width: 66.67%; height: 68.75%; transform-origin: 0 50%; transition: transform 520ms var(--spring); }
+.room-exit-leaf svg { display: block; width: 100%; height: 100%; }
+.room-exit:active .room-exit-leaf { transform: rotateY(-62deg); transition-duration: 160ms; }
+@media (hover: hover) and (pointer: fine) {
+  .room-exit:hover { transform: translateY(-2px); }
+  .room-exit:hover .room-exit-leaf { transform: rotateY(-28deg); }
+  .house-mark:hover, .sound-toggle:hover { transform: translateY(-2px); }
+  .house-mark:hover img { transform: translateY(-2px) rotate(-9deg) scale(1.06); }
+  .house-mark:active:hover, .sound-toggle:active:hover { transform: translateY(3px); }
+}
+.room-exit:focus-visible .room-exit-leaf { transform: rotateY(-28deg); }
 
 /* Buttons across the site share the same tactile key: a lip underneath, lifted on hover, sunk on press. */
 .button-link, .copy-control button {
@@ -147,7 +137,7 @@ img, svg { max-width: 100%; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 /* Layout: every page shares one column and one left edge. */
-.page-shell { max-width: var(--content); margin: 0 auto; padding: 56px 24px 96px; }
+.page-shell { max-width: var(--content); margin: 0 auto; padding: 72px 24px 112px; }
 .page-shell--room { max-width: none; padding: 0; }
 .page-column { max-width: var(--measure); margin-inline: auto; }
 .section-gap { margin-top: 64px; }
@@ -217,19 +207,10 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 .swatch code { color: var(--muted); }
 
 @media (max-width: 760px) {
-  .site-header-inner { flex-wrap: wrap; gap: 6px 12px; padding-inline: 18px; }
-  .wordmark { flex: 1; }
-  .main-nav { order: 3; flex: 1 0 100%; justify-content: flex-start; gap: 2px 4px; margin-left: -10px; }
   .page-shell:not(.page-shell--room) { padding: 36px 20px 72px; }
   .project-item { grid-template-columns: minmax(0, 1fr) 140px; gap: 16px; }
 }
 @media (max-width: 480px) {
-  .site-header-inner { padding-inline: 16px; }
-  .wordmark { font-size: .94rem; }
-  .wordmark img { width: 34px; height: 34px; }
-  .main-nav { gap: 0 2px; }
-  .main-nav a { font-size: .94rem; padding-inline: 10px; }
-  .main-nav a::after { left: 10px; right: 10px; }
   .page-shell:not(.page-shell--room) { padding-inline: 16px; }
   .project-item { grid-template-columns: 1fr; }
   .project-image { order: -1; }
