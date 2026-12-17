@@ -37,3 +37,13 @@ test('catalogue titles are tidied for the shelf', async () => {
   assert.equal(tidyTitle('The Elements of Computing Systems, second edition'), 'The Elements of Computing Systems, second edition');
   assert.equal(tidyTitle('النظرات'), 'النظرات');
 });
+
+test('an SVG cover is drawn at full height', async () => {
+  const { rasterise, COVER_HEIGHT } = await import('../scripts/cover.mjs');
+  const sharp = (await import('sharp')).default;
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="270pt" height="360pt" viewBox="0 0 270 360"><rect width="270" height="360" fill="#e8d6a8"/><path d="M40 60 H230 V90 H40 Z" fill="#222"/></svg>');
+  const png = await rasterise(svg);
+  const { format, height } = await sharp(png).metadata();
+  assert.equal(format, 'png');
+  assert.equal(height, COVER_HEIGHT);
+});

@@ -37,14 +37,23 @@ export async function processCover(bytes, { rtl = false } = {}) {
   return { webp, spine: spineColour(r, g, b), height: Math.min(height, COVER_HEIGHT) };
 }
 
-/** A cover from a link, or a file on this computer. */
+/** A cover from a link, or a file on this computer. An SVG cover (some publishers, Hindawi for one, serve
+ *  their covers as SVG) is drawn at COVER_HEIGHT, so its lettering is as sharp as it can be. */
 export async function readCoverSource(source) {
+  let bytes;
   if (/^https?:\/\//i.test(source)) {
     const response = await fetch(source, { signal: AbortSignal.timeout(20000), headers: { 'user-agent': 'hshsdev-library (+https://hshsdev.pages.dev)' } });
     if (!response.ok) throw new Error('could not download the cover (' + response.status + ')');
-    return Buffer.from(await response.arrayBuffer());
-  }
-  return readFile(source);
+    bytes = Buffer.from(await response.arrayBuffer());
+  } else bytes = await readFile(source);
+  return rasterise(bytes);
+}
+
+/** SVG to a PNG COVER_HEIGHT tall; anything else as it is. */
+export async function rasterise(bytes) {
+  const { format, height = 0 } = await sharp(bytes).metadata();
+  if (format !== 'svg' || !height) return bytes;
+  return sharp(bytes, { density: Math.min(600, (72 * COVER_HEIGHT) / height) }).resize({ height: COVER_HEIGHT }).png().toBuffer();
 }
 
 /**
