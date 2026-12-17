@@ -5,10 +5,3 @@
 # Commit this file and the "Add books" action gives each book that cover (its spine colour too), checks
 # the site, publishes it, and empties this list (a line that failed stays, with the reason on the
 # action's page).
-a-mind-for-numbers | https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1575009552i/18693655.jpg
-in-the-blink-of-an-eye | https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1723231142i/2141.jpg
-keep-going | https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1535883531i/40591677.jpg
-the-black-swan | https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1714172313i/242472.jpg
-things-fall-apart | https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1708114013i/37781.jpg
-the-diary-of-a-ceo | https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1720334665i/199017130.jpg
-the-sense-of-style | https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1396671354i/20821371.jpg
