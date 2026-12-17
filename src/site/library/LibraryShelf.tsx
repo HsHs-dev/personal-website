@@ -8,6 +8,9 @@ import './shelf.css';
 
 const shelfLabel = (book: Book) => shelves.find((shelf) => shelf.status === statusOf(book))!.label;
 const two = (n: number) => String(n).padStart(2, '0');
+/** How much scrolling a book takes: a screen and a half and a bit, so it never rushes past. */
+const STEP = 1.6;
+const stepPx = () => window.innerHeight * STEP;
 const ease = (t: number) => t * t * (3 - 2 * t);
 /** How far out of the shelf the book at `at` (in the scroll order) is when the scroll stands at `p`: all the
  *  way out around its own step, back in by the halfway point to the next, so only one is ever out. */
@@ -47,7 +50,7 @@ export function LibraryShelf() {
     const at = Math.max(0, order.findIndex((item) => item.book.slug === keep.current));
     keep.current = undefined;
     setCurrent(at);
-    window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY + at * window.innerHeight, behavior: 'auto' });
+    window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY + at * stepPx(), behavior: 'auto' });
   // Only when the shelf changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
@@ -55,17 +58,26 @@ export function LibraryShelf() {
   // Every frame the page scrolls: move the shelf along, and draw out (or put back) the books.
   useEffect(() => {
     const node = track.current!, view = stage.current!, line = row.current!;
-    let frame = 0, shown = -1;
+    let frame = 0, shown = -1, last = 0;
+    // The books follow the scroll with a little lag, eased, so even a quick flick of the wheel draws a book
+    // out at a calm pace instead of snapping it there (none with reduced motion).
+    const calm = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let p = -1;
     let measured: { centers: number[]; width: number; inner: number; stageW: number; stageH: number; shelfTop: number } | null = null;
     const measure = () => {
       const centers = slots.current.map((slot) => (slot ? slot.offsetLeft + slot.offsetWidth / 2 : 0));
       measured = { centers, width: line.scrollWidth, inner: line.parentElement!.clientWidth, stageW: view.clientWidth, stageH: view.clientHeight, shelfTop: line.parentElement!.offsetTop };
     };
-    const update = () => {
+    const update = (now = performance.now()) => {
       frame = 0;
       if (!measured) measure();
       const m = measured!;
-      const p = Math.min(Math.max(0, count - 1), Math.max(0, -node.getBoundingClientRect().top / window.innerHeight));
+      const target = Math.min(Math.max(0, count - 1), Math.max(0, -node.getBoundingClientRect().top / stepPx()));
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 1;
+      last = now;
+      p = p < 0 || !calm ? target : p + (target - p) * (1 - Math.exp(-dt * 3.2));
+      if (Math.abs(target - p) < 0.0008) p = target;
+      else frame = requestAnimationFrame(update);
       // The shelf slides so the book being drawn out is in view (when the shelf is wider than the room).
       const i0 = Math.floor(p), f = p - i0;
       const centerOf = (k: number) => m.centers[order[Math.min(count - 1, k)]?.at ?? 0] ?? 0;
@@ -91,10 +103,11 @@ export function LibraryShelf() {
       const nearest = Math.round(p);
       if (nearest !== shown) { shown = nearest; setCurrent(nearest); }
     };
-    const onScroll = () => { frame ||= requestAnimationFrame(update); };
+    const onScroll = () => { if (!frame) { last = 0; frame = requestAnimationFrame(update); } };
     const onResize = () => { measured = null; onScroll(); };
     // Books not in the current selection rest in their places.
     slots.current.forEach((slot) => { const pose = slot?.firstElementChild as HTMLElement | undefined; if (pose) { pose.style.transform = ''; delete pose.dataset.out; slot!.classList.remove('is-out'); } });
+    p = -1;
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
@@ -120,7 +133,7 @@ export function LibraryShelf() {
     const node = track.current;
     if (!node || !count) return;
     const target = Math.min(count - 1, Math.max(0, k));
-    window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY + target * window.innerHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY + target * stepPx(), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
 
   // The arrow keys step through the books; Escape closes the index.

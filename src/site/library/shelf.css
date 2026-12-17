@@ -2,10 +2,12 @@
    snapping); the stage stays put over it: papered wall, wood panelling, a hanging lamp, the shelf on its
    brackets, and the book that has been drawn out, floating in front. */
 
-:root:has(.library) { scroll-snap-type: y mandatory; }
-.library { position: relative; height: calc(var(--count) * 100svh); }
+/* A book per 160svh of scroll (the STEP in LibraryShelf.tsx), settling gently on the nearest one. */
+:root:has(.library) { scroll-snap-type: y proximity; }
+.library { position: relative; height: calc((var(--count) - 1) * 160svh + 100svh); }
 .library-track { position: absolute; inset: 0; pointer-events: none; }
-.library-slot { height: 100svh; scroll-snap-align: start; }
+.library-slot { height: 160svh; scroll-snap-align: start; }
+.library-slot:last-child { height: 100svh; }
 
 .library-stage {
   --h: min(30svh, 250px);     /* a book's height on the shelf */
