@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties } from 'react';
 import gsap from 'gsap';
@@ -27,7 +28,11 @@ import type { ClockRect } from './ClockView';
 import './home.css';
 
 // The clock, taken down to look at: its own little 3D view, loaded only when someone clicks the clock.
-const ClockView = lazy(() => import('./ClockView'));
+// (Loaded by hand rather than with React.lazy: Suspense holds new content back for up to 300 ms,
+// which the clock would spend sitting on the wall after the click.)
+type ClockViewProps = { from: ClockRect; night: boolean; onClosed: () => void };
+let ClockView: ComponentType<ClockViewProps> | null = null;
+const loadClockView = () => import('./ClockView').then((module) => { ClockView = module.default; });
 
 gsap.registerPlugin(useGSAP);
 
@@ -54,7 +59,9 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   const theme = useTheme();
   const [report, setReport] = useState<HallReport | null>(null);
   const [clockLook, setClockLook] = useState<ClockRect | null>(null);
-  const lookAtClock = useCallback((rect: ClockRect) => { setClockLook(rect); gallery.current?.setClockAway(true); }, []);
+  const lookAtClock = useCallback((rect: ClockRect) => {
+    void loadClockView().then(() => { setClockLook(rect); gallery.current?.setClockAway(true); });
+  }, []);
   const clockBack = useCallback(() => {
     gallery.current?.setClockAway(false);
     setClockLook(null);
@@ -223,8 +230,8 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
         </p>
       </div>
 
-      {active && clockLook && createPortal(
-        <Suspense fallback={null}><ClockView from={clockLook} night={theme === 'dark'} onClosed={clockBack} /></Suspense>,
+      {active && clockLook && ClockView && createPortal(
+        <ClockView from={clockLook} night={theme === 'dark'} onClosed={clockBack} />,
         document.body,
       )}
 
@@ -240,7 +247,7 @@ const spokenTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Riyadh', h
 /** The clock's time, for anyone who cannot see it: a label laid over the clock the scene draws. */
 // Get the closer look ready while the pointer is on its way to the clock, so it opens at once.
 const prepare = () => {
-  void import('./ClockView');
+  void loadClockView();
   void import('./clockEngine').then((module) => module.prepareClock());
 };
 
