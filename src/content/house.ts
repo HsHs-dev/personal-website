@@ -87,6 +87,12 @@ export const entries = [
     description: p.description,
     type: 'Work',
   })),
+  {
+    path: '/library/browse',
+    title: 'Browse the library',
+    description: 'Hassan’s books one at a time: what he is reading, has read, and wants to read.',
+    type: 'Rooms',
+  },
   ...books.map((b) => ({
     path: '/library/' + b.slug,
     title: b.title,

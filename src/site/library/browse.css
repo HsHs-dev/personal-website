@@ -1,0 +1,94 @@
+/* The Library's Browse view: one book at a time, after the A24 film library. A tall track gives the
+   page its scroll (one screen per book, snapping); a stage stays put over it and shows the books. */
+
+:root:has(.browse) { scroll-snap-type: y mandatory; }
+.browse { position: relative; height: calc(var(--count) * 100svh); }
+.browse-track { position: absolute; inset: 0; pointer-events: none; }
+.browse-slot { height: 100svh; scroll-snap-align: start; }
+
+.browse-stage {
+  --gap: min(34vw, 470px);   /* how far the neighbours stand to each side */
+  --drop: 9svh;              /* and how much lower */
+  --h: min(52svh, 430px);    /* the book in front: its height */
+  --w: calc(var(--h) * 0.68);
+  --ts: 2.4;                 /* spines, as thick as at this size */
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  perspective: 1500px;
+  perspective-origin: 50% 40%;
+}
+
+/* ——— The books ——— */
+.browse-books { margin: 0; padding: 0; list-style: none; }
+.browse-books > li { position: absolute; left: 56%; top: 54%; width: var(--w); height: var(--h); transform-style: preserve-3d; will-change: transform; --t: calc(var(--tn) * 1px * var(--ts)); }
+.browse-pose, .browse-book { display: block; width: 100%; height: 100%; transform-style: preserve-3d; }
+.browse-book { position: relative; color: inherit; outline: none; transition: transform 700ms cubic-bezier(.2, .8, .2, 1); }
+.browse-books > li:not(.is-current) .browse-book { cursor: pointer; }
+/* The book in front floats a little, and leans towards the pointer. */
+.is-current .browse-book { transform: rotateY(calc(var(--px, 0) * 10deg)) rotateX(calc(var(--py, 0) * -7deg)); animation: browse-float 6s ease-in-out infinite; }
+@keyframes browse-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+/* Its shadow on the ground. */
+.browse-books > li::after { content: ''; position: absolute; left: 6%; right: -14%; bottom: -7%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgb(40 20 8 / 0.34), transparent); transform: translateZ(-60px); opacity: 0.4; transition: opacity 400ms ease; }
+.browse-books > li.is-current::after { opacity: 1; }
+.browse-book:focus-visible .book3d-cover { outline: 3px solid var(--focus, #f0a76c); outline-offset: 4px; }
+/* At this size the spine's lettering and bands are larger too. */
+.browse-books .book3d-spine span { font-size: clamp(0.8rem, 1.6svh, 1.05rem); letter-spacing: 0.06em; }
+
+/* ——— The details, top left ——— */
+.browse-details { position: absolute; z-index: 200; top: clamp(20px, 5svh, 56px); left: clamp(20px, 5vw, 72px); width: min(390px, 36vw); }
+.browse-room { margin: 0 0 18px; font: 600 0.72rem/1 var(--sans, 'Instrument Sans', system-ui, sans-serif); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.browse-room span { font-variant-numeric: tabular-nums; }
+.browse-card { animation: browse-in 520ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes browse-in { from { opacity: 0; translate: 0 10px; } }
+.browse-card h2 { text-align: left; margin: 0 0 14px; font: 600 clamp(1.8rem, 3.4vw, 2.9rem)/1.02 'Cormorant Garamond', Georgia, serif; letter-spacing: -0.01em; text-transform: uppercase; text-wrap: balance; color: var(--ink); }
+.browse-card dl { margin: 0; border-top: 1px solid var(--ink); }
+.browse-card dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0 8px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 55%, transparent); }
+.browse-card dt { font: 600 0.62rem/1.6 var(--sans, system-ui, sans-serif); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.browse-card dd { margin: 0; text-align: right; font-size: 0.95rem; color: var(--ink); }
+.browse-card blockquote { margin: 18px 0 0; font: italic 500 1.15rem/1.35 'Cormorant Garamond', Georgia, serif; color: var(--ink); }
+.browse-open { display: inline-flex; gap: 6px; margin-top: 16px; font-size: 0.9rem; color: var(--ink); text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.browse-open span { transition: translate 300ms ease; }
+.browse-open:hover span { translate: 4px 0; }
+
+/* ——— The index ——— */
+.browse-index { position: absolute; z-index: 300; left: 50%; bottom: 84px; width: min(520px, calc(100vw - 32px)); max-height: min(56svh, 520px); overflow-y: auto; translate: -50% 0; padding: 8px; border-radius: 14px; background: color-mix(in srgb, var(--page) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.45), inset 0 0 0 1px var(--line); animation: browse-in 300ms cubic-bezier(.2, .8, .2, 1) both; }
+.browse-index ol { margin: 0; padding: 0; list-style: none; }
+.browse-index button { display: grid; grid-template-columns: 2.4em 1fr auto; align-items: baseline; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.browse-index button:hover, .browse-index button[aria-current] { background: var(--soft-accent); }
+.browse-index-n { font: 600 0.75rem/1 var(--sans, system-ui, sans-serif); color: var(--muted); font-variant-numeric: tabular-nums; }
+.browse-index-title { font: 600 1.1rem/1.2 'Cormorant Garamond', Georgia, serif; }
+.browse-index-shelf { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+
+/* ——— The views pill, bottom centre (both views) ——— */
+.library-views { position: fixed; z-index: 45; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 2px; translate: -50% 0; padding: 5px; border-radius: 999px; background: color-mix(in srgb, var(--page) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.4), inset 0 0 0 1px var(--line); }
+.library-views a, .library-views button { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 500 0.9rem/1 inherit; text-decoration: none; cursor: pointer; transition: color 160ms ease, background-color 160ms ease; }
+.library-views a:hover, .library-views button:hover { color: var(--ink); }
+.library-views [aria-current] { color: var(--ink); }
+.library-views [aria-current]::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.library-views-caret { width: 7px; height: 7px; margin-top: 3px; border-left: 1.5px solid currentColor; border-top: 1.5px solid currentColor; rotate: 45deg; transition: rotate 300ms cubic-bezier(.2, .8, .2, 1); }
+.library-views [aria-expanded='true'] .library-views-caret { rotate: 225deg; margin-top: -4px; }
+.library-views :focus-visible { outline: 2px solid var(--focus, #f0a76c); outline-offset: 2px; }
+
+/* The bookcase leaves room under it for the pill. */
+.library-bookcase-view { padding-bottom: 72px; }
+
+@media (max-width: 760px) {
+  .browse-stage { --gap: 56vw; --drop: 6svh; --h: min(40svh, 300px); --ts: 1.7; }
+  .browse-books > li { left: 50%; top: 64%; }
+  .browse-details { top: max(108px, 14svh); left: 20px; right: 20px; width: auto; }
+  .browse-card h2 { font-size: clamp(1.4rem, 7vw, 2rem); margin-bottom: 10px; }
+  .browse-card dl > div:nth-child(n + 3), .browse-card blockquote { display: none; }
+  .browse-open { margin-top: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.browse) { scroll-snap-type: y proximity; }
+  .is-current .browse-book { animation: none; transform: none; }
+  .browse-card, .browse-index { animation: none; }
+}
+
+@media (max-width: 420px) {
+  .library-views a, .library-views button { padding: 0 11px; font-size: 0.85rem; }
+}

@@ -33,6 +33,7 @@ async function validate(kind, slug, data) {
   if (data.order !== undefined)
     requireField(Number.isFinite(data.order), 'order must be a number');
   if (kind === 'book') {
+    requireField(slug !== 'browse', '"browse" is the Library\'s own page: choose another file name');
     requireField(
       nonempty(data.author) && nonempty(data.group),
       'author and shelf group required',

@@ -9,6 +9,7 @@ import { Accessibility, Colophon, Missing } from './site/Utilities';
 import { useRoute } from './site/useRoute';
 import { installSoundListeners } from './site/sound';
 import { HomeRoom } from './site/home/HomeRoom';
+import { LibraryBrowse } from './site/library/LibraryBrowse';
 
 /** Each room has its own atmosphere; the header and page take on the room's flavor. */
 function roomOf(path: string) {
@@ -64,6 +65,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
       case '/about': return <AboutJourney />;
       case '/work': return <Work />;
       case '/library': return <Library />;
+      case '/library/browse': return <LibraryBrowse />;
       case '/garden': return <Garden />;
       case '/contact': return <Contact />;
       case '/accessibility': return <Accessibility />;
@@ -88,7 +90,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
         </main>
       )}
       {path && (
-        <main ref={main} key={place.url} id="content" className={path === '/about' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
+        <main ref={main} key={place.url} id="content" className={path === '/about' || path === '/library/browse' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
           {page()}
         </main>
       )}

@@ -183,3 +183,22 @@ test('the library is a bookcase with a shelf for reading now, read, and want to 
   await page.locator('[data-shelf="reading"] .bookcase-book').first().click();
   await expect(page.locator('main:not([hidden]) .book-shelf')).toHaveText('Reading it now');
 });
+
+test('the library can be browsed one book at a time, by scrolling, the keyboard or the index', async ({ page }) => {
+  await page.goto('/library/browse');
+  const title = page.locator('.browse-card h2');
+  const first = await title.textContent();
+  await page.keyboard.press('ArrowDown');
+  await expect(title).not.toHaveText(first!, { timeout: 5000 });
+  await page.getByRole('button', { name: /Index/ }).click();
+  const last = page.locator('.browse-index button').last();
+  const lastTitle = (await last.locator('.browse-index-title').textContent())!;
+  await last.click();
+  await expect(title).toHaveText(lastTitle, { timeout: 5000 });
+  // The book in front opens its page.
+  // (It floats, so it is never "stable" for the test's click: force it.)
+  await page.locator('.browse-books li.is-current .browse-book').click({ force: true });
+  await expect(page).toHaveURL(/\/library\/[a-z0-9-]+$/);
+  await page.getByRole('link', { name: 'Browse' }).click();
+  await expect(page).toHaveURL(/\/library\/browse/);
+});
