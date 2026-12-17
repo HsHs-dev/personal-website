@@ -148,7 +148,10 @@ test('work, books, and garden remain browsable as ordinary links', async ({ page
   await expect(page.getByRole('link', { name: 'Open live project' })).toHaveAttribute('href', 'https://brutal-tomato.netlify.app/');
 
   await page.goto('/library');
-  await page.getByRole('link', { name: /Crime and Punishment/ }).click();
+  await page.getByRole('button', { name: /Index/ }).click();
+  await page.getByRole('button', { name: /Crime and Punishment/ }).click();
+  await expect(page.locator('.browse-card h2')).toHaveText('Crime and Punishment');
+  await page.getByRole('link', { name: 'Open its page' }).click();
   await expect(page.locator('main:not([hidden]) h1')).toHaveText('Crime and Punishment');
   await expect(page.getByRole('link', { name: /Back to the library/ })).toBeVisible();
 
@@ -174,19 +177,10 @@ test('share metadata follows internal navigation and browser history', async ({ 
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://hshsdev.pages.dev/garden/');
 });
 
-test('the library is a bookcase with a shelf for reading now, read, and want to read', async ({ page }) => {
+test('the library shows one book at a time, by scrolling, the keyboard or the index, and filters by shelf', async ({ page }) => {
   await page.goto('/library');
-  for (const name of [/^Reading now/, /^Read\s*·?\s*\d/, /^Want to read/]) await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
-  // Every book is on exactly one shelf, as a link to its own page.
-  const shelved = await page.locator('.bookcase-book').count();
-  expect(shelved).toBeGreaterThan(0);
-  await page.locator('[data-shelf="reading"] .bookcase-book').first().click();
-  await expect(page.locator('main:not([hidden]) .book-shelf')).toHaveText('Reading it now');
-});
-
-test('the library can be browsed one book at a time, by scrolling, the keyboard or the index', async ({ page }) => {
-  await page.goto('/library/browse');
   const title = page.locator('.browse-card h2');
+  const room = page.locator('.browse-room');
   const first = await title.textContent();
   await page.keyboard.press('ArrowDown');
   await expect(title).not.toHaveText(first!, { timeout: 5000 });
@@ -195,10 +189,19 @@ test('the library can be browsed one book at a time, by scrolling, the keyboard 
   const lastTitle = (await last.locator('.browse-index-title').textContent())!;
   await last.click();
   await expect(title).toHaveText(lastTitle, { timeout: 5000 });
-  // The book in front opens its page.
-  // (It floats, so it is never "stable" for the test's click: force it.)
+  // One shelf at a time: only its books, counted; the same button again shows them all.
+  for (const [name, shelf] of [['Reading', 'Reading it now'], ['Read', 'Read'], ['Want to read', 'Want to read']] as const) {
+    const button = page.getByRole('button', { name: new RegExp('^' + name + ' \\d') });
+    const total = Number((await button.textContent())!.replace(/\D/g, ''));
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(room).toContainText(name + ' · 01 / ' + String(total).padStart(2, '0'));
+    await expect(page.locator('.browse-books li')).toHaveCount(total);
+    await expect(page.locator('.browse-card dd').nth(1)).toHaveText(shelf);
+  }
+  await page.getByRole('button', { name: /^Want to read \d/ }).click();
+  await expect(room).not.toContainText('Want to read');
+  // The book in front opens its page. (It floats, so it is never "stable" for the test's click: force it.)
   await page.locator('.browse-books li.is-current .browse-book').click({ force: true });
   await expect(page).toHaveURL(/\/library\/[a-z0-9-]+$/);
-  await page.getByRole('link', { name: 'Browse' }).click();
-  await expect(page).toHaveURL(/\/library\/browse/);
 });

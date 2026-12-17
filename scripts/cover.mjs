@@ -3,7 +3,7 @@ import sharp from 'sharp';
 /**
  * A downloaded cover, made ready for the shelf: checked to be a real picture (not a 1-pixel "no cover"
  * placeholder or an error page), resized to a standard height and saved as WebP, with the colour its
- * spine will have on the bookcase (the average of the cover's left edge, kept to a believable cloth or
+ * spine will have in the Library (the average of the cover's left edge, kept to a believable cloth or
  * board shade, never too pale or too dark).
  */
 export async function processCover(bytes) {

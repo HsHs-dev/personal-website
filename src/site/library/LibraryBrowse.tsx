@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import type { BookStatus } from '../../content/house';
 import { Book3D } from './Book3D';
 import { inkOn, shelved, shelves, spineOf, statusOf, thickness } from './books';
 import type { Book } from './books';
-import { LibraryViews } from './LibraryViews';
 import './browse.css';
 
 const shelfLabel = (book: Book) => shelves.find((shelf) => shelf.status === statusOf(book))!.label;
@@ -27,22 +27,44 @@ function place(index: number, p: number) {
 }
 
 /**
- * The Library's second view, after the A24 film library: one book at a time, big and turning in the
- * middle of the screen, its details beside it; scrolling (or the arrow keys, or a swipe) brings the
- * next one in from the side. An index lists them all to jump to.
+ * The Library, after the A24 film library: one book at a time, big and turning in the middle of the
+ * screen, its details beside it; scrolling (or the arrow keys, or a swipe) brings the next one in from
+ * the side. Three buttons show one shelf only (read, reading, want to read; again for all of them), and
+ * an index lists them to jump to.
  */
 export function LibraryBrowse() {
   const stage = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const items = useRef<(HTMLLIElement | null)[]>([]);
+  const [filter, setFilter] = useState<BookStatus | null>(null);
   const [current, setCurrent] = useState(0);
   const [indexOpen, setIndexOpen] = useState(false);
-  const count = shelved.length;
-  const book = shelved[current];
+  const list = filter ? shelved.filter((item) => statusOf(item) === filter) : shelved;
+  const count = list.length;
+  const book = list[current];
+  const shelf = shelves.find((item) => item.status === filter);
+  // Changing the shelf keeps the same book in front when it is on the new shelf (and when going back
+  // to all of them); otherwise the shelf's first book comes to the front.
+  const keep = useRef<string | null | undefined>(undefined);
+  const choose = (status: BookStatus) => {
+    keep.current = book?.slug ?? null;
+    setFilter((now) => (now === status ? null : status));
+    setIndexOpen(false);
+  };
+  useLayoutEffect(() => {
+    const node = track.current;
+    if (!node || keep.current === undefined) return;
+    const at = Math.max(0, list.findIndex((item) => item.slug === keep.current));
+    keep.current = undefined;
+    setCurrent(at);
+    window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY + at * window.innerHeight, behavior: 'auto' });
+  // Only when the shelf changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter]);
 
   useEffect(() => {
     const node = track.current!;
-    let frame = 0, shown = 0;
+    let frame = 0, shown = -1;
     const update = () => {
       frame = 0;
       const top = node.getBoundingClientRect().top;
@@ -59,12 +81,13 @@ export function LibraryBrowse() {
       const nearest = Math.round(p);
       if (nearest !== shown) { shown = nearest; setCurrent(nearest); }
     };
+    items.current.length = count;
     const onScroll = () => { frame ||= requestAnimationFrame(update); };
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); };
-  }, [count]);
+  }, [count, filter]);
 
   // The book in front leans a little towards the pointer.
   useEffect(() => {
@@ -100,13 +123,14 @@ export function LibraryBrowse() {
   });
 
   return (
-    <div className="browse" style={{ '--count': count } as CSSProperties}>
-      <div className="browse-track" ref={track}>
-        {shelved.map((item) => <div key={item.slug} className="browse-slot" aria-hidden="true" />)}
+    <div className="browse" style={{ '--count': Math.max(1, count) } as CSSProperties}>
+      <div className="browse-track" ref={track} key={filter ?? 'all'}>
+        {list.map((item) => <div key={item.slug} className="browse-slot" aria-hidden="true" />)}
       </div>
       <div className="browse-stage" ref={stage}>
         <header className="browse-details" aria-live="polite">
-          <h1 className="browse-room">Library <span>· {two(current + 1)} / {two(count)}</span></h1>
+          <h1 className="browse-room" tabIndex={-1}>Library{shelf && <> · {shelf.button}</>} <span>· {count ? two(current + 1) : '00'} / {two(count)}</span></h1>
+          {!count && <p className="browse-empty">{shelf?.empty}</p>}
           {book && (
             <div key={book.slug} className="browse-card">
               <h2 dir="auto">{book.title}</h2>
@@ -122,8 +146,8 @@ export function LibraryBrowse() {
           )}
         </header>
 
-        <ul className="browse-books">
-          {shelved.map((item, index) => {
+        <ul className="browse-books" key={filter ?? 'all'}>
+          {list.map((item, index) => {
             const at = place(index, 0);
             const spine = spineOf(item);
             const style = { transform: at.transform, opacity: at.opacity, zIndex: at.z, visibility: at.opacity ? 'visible' : 'hidden', '--tn': thickness(item), '--spine': spine, '--ink': inkOn(spine) } as CSSProperties;
@@ -148,7 +172,7 @@ export function LibraryBrowse() {
         {indexOpen && (
           <nav className="browse-index" aria-label="All the books">
             <ol>
-              {shelved.map((item, index) => (
+              {list.map((item, index) => (
                 <li key={item.slug}>
                   <button type="button" aria-current={index === current || undefined} onClick={() => { setIndexOpen(false); go(index); }}>
                     <span className="browse-index-n">{two(index + 1)}</span>
@@ -160,7 +184,20 @@ export function LibraryBrowse() {
             </ol>
           </nav>
         )}
-        <LibraryViews view="browse" index={{ open: indexOpen, toggle: () => setIndexOpen((open) => !open) }} />
+        <nav className="library-views" aria-label="Shelves">
+          {shelves.map((item) => {
+            const total = shelved.filter((other) => statusOf(other) === item.status).length;
+            return (
+              <button key={item.status} type="button" aria-pressed={filter === item.status} onClick={() => choose(item.status)} data-press="hi75-soft">
+                {item.button} <span className="library-views-count">{total}</span>
+              </button>
+            );
+          })}
+          <span className="library-views-rule" aria-hidden="true" />
+          <button type="button" aria-expanded={indexOpen} onClick={() => setIndexOpen((open) => !open)} data-press="hi75-soft" disabled={!count}>
+            Index <span aria-hidden="true" className="library-views-caret" />
+          </button>
+        </nav>
       </div>
     </div>
   );

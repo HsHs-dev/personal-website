@@ -18,7 +18,7 @@ Run `npm run add` in the repository root. Pick a book, project, category, or pos
 
 ## Import from an ISBN or GitHub
 
-`npm run add -- book 9780735211292` looks up the title and author and saves an available edition cover locally. Add a quoted shelf group after the ISBN to choose its category, and then `read`, `reading` or `want` to choose its shelf in the bookcase.
+`npm run add -- book 9780735211292` looks up the title and author and saves an available edition cover locally. Add a quoted shelf group after the ISBN to choose its category, and then `read`, `reading` or `want` to choose its shelf in the Library.
 
 `npm run add -- project https://github.com/HsHs-dev/gitlet` imports the repository name, description, language and available homepage. Append a quoted sentence to supply your own description. If a lookup fails, the manual forms below work offline.
 
@@ -33,7 +33,7 @@ npm run add -- post "Making a field notebook" fieldwork "How I organize observat
 
 A post also accepts a sentence in place of a file. Edit the resulting Markdown in `content/posts`. Keep its title, category slug, and summary above the first blank line. Use blank lines for paragraphs, `##` for sections, and `[label](/garden/)` for links. The summary also appears in the page's search and social metadata.
 
-Books need a title and author. Press Enter to use the General shelf. Each book stands on one of the Library bookcase's three shelves, set by `status` in its record: `"read"`, `"reading"` or `"want"` (want to read; new books start there). Move a book by changing that one word. Optional: `pages` (a number) sets how thick its spine is, and `spine` (a colour such as `"#7b5d2c"`) its colour; without one, a colour is picked from the title. To add a cover, place an image in `public/covers` and set `cover` in the book record to a path such as `/covers/earthsea.webp`. Add personal reading notes to the optional `notes` field.
+Books need a title and author. Press Enter to use the General shelf. Each book is on one of the Library's three shelves (the Read, Reading and Want to read buttons on the Library page), set by `status` in its record: `"read"`, `"reading"` or `"want"` (want to read; new books start there). Move a book by changing that one word. Optional: `pages` (a number) sets how thick its spine is, and `spine` (a colour such as `"#7b5d2c"`) its colour; without one, a colour is picked from the title. To add a cover, place an image in `public/covers` and set `cover` in the book record to a path such as `/covers/earthsea.webp`. Add personal reading notes to the optional `notes` field.
 
 Projects need a title, description and URL. A GitHub URL becomes the source link. A live URL opens the app. Edit the same JSON to add a second URL, technologies (`tech`), or a longer `detail` with a heading and explanation. Add a screenshot at `public/project-images/<slug>.webp` and set `detail.screenshot` to its alt text.
 

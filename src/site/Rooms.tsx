@@ -1,6 +1,4 @@
-import { Bookcase } from './library/Bookcase';
-import { LibraryViews } from './library/LibraryViews';
-import './library/browse.css';
+import { LibraryBrowse } from './library/LibraryBrowse';
 import { workbench } from '../content/workbench';
 import { books, notes, projects, topics } from '../content/house';
 import { CopyButton, Hero } from './shared';
@@ -72,15 +70,7 @@ export function Project({ project }: { project: typeof projects[number] }) {
 }
 
 export function Library() {
-  return (
-    <>
-      <Hero title="Library"><p className="lead">What I’m reading, what I’ve read, and what’s waiting its turn.</p></Hero>
-      <section className="page-column page-wide library-bookcase-view" aria-label="Bookcase">
-        <Bookcase />
-      </section>
-      <LibraryViews view="bookcase" />
-    </>
-  );
+  return <LibraryBrowse />;
 }
 
 export function Book({ book }: { book: typeof books[number] }) {
@@ -94,7 +84,6 @@ export function Book({ book }: { book: typeof books[number] }) {
         {book.notes && <section><h2>Reading notes</h2><p>{book.notes}</p></section>}
         <p><a href="/library">Back to the library</a></p>
       </div>
-      <LibraryViews />
     </article>
   );
 }

@@ -1,14 +1,13 @@
-import type { CSSProperties } from 'react';
 import { books } from '../../content/house';
 import type { BookStatus } from '../../content/house';
 
 export type Book = (typeof books)[number];
 
-/** The Library's shelves, in the order they are shown: what is open now, what is done, what waits. */
-export const shelves: { status: BookStatus; plate: string; empty: string; label: string }[] = [
-  { status: 'reading', plate: 'Reading now', empty: 'Nothing open right now.', label: 'Reading it now' },
-  { status: 'read', plate: 'Read', empty: 'Nothing finished yet.', label: 'Read' },
-  { status: 'want', plate: 'Want to read', empty: 'The pile is empty, for once.', label: 'Want to read' },
+/** The Library's three shelves, in the order shown: what is open now, what is done, what waits. */
+export const shelves: { status: BookStatus; button: string; empty: string; label: string }[] = [
+  { status: 'reading', button: 'Reading', empty: 'Nothing open right now.', label: 'Reading it now' },
+  { status: 'read', button: 'Read', empty: 'Nothing finished yet.', label: 'Read' },
+  { status: 'want', button: 'Want to read', empty: 'Nothing waiting, for once.', label: 'Want to read' },
 ];
 export const statusOf = (book: Book): BookStatus => book.status ?? 'read';
 /** Every book, shelf by shelf. */
@@ -30,11 +29,3 @@ export function inkOn(hex: string) {
 }
 /** A spine as thick as the book: about a millimetre per dozen pages, within what looks right on a shelf. */
 export const thickness = (book: Book) => Math.round(Math.min(44, Math.max(15, (book.pages ?? 300) * 0.07)));
-
-/** A book's own measurements and colours, as CSS variables for the book and the space it takes on the shelf. */
-export function bookStyle(book: Book, index: number, shelf: Book[]) {
-  const spine = spineOf(book);
-  // In the pile, how thick the books lying on top of this one are (where its paper slip must go).
-  const above = shelf.slice(index + 1).reduce((sum, other) => sum + thickness(other), 0);
-  return { '--t': `${thickness(book)}px`, '--spine': spine, '--ink': inkOn(spine), '--i': index, '--above': `${above}px` } as CSSProperties;
-}

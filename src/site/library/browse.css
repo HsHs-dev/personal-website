@@ -61,18 +61,22 @@
 .browse-index-title { font: 600 1.1rem/1.2 'Cormorant Garamond', Georgia, serif; }
 .browse-index-shelf { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 
-/* ——— The views pill, bottom centre (both views) ——— */
+/* ——— The shelves and the index, a pill at the bottom centre ——— */
 .library-views { position: fixed; z-index: 45; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 2px; translate: -50% 0; padding: 5px; border-radius: 999px; background: color-mix(in srgb, var(--page) 97%, var(--ink)); box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.4), inset 0 0 0 1px var(--line); }
 .library-views a, .library-views button { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 500 0.9rem/1 inherit; text-decoration: none; cursor: pointer; transition: color 160ms ease, background-color 160ms ease; }
 .library-views a:hover, .library-views button:hover { color: var(--ink); }
-.library-views [aria-current] { color: var(--ink); }
+.library-views [aria-pressed='true'] { color: var(--page); background: var(--ink); }
+.library-views [aria-pressed='true']:hover { color: var(--page); }
+.library-views-count { font-size: 0.72em; font-variant-numeric: tabular-nums; opacity: 0.65; }
+.library-views-rule { width: 1px; height: 22px; margin: 0 4px; background: var(--line); }
+.library-views button:disabled { opacity: 0.4; cursor: default; }
 .library-views [aria-current]::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
 .library-views-caret { width: 7px; height: 7px; margin-top: 3px; border-left: 1.5px solid currentColor; border-top: 1.5px solid currentColor; rotate: 45deg; transition: rotate 300ms cubic-bezier(.2, .8, .2, 1); }
 .library-views [aria-expanded='true'] .library-views-caret { rotate: 225deg; margin-top: -4px; }
 .library-views :focus-visible { outline: 2px solid var(--focus, #f0a76c); outline-offset: 2px; }
 
-/* The bookcase leaves room under it for the pill. */
-.library-bookcase-view { padding-bottom: 72px; }
+
+.browse-empty { margin: 8px 0 0; font: italic 500 1.4rem/1.3 'Cormorant Garamond', Georgia, serif; color: var(--muted); }
 
 @media (max-width: 760px) {
   .browse-stage { --gap: 56vw; --drop: 6svh; --h: min(40svh, 300px); --ts: 1.7; }
@@ -89,6 +93,9 @@
   .browse-card, .browse-index { animation: none; }
 }
 
-@media (max-width: 420px) {
-  .library-views a, .library-views button { padding: 0 11px; font-size: 0.85rem; }
+@media (max-width: 560px) {
+  /* Phones: the pill spans the width above the sound switch's corner, the shelves as short words. */
+  .library-views { left: 12px; right: 64px; translate: none; justify-content: space-between; gap: 0; }
+  .library-views a, .library-views button { padding: 0 8px; font-size: 0.8rem; }
+  .library-views-rule { display: none; }
 }

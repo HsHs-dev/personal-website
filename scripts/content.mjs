@@ -282,7 +282,7 @@ async function run() {
       throw new Error(file + ' already exists. Edit it directly.');
     if (kind === 'book' && imported) {
       // The first cover that downloads and is a real picture: resized, saved as WebP, and its spine
-      // colour taken from it. No cover at all is fine too: the bookcase draws a plain one.
+      // colour taken from it. No cover at all is fine too: the Library draws a plain one.
       const { processCover } = await import('./cover.mjs');
       for (const url of coverUrls) {
         try {

@@ -1,5 +1,5 @@
 import type { Book } from './books';
-import './bookcase.css';
+import './book3d.css';
 
 /**
  * One book, built in CSS 3D: a front cover (the real cover image), the spine with its title, the page

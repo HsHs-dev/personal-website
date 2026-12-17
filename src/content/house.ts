@@ -2,7 +2,7 @@ import { parsePost } from './parsePost';
 import { rooms } from './catalog';
 export { rooms };
 type RecordBase = { title: string; order?: number };
-/** Which shelf of the Library's bookcase a book stands on. */
+/** Which of the Library's three shelves a book is on (the filters on the Library page). */
 export type BookStatus = 'read' | 'reading' | 'want';
 type Book = RecordBase & {
   author: string;
@@ -87,12 +87,6 @@ export const entries = [
     description: p.description,
     type: 'Work',
   })),
-  {
-    path: '/library/browse',
-    title: 'Browse the library',
-    description: 'Hassan’s books one at a time: what he is reading, has read, and wants to read.',
-    type: 'Rooms',
-  },
   ...books.map((b) => ({
     path: '/library/' + b.slug,
     title: b.title,
