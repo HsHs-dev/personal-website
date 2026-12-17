@@ -45,6 +45,10 @@ const breathe = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 export async function createDoorScene(options: SceneOptions) {
   const { canvas, container, labels, ids, veil } = options;
   const hall = options.hall ?? null;
+  // Timings of each step of the build, readable in the browser's performance panel (and by us, to
+  // check how long each step takes on real devices).
+  const step = (name: string, from: number) => { try { performance.measure(`hall:${name}`, { start: from }); } catch { /* old browsers */ } return performance.now(); };
+  let mark = performance.now();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
   // Development only: lets the browser tests read frame statistics.
@@ -131,6 +135,7 @@ export async function createDoorScene(options: SceneOptions) {
     return { wall, light, contacts, landing, gobo, side, lamp: side.lampLight };
   })() : null;
 
+  mark = step('build-room', mark);
   // Artwork resources are owned by this scene, never shared across mounts.
   const models: { id: DoorId; model: ReturnType<typeof createDoorModel> }[] = [];
   for (const id of ids) {
@@ -519,10 +524,25 @@ export async function createDoorScene(options: SceneOptions) {
   const visibility = new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? true; });
   visibility.observe(container);
   setMood(options.mood); fit();
+  step('build-doors', mark);
   // Compile every shader up front without blocking (parallel compile where the browser supports it).
   await breathe();
+  mark = performance.now();
   await renderer.compileAsync(scene, camera).catch(() => undefined);
+  mark = step('compile', mark);
+  // Send the textures to the GPU one at a time, each in its own task, rather than all inside the
+  // first frame (a big canvas texture can take tens of milliseconds to upload).
+  const textures = new Set<THREE.Texture>();
+  scene.traverse((object) => {
+    const material = (object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+    for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+      for (const value of Object.values(m)) if ((value as THREE.Texture)?.isTexture) textures.add(value as THREE.Texture);
+    }
+  });
+  for (const texture of textures) { await breathe(); if (disposed) break; renderer.initTexture(texture); }
+  step('textures', mark);
 
+  if (import.meta.env.DEV) (window as unknown as { __hall?: unknown }).__hall = { scene, renderer, camera, hallParts };
   renderer.setAnimationLoop(now => {
     // Keep to real time even if frames are slow (up to 100 ms a frame), so an entry never drags.
     const realDt = (now - last) / 1000;
@@ -591,7 +611,9 @@ export async function createDoorScene(options: SceneOptions) {
     renderer.render(scene, camera);
     drewLastFrame = true;
   });
+  mark = performance.now();
   renderer.render(scene, camera);
+  step('first-frame', mark);
 
   function dispose() {
     if (disposed) return;
