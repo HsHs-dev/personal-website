@@ -184,10 +184,16 @@ async function replaceCover(args, coverSource) {
     current = (await inspectCover(await readFile(join('public', before)), { chosen: true }).catch(() => ({ height: 0 }))).height;
   }
   let urls = [];
-  if (!source) {
-    if (!data.isbn) throw new Error(slug + ' has no ISBN to look up. Give a cover: npm run cover -- ' + slug + ' <link or file>');
+  if (!source && data.isbn) {
     const { lookupBook } = await import('./book-lookup.mjs');
     urls = (await lookupBook(data.isbn)).covers;
+  } else if (!source) {
+    // No ISBN: searched by its title and author, as when it was added.
+    const { findBook } = await import('./book-lookup.mjs');
+    const found = await findBook(data.title, data.author);
+    urls = found.covers;
+    data.pages ??= found.pages;
+    if (!urls.length) { console.log('The catalogues have no cover for ' + slug + '. Give one: npm run cover -- ' + slug + ' <link or file>'); return; }
   }
   const height = await saveCover(slug, data, { source, urls, onlyIfTallerThan: current });
   if (!height) return;

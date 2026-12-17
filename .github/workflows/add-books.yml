@@ -10,6 +10,11 @@ on:
     branches: [main]
     paths: [content/books-to-add.txt]
   workflow_dispatch:
+    inputs:
+      covers:
+        description: Also look again for a cover for every book that has a plain one
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,7 +36,7 @@ jobs:
       - name: Anything to add?
         id: list
         run: |
-          if grep -qvE '^\s*(#|$)' content/books-to-add.txt 2>/dev/null; then echo "books=yes" >> "$GITHUB_OUTPUT"; else echo "The list is empty: nothing to add." >> "$GITHUB_STEP_SUMMARY"; fi
+          if grep -qvE '^\s*(#|$)' content/books-to-add.txt 2>/dev/null || [ "${{ inputs.covers }}" = "true" ]; then echo "books=yes" >> "$GITHUB_OUTPUT"; else echo "The list is empty: nothing to add." >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/setup-node@v4
         if: steps.list.outputs.books == 'yes'
         with:
@@ -42,7 +47,12 @@ jobs:
 
       - name: Look the books up and shelve them
         if: steps.list.outputs.books == 'yes'
-        run: npm run books -- content/books-to-add.txt
+        run: |
+          if grep -qvE '^\s*(#|$)' content/books-to-add.txt; then npm run books -- content/books-to-add.txt; fi
+
+      - name: Look again for covers
+        if: steps.list.outputs.books == 'yes' && inputs.covers
+        run: npm run books -- --covers
 
       - name: Check the site still builds and its tests pass
         if: steps.list.outputs.books == 'yes'
@@ -56,7 +66,9 @@ jobs:
           added=$(git ls-files --others --exclude-standard content/books | wc -l)
           git config user.name "hshs-dev"
           git config user.email "officialhassansmail@gmail.com"
-          git add content/books public/covers content/books-to-add.txt
-          git commit -m "Library: add $added books"
+          git add -A content/books public/covers content/books-to-add.txt
+          if git diff --cached --quiet; then echo "Nothing changed." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          if [ "$added" -gt 0 ]; then message="Library: add $added books"; else message="Library: covers for books that had plain ones"; fi
+          git commit -m "$message"
           git pull --rebase origin main
           git push origin HEAD:main

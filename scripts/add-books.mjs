@@ -20,6 +20,40 @@ import { fileURLToPath } from 'node:url';
 import { fold, mainTitle } from './book-lookup.mjs';
 
 const shelfWords = ['read', 'reading', 'want'];
+const contentScript = fileURLToPath(new URL('./content.mjs', import.meta.url));
+
+/** Looks again for a cover for each book that has none (the catalogues are slow at times). */
+async function retryCovers(slugs) {
+  const found = [];
+  for (const slug of slugs) {
+    const result = await new Promise((resolve) => {
+      const child = spawn(process.execPath, [...process.execArgv, contentScript, 'cover', slug], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let output = '';
+      child.stdout.on('data', (chunk) => { output += chunk; });
+      child.stderr.on('data', (chunk) => { output += chunk; });
+      child.on('close', () => resolve(output));
+    });
+    if (/New cover for/.test(result)) { found.push(slug); console.log('Cover found: ' + slug); }
+  }
+  return found;
+}
+
+// npm run books -- --covers: look again for covers for every book on the shelves that has none.
+if (process.argv[2] === '--covers') {
+  const bare = [];
+  for (const name of await readdir('content/books')) {
+    if (!name.endsWith('.json')) continue;
+    const book = JSON.parse(await readFile(join('content/books', name), 'utf8'));
+    if (!book.cover) bare.push(name.slice(0, -5));
+  }
+  const found = await retryCovers(bare);
+  const left = bare.filter((slug) => !found.includes(slug));
+  const summary = `Found covers for ${found.length} of ${bare.length} books that had none.` + (left.length ? '\n\nStill plain:\n' + left.map((slug) => '- ' + slug).join('\n') : '');
+  console.log('\n' + summary);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, '### Covers\n\n' + summary + '\n');
+  process.exit(0);
+}
+
 const [listFile, defaultShelf = 'want'] = process.argv.slice(2);
 if (!listFile || !shelfWords.includes(defaultShelf)) {
   console.error('Usage: npm run books -- <list file> [read | reading | want]');
@@ -51,7 +85,7 @@ function parse(line) {
 /** Adds one book, as `npm run book` would, and says how it went. */
 function add({ title, author, group, shelf }) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [...process.execArgv, fileURLToPath(new URL('./content.mjs', import.meta.url)), 'book', title, author, shelf, group], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [...process.execArgv, contentScript, 'book', title, author, shelf, group], { stdio: ['ignore', 'pipe', 'pipe'] });
     let output = '';
     child.stdout.on('data', (chunk) => { output += chunk; });
     child.stderr.on('data', (chunk) => { output += chunk; });
@@ -59,7 +93,7 @@ function add({ title, author, group, shelf }) {
       // Whether it got a cover: the record it wrote says.
       const file = /Added (\S+\.json)/.exec(output)?.[1];
       const record = file ? JSON.parse(await readFile(file, 'utf8').catch(() => '{}')) : {};
-      resolve({ ok: code === 0, output: output.trim(), plain: code === 0 && !record.cover });
+      resolve({ ok: code === 0, output: output.trim(), plain: code === 0 && !record.cover, slug: file?.split(/[\\/]/).pop().slice(0, -5) });
     });
   });
 }
@@ -94,6 +128,14 @@ await Promise.all(
     }
   }),
 );
+
+// A second look for the books that found no cover the first time, one at a time.
+const bare = results.filter((result) => result?.plain).map((result) => result.slug);
+if (bare.length) {
+  console.log('\nLooking again for ' + bare.length + ' covers…');
+  const found = await retryCovers(bare);
+  for (const result of results) if (result?.plain && found.includes(result.slug)) result.plain = false;
+}
 
 const added = jobs.filter((_, at) => results[at].ok);
 const failed = jobs.filter((_, at) => !results[at].ok);

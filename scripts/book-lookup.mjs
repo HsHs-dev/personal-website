@@ -1,10 +1,10 @@
 import { loadBuffer } from 'cheerio';
 
-/** One catalogue request: two tries, eight seconds each, and never a thrown error (just nothing). */
+/** One catalogue request: two tries, fourteen seconds each, and never a thrown error (just nothing). */
 async function request(url) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      const response = await fetch(url, { signal: AbortSignal.timeout(14000) });
       if (response.ok) return response;
       if (response.status < 500 && response.status !== 429) return undefined;
     } catch {
