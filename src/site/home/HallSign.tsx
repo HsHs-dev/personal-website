@@ -27,15 +27,14 @@ function Icon({ name, path }: { name: string; path: string | null }) {
 /**
  * The hall's sign: Hassan's face and the name of the place, big, on the floor in the bottom left (or
  * along the top on narrower screens), with where else to find him. Hover the face or the name and he
- * closes his eyes.
+ * pops, as the old header logo did.
  */
 export function HallSign({ plaque }: { plaque: ReactNode }) {
   return (
     <div className="hall-sign">
       <div className="hall-sign-id">
         <span className="hall-sign-face" aria-hidden="true">
-          <img className="hall-sign-open" src="/brand/hall-face-128.webp" srcSet="/brand/hall-face-128.webp 1x, /brand/hall-face-256.webp 2x, /brand/hall-face-384.webp 3x" width="128" height="128" alt="" decoding="async" />
-          <img className="hall-sign-closed" src="/brand/hall-face-closed-128.webp" srcSet="/brand/hall-face-closed-128.webp 1x, /brand/hall-face-closed-256.webp 2x, /brand/hall-face-closed-384.webp 3x" width="128" height="128" alt="" decoding="async" />
+          <img src="/brand/hall-face-128.webp" srcSet="/brand/hall-face-128.webp 1x, /brand/hall-face-256.webp 2x, /brand/hall-face-384.webp 3x" width="128" height="128" alt="" decoding="async" />
         </span>
         <h1 id="home-title" tabIndex={-1} className="hall-sign-title">
           <span>Hassan’s</span> <span>Digital Space</span>

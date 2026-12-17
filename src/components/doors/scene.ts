@@ -94,7 +94,7 @@ export async function createDoorScene(options: SceneOptions) {
   // The hall: a plaster wall just behind the doors, and afternoon sun through a window the visitor never sees.
   // The window is a spotlight carrying a window-shaped texture, so its light lands on the wall and the
   // doors as four panes, and the doors cut real soft shadows out of it.
-  const hallParts = hall ? (() => {
+  const hallParts = hall ? await (async () => {
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(160, 60), new THREE.MeshStandardMaterial({ color: '#d6a377', roughness: 1, bumpMap: plasterTexture(), bumpScale: 0.6 }));
     wall.position.set(0, 30, -1.32);
     wall.receiveShadow = true;
@@ -130,7 +130,9 @@ export async function createDoorScene(options: SceneOptions) {
     landing.add(deck, nosing, upperSkirting);
     for (const part of [skirting, deck, nosing, upperSkirting]) { part.receiveShadow = true; part.castShadow = part === deck; }
     scene.add(wall, skirting, landing, light, light.target);
-    // The right-hand wall, its clock and its pull-chain lamp (off by day, a warm pool at night).
+    // The right-hand wall, its clock and its pull-chain lamp (off by day, a warm pool at night), built in
+    // a task of its own.
+    await breathe();
     const side = createSideWall(scene);
     return { wall, light, contacts, landing, gobo, side, lamp: side.lampLight };
   })() : null;
@@ -611,8 +613,16 @@ export async function createDoorScene(options: SceneOptions) {
     renderer.render(scene, camera);
     drewLastFrame = true;
   });
+  // The first frame in two tasks: the shadow maps first (their shaders compile here, as compileAsync
+  // does not cover them) with the camera looking at nothing, then the room itself.
   mark = performance.now();
+  camera.layers.set(31);
   renderer.render(scene, camera);
+  camera.layers.set(0);
+  step('first-shadows', mark);
+  await breathe();
+  mark = performance.now();
+  if (!disposed) renderer.render(scene, camera);
   step('first-frame', mark);
 
   function dispose() {
