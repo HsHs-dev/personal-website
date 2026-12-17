@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { BookStatus } from '../../content/house';
 import { Book3D } from './Book3D';
-import { inkOn, shelved, shelves, spineOf, statusOf, thickness } from './books';
+import { inkOn, isRtl, shelved, shelves, spineOf, statusOf, thickness } from './books';
 import type { Book } from './books';
 import './shelf.css';
 
@@ -95,10 +95,12 @@ export function LibraryShelf() {
         const pose = slot.firstElementChild as HTMLElement;
         if (t <= 0.001) { if (pose.dataset.out) { pose.style.transform = ''; delete pose.dataset.out; slot.classList.remove('is-out'); } return; }
         pose.dataset.out = '1';
+        // Right-to-left books turn the other way: their spine is on the right.
+        const turn = slot.dataset.rtl ? -1 : 1;
         slot.classList.toggle('is-out', t > 0.5);
         const x = (targetX - (left + pan + m.centers[at])) * t;
         const y = (targetY - (m.shelfTop + slot.offsetTop + slot.offsetHeight / 2)) * t;
-        pose.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, calc(${(t * lift).toFixed(1)}px + var(--w) / -2 * ${(1 - t).toFixed(3)})) rotateX(${(-9 * t).toFixed(2)}deg) rotateY(${(90 - 64 * t).toFixed(2)}deg)`;
+        pose.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, calc(${(t * lift).toFixed(1)}px + var(--w) / -2 * ${(1 - t).toFixed(3)})) rotateX(${(-9 * t).toFixed(2)}deg) rotateY(${(turn * (90 - 64 * t)).toFixed(2)}deg)`;
       });
       const nearest = Math.round(p);
       if (nearest !== shown) { shown = nearest; setCurrent(nearest); }
@@ -191,7 +193,7 @@ export function LibraryShelf() {
               const spine = spineOf(item);
               const style = { '--tn': thickness(item), '--spine': spine, '--ink': inkOn(spine) } as CSSProperties;
               return (
-                <li key={item.slug} ref={(node) => { slots.current[at] = node; }} className={(k < 0 ? 'is-away' : '') + (at === out ? ' is-current' : '')} style={style}>
+                <li key={item.slug} ref={(node) => { slots.current[at] = node; }} className={(k < 0 ? 'is-away' : '') + (at === out ? ' is-current' : '')} data-rtl={isRtl(item) || undefined} style={style}>
                   <div className="library-pose">
                     <a
                       className="library-book"

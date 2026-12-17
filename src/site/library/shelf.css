@@ -60,11 +60,13 @@
 .library-row > li { position: relative; flex: none; height: var(--h); transform-style: preserve-3d; }
 .library-row > li:not(.library-bookend):not(.library-plant) { --t: calc(var(--tn) * 1px * var(--ts)); width: calc(var(--t) + 1px); }
 .library-pose { position: absolute; left: 50%; bottom: 0; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); transform-style: preserve-3d; transform: translateZ(calc(var(--w) / -2)) rotateY(90deg); }
+.library-row > li[data-rtl] .library-pose { transform: translateZ(calc(var(--w) / -2)) rotateY(-90deg); }
 .library-pose:not([data-out]) { transition: transform 420ms var(--spring, cubic-bezier(.2, .9, .3, 1.15)); }
 .library-book { display: block; width: 100%; height: 100%; transform-style: preserve-3d; color: inherit; outline: none; cursor: pointer; }
 /* Pointed at, a book on the shelf comes forward a little: it can be drawn out. */
 @media (hover: hover) and (pointer: fine) {
   .library-row > li:not(.is-away):hover .library-pose:not([data-out]) { transform: translateZ(calc(var(--w) / -2 + 18px)) rotateY(90deg); }
+  .library-row > li[data-rtl]:not(.is-away):hover .library-pose:not([data-out]) { transform: translateZ(calc(var(--w) / -2 + 18px)) rotateY(-90deg); }
 }
 /* The one that is out leans towards the pointer and floats. */
 .library-row > li.is-out .library-book { transform: rotateY(calc(var(--px, 0) * 9deg)) rotateX(calc(var(--py, 0) * -6deg)); transition: transform 700ms cubic-bezier(.2, .8, .2, 1); }

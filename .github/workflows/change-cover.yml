@@ -1,0 +1,67 @@
+# A new cover for a book already in the Library, from anywhere: Actions → "Change a book's cover" → Run
+# workflow. Give a link to a picture to use it; leave the link empty to look the book up again by its
+# ISBN and take the sharpest cover the catalogues have (only if it is sharper than the one it has).
+name: Change a book's cover
+
+on:
+  workflow_dispatch:
+    inputs:
+      book:
+        description: The book's file name in content/books, without .json (e.g. deep-work)
+        required: true
+      cover:
+        description: A link to the new cover (optional; empty looks the book up again)
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: add-book
+  cancel-in-progress: false
+
+jobs:
+  cover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Find and fit the cover
+        env:
+          BOOK: ${{ inputs.book }}
+          COVER: ${{ inputs.cover }}
+        run: |
+          if [ -n "$COVER" ]; then npm run cover -- "$BOOK" "$COVER"; else npm run cover -- "$BOOK"; fi
+
+      - name: Check the site still builds and its tests pass
+        run: |
+          npm run build
+          npm test
+
+      - name: Publish
+        env:
+          BOOK: ${{ inputs.book }}
+        run: |
+          if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard public/covers)" ]; then
+            echo "### Nothing to change: the cover it has is the sharpest available." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "hshs-dev"
+          git config user.email "officialhassansmail@gmail.com"
+          git add -A content/books public/covers
+          git commit -m "Library: a new cover for $BOOK"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          {
+            echo "### New cover for $BOOK"
+            echo
+            echo '```json'
+            cat "content/books/$BOOK.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

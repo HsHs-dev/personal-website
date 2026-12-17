@@ -29,5 +29,13 @@
 .book3d-pages { top: 3px; left: calc(50% - var(--t) / 2); width: calc(var(--t) - 2px); height: calc(100% - 6px); background: repeating-linear-gradient(90deg, #f4ecd9 0 1px, #ddd0b4 1px 2px); transform: rotateY(90deg) translateZ(calc(var(--w) / 2 - 3px)); }
 .book3d-top { top: calc(50% - var(--t) / 2); left: 2px; width: calc(100% - 5px); height: calc(var(--t) - 2px); background: linear-gradient(90deg, var(--spine) 0 3px, transparent 3px), repeating-linear-gradient(180deg, #f1e7d1 0 1px, #d9cbad 1px 2px); transform: rotateX(90deg) translateZ(calc(var(--h) / 2 - 3px)); }
 
+/* Right-to-left books (Arabic and the like) are bound on the other side: the spine on the right, the
+   page edges on the left. */
+.book3d.is-rtl .book3d-cover { border-radius: 3px 1px 1px 3px; }
+.book3d.is-rtl .book3d-cover::after { background: linear-gradient(270deg, rgb(0 0 0 / 0.35), rgb(255 255 255 / 0.12) 4%, transparent 9%, transparent 85%, rgb(0 0 0 / 0.12)); }
+.book3d.is-rtl .book3d-back { border-radius: 1px 3px 3px 1px; }
+.book3d.is-rtl .book3d-spine { transform: rotateY(90deg) translateZ(calc(var(--w) / 2)); }
+.book3d.is-rtl .book3d-pages { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2 - 3px)); }
+.book3d.is-rtl .book3d-top { left: 3px; background: linear-gradient(270deg, var(--spine) 0 3px, transparent 3px), repeating-linear-gradient(180deg, #f1e7d1 0 1px, #d9cbad 1px 2px); }
 
 @media (prefers-reduced-motion: reduce) { .book3d { transition: none; } }

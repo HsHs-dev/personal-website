@@ -1,3 +1,4 @@
+import { isRtl } from './books';
 import type { Book } from './books';
 import './book3d.css';
 
@@ -7,7 +8,7 @@ import './book3d.css';
  */
 export function Book3D({ book }: { book: Book }) {
   return (
-    <span className="book3d" aria-hidden="true">
+    <span className={isRtl(book) ? 'book3d is-rtl' : 'book3d'} aria-hidden="true">
       <span className="book3d-cover">
         {book.cover ? <img src={book.cover} alt="" loading="lazy" decoding="async" /> : <span className="book3d-plain" dir="auto">{book.title}</span>}
       </span>

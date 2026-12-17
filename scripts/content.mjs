@@ -22,6 +22,9 @@ const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const nonempty = (value) =>
   typeof value === 'string' && value.trim().length > 0;
 const base = 'content';
+// Arabic letters as Latin ones, for file names and web addresses (كتاب تجريبي → ktab-tjryby).
+const arabic = { 'ا': 'a', 'أ': 'a', 'إ': 'i', 'آ': 'a', 'ء': '', 'ؤ': 'u', 'ئ': 'i', 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'j', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ذ': 'dh', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'ة': 'a', 'و': 'w', 'ي': 'y', 'ى': 'a' };
+const transliterate = (text) => text.replace(/[\u0600-\u06FF]/g, (char) => arabic[char] ?? (/[\u0660-\u0669]/.test(char) ? String(char.charCodeAt(0) - 0x0660) : ''));
 const shelfWords = ['read', 'reading', 'want'];
 
 async function validate(kind, slug, data) {
@@ -118,8 +121,87 @@ async function validate(kind, slug, data) {
   }
 }
 
+/**
+ * Give a book its cover: from your own link or file (`source`), or the best of the catalogues' `urls`.
+ * Writes /covers/<slug>.webp and sets the record's cover and spine colour. Returns the cover's height.
+ */
+async function saveCover(slug, data, { source, urls = [], onlyIfTallerThan = 0 }) {
+  const { bestCover, processCover, readCoverSource, isRightToLeft } = await import('./cover.mjs');
+  let bytes;
+  if (source) {
+    try {
+      bytes = await readCoverSource(source);
+    } catch (error) {
+      throw new Error('Your cover could not be read: ' + error.message);
+    }
+  } else {
+    const best = await bestCover(urls, { log: (line) => console.log(line) });
+    if (!best) {
+      if (!data.cover) console.warn('No cover found. The book stands on the shelf with a plain one; add one with --cover.');
+      return 0;
+    }
+    if (best.height <= onlyIfTallerThan) {
+      console.log('The catalogues have nothing sharper than the cover it has (' + onlyIfTallerThan + ' px tall).');
+      return 0;
+    }
+    bytes = best.bytes;
+  }
+  let cover;
+  try {
+    cover = await processCover(bytes, { rtl: isRightToLeft(data.title) });
+  } catch (error) {
+    throw new Error('That picture cannot be a cover: ' + error.message);
+  }
+  if (cover.height < 600) console.warn('The cover is only ' + cover.height + ' px tall, so it will look soft. A bigger one can be given with --cover.');
+  await mkdir('public/covers', { recursive: true });
+  const name = '/covers/' + slug + '.webp';
+  await writeFile(join('public', name), cover.webp);
+  data.cover = name;
+  data.spine = cover.spine;
+  return cover.height;
+}
+
+/**
+ * npm run cover -- <book> [link or file]: a new cover for a book on the shelves. With a link or a file,
+ * that picture; without, the sharpest the catalogues have for its ISBN, used only if it is sharper than
+ * the cover the book has now.
+ */
+async function replaceCover(args, coverSource) {
+  const [slug, source = coverSource] = args;
+  if (!slug || !slugPattern.test(slug)) throw new Error('Which book? npm run cover -- <file name in content/books, without .json> [link or file]');
+  const file = join(base, 'books', slug + '.json');
+  const data = JSON.parse(await readFile(file, 'utf8').catch(() => { throw new Error('No book called ' + slug + ' in content/books.'); }));
+  const before = data.cover;
+  let current = 0;
+  if (before && !source) {
+    const { inspectCover } = await import('./cover.mjs');
+    current = (await inspectCover(await readFile(join('public', before))).catch(() => ({ height: 0 }))).height;
+  }
+  let urls = [];
+  if (!source) {
+    if (!data.isbn) throw new Error(slug + ' has no ISBN to look up. Give a cover: npm run cover -- ' + slug + ' <link or file>');
+    const { lookupBook } = await import('./book-lookup.mjs');
+    urls = (await lookupBook(data.isbn)).covers;
+  }
+  const height = await saveCover(slug, data, { source, urls, onlyIfTallerThan: current });
+  if (!height) return;
+  await validate('book', slug, data);
+  await writeFile(file, JSON.stringify(data, null, 2) + '\n');
+  if (before && before !== data.cover) await unlink(join('public', before)).catch(() => undefined);
+  console.log('New cover for ' + slug + ': ' + data.cover + ' (' + height + ' px tall), spine ' + data.spine);
+}
+
 async function run() {
   const [operation, ...args] = process.argv.slice(2);
+  // --cover <link or file>, anywhere after the operation: your own cover for the book.
+  const coverFlag = args.indexOf('--cover');
+  let coverSource;
+  if (coverFlag >= 0) {
+    coverSource = args[coverFlag + 1];
+    if (!coverSource) throw new Error('--cover needs a link or a file.');
+    args.splice(coverFlag, 2);
+  }
+  if (operation === 'cover') return replaceCover(args, coverSource);
   if (operation === 'check') {
     for (const [kind, folder] of Object.entries(folders)) {
       for (const name of await readdir(join(base, folder))) {
@@ -216,7 +298,7 @@ async function run() {
       if (/^https?:\/\//.test(repo.homepage || ''))
         imported.live = repo.homepage;
     }
-    const generated = title
+    const generated = transliterate(title)
       .normalize('NFKD')
       .replace(/\p{M}/gu, '')
       .toLowerCase()
@@ -280,26 +362,11 @@ async function run() {
       )
     )
       throw new Error(file + ' already exists. Edit it directly.');
-    if (kind === 'book' && imported) {
-      // The first cover that downloads and is a real picture: resized, saved as WebP, and its spine
-      // colour taken from it. No cover at all is fine too: the Library draws a plain one.
-      const { processCover } = await import('./cover.mjs');
-      for (const url of coverUrls) {
-        try {
-          const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
-          if (!response.ok) continue;
-          const { webp, spine } = await processCover(Buffer.from(await response.arrayBuffer()));
-          await mkdir('public/covers', { recursive: true });
-          const name = '/covers/' + slug + '.webp';
-          await writeFile(join('public', name), webp);
-          data.cover = name;
-          data.spine = spine;
-          break;
-        } catch {
-          // not a usable picture: try the next source
-        }
-      }
-      if (!data.cover) console.warn('No cover found. The book stands on the shelf with a plain one.');
+    if (kind === 'book' && (imported || coverSource)) {
+      // Your own cover if you gave one (it must work); otherwise the best the catalogues have. Either way
+      // it is checked, resized, saved as WebP, and gives the spine its colour. No cover at all is fine
+      // too: the Library draws a plain one.
+      await saveCover(slug, data, coverSource ? { source: coverSource } : { urls: coverUrls });
       await validate(kind, slug, data);
     }
     const temp = file + '.' + randomUUID() + '.tmp';

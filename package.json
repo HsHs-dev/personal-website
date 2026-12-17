@@ -14,6 +14,7 @@
     "postbuild": "node scripts/render-routes.mjs",
     "add": "node scripts/content.mjs",
     "book": "node scripts/content.mjs book",
+    "cover": "node scripts/content.mjs cover",
     "content:check": "node scripts/content.mjs check",
     "prebuild": "npm run content:check"
   },

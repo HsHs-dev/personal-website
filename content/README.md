@@ -2,15 +2,21 @@
 
 ## Add a book (the quick way)
 
-From anywhere, no computer needed: on GitHub, open the repository's **Actions** tab, choose **Add a book**, press **Run workflow**, type the ISBN and pick the shelf. It looks the book up, saves its cover and spine colour, checks that the whole site builds and passes its tests, and only then publishes. If anything is wrong (an unknown ISBN, a book already on the shelves) it stops and nothing changes; the run's page says why.
+From anywhere, no computer needed: on GitHub, open the repository's **Actions** tab, choose **Add a book**, press **Run workflow**, type the ISBN and pick the shelf. It looks the book up, takes the sharpest cover the catalogues have (or the link you give in **cover**), gives it its spine colour, checks that the whole site builds and passes its tests, and only then publishes. If anything is wrong (an unknown ISBN, a book already on the shelves, a picture that is not a cover) it stops and nothing changes; the run's page says why.
+
+To change a cover later, use **Change a book's cover** the same way: the book's file name (for example `deep-work`) and a link to a picture, or no link to look again for a sharper one.
 
 From a terminal in the repository:
 
 ```sh
 npm run book -- 9780134092669 want          # by ISBN: want, reading or read
 npm run book -- 9780134092669 reading "CS"  # and a group, in any order
-npm run book -- "A Wizard of Earthsea" "Ursula K. Le Guin" read   # no ISBN: title and author
+npm run book -- "النظرات" "مصطفى لطفي المنفلوطي" read --cover photo.jpg   # no ISBN: title, author, your own cover
+npm run cover -- deep-work cover.jpg        # a new cover from a file or a link
+npm run cover -- deep-work                  # or the sharpest the catalogues have, if sharper than now
 ```
+
+Covers are saved as WebP up to 900 px tall; anything under 600 px is flagged as soft. Books with Arabic (or other right-to-left) titles stand with their spine on the right, and take their spine colour from the cover's right edge.
 
 Then commit the new file in `content/books` and its cover in `public/covers`, and push.
 

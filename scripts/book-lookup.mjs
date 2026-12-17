@@ -44,26 +44,34 @@ export function googleEdition(bytes, isbn) {
   };
 }
 
-/** Google Books' public API, for the edition with exactly this ISBN. */
+/** Google Books' public API, for the edition with exactly this ISBN, with every size of its cover. */
 export function googleVolume(data, isbn) {
-  const volume = data?.items?.find((item) =>
-    item.volumeInfo?.industryIdentifiers?.some((id) => id.identifier.toUpperCase() === isbn.toUpperCase()),
-  )?.volumeInfo;
+  const item = data?.items?.find((entry) =>
+    entry.volumeInfo?.industryIdentifiers?.some((id) => id.identifier.toUpperCase() === isbn.toUpperCase()),
+  );
+  const volume = item?.volumeInfo;
   if (!volume?.title) return undefined;
-  const thumbnail = volume.imageLinks?.extraLarge ?? volume.imageLinks?.large ?? volume.imageLinks?.medium ?? volume.imageLinks?.thumbnail;
+  const links = volume.imageLinks ?? {};
+  const https = (url) => url?.replace(/^http:/, 'https:').replace('&edge=curl', '');
+  const covers = [links.extraLarge, links.large, links.medium].map(https).filter(Boolean);
+  if (links.thumbnail || links.smallThumbnail) {
+    // The front cover at its largest: zoom=0 is the full scan, and "fife" asks for a set width.
+    covers.push('https://books.google.com/books/content?id=' + item.id + '&printsec=frontcover&img=1&zoom=0&source=gbs_api');
+    covers.push('https://books.google.com/books/content?id=' + item.id + '&printsec=frontcover&img=1&source=gbs_api&fife=w1000');
+    covers.push(https(links.thumbnail ?? links.smallThumbnail).replace(/&zoom=\d/, '&zoom=1'));
+  }
   return {
     title: volume.subtitle && volume.title.length < 12 ? volume.title + ': ' + volume.subtitle : volume.title,
     author: volume.authors?.join(', '),
     pages: volume.pageCount || undefined,
-    // Bigger than the default thumbnail, over HTTPS, without the curled-page effect.
-    coverUrl: thumbnail?.replace(/^http:/, 'https:').replace('&edge=curl', '').replace(/&zoom=\d/, '&zoom=0'),
+    covers,
   };
 }
 
 /**
- * Everything the catalogues know about an ISBN: title, author, page count, and every cover worth trying,
- * best first. Open Library first, then Google Books (its API, then its web page). Each source only fills
- * in what is still missing, so a gap in one is covered by the next.
+ * Everything the catalogues know about an ISBN: title, author, page count, and every cover worth trying
+ * (the caller downloads them and keeps the best). Open Library first, then Google Books (its API, then
+ * its web page). Each source fills in only what is still missing; every source adds its covers.
  */
 export async function lookupBook(isbn) {
   const found = { title: undefined, author: undefined, pages: undefined, covers: [] };
@@ -72,21 +80,26 @@ export async function lookupBook(isbn) {
     found.title ??= source.title || undefined;
     found.author ??= source.author || undefined;
     found.pages ??= source.pages || undefined;
-    if (source.coverUrl) found.covers.push(source.coverUrl);
+    found.covers.push(...(source.covers ?? []), ...(source.coverUrl ? [source.coverUrl] : []));
   };
   const openLibrary = (await json('https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=ISBN:' + isbn))?.['ISBN:' + isbn];
   take(openLibrary && {
     title: openLibrary.title,
     author: openLibrary.authors?.map((a) => a.name).join(', '),
     pages: openLibrary.number_of_pages,
-    coverUrl: openLibrary.cover?.large,
+    covers: [openLibrary.cover?.large].filter(Boolean),
   });
-  found.covers.push('https://covers.openlibrary.org/b/isbn/' + isbn + '-L.jpg?default=false');
-  if (found.title && !found.author) {
-    const search = await json('https://openlibrary.org/search.json?isbn=' + isbn + '&fields=author_name,number_of_pages_median&limit=1');
-    take({ author: search?.docs?.[0]?.author_name?.join(', '), pages: search?.docs?.[0]?.number_of_pages_median });
-  }
-  if (!found.title || !found.author || !found.pages) take(googleVolume(await json('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn), isbn));
+  // Open Library's search knows the work's best cover (by cover ID, the most reliable way to fetch it).
+  const search = (await json('https://openlibrary.org/search.json?isbn=' + isbn + '&fields=author_name,number_of_pages_median,cover_i&limit=1'))?.docs?.[0];
+  take({
+    author: search?.author_name?.join(', '),
+    pages: search?.number_of_pages_median,
+    covers: [
+      ...(search?.cover_i ? ['https://covers.openlibrary.org/b/id/' + search.cover_i + '-L.jpg'] : []),
+      'https://covers.openlibrary.org/b/isbn/' + isbn + '-L.jpg?default=false',
+    ],
+  });
+  take(googleVolume(await json('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn), isbn));
   if (!found.title || !found.author) {
     const page = await request('https://books.google.com/books?hl=en&vid=ISBN' + isbn);
     const bytes = await page?.arrayBuffer().catch(() => undefined);

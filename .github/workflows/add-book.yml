@@ -21,6 +21,9 @@ on:
         description: Group (optional)
         required: false
         default: General
+      cover:
+        description: Your own cover (optional) - a link to a picture, used instead of the catalogues'
+        required: false
 
 permissions:
   contents: write
@@ -48,11 +51,14 @@ jobs:
           SHELF: ${{ inputs.shelf }}
           AUTHOR: ${{ inputs.author }}
           GROUP: ${{ inputs.group }}
+          COVER: ${{ inputs.cover }}
         run: |
+          cover=()
+          if [ -n "$COVER" ]; then cover=(--cover "$COVER"); fi
           if [ -n "$AUTHOR" ]; then
-            npm run book -- "$BOOK" "$AUTHOR" "$SHELF" "${GROUP:-General}"
+            npm run book -- "$BOOK" "$AUTHOR" "$SHELF" "${GROUP:-General}" "${cover[@]}"
           else
-            npm run book -- "$BOOK" "$SHELF" "${GROUP:-General}"
+            npm run book -- "$BOOK" "$SHELF" "${GROUP:-General}" "${cover[@]}"
           fi
 
       - name: Check the site still builds and its tests pass
