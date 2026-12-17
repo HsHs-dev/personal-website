@@ -506,7 +506,7 @@
    time, and the lamp's chain as a real button. */
 .hall-controls { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .hall-clock { position: absolute; pointer-events: auto; border-radius: 50%; }
-.hall-lamp-chain { position: absolute; padding: 0; border: 0; background: none; cursor: grab; pointer-events: auto; border-radius: 10px; min-width: 44px; min-height: 44px; }
+.hall-lamp-chain { position: absolute; padding: 0; border: 0; background: none; cursor: grab; pointer-events: auto; border-radius: 10px; min-width: 44px; min-height: 44px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .hall-lamp-chain:active { cursor: grabbing; }
 .hall-lamp-chain:focus-visible { outline: 2px dashed #fff1dc; outline-offset: 2px; }
 :root[data-theme="dark"] .hall-sign { --sign-bg: #33262a; }

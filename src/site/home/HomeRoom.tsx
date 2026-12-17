@@ -17,6 +17,7 @@ import { ChalkLink } from './ChalkLink';
 import { RugEgg } from './RugEgg';
 import { HallSign } from './HallSign';
 import { toggleTheme, useTheme } from '../theme';
+import { usePullChain } from '../pullChain';
 import './home.css';
 
 gsap.registerPlugin(useGSAP);
@@ -76,6 +77,14 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
     node.querySelectorAll<HTMLElement>('.home-front, .home-floor-light, .hall-sign, .home-plaque-floor, .hall-controls').forEach((layer) => { layer.style.opacity = fade; });
     if (travel) node.dataset.entering = ''; else delete node.dataset.entering;
   }, []);
+
+  // The lamp's chain, the house's day and night switch: grab it and draw it down, or just click it.
+  const lampChain = usePullChain({
+    onToggle: toggleTheme,
+    onMove: (amount, side) => gallery.current?.holdChain(amount, side),
+    onRelease: () => gallery.current?.releaseChain(),
+    onTug: () => gallery.current?.pullChain(),
+  });
 
   // The afternoon outside belongs to this room only: it fades in here and out when the visitor leaves.
   useEffect(() => {
@@ -165,12 +174,11 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
             <button
               className="hall-lamp-chain"
               type="button"
-              data-press="led-blacklight"
               aria-pressed={theme === 'dark'}
               aria-label={theme === 'dark' ? 'Pull the lamp chain: switch to daytime' : 'Pull the lamp chain: switch to night'}
               title={theme === 'dark' ? 'Daytime' : 'Night'}
               style={{ left: report.lamp.x, top: report.lamp.y, width: report.lamp.width, height: report.lamp.height }}
-              onClick={() => { gallery.current?.pullChain(); toggleTheme(); }}
+              {...lampChain}
             />
           )}
         </div>

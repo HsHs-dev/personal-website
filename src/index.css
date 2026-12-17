@@ -73,18 +73,32 @@ img, svg { max-width: 100%; }
 .room-chain {
   position: fixed;
   z-index: 40;
-  top: 0;
+  top: -60px;
   right: calc(max(14px, env(safe-area-inset-right)) + 76px);
   width: 44px;
-  height: 104px;
+  height: 164px;
   padding: 0;
   border: 0;
   background: none;
   cursor: grab;
-  transform-origin: 50% 0;
+  transform-origin: 50% 60px;
 }
-.room-chain svg { display: block; width: 16px; height: 96px; margin: 0 auto; overflow: visible; filter: drop-shadow(1px 3px 2px rgb(0 0 0 / 0.25)); }
+.room-chain svg { display: block; width: 16px; height: 156px; margin: 0 auto; overflow: visible; filter: drop-shadow(1px 3px 2px rgb(0 0 0 / 0.25)); }
+.room-chain { touch-action: none; user-select: none; -webkit-user-select: none; }
+.room-chain:active { cursor: grabbing; }
 .room-chain.is-pulled { animation: chain-pull 1.4s ease-out; }
+/* Let go after a pull: it flies back up and swings itself still. */
+.room-chain.is-let-go { animation: chain-let-go 1.5s ease-out; }
+@keyframes chain-let-go {
+  0% { translate: 0 var(--from, 0); rotate: 0deg; }
+  12% { translate: 0 -4px; rotate: var(--swing, 6deg); }
+  20% { translate: 0 0; }
+  34% { rotate: calc(var(--swing, 6deg) * -0.7); }
+  52% { rotate: calc(var(--swing, 6deg) * 0.45); }
+  70% { rotate: calc(var(--swing, 6deg) * -0.22); }
+  86% { rotate: calc(var(--swing, 6deg) * 0.08); }
+  100% { translate: 0 0; rotate: 0deg; }
+}
 @keyframes chain-pull {
   0% { translate: 0 0; rotate: 0deg; }
   8% { translate: 0 14px; rotate: 0deg; }
@@ -94,7 +108,7 @@ img, svg { max-width: 100%; }
   76% { rotate: -1.5deg; }
   100% { translate: 0 0; rotate: 0deg; }
 }
-@media (hover: hover) and (pointer: fine) { .room-chain:hover:not(.is-pulled) { rotate: 3deg; transition: rotate 300ms var(--spring); } }
+@media (hover: hover) and (pointer: fine) { .room-chain:hover:not(.is-pulled, .is-let-go, :active) { rotate: 3deg; transition: rotate 300ms var(--spring); } }
 
 /* Sound: while sound is on its waves breathe slowly; muted, they fold away. */
 .sound-toggle[aria-pressed="true"] { opacity: 0.8; }

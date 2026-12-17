@@ -207,9 +207,11 @@ function buildLamp() {
   const chain = new THREE.Group();
   chain.position.set(0.99, -0.14, 0.07);
   const BEADS = 22, step = 0.045;
-  const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.013, 10, 6), metal, BEADS);
+  // A few more beads above, hidden up in the fitter: a pull draws them out, as on a real switch.
+  const HIDDEN = 5;
+  const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.013, 10, 6), metal, BEADS + HIDDEN);
   const m = new THREE.Matrix4();
-  for (let i = 0; i < BEADS; i++) beads.setMatrixAt(i, m.makeTranslation(0, -i * step, 0));
+  for (let i = -HIDDEN; i < BEADS; i++) beads.setMatrixAt(i + HIDDEN, m.makeTranslation(0, -i * step, 0));
   const pullPoints = [new THREE.Vector2(0.001, 0), new THREE.Vector2(0.02, -0.02), new THREE.Vector2(0.034, -0.07), new THREE.Vector2(0.03, -0.11), new THREE.Vector2(0.012, -0.135), new THREE.Vector2(0.001, -0.14)];
   const pull = new THREE.Mesh(new THREE.LatheGeometry(pullPoints, 24), metal);
   pull.position.y = -BEADS * step;
@@ -220,22 +222,33 @@ function buildLamp() {
   glow.position.set(0.92, -0.32, 0);
   glow.scale.set(1.9, 1.9, 1);
   group.add(glow);
-  // The chain's own motion: pulled down, then back up with a swing that dies away.
-  let pulled = -1;
+  // The chain's own motion, as two springs: how far it is pulled down, and how far it swings. Held, it
+  // follows the hand; let go, it springs back up and swings until it settles.
+  const REST = -0.14, REACH = 0.13;
+  let down = 0, downSpeed = 0, swing = 0, swingSpeed = 0, held = false, moving = false;
+  const place = () => { chain.position.y = REST - REACH * down; chain.rotation.z = swing; };
   return {
     group, shade, chain, glow, shadeMaterial, bulbMaterial,
     /** Chain length in local units (for the page's button over it). */
     chainLength: BEADS * step + 0.14,
-    pull() { pulled = 0; },
+    /** A quick tug (a click, or the keyboard): down and back up, with a swing. */
+    pull() { held = false; moving = true; downSpeed = 9; swingSpeed = 2.2; },
+    /** Held in the hand: pulled down by `amount` (0 to 1), drawn sideways by `side` (-1 to 1). */
+    hold(amount: number, side: number) { held = true; moving = true; down = amount; swing = side * 0.32; downSpeed = swingSpeed = 0; place(); },
+    /** Let go: it flies back up and swings, harder the further it was drawn aside. */
+    release() { held = false; moving = true; swingSpeed += -swing * 2 + (down > 0.2 ? 1.4 : 0); },
     /** Returns true while the chain is still moving. */
     tick(dt: number) {
-      if (pulled < 0) return false;
-      pulled += dt;
-      const t = pulled;
-      const down = t < 0.09 ? t / 0.09 : Math.max(0, 1 - (t - 0.09) / 0.12);
-      chain.position.y = -0.14 - 0.09 * down;
-      chain.rotation.z = Math.exp(-t * 2.6) * Math.sin(t * 13) * 0.16 * Math.min(1, t * 6);
-      if (t > 2.4) { pulled = -1; chain.rotation.z = 0; chain.position.y = -0.14; }
+      if (!moving || held) return false;
+      const step = Math.min(dt, 1 / 30);
+      downSpeed += (-170 * down - 13 * downSpeed) * step;
+      down = Math.max(-0.08, down + downSpeed * step);
+      swingSpeed += (-38 * swing - 1.6 * swingSpeed) * step;
+      swing += swingSpeed * step;
+      place();
+      if (Math.abs(down) < 0.001 && Math.abs(downSpeed) < 0.01 && Math.abs(swing) < 0.002 && Math.abs(swingSpeed) < 0.01) {
+        down = downSpeed = swing = swingSpeed = 0; place(); moving = false;
+      }
       return true;
     },
     setNight(value: number) {

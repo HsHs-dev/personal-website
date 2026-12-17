@@ -51,7 +51,7 @@ export interface DoorGalleryProps {
   style?: CSSProperties;
 }
 
-export interface DoorGalleryHandle { reset: () => void; pullChain: () => void }
+export interface DoorGalleryHandle { reset: () => void; pullChain: () => void; holdChain: (amount: number, side: number) => void; releaseChain: () => void }
 
 export interface HallReport {
   floor: number; floorHeight: number; grid: boolean; side: number;

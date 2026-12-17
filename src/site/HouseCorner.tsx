@@ -1,7 +1,8 @@
-import { useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { clickSound, isMuted, onMuteChange, setMuted } from './sound';
 import { toggleTheme, useTheme } from './theme';
+import { usePullChain } from './pullChain';
 
 /**
  * No navigation bar: the doors in the hall are the way into each room, and the hall's sign carries the
@@ -22,28 +23,55 @@ export function HouseCorner() {
 export function RoomLightChain() {
   const theme = useTheme();
   const night = theme === 'dark';
+  const chain = useRef<HTMLButtonElement>(null);
+  const handlers = usePullChain({
+    onToggle: toggleTheme,
+    // Held: it follows the hand, down and a little to the side.
+    onMove: (amount, side) => {
+      const node = chain.current;
+      if (!node) return;
+      node.classList.remove('is-pulled', 'is-let-go');
+      node.style.translate = `0 ${(amount * 46).toFixed(1)}px`;
+      node.style.rotate = `${(-side * 14).toFixed(2)}deg`;
+    },
+    // Let go: it flies back up and swings itself still.
+    onRelease: () => {
+      const node = chain.current;
+      if (!node) return;
+      const swing = parseFloat(node.style.rotate) || 0;
+      node.style.setProperty('--swing', `${Math.max(6, Math.abs(swing)) * (swing > 0 ? -1 : 1)}deg`);
+      node.style.setProperty('--from', node.style.translate.split(' ')[1] || '0px');
+      node.style.translate = '';
+      node.style.rotate = '';
+      node.classList.remove('is-let-go');
+      void node.offsetWidth;
+      node.classList.add('is-let-go');
+    },
+    // A click or a key: one quick tug.
+    onTug: () => {
+      const node = chain.current;
+      if (!node) return;
+      node.classList.remove('is-pulled', 'is-let-go');
+      void node.offsetWidth;
+      node.classList.add('is-pulled');
+    },
+  });
   return (
     <button
+      ref={chain}
       className="room-chain"
       type="button"
-      data-press="led-blacklight"
       aria-pressed={night}
       aria-label={night ? 'Pull the light chain: switch to daytime' : 'Pull the light chain: switch to night'}
       title={night ? 'Daytime' : 'Night'}
-      onClick={(event) => {
-        // Down and back up with a swing, even when the visitor clicks rather than holds.
-        const chain = event.currentTarget;
-        chain.classList.remove('is-pulled');
-        void chain.offsetWidth;
-        chain.classList.add('is-pulled');
-        toggleTheme();
-      }}
+      {...handlers}
     >
-      <svg viewBox="0 0 16 96" aria-hidden="true">
+      <svg viewBox="0 -60 16 156" aria-hidden="true">
         <defs>
           <linearGradient id="room-chain-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4d98f" /><stop offset=".55" stopColor="#b48a3a" /><stop offset="1" stopColor="#6e4f1b" /></linearGradient>
         </defs>
-        <path d="M8 0 V74" stroke="#c9a24f" strokeWidth="2.2" strokeDasharray="2.6 1.6" />
+        {/* The chain runs on up past the top edge, so a pull draws more of it down, never a gap. */}
+        <path d="M8 -60 V74" stroke="#c9a24f" strokeWidth="2.2" strokeDasharray="2.6 1.6" />
         <path d="M8 72 C 3 79, 4 88, 8 92 C 12 88, 13 79, 8 72 Z" fill="url(#room-chain-brass)" stroke="#6e4f1b" strokeWidth=".7" />
       </svg>
     </button>

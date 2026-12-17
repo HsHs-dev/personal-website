@@ -46,7 +46,7 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
     setStatus(engine.current || sceneError ? 'ready' : 'loading');
     setSelected(null); setNavigationError(''); setHovered(null);
   }, [sceneError]);
-  useImperativeHandle(ref, () => ({ reset, pullChain: () => engine.current?.pullChain() }), [reset]);
+  useImperativeHandle(ref, () => ({ reset, pullChain: () => engine.current?.pullChain(), holdChain: (amount: number, side: number) => engine.current?.holdChain(amount, side), releaseChain: () => engine.current?.releaseChain() }), [reset]);
 
   function playSound(id: DoorId) {
     if (sound) { try { onDoorSound?.(id); } catch { /* Optional host audio cannot block navigation. */ } }
