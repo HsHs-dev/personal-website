@@ -2,5 +2,8 @@
   "title": "مزرعة الحيوان",
   "author": "George Orwell",
   "group": "Fiction",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/mzraa-alhywan.webp",
+  "spine": "#605e5f",
+  "aspect": 0.69
 }

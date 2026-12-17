@@ -3,5 +3,8 @@
   "author": "Rick D. Kellerman and David Rakel",
   "group": "Medicine",
   "status": "want",
-  "pages": 1472
+  "pages": 1472,
+  "cover": "/covers/conn-s-current-therapy-2020.webp",
+  "spine": "#4a394e",
+  "aspect": 0.75
 }

@@ -2,5 +2,8 @@
   "title": "The Design of Everyday Things",
   "author": "Donald A. Norman",
   "group": "Programming",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/the-design-of-everyday-things.webp",
+  "spine": "#46362a",
+  "aspect": 0.65
 }

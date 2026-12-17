@@ -3,5 +3,8 @@
   "author": "Abdo Khal",
   "group": "Fiction",
   "status": "want",
-  "pages": 416
+  "pages": 416,
+  "cover": "/covers/trmy-bshrr.webp",
+  "spine": "#cecd6f",
+  "aspect": 0.65
 }

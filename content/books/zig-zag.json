@@ -3,5 +3,8 @@
   "author": "Keith Sawyer",
   "group": "Making & work",
   "status": "want",
-  "pages": 288
+  "pages": 288,
+  "cover": "/covers/zig-zag.webp",
+  "spine": "#9e9e9e",
+  "aspect": 0.66
 }

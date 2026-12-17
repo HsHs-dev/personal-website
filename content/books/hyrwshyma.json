@@ -2,5 +2,8 @@
   "title": "هيروشيما: حكاية ستة ناجين من كارثة القنبلة الذرية",
   "author": "John Hersey",
   "group": "History",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/hyrwshyma.webp",
+  "spine": "#989ca4",
+  "aspect": 0.67
 }

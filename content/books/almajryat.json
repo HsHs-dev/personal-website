@@ -3,5 +3,8 @@
   "author": "Ibrahim al-Sakran",
   "group": "Essays",
   "status": "want",
-  "pages": 344
+  "pages": 344,
+  "cover": "/covers/almajryat.webp",
+  "spine": "#9ea396",
+  "aspect": 0.69
 }

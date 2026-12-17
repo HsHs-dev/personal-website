@@ -2,5 +2,8 @@
   "title": "الإسلام بين الشرق والغرب",
   "author": "Alija Izetbegović",
   "group": "Faith",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/alislam-byn-alshrq-walghrb.webp",
+  "spine": "#a7aa92",
+  "aspect": 0.68
 }

@@ -2,5 +2,8 @@
   "title": "النبأ العظيم",
   "author": "Muhammad Abdullah Draz",
   "group": "Faith",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/alnba-alazym.webp",
+  "spine": "#906c56",
+  "aspect": 0.64
 }

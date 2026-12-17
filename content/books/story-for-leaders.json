@@ -2,5 +2,8 @@
   "title": "Story for Leaders",
   "author": "David Pearl",
   "group": "Writing",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/story-for-leaders.webp",
+  "spine": "#9e9e9e",
+  "aspect": 0.64
 }

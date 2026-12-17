@@ -2,5 +2,8 @@
   "title": "اليوم النبوي",
   "author": "Abdul Wahhab al-Turayri",
   "group": "Faith",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/alywm-alnbwy.webp",
+  "spine": "#ab9891",
+  "aspect": 0.77
 }

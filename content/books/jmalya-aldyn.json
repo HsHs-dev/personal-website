@@ -2,5 +2,8 @@
   "title": "جمالية الدين: معارج القلب إلى حياة الروح",
   "author": "Farid al-Ansari",
   "group": "Faith",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/jmalya-aldyn.webp",
+  "spine": "#2a7235",
+  "aspect": 0.6
 }

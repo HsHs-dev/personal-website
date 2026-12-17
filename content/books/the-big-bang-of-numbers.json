@@ -3,5 +3,8 @@
   "author": "Manil Suri",
   "group": "Science",
   "status": "want",
-  "pages": 432
+  "pages": 432,
+  "cover": "/covers/the-big-bang-of-numbers.webp",
+  "spine": "#ecbe44",
+  "aspect": 0.66
 }

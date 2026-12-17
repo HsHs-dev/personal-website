@@ -2,5 +2,8 @@
   "title": "Third Door",
   "author": "Alex Banayan",
   "group": "Making & work",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/third-door.webp",
+  "spine": "#28292a",
+  "aspect": 0.67
 }

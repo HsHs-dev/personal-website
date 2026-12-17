@@ -3,5 +3,8 @@
   "author": "Muhammad Salih al-Munajjid",
   "group": "Faith",
   "status": "want",
-  "pages": 381
+  "pages": 381,
+  "cover": "/covers/mfsdat-alqlwb.webp",
+  "spine": "#28282a",
+  "aspect": 0.7
 }

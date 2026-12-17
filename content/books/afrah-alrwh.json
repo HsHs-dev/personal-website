@@ -2,5 +2,8 @@
   "title": "أفراح الروح",
   "author": "Sayyid Qutb",
   "group": "Faith",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/afrah-alrwh.webp",
+  "spine": "#87b6b1",
+  "aspect": 0.63
 }

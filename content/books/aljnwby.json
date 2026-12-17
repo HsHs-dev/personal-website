@@ -2,5 +2,8 @@
   "title": "الجنوبي",
   "author": "Abla al-Ruwayni",
   "group": "History",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/aljnwby.webp",
+  "spine": "#adbb81",
+  "aspect": 0.67
 }

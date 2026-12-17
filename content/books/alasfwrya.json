@@ -2,5 +2,8 @@
   "title": "العصفورية",
   "author": "Ghazi Abdul Rahman Al Gosaibi",
   "group": "Fiction",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/alasfwrya.webp",
+  "spine": "#5a6365",
+  "aspect": 0.69
 }

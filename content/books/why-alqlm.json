@@ -2,5 +2,8 @@
   "title": "وحي القلم",
   "author": "Mustafa Sadiq al-Rafi'i",
   "group": "Essays",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/why-alqlm.webp",
+  "spine": "#856865",
+  "aspect": 0.69
 }

@@ -3,5 +3,8 @@
   "author": "Malcolm Gladwell",
   "group": "Thinking",
   "status": "want",
-  "pages": 320
+  "pages": 320,
+  "cover": "/covers/outliers.webp",
+  "spine": "#a59f97",
+  "aspect": 0.67
 }

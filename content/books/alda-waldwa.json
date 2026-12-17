@@ -3,5 +3,8 @@
   "author": "Ibn Qayyim al-Jawziyya",
   "group": "Faith",
   "status": "want",
-  "pages": 678
+  "pages": 678,
+  "cover": "/covers/alda-waldwa.webp",
+  "spine": "#b78a4b",
+  "aspect": 0.67
 }

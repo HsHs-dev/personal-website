@@ -3,5 +3,8 @@
   "author": "Ali al-Tantawi",
   "group": "Essays",
   "status": "want",
-  "pages": 240
+  "pages": 240,
+  "cover": "/covers/ma-alnas.webp",
+  "spine": "#c3a660",
+  "aspect": 0.67
 }

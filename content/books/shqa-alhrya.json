@@ -2,5 +2,8 @@
   "title": "شقة الحرية",
   "author": "Ghazi Abdul Rahman Al Gosaibi",
   "group": "Fiction",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/shqa-alhrya.webp",
+  "spine": "#7c6469",
+  "aspect": 0.62
 }

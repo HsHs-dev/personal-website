@@ -2,5 +2,8 @@
   "title": "حدائق ذات بهجة",
   "author": "A'id al-Qarni",
   "group": "Faith",
-  "status": "want"
+  "status": "want",
+  "cover": "/covers/hdaiq-dhat-bhja.webp",
+  "spine": "#9e9f9d",
+  "aspect": 0.67
 }
