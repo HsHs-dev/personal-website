@@ -193,7 +193,7 @@ export async function createDoorScene(options: SceneOptions) {
 
   let moodInitialized = false;
   let moodTransition: { elapsed: number; apply: (t: number) => void } | null = null;
-  const moodColors = [backdrop, sun.color, hemisphere.color, hemisphere.groundColor, fill.color, floor.material.color, ...(hallParts ? [hallParts.light.color, (hallParts.wall.material as THREE.MeshStandardMaterial).color, hallParts.side.wallMaterial.color] : [])];
+  const moodColors = [backdrop, sun.color, hemisphere.color, hemisphere.groundColor, fill.color, floor.material.color, ...(hallParts ? [hallParts.light.color, (hallParts.wall.material as THREE.MeshStandardMaterial).color, hallParts.side.wallMaterial.color, hallParts.side.occlusionMaterial.color] : [])];
   let nightness = 0;
   const moodNumbers = () => [sun.intensity, hemisphere.intensity, fill.intensity, floor.material.opacity, hallParts?.light.intensity ?? 0, hallParts?.lamp.intensity ?? 0, nightness, scene.environmentIntensity];
   function applyNumbers(values: number[]) {
@@ -253,6 +253,7 @@ export async function createDoorScene(options: SceneOptions) {
         // Under the moon the warm plaster reads cool and grey.
         (hallParts.wall.material as THREE.MeshStandardMaterial).color.set('#ab9c9a');
         hallParts.side.wallMaterial.color.set('#ab9c9a');
+        hallParts.side.occlusionMaterial.color.set('#06081a');
         nightness = 1;
       } else {
         hallParts.light.color.set('#ffa63f');
@@ -260,6 +261,7 @@ export async function createDoorScene(options: SceneOptions) {
         scene.environmentIntensity = 0.18;
         (hallParts.wall.material as THREE.MeshStandardMaterial).color.set('#d6a377');
         hallParts.side.wallMaterial.color.set('#d6a377');
+        hallParts.side.occlusionMaterial.color.set('#2a0d02');
         nightness = 0;
       }
     }

@@ -210,6 +210,39 @@ function buildLamp() {
   };
 }
 
+/**
+ * Where surfaces meet, less light reaches: along the foot of each wall, and into the corner between
+ * them. A real renderer finds this with ambient occlusion; the hall's walls and floor are painted in
+ * perspective (and the floor is the page's, behind the scene), so the occlusion is painted too, as soft
+ * bands laid exactly along those seams on screen. Each band is darkest at its seam and fades away from
+ * it the way occlusion does: fast near the seam, then a long, faint tail.
+ */
+const BACK_Z = -1.19; // just in front of the back wall's skirting, behind every door
+const OCCLUSION = '#2a0d02';
+function occlusionBand(geometry: THREE.BufferGeometry, l: SideWallLayout, line: { x: number; y: number }[], reach: (i: number) => { dx: number; dy: number }, strength: (i: number) => number, depth: (i: number) => number) {
+  const rows = 8;
+  const positions: number[] = [], colors: number[] = [], index: number[] = [];
+  line.forEach((p, i) => {
+    const { dx, dy } = reach(i);
+    for (let j = 0; j <= rows; j++) {
+      const t = j / rows;
+      const w = l.toWorld(p.x + dx * t, p.y + dy * t, depth(i));
+      positions.push(w.x, w.y, w.z);
+      // Occlusion's falloff: steep at the seam, then a long faint tail.
+      const a = strength(i) * (0.72 * Math.pow(1 - t, 3) + 0.28 * Math.pow(1 - t, 1.2));
+      colors.push(1, 1, 1, a);
+    }
+  });
+  for (let i = 0; i < line.length - 1; i++) for (let j = 0; j < rows; j++) {
+    const a = i * (rows + 1) + j, b = a + rows + 1;
+    index.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+  geometry.setIndex(index);
+  geometry.computeBoundingSphere();
+}
+
 export function createSideWall(scene: THREE.Scene) {
   const wallMaterial = new THREE.MeshStandardMaterial({ color: '#d6a377', roughness: 1, bumpMap: plasterTexture(), bumpScale: 0.6, vertexColors: true });
   const wall = new THREE.Mesh(new THREE.BufferGeometry(), wallMaterial);
@@ -221,6 +254,15 @@ export function createSideWall(scene: THREE.Scene) {
   const lamp = buildLamp();
   const wallGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: wallWashTexture(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(wall, skirt, clock.group, lamp.group, wallGlow);
+  // The occlusion along the seams (see occlusionBand): the floor along the back wall, the floor along
+  // this wall, and the corner where the two walls meet.
+  const occlusionMaterial = new THREE.MeshBasicMaterial({ color: OCCLUSION, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const seams = ['backFloor', 'sideFloor', 'corner'].map((name) => {
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), occlusionMaterial);
+    mesh.name = name; mesh.renderOrder = -1; mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  });
   const lampLight = new THREE.PointLight('#ffad5a', 0, 0, 2);
   lampLight.castShadow = false;
   // Light bounces: a weak, wide second source further out in the room, so the warmth reaches the
@@ -276,8 +318,20 @@ export function createSideWall(scene: THREE.Scene) {
       // Darker into the corner (where two walls meet less light reaches) and just above the skirting.
       const skirtHeight = l.foot - l.skirtTop;
       const ease = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
-      surface(wall.geometry, l, skirtHeight, l.foot + l.height, (u, v) => (0.72 + 0.28 * ease(u * 2.5)) * (0.92 + 0.08 * ease(v * 8)));
-      surface(skirt.geometry, l, 0, skirtHeight, (u) => 0.75 + 0.25 * ease(u * 2.5));
+      surface(wall.geometry, l, skirtHeight, l.foot + l.height, (u, v) => (0.6 + 0.4 * ease(u * 3)) * (0.86 + 0.14 * ease(v * 7)));
+      surface(skirt.geometry, l, 0, skirtHeight, (u) => 0.66 + 0.34 * ease(u * 3));
+      // The seams' occlusion. Reaches are in px at the back wall's scale (l.unit px a world unit), and
+      // shrink with distance along the side wall as everything else there does.
+      const along = (from: number, to: number, n: number) => Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
+      const back = along(-40, l.corner, 24).map((x) => ({ x, y: l.foot }));
+      // On the floor in front of the back wall's skirting, all the way along; deepest towards the corner.
+      occlusionBand(seams[0].geometry, l, back, () => ({ dx: 0, dy: 1.15 * l.unit }), (i) => 0.4 + 0.2 * ease((back[i].x - (l.corner - 2.2 * l.unit)) / (2.2 * l.unit)), () => BACK_Z);
+      // On the floor along this wall's foot, coming towards us.
+      const side = along(0, 1.04, 24).map((u) => onWall(l, u, 0));
+      occlusionBand(seams[1].geometry, l, side, (i) => ({ dx: 0, dy: 1.15 * l.unit * side[i].s }), (i) => 0.6 * (0.75 + 0.25 * (1 - i / 24)), () => WALL_Z + 0.01);
+      // Into the corner, on the back wall and its skirting, from the floor up.
+      const up = along(l.foot, -20, 16).map((y) => ({ x: l.corner, y }));
+      occlusionBand(seams[2].geometry, l, up, () => ({ dx: -1.5 * l.unit, dy: 0 }), (i) => 0.36 * (0.65 + 0.35 * (1 - i / 16)), () => BACK_Z);
       const unitAt = (scale: number) => l.unit * scale;
       // The clock high on the wall, a little way in; the lamp further out towards us, at head height.
       const clockAt = onWall(l, 0.26, l.unit * (l.upper ? l.upper + 3.75 : 4.78));
@@ -328,5 +382,6 @@ export function createSideWall(scene: THREE.Scene) {
       bounce.intensity = 2.2 * value;
     },
     wallMaterial,
+    occlusionMaterial,
   };
 }
