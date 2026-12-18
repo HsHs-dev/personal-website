@@ -12,8 +12,17 @@
   --soft-accent: #e5ecdf;
   --honey: #ebc878;
   --focus: #a44831;
-  --content: 1040px;
-  --measure: 720px;
+  /* Spacing: a 4px base on an 8-point rhythm. Every padding, margin and gap on the site is one of these
+     steps (or a 1–2px hairline); tests/spacing.test.mjs keeps it that way. */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px;
+  --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-14: 56px; --space-16: 64px;
+  --space-20: 80px; --space-24: 96px; --space-28: 112px; --space-32: 128px;
+  /* The page frame every content page shares: its padding, and two widths inside it, both centred. */
+  --page-top: var(--space-24);
+  --page-x: var(--space-6);
+  --page-bottom: var(--space-28);
+  --content: 1040px; /* the frame, padding included: 992px of content at most */
+  --measure: 720px;  /* the reading column */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   /* Springs for tactile controls: a soft settle, and a bouncier one for playful bits. */
   --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.8%, 1.077 23%, 1.104 26.9%, 1.091 32.4%, 1.026 42.6%, 0.995 51.1%, 0.991 60.7%, 1.001 82.5%, 1);
@@ -168,7 +177,7 @@ mark { background: var(--select); color: var(--select-ink); }
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--ink), transparent 70%);
   border-radius: 10px;
-  padding: 8px 18px;
+  padding: 8px 16px;
   background: var(--surface);
   color: var(--ink);
   font-weight: 560;
@@ -187,10 +196,13 @@ mark { background: var(--select); color: var(--select-ink); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 /* Layout: every page shares one column and one left edge. */
-.page-shell { max-width: var(--content); margin: 0 auto; padding: 96px 24px 112px; }
+.page-shell { box-sizing: border-box; max-width: var(--content); margin: 0 auto; padding: var(--page-top) var(--page-x) var(--page-bottom); }
 .page-shell--room { max-width: none; padding: 0; }
+/* The frame's bottom padding is the only space at the end of a page: the last element's own bottom
+   margin (a paragraph, a back link) does not add to it. */
+.page-shell > :last-child, .page-shell > :last-child > :last-child, .page-shell > :last-child > :last-child > :last-child,
+.page-shell > :last-child > :last-child > :last-child > :last-child { margin-bottom: 0; }
 .page-column { max-width: var(--measure); margin-inline: auto; }
-.page-column.page-wide { max-width: 940px; }
 .book-shelf { margin-top: -8px; color: var(--muted); font-size: .9rem; font-style: italic; }
 .section-gap { margin-top: 64px; }
 
@@ -211,16 +223,16 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 .project-list, .index-list, .note-list, .shelf, .social-list { margin: 0; padding: 0; list-style: none; }
 .project-item { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 24px; align-items: start; padding: 24px 0; border-top: 1px solid var(--line); }
 .project-item:last-child { border-bottom: 1px solid var(--line); }
-.project-item h2 { margin: 0 0 6px; font-size: 1.2rem; }
-.project-item p { margin: 0 0 6px; color: var(--muted); }
-.project-item .meta { margin-top: 10px; }
+.project-item h2 { margin: 0 0 8px; font-size: 1.2rem; }
+.project-item p { margin: 0 0 8px; color: var(--muted); }
+.project-item .meta { margin-top: 8px; }
 .project-image { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 .index-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; margin-bottom: 24px; }
 .index-list li { display: flex; flex-direction: column; gap: 2px; }
 .index-list span { color: var(--muted); font-size: .92rem; line-height: 1.5; }
 .note-list li { padding: 20px 0; border-top: 1px solid var(--line); }
 .note-list li:last-child { border-bottom: 1px solid var(--line); }
-.note-list p { margin: 6px 0 0; color: var(--muted); }
+.note-list p { margin: 8px 0 0; color: var(--muted); }
 .note-list .title-link { font-size: 1.15rem; }
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 32px 24px; }
 .book-link { display: flex; flex-direction: column; gap: 4px; color: var(--ink); text-decoration: none; }
@@ -255,11 +267,11 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 
 @media (max-width: 760px) {
   /* Room for the little door and the light chain fixed at the top right, so the title never runs under them. */
-  .page-shell:not(.page-shell--room) { padding: 116px 20px 72px; }
+  :root { --page-top: var(--space-28); --page-x: var(--space-5); --page-bottom: var(--space-20); }
   .project-item { grid-template-columns: minmax(0, 1fr) 140px; gap: 16px; }
 }
 @media (max-width: 480px) {
-  .page-shell:not(.page-shell--room) { padding-inline: 16px; }
+  :root { --page-x: var(--space-4); }
   .project-item { grid-template-columns: 1fr; }
   .project-image { order: -1; }
   .index-list { grid-template-columns: 1fr; }

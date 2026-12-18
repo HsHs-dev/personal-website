@@ -146,8 +146,9 @@ test('primary links have usable touch target sizes', async ({ page }) => {
     await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
     await page.waitForTimeout(2000);
     const targets = await page.locator('.hall-sign-links a, .sound-toggle, .hds-label, .hall-lamp-chain').evaluateAll((elements) => elements.map((element) => {
+      // To the hundredth of a pixel: a spring settling under the transform leaves float noise (43.999996).
       const box = element.getBoundingClientRect();
-      return { width: box.width, height: box.height };
+      return { width: Math.round(box.width * 100) / 100, height: Math.round(box.height * 100) / 100 };
     }));
     expect(targets.length).toBe(10);
     for (const target of targets) {

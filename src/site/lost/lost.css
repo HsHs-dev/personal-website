@@ -25,7 +25,7 @@
 }
 :root[data-theme="dark"] .site[data-room="lost"]::before { opacity: 0.3; mix-blend-mode: soft-light; }
 
-.lost { position: relative; display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); gap: clamp(32px, 6vw, 88px); align-items: center; max-width: 1080px; min-height: 100svh; margin: 0 auto; padding: clamp(96px, 12svh, 130px) clamp(20px, 5vw, 56px) 80px; box-sizing: border-box; color: #fff1dc; }
+.lost { position: relative; display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); gap: clamp(32px, 6vw, 88px); align-items: center; max-width: 1080px; min-height: 100svh; margin: 0 auto; padding: clamp(96px, 12svh, 128px) clamp(20px, 5vw, 56px) 80px; box-sizing: border-box; color: #fff1dc; }
 
 /* The door, drawn in chalk, slightly wobbly, with the plaque on it. */
 .lost-door { position: relative; justify-self: center; width: 100%; max-width: 260px; }
@@ -33,22 +33,22 @@
 .lost-chalk-door path, .lost-chalk-door circle { fill: none; stroke: var(--chalk); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 0 rgb(80 30 10 / 0.25)); }
 .lost-chalk-door .is-faint { stroke-width: 2.5; opacity: 0.55; stroke-dasharray: 14 6 3 6; }
 .lost-chalk-door .is-floor { stroke-width: 3; opacity: 0.7; }
-.lost-plaque { position: absolute; top: 22%; left: 50%; translate: -50% 0; rotate: -3deg; padding: 6px 16px 8px; border-radius: 6px; font: 800 2rem/1 'Bricolage Grotesque Variable', sans-serif; letter-spacing: 0.06em; color: #4a2c0c; background: linear-gradient(180deg, #f3d886, var(--brass) 55%, #a87f2c); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -2px 0 rgb(80 50 10 / 0.35), 0 6px 14px -4px rgb(60 20 4 / 0.55); text-shadow: 0 1px 0 rgb(255 240 200 / 0.6); }
+.lost-plaque { position: absolute; top: 22%; left: 50%; translate: -50% 0; rotate: -3deg; padding: 8px 16px; border-radius: 6px; font: 800 2rem/1 'Bricolage Grotesque Variable', sans-serif; letter-spacing: 0.06em; color: #4a2c0c; background: linear-gradient(180deg, #f3d886, var(--brass) 55%, #a87f2c); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -2px 0 rgb(80 50 10 / 0.35), 0 6px 14px -4px rgb(60 20 4 / 0.55); text-shadow: 0 1px 0 rgb(255 240 200 / 0.6); }
 .lost-plaque::before, .lost-plaque::after { content: ''; position: absolute; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #7a5418; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4); }
 .lost-plaque::before { left: 5px; }
 .lost-plaque::after { right: 5px; }
 
 .lost-words { min-width: 0; }
-.lost-chalk { margin: 0 0 10px; font: 400 1.35rem/1 'Sriracha', cursive; color: var(--chalk); text-shadow: 0 1px 0 rgb(80 30 10 / 0.3); }
+.lost-chalk { margin: 0 0 8px; font: 400 1.35rem/1 'Sriracha', cursive; color: var(--chalk); text-shadow: 0 1px 0 rgb(80 30 10 / 0.3); }
 .lost-words h1 { margin: 0; font: 800 clamp(2.4rem, 6vw, 4.4rem)/0.95 'Bricolage Grotesque Variable', sans-serif; letter-spacing: -0.03em; color: #fff1dc; text-shadow: 0 3px 0 rgb(74 34 16 / 0.45), 0 14px 30px rgb(40 12 2 / 0.35); text-wrap: balance; outline: none; }
-.lost-lead { max-width: 34em; margin: 18px 0 0; font-size: 1.1rem; line-height: 1.55; color: #fff1dc; }
+.lost-lead { max-width: 34em; margin: 16px 0 0; font-size: 1.1rem; line-height: 1.55; color: #fff1dc; }
 .lost-lead code { padding: 2px 8px; border-radius: 6px; background: rgb(60 20 4 / 0.28); font: 600 0.95em/1.4 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 
 .lost-meant { margin-top: 32px; }
 .lost-meant h2 { margin: 0 0 12px; font: 400 1.2rem/1 'Sriracha', cursive; color: var(--chalk); }
 .lost-meant ul, .lost-doors ul { margin: 0; padding: 0; list-style: none; }
-.lost-meant ul { display: flex; flex-direction: column; gap: 10px; }
-.lost-meant a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; align-items: baseline; padding: 14px 18px; border-radius: 4px; background: #fbf3e4; color: #3b1c0c; text-decoration: none; box-shadow: 0 1px 2px rgb(60 20 4 / 0.25), 0 12px 24px -14px rgb(60 20 4 / 0.6); transition: translate 300ms var(--spring, ease), box-shadow 300ms ease; }
+.lost-meant ul { display: flex; flex-direction: column; gap: 8px; }
+.lost-meant a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 16px; align-items: baseline; padding: 16px; border-radius: 4px; background: #fbf3e4; color: #3b1c0c; text-decoration: none; box-shadow: 0 1px 2px rgb(60 20 4 / 0.25), 0 12px 24px -14px rgb(60 20 4 / 0.6); transition: translate 300ms var(--spring, ease), box-shadow 300ms ease; }
 .lost-meant a:hover { translate: 0 -2px; box-shadow: 0 2px 4px rgb(60 20 4 / 0.25), 0 18px 30px -14px rgb(60 20 4 / 0.65); }
 .lost-meant-kind { grid-row: span 2; font: 600 0.68rem/1 system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #a85a32; }
 .lost-meant-title { font: 700 1.15rem/1.25 'Bricolage Grotesque Variable', sans-serif; }
@@ -57,16 +57,16 @@
 .lost-doors { margin-top: 36px; }
 .lost-doors > p { margin: 0 0 12px; font: 400 1.2rem/1 'Sriracha', cursive; color: var(--chalk); }
 .lost-doors ul { display: flex; flex-wrap: wrap; gap: 12px; }
-.lost-doors li a { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 18px 6px 8px; border-radius: 999px; background: rgb(255 243 220 / 0.92); color: #3b1c0c; font: 700 1rem/1 'Bricolage Grotesque Variable', sans-serif; text-decoration: none; box-shadow: 0 2px 0 rgb(74 34 16 / 0.35); transition: translate 200ms var(--spring, ease), box-shadow 200ms ease; }
+.lost-doors li a { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 16px 8px 8px; border-radius: 999px; background: rgb(255 243 220 / 0.92); color: #3b1c0c; font: 700 1rem/1 'Bricolage Grotesque Variable', sans-serif; text-decoration: none; box-shadow: 0 2px 0 rgb(74 34 16 / 0.35); transition: translate 200ms var(--spring, ease), box-shadow 200ms ease; }
 .lost-doors li a:hover { translate: 0 -2px; box-shadow: 0 4px 0 rgb(74 34 16 / 0.35); }
 .lost-doors li a:active { translate: 0 1px; box-shadow: 0 1px 0 rgb(74 34 16 / 0.35); }
 .lost-mini-door { position: relative; width: 22px; height: 32px; border-radius: 11px 11px 2px 2px; background: var(--door); box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.18), inset 0 -10px 0 rgb(0 0 0 / 0.08); }
 .lost-mini-door::after { content: ''; position: absolute; right: 4px; top: 17px; width: 4px; height: 4px; border-radius: 50%; background: var(--brass); }
-.lost-hall { display: inline-block; margin-top: 22px; color: #fff1dc; font-weight: 600; text-underline-offset: 4px; }
+.lost-hall { display: inline-block; margin-top: 24px; color: #fff1dc; font-weight: 600; text-underline-offset: 4px; }
 .lost a:focus-visible { outline: 3px solid #fff1dc; outline-offset: 3px; }
 
 @media (max-width: 760px) {
-  .lost { grid-template-columns: 1fr; gap: 28px; align-items: start; padding-top: 110px; }
+  .lost { grid-template-columns: 1fr; gap: 28px; align-items: start; padding-top: 112px; }
   .lost-door { max-width: 150px; justify-self: start; }
   .lost-plaque { font-size: 1.4rem; }
 }
