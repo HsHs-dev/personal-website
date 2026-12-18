@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 import { createElement } from 'react';
-import { renderToString } from 'react-dom/server';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { dirname, join } from 'node:path';
 const dist = 'dist';
 const template = await readFile(join(dist, 'index.html'), 'utf8');
@@ -73,6 +73,36 @@ try {
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
       urls.join('\n') +
       '</urlset>',
+  );
+  // The Garden's feed (Atom): every note, newest first, in full.
+  const { garden } = await server.ssrLoadModule('/src/content/house.ts');
+  const { Markdown } = await server.ssrLoadModule('/src/site/Markdown.tsx');
+  const absolute = (html) => html.replace(/(href|src)="\/(?!\/)/g, '$1="' + origin + '/');
+  const feedEntries = garden.notes.map((note) => {
+    const link = origin + '/garden/' + note.slug + '/';
+    const html = absolute(renderToStaticMarkup(createElement(Markdown, { blocks: note.blocks, links: { resolve: garden.resolve } })));
+    return [
+      '<entry>',
+      '<title>' + escape(note.title) + '</title>',
+      '<link href="' + escape(link) + '"/>',
+      '<id>' + escape(link) + '</id>',
+      '<published>' + note.planted + 'T00:00:00Z</published>',
+      '<updated>' + note.tended + 'T00:00:00Z</updated>',
+      ...note.topics.map((t) => '<category term="' + escape(t.name) + '"/>'),
+      note.summary ? '<summary>' + escape(note.summary) + '</summary>' : '',
+      '<content type="html">' + escape(html) + '</content>',
+      '</entry>',
+    ].filter(Boolean).join('\n');
+  });
+  await mkdir(join(dist, 'garden'), { recursive: true });
+  await writeFile(
+    join(dist, 'garden', 'feed.xml'),
+    '<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom">\n' +
+      '<title>Hassan’s Garden</title>\n<subtitle>Notes Hassan is growing in public.</subtitle>\n' +
+      '<link href="' + origin + '/garden/"/>\n<link rel="self" href="' + origin + '/garden/feed.xml"/>\n' +
+      '<id>' + origin + '/garden/</id>\n<author><name>Hassan Siddig</name></author>\n' +
+      '<updated>' + (garden.notes[0]?.tended ?? '2026-01-01') + 'T00:00:00Z</updated>\n' +
+      feedEntries.join('\n') + '\n</feed>\n',
   );
   await writeFile(
     join(dist, 'robots.txt'),

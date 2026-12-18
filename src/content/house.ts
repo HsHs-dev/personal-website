@@ -1,4 +1,5 @@
-import { parsePost } from './parsePost';
+import gardenFiles from 'virtual:garden-files';
+import { buildGarden, parseNow } from './gardenModel';
 import { rooms } from './catalog';
 export { rooms };
 type RecordBase = { title: string; order?: number };
@@ -57,26 +58,13 @@ export const projects = records(
     import: 'default',
   }),
 );
-export const topics = records(
-  import.meta.glob<RecordBase>('../../content/categories/*.json', {
-    eager: true,
-    import: 'default',
-  }),
+// The Garden: content/garden/*.md (see gardenModel.ts for what a note's header holds).
+const gardenSources = import.meta.glob<string>('../../content/garden/*.md', { eager: true, query: '?raw', import: 'default' });
+export const garden = buildGarden(
+  Object.fromEntries(Object.entries(gardenSources).map(([path, text]) => [path.split('/').pop()!.replace(/\.md$/, ''), text])),
+  { covers: gardenFiles.covers, books: books.map(({ slug, title }) => ({ slug, title })) },
 );
-export const notes = records(
-  Object.fromEntries(
-    Object.entries(
-      import.meta.glob<string>('../../content/posts/*.md', {
-        eager: true,
-        query: '?raw',
-        import: 'default',
-      }),
-    ).map(([path, text]) => [path, parsePost(text)]),
-  ),
-).map((post) => ({
-  ...post,
-  topic: topics.find((t) => t.slug === post.topicSlug)!.title,
-}));
+export const now = parseNow(Object.values(import.meta.glob<string>('../../content/now.md', { eager: true, query: '?raw', import: 'default' }))[0]);
 const roomEntries = rooms.map((room) => ({
   path: '/' + room.id,
   title: room.name,
@@ -97,16 +85,16 @@ export const entries = [
     description: b.title + ' by ' + b.author + ' on Hassan’s bookshelf.',
     type: 'Books',
   })),
-  ...notes.map((n) => ({
+  ...garden.notes.map((n) => ({
     path: '/garden/' + n.slug,
     title: n.title,
-    description: n.summary,
+    description: n.summary || n.title + ', a note in Hassan’s garden.',
     type: 'Garden',
   })),
-  ...topics.map((t) => ({
+  ...garden.topics.map((t) => ({
     path: '/garden/topics/' + t.slug,
-    title: t.title,
-    description: 'Notes on ' + t.title + ' from Hassan’s garden.',
+    title: t.name,
+    description: 'Notes on ' + t.name + ' from Hassan’s garden.',
     type: 'Garden',
   })),
   {

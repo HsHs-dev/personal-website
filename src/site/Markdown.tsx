@@ -1,0 +1,79 @@
+import type { FocusEvent, PointerEvent, ReactNode } from 'react';
+import type { Block, Inline } from '../content/markdown';
+import type { LinkTarget } from '../content/gardenModel';
+
+/** How [[links]] are shown: where they lead (or nothing, for one not planted yet), and an optional peek. */
+export type Links = {
+  resolve: (target: string) => LinkTarget | undefined;
+  peek?: (note: NonNullable<LinkTarget['note']> | undefined, anchor: HTMLElement | null) => void;
+};
+
+/** A picture named in a note: a file in public/garden/images, or a full address. */
+const pictureSrc = (src: string) => (/^(https?:)?\/|^\//.test(src) ? src : '/garden/images/' + src);
+
+export function Pieces({ pieces, links }: { pieces: Inline[]; links?: Links }) {
+  return (
+    <>
+      {pieces.map((piece, i) => {
+        switch (piece.kind) {
+          case 'text': return piece.text;
+          case 'strong': return <strong key={i}>{piece.text}</strong>;
+          case 'em': return <em key={i}>{piece.text}</em>;
+          case 'code': return <code key={i}>{piece.text}</code>;
+          case 'link': return <a key={i} href={piece.href} {...(/^https?:/.test(piece.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{piece.text}</a>;
+          case 'wiki': {
+            const found = links?.resolve(piece.target);
+            if (!found) return <span key={i} className="wiki-link is-missing" title="Not planted yet">{piece.text}</span>;
+            const show = links?.peek && found.note
+              ? {
+                  onPointerEnter: (event: PointerEvent<HTMLAnchorElement>) => { if (event.pointerType === 'mouse') links.peek!(found.note, event.currentTarget); },
+                  onPointerLeave: () => links.peek!(undefined, null),
+                  onFocus: (event: FocusEvent<HTMLAnchorElement>) => links.peek!(found.note, event.currentTarget),
+                  onBlur: () => links.peek!(undefined, null),
+                }
+              : {};
+            return <a key={i} className={'wiki-link' + (found.book ? ' is-book' : '')} href={found.href} {...show}>{piece.text}</a>;
+          }
+        }
+      })}
+    </>
+  );
+}
+
+const lines = (rows: Inline[][], links?: Links) => rows.map((row, i) => <span key={i}>{i > 0 && <br />}<Pieces pieces={row} links={links} /></span>);
+
+function BlockView({ block, links }: { block: Block; links?: Links }): ReactNode {
+  switch (block.kind) {
+    case 'rule': return <hr />;
+    case 'heading': {
+      const Tag = block.level === 2 ? 'h2' : 'h3';
+      return <Tag id={block.id} dir="auto"><Pieces pieces={block.content} links={links} /></Tag>;
+    }
+    case 'paragraph': return <p dir="auto">{lines(block.lines, links)}</p>;
+    case 'quote':
+      return (
+        <figure className="md-quote">
+          <blockquote dir="auto">{block.lines.map((line, i) => <p key={i}><Pieces pieces={line} links={links} /></p>)}</blockquote>
+          {block.by && <figcaption dir="auto">— <Pieces pieces={block.by} links={links} /></figcaption>}
+        </figure>
+      );
+    case 'list': {
+      const Tag = block.ordered ? 'ol' : 'ul';
+      return <Tag dir="auto">{block.items.map((item, i) => <li key={i}><Pieces pieces={item} links={links} /></li>)}</Tag>;
+    }
+    case 'code':
+      return <pre className="md-code" data-lang={block.lang || undefined} dir="ltr" tabIndex={0}><code>{block.text}</code></pre>;
+    case 'image':
+      return (
+        <figure className="md-picture">
+          <img src={pictureSrc(block.src)} alt={block.alt} loading="lazy" decoding="async" />
+          {block.caption && <figcaption dir="auto">{block.caption}</figcaption>}
+        </figure>
+      );
+  }
+}
+
+/** Markdown blocks, as the page shows them. */
+export function Markdown({ blocks, links, className }: { blocks: Block[]; links?: Links; className?: string }) {
+  return <div className={'md' + (className ? ' ' + className : '')}>{blocks.map((block, i) => <BlockView key={i} block={block} links={links} />)}</div>;
+}

@@ -1,8 +1,8 @@
 import { Reflection } from './library/Reflection';
 import { LibraryShelf } from './library/LibraryShelf';
 import { workbench } from '../content/workbench';
-import { books, notes, projects, topics } from '../content/house';
-import { CopyButton, Hero } from './shared';
+import { books, garden, projects } from '../content/house';
+import { Hero } from './shared';
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
 /** "Published application. React, State machines, and Web Audio." — a sentence, not a string of separators. */
@@ -84,57 +84,15 @@ export function Book({ book }: { book: typeof books[number] }) {
         <p className="book-shelf">{{ read: 'On the Read shelf', reading: 'Reading it now', want: 'On the Want to read pile' }[book.status ?? 'read']}</p>
         {book.notes && <section><h2>Reading notes</h2><p dir="auto">{book.notes}</p></section>}
         {book.reflection && <Reflection text={book.reflection} />}
+        {(garden.bookMentions.get(book.slug) ?? []).length > 0 && (
+          <section className="book-mentions">
+            <h2>In the garden</h2>
+            <ul>{garden.bookMentions.get(book.slug)!.map((mention) => <li key={mention.slug}><a href={'/garden/' + mention.slug} dir="auto">{mention.title}</a></li>)}</ul>
+          </section>
+        )}
         <p><a href="/library">Back to the library</a></p>
       </div>
     </article>
   );
 }
 
-export function Garden({ topic }: { topic?: string }) {
-  const selected = topics.find((item) => item.slug === topic);
-  const shown = selected ? notes.filter((note) => note.topicSlug === selected.slug) : notes;
-  return (
-    <>
-      <Hero title={selected ? selected.title : 'Garden'}>
-        {selected ? <p className="lead"><a href="/garden">All notes</a></p> : <p className="lead">Notes on things I’m learning, noticing, and following.</p>}
-      </Hero>
-      <section className="page-column" aria-label="Notes">
-        {!shown.length ? <p>No notes here yet.</p> : <ul className="note-list">{shown.map((note) => (
-          <li key={note.slug}>
-            <a className="title-link" href={'/garden/' + note.slug}>{note.title}</a>
-            <p>{note.summary}</p>
-            {!selected && <p className="meta"><a href={'/garden/topics/' + note.topicSlug}>{note.topic}</a></p>}
-          </li>
-        ))}</ul>}
-      </section>
-    </>
-  );
-}
-
-function PostText({ text }: { text: string }) {
-  const markdownLink = /\[([^\]\n]+)\]\(((?:https?:\/\/|\/(?!\/))[^()\s\\]+)\)/g;
-  const parts = [];
-  let start = 0;
-  for (const match of text.matchAll(markdownLink)) {
-    parts.push(text.slice(start, match.index), <a key={match.index} href={match[2]}>{match[1]}</a>);
-    start = match.index + match[0].length;
-  }
-  parts.push(text.slice(start));
-  return <>{parts}</>;
-}
-
-export function Note({ note }: { note: typeof notes[number] }) {
-  return (
-    <article className="page-column prose">
-      <h1 tabIndex={-1}>{note.title}</h1>
-      <p className="lead">{note.summary}</p>
-      {note.sections.map(([title, body], index) => (
-        <section key={index}>
-          {title && <h2>{title}</h2>}
-          {body.split(/\r?\n\s*\n/).map((paragraph, paragraphIndex) => <p key={paragraphIndex}><PostText text={paragraph} /></p>)}
-        </section>
-      ))}
-      <div className="inline-actions"><a href={'/garden/topics/' + note.topicSlug}>More in {note.topic}</a><CopyButton text={() => new URL('/garden/' + note.slug, location.origin).href} /></div>
-    </article>
-  );
-}

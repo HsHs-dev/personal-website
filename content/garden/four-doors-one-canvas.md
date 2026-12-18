@@ -1,7 +1,11 @@
-# Four doors, one canvas
-Category: making
-Summary: How four little doors share one scene and still work from a keyboard.
-Order: 1
+---
+title: Four doors, one canvas
+kind: note
+stage: evergreen
+topics: [Making]
+planted: 2026-11-30
+summary: How four little doors share one scene and still work from a keyboard.
+---
 
 ## One entrance
 

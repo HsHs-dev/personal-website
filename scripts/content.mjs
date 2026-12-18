@@ -1,4 +1,4 @@
-import { parsePost } from '../src/content/parsePost.ts';
+import { buildGarden, kinds, stages } from '../src/content/gardenModel.ts';
 import {
   readFile,
   mkdir,
@@ -15,8 +15,6 @@ import { createInterface } from 'node:readline/promises';
 const folders = {
   book: 'books',
   project: 'projects',
-  category: 'categories',
-  post: 'posts',
 };
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const nonempty = (value) =>
@@ -102,28 +100,7 @@ async function validate(kind, slug, data) {
         );
     }
   }
-  if (kind === 'post') {
-    requireField(nonempty(data.summary), 'summary required');
-    requireField(
-      slugPattern.test(data.topicSlug) &&
-        (await readdir(join(base, 'categories'))).includes(
-          data.topicSlug + '.json',
-        ),
-      'unknown category',
-    );
-    requireField(
-      Array.isArray(data.sections) &&
-        data.sections.length &&
-        data.sections.every(
-          (s) =>
-            Array.isArray(s) &&
-            s.length === 2 &&
-            typeof s[0] === 'string' &&
-            nonempty(s[1]),
-        ),
-      'each section needs a heading (may be empty) and body',
-    );
-  }
+
 }
 
 /**
@@ -203,6 +180,58 @@ async function replaceCover(args, coverSource) {
   console.log('New cover for ' + slug + ': ' + data.cover + ' (' + height + ' px tall), spine ' + data.spine);
 }
 
+/** The Garden's files: every note read and checked (headers, dates, links), and its drawings. */
+async function gardenFiles() {
+  const sources = {};
+  const folder = join(base, 'garden');
+  for (const name of await readdir(folder).catch(() => [])) if (name.endsWith('.md')) sources[name.slice(0, -3)] = await readFile(join(folder, name), 'utf8');
+  const covers = {};
+  for (const name of await readdir('public/garden/covers').catch(() => []))
+    if (/\.(png|jpe?g|webp|avif|gif|svg)$/i.test(name)) covers[name.replace(/\.[^.]+$/, '')] = '/garden/covers/' + name;
+  const books = [];
+  for (const name of await readdir(join(base, 'books'))) if (name.endsWith('.json')) books.push({ slug: name.slice(0, -5), title: JSON.parse(await readFile(join(base, 'books', name), 'utf8')).title });
+  return { sources, covers, books };
+}
+
+async function checkGarden() {
+  const { sources, covers, books } = await gardenFiles();
+  for (const name of Object.keys(sources)) if (!slugPattern.test(name)) throw new Error('content/garden/' + name + '.md: name the file in lowercase letters, numbers and hyphens (it is the note\'s web address)');
+  const garden = buildGarden(sources, { covers, books });
+  for (const warning of garden.warnings) console.warn('Note: ' + warning);
+  for (const folder of ['covers', 'images'])
+    for (const name of await readdir('public/garden/' + folder).catch(() => [])) {
+      const { size } = await stat(join('public/garden', folder, name));
+      if (size > 900_000) console.warn('Note: public/garden/' + folder + '/' + name + ' is ' + Math.round(size / 1000) + ' KB: export it smaller (about 1600 px wide) so the page opens quickly');
+    }
+  if (garden.problems.length) throw new Error('The garden has ' + garden.problems.length + ' problem' + (garden.problems.length === 1 ? '' : 's') + ':\n  ' + garden.problems.join('\n  '));
+}
+
+/**
+ * npm run plant -- "Title" [essay|note|log|trail] [seedling|budding|evergreen] [Topic, Topic]:
+ * a new note in content/garden, its header filled in (planted today), ready to write.
+ */
+async function plant(args) {
+  const title = args.shift()?.trim();
+  if (!title) throw new Error('What is it called? npm run plant -- "Title" [essay|note|log|trail]');
+  const kind = args.find((arg) => kinds.includes(arg)) ?? 'note';
+  const stage = args.find((arg) => stages.includes(arg)) ?? 'seedling';
+  const topics = args.filter((arg) => !kinds.includes(arg) && !stages.includes(arg)).flatMap((arg) => arg.split(',')).map((t) => t.trim()).filter(Boolean);
+  const named = title.split(/\s*[:«(]|\s+[-–—]\s+/)[0].replace(/[.…\s]+$/, '').trim() || title;
+  const slug = transliterate(named).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (!slug) throw new Error('Could not make a web address from that title.');
+  await mkdir(join(base, 'garden'), { recursive: true });
+  const file = join(base, 'garden', slug + '.md');
+  const today = new Date().toISOString().slice(0, 10);
+  const header = ['---', 'title: ' + title, 'kind: ' + kind, 'stage: ' + stage, 'topics: [' + topics.join(', ') + ']', 'planted: ' + today, 'summary: ', 'sure: ', '---', '', ''].join('\n');
+  try {
+    await writeFile(file, header + 'Start writing here. To link another note, put its title in double square brackets.\n', { flag: 'wx' });
+  } catch (error) {
+    if (error.code === 'EEXIST') throw new Error(file + ' already exists. Edit it directly.');
+    throw error;
+  }
+  console.log('Planted ' + file + (kind === 'essay' ? '\nIts drawing, when you have one: public/garden/covers/' + slug + '.png (or .jpg, .webp, .svg)' : ''));
+}
+
 async function run() {
   const [operation, ...args] = process.argv.slice(2);
   // --cover <link or file>, anywhere after the operation: your own cover for the book.
@@ -222,17 +251,17 @@ async function run() {
         throw new Error('content/books/' + name + ': reflections for a book that is not on the shelves (no ' + name.slice(0, -3) + '.json)');
     for (const [kind, folder] of Object.entries(folders)) {
       for (const name of await readdir(join(base, folder))) {
-        const extension = kind === 'post' ? '.md' : '.json';
-        if (!name.endsWith(extension)) continue;
+        if (!name.endsWith('.json')) continue;
         const raw = await readFile(join(base, folder, name), 'utf8');
-        await validate(
-          kind,
-          name.slice(0, -extension.length),
-          kind === 'post' ? parsePost(raw) : JSON.parse(raw),
-        );
+        await validate(kind, name.slice(0, -5), JSON.parse(raw));
       }
     }
+    await checkGarden();
     return;
+  }
+  if (operation === 'plant') return plant(args);
+  if (operation === 'post' || operation === 'category') {
+    throw new Error('Garden notes are Markdown files now: npm run plant -- "Title" [essay|note|log|trail]. See content/README.md.');
   }
   const terminal = process.stdin.isTTY
     ? createInterface({ input: process.stdin, output: process.stdout })
@@ -250,10 +279,10 @@ async function run() {
       return answer.trim() || fallback;
     }
     const kind =
-      operation || (await field('Add book, project, category, or post'));
+      operation || (await field('Add book or project'));
     if (!Object.hasOwn(folders, kind))
       throw new Error(
-        'Choose book, project, category, or post. See content/README.md.',
+        'Choose book or project (garden notes: npm run plant). See content/README.md.',
       );
     let title = await field(
       kind === 'book'
@@ -328,7 +357,6 @@ async function run() {
       (imported?.isbn && 'isbn-' + isbn) ||
       (await field('URL slug (Latin letters and numbers)'));
     let data = { title, ...imported };
-    let markdown;
     if (kind === 'book' && !imported) {
       // A shelf word anywhere after the title is the shelf; the rest are author, then group.
       const given = args.findIndex((arg) => shelfWords.includes(arg));
@@ -350,28 +378,6 @@ async function run() {
       const url = await field('Project or repository URL');
       data[new URL(url).hostname === 'github.com' ? 'source' : 'live'] = url;
     }
-    if (kind === 'post') {
-      const categories = (await readdir(join(base, 'categories')))
-        .filter((n) => n.endsWith('.json'))
-        .map((n) => n.slice(0, -5));
-      data.topicSlug = await field('Category (' + categories.join(', ') + ')');
-      data.summary = await field('One-sentence summary');
-      const input = await field('Body, or @path to a text file');
-      const body = input.startsWith('@')
-        ? await readFile(input.slice(1), 'utf8')
-        : input;
-      markdown =
-        '# ' +
-        title +
-        '\nCategory: ' +
-        data.topicSlug +
-        '\nSummary: ' +
-        data.summary +
-        '\n\n' +
-        body.trim() +
-        '\n';
-      data = parsePost(markdown);
-    }
     if (args.length)
       throw new Error(
         'Unexpected extra arguments. Quote text containing spaces.',
@@ -380,7 +386,7 @@ async function run() {
     const file = join(
       base,
       folders[kind],
-      slug + (kind === 'post' ? '.md' : '.json'),
+      slug + '.json',
     );
     if (
       (await readdir(join(base, folders[kind]))).includes(
@@ -396,7 +402,7 @@ async function run() {
       await validate(kind, slug, data);
     }
     const temp = file + '.' + randomUUID() + '.tmp';
-    await writeFile(temp, markdown ?? JSON.stringify(data, null, 2) + '\n', {
+    await writeFile(temp, JSON.stringify(data, null, 2) + '\n', {
       flag: 'wx',
     });
     try {

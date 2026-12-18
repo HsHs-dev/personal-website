@@ -4,12 +4,11 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { parsePost } from '../src/content/parsePost.ts';
 
-test('authoring books, projects, categories and posts uses independent files', async (t) => {
+test('authoring books, projects and garden notes uses independent files', async (t) => {
   const cwd = await mkdtemp(join(tmpdir(), 'hds-content-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));
-  for (const type of ['books', 'projects', 'categories', 'posts'])
+  for (const type of ['books', 'projects', 'garden'])
     await mkdir(join(cwd, 'content', type), { recursive: true });
   const script = resolve('scripts/content.mjs');
   const run = (...args) =>
@@ -22,24 +21,16 @@ test('authoring books, projects, categories and posts uses independent files', a
       'A useful tool.',
       'https://github.com/example/tool',
     ],
-    ['category', 'Fieldwork'],
-    [
-      'post',
-      'A Test Post',
-      'fieldwork',
-      'A short summary.',
-      '## First section\n\nOne paragraph.\n\nAnother paragraph.',
-    ],
+    ['plant', 'Debugging is a differential diagnosis: notes', 'essay', 'budding', 'Medicine, Systems'],
     ['check'],
   ]) {
     const result = run(...args);
     assert.equal(result.status, 0, result.stderr);
   }
-  assert.equal(
-    parsePost(await readFile(join(cwd, 'content/posts/a-test-post.md'), 'utf8'))
-      .sections[0][0],
-    'First section',
-  );
+  // A planted note: named after its main title, its header filled in, planted today.
+  const planted = await readFile(join(cwd, 'content/garden/debugging-is-a-differential-diagnosis.md'), 'utf8');
+  assert.match(planted, /^---\ntitle: Debugging is a differential diagnosis: notes\nkind: essay\nstage: budding\ntopics: \[Medicine, Systems\]\nplanted: \d{4}-\d{2}-\d{2}\n/);
+  assert.notEqual(run('plant', 'Debugging is a differential diagnosis').status, 0, 'the same note twice is refused');
   assert.equal(
     JSON.parse(
       await readFile(join(cwd, 'content/projects/a-test-project.json'), 'utf8'),
@@ -56,10 +47,14 @@ test('authoring books, projects, categories and posts uses independent files', a
     ).author,
     'An Author',
   );
-  assert.notEqual(
-    run('post', 'Invalid post', 'missing', 'Summary', 'Body').status,
-    0,
-  );
+  // A note with a mistake in its header stops the check, and says where.
+  await writeFile(join(cwd, 'content/garden/broken.md'), '---\ntitle: Broken\nstage: blooming\nplanted: yesterday\n---\nWords.\n');
+  const broken = run('check');
+  assert.notEqual(broken.status, 0);
+  assert.match(broken.stderr, /broken\.md: stage is seedling, budding or evergreen/);
+  assert.match(broken.stderr, /broken\.md: planted needs a date/);
+  // The old kinds point to the new way.
+  assert.match(run('post', 'Old', 'x').stderr, /npm run plant/);
 });
 
 test('a book added by ISBN gets its title, author, pages, shelf, the sharpest cover and a spine colour', async (t) => {

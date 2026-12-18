@@ -16,6 +16,7 @@
     "book": "node scripts/content.mjs book",
     "books": "node scripts/add-books.mjs",
     "cover": "node scripts/content.mjs cover",
+    "plant": "node scripts/content.mjs plant",
     "content:check": "node scripts/content.mjs check",
     "prebuild": "npm run content:check"
   },

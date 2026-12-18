@@ -2,9 +2,15 @@ import { expect, test } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const paths = ['/', '/about', '/work', '/library', '/garden', '/contact', '/accessibility', '/colophon'];
-for (const [folder, prefix] of Object.entries({ projects: '/work/', posts: '/garden/', categories: '/garden/topics/' })) {
-  for (const file of readdirSync('content/' + folder)) if (/\.(json|md)$/.test(file)) paths.push(prefix + file.replace(/\.[^.]+$/, ''));
+for (const file of readdirSync('content/projects')) if (file.endsWith('.json')) paths.push('/work/' + file.slice(0, -5));
+// Every garden note, and each topic once.
+const topics = new Set<string>();
+for (const file of readdirSync('content/garden').filter((name) => name.endsWith('.md'))) {
+  paths.push('/garden/' + file.slice(0, -3));
+  const line = /^topics: \[(.*)\]$/m.exec(readFileSync('content/garden/' + file, 'utf8'))?.[1] ?? '';
+  for (const name of line.split(',').map((t) => t.trim()).filter(Boolean)) topics.add(name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-'));
 }
+for (const topic of topics) paths.push('/garden/topics/' + topic);
 // Every book page is the same page: the ones most likely to break it are checked (the longest titles
 // and authors, Arabic ones, one with no cover, a square cover), not all hundred of them.
 const books = readdirSync('content/books').filter((file) => file.endsWith('.json')).map((file) => ({ slug: file.slice(0, -5), ...JSON.parse(readFileSync('content/books/' + file, 'utf8')) }));
@@ -167,7 +173,7 @@ test('work, books, and garden remain browsable as ordinary links', async ({ page
 
   await page.goto('/garden');
   await expect(page.getByRole('link', { name: 'Design', exact: true })).toBeVisible();
-  const note = page.locator('.note-list a').first();
+  const note = page.locator('.garden-list a').first();
   const path = await note.getAttribute('href');
   await note.click();
   await expect(page).toHaveURL(new RegExp(path!.replaceAll('/', '\\/') + '$'));
@@ -175,7 +181,7 @@ test('work, books, and garden remain browsable as ordinary links', async ({ page
 
 test('share metadata follows internal navigation and browser history', async ({ page }) => {
   await page.goto('/garden');
-  const link = page.locator('.note-list a').first();
+  const link = page.locator('.garden-list a').first();
   const path = await link.getAttribute('href');
   await link.click();
   const canonical = 'https://hshsdev.pages.dev' + path + '/';
@@ -245,6 +251,38 @@ test('the library is searched with Ctrl K, in English or Arabic, and the book fo
   await expect(search).toBeHidden();
   await expect(page.locator('.library-card h2')).toHaveText('The Art of Learning');
   await expect(page.locator('.library-heading')).not.toContainText('Reading');
+});
+
+test('the garden filters its notes, searches them with Ctrl K, and each note shows its stage, growth and links', async ({ page }) => {
+  await page.goto('/garden');
+  const rows = page.locator('.garden-list li');
+  const all = await rows.count();
+  expect(all).toBeGreaterThan(1);
+  // Only evergreens, then a kind with none: an empty bed says so.
+  await page.getByRole('button', { name: /Evergreens/ }).click();
+  await expect(page.getByRole('button', { name: /Evergreens/ })).toHaveAttribute('aria-pressed', 'true');
+  for (const pot of await page.locator('.garden-list .garden-pot').all()) await expect(pot).toHaveAttribute('aria-label', 'Evergreen');
+  await page.getByRole('button', { name: 'Trails' }).click();
+  await expect(page.locator('.garden-empty')).toBeVisible();
+  await page.getByRole('button', { name: 'Everything' }).click();
+  await page.getByRole('button', { name: 'All stages' }).click();
+  await expect(rows).toHaveCount(all);
+  // Search: Ctrl K (pressed again until the page has come alive), a word, Enter opens the note.
+  const search = page.getByRole('dialog', { name: 'Search the garden' });
+  await expect(async () => {
+    if (!(await search.isVisible())) await page.keyboard.press('Control+k');
+    await expect(search).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.keyboard.type('plants mean');
+  await expect(search.getByRole('option').first()).toContainText('About this garden');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/garden\/about-this-garden$/);
+  await expect(page.locator('main:not([hidden]) h1')).toHaveText('About this garden');
+  await expect(page.locator('.garden-note-tags .stamp')).toContainText('Evergreen');
+  await expect(page.getByRole('navigation', { name: 'In this note' })).toBeVisible();
+  await expect(page.getByLabel('How it has grown')).toContainText('Planted');
+  await page.getByRole('link', { name: '← The Garden' }).click();
+  await expect(page).toHaveURL(/\/garden$/);
 });
 
 test('the colophon is a wall of posters: each room, the typefaces, the colours and the sounds', async ({ page }) => {

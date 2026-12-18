@@ -24,7 +24,7 @@ Covers are saved as WebP up to 900 px tall; anything under 600 px is flagged as 
 
 Then commit the new file in `content/books` and its cover in `public/covers`, and push.
 
-Run `npm run add` in the repository root. Pick a book, project, category, or post. The command prints the new file. With `npm run dev` running, the entry appears immediately. The filename determines its permanent URL.
+Run `npm run add` in the repository root. Pick a book or project (Garden notes: see *The Garden* below). The command prints the new file. With `npm run dev` running, the entry appears immediately. The filename determines its permanent URL.
 
 ## Import from an ISBN or GitHub
 
@@ -37,11 +37,7 @@ Run `npm run add` in the repository root. Pick a book, project, category, or pos
 ```sh
 npm run add -- book "A Wizard of Earthsea" "Ursula K. Le Guin" "Fiction"
 npm run add -- project "Example project" "What someone can do with it." "https://example.com"
-npm run add -- category "Fieldwork"
-npm run add -- post "Making a field notebook" fieldwork "How I organize observations." "@draft.txt"
 ```
-
-A post also accepts a sentence in place of a file. Edit the resulting Markdown in `content/posts`. Keep its title, category slug, and summary above the first blank line. Use blank lines for paragraphs, `##` for sections, and `[label](/garden/)` for links. The summary also appears in the page's search and social metadata.
 
 Books need a title and author. Press Enter to use the General shelf. Each book is on one of the Library's three shelves (the Read, Reading and Want to read buttons on the Library page), set by `status` in its record: `"read"`, `"reading"` or `"want"` (want to read; new books start there). Move a book by changing that one word. Optional: `pages` (a number) sets how thick its spine is, and `spine` (a colour such as `"#7b5d2c"`) its colour; without one, a colour is picked from the title. To add a cover, place an image in `public/covers` and set `cover` in the book record to a path such as `/covers/earthsea.webp`. Add a one-line note to the optional `notes` field (it shows on the shelf beside the book, and on its page).
 
@@ -49,11 +45,63 @@ Books need a title and author. Press Enter to use the General shelf. Each book i
 
 Your reflections on a book go in a Markdown file beside its record, with the same name: `content/books/deep-work.md` for `content/books/deep-work.json`. On GitHub: open `content/books`, **Add file → Create new file**, name it, write, **Commit changes**; the site republishes on its own. It appears on the book's page under its title, and the book's card on the shelf says *Read my thoughts on it*.
 
-Write in plain paragraphs with an empty line between them. Also understood: `## Heading` and `### Smaller heading`, `> a quote` (add a last line `> — Who said it`), lines starting with `- ` or `1. ` for lists, `---` for a break, `**bold**`, `*italic*` and `[a link](https://…)`. Arabic paragraphs read right to left by themselves. `content/books/deep-work.md` shows all of it.
+It is written in the same Markdown as the Garden's notes (below): `content/books/deep-work.md` shows it, and `[[links]]` to notes work here too.
 
 Projects need a title, description and URL. A GitHub URL becomes the source link. A live URL opens the app. Edit the same JSON to add a second URL, technologies (`tech`), or a longer `detail` with a heading and explanation. Add a screenshot at `public/project-images/<slug>.webp` and set `detail.screenshot` to its alt text.
 
-Categories have their own URLs before the first post. Entries without an order appear alphabetically before numbered entries. Set a numeric `order` field or an `Order:` header in a post to curate the list.
+Entries without an order appear alphabetically before numbered entries. Set a numeric `order` field to curate a list.
+
+## The Garden
+
+Each note is one Markdown file in `content/garden`, named the way its web address will read: `content/garden/debugging-as-diagnosis.md` is `/garden/debugging-as-diagnosis`. Start one with
+
+```sh
+npm run plant -- "Debugging is a differential diagnosis" essay Medicine Systems
+```
+
+(on GitHub: **Add file → Create new file** in `content/garden`, and copy the header below). A note starts with a short header between two `---` lines; only `title` and `planted` are needed:
+
+```markdown
+---
+title: Debugging is a differential diagnosis
+kind: essay              # essay, note, log or trail (note if left out)
+stage: budding           # seedling, budding or evergreen (seedling if left out)
+topics: [Medicine, Systems]
+planted: 2026-12-02
+tended: 2026-12-16       # the last time you worked on it (else the newest "grew" date, else planted)
+summary: One line for the index and for links (else the note's first lines).
+sure: How sure I am, and what it rests on. (Shown at the top as "How sure I am".)
+featured: true           # shown large at the top of the Garden
+grew:
+  - 2026-12-16 budding: Added the three habits
+  - 2026-12-09: Linked the pathology note
+---
+
+The note, in Markdown.
+```
+
+Everything you see on a note's page comes from this: the stage's stamp, the kind and topics, the dates and reading time, *How sure I am*, *How it has grown* (from `grew`, ending where it was planted), *In this note* (from its `##` headings), and *Notes that link here* (found by itself, from the other notes' links). When a note grows, change `stage`, and add a `grew` line saying what changed.
+
+**Writing.** Plain paragraphs with an empty line between them, and:
+
+| Write | For |
+|---|---|
+| `## Heading`, `### Smaller heading` | sections (each `##` goes into *In this note*) |
+| `[[Another note]]` or `[[another-note\|its words]]` | a link to another note, by its title or file name; or to a book in the Library, by its title. Pointing at it shows a peek at the note. A link to a note not written yet shows as *not planted yet* |
+| `> a quote` and a last line `> — Who said it` | a quote |
+| `- a list`, `1. a numbered list` | lists |
+| three backticks and a language (```` ```c ````), the code, three backticks | code, kept exactly as written |
+| `` `code` `` | code inside a sentence |
+| `![What it shows](drawing.png "A caption")` on its own line | a picture from `public/garden/images` |
+| `**bold**`, `*italic*`, `[a link](https://…)`, `---` | the usual |
+
+Arabic paragraphs and headings read right to left by themselves.
+
+**Drawings.** An essay's header is a drawing named like the note: `public/garden/covers/debugging-as-diagnosis.png` (or `.jpg`, `.webp`, `.svg`). Drop it in and it appears, on the note's page and on its card; until then the card shows a sketch saying a drawing is coming. Export drawings about 1600 px wide (the check warns about files over 900 KB). Pictures inside notes go in `public/garden/images`.
+
+**Now.** `content/now.md` is the *Now* card on the Garden's front page: an `updated: 2026-12-18` line, then one `Label: what` per line. What you're reading comes from the Library's *Reading* shelf by itself.
+
+**Checks.** `npm run content:check` (it also runs before every build) stops on a mistake in a note's header, saying which file and line, and notes links to notes that don't exist yet. The Garden's feed is `/garden/feed.xml`.
 
 ## Preview and publish
 

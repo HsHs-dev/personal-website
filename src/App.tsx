@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { books, notes, projects, topics } from './content/house';
+import { books, garden, projects } from './content/house';
 import { metadata } from './content/metadata';
 import { HouseCorner, RoomExit, RoomLightChain } from './site/HouseCorner';
 import { AboutJourney } from './site/about/AboutJourney';
 import { Contact } from './site/Postcard';
-import { Book, Garden, Library, Note, Project, Work } from './site/Rooms';
+import { Book, Library, Project, Work } from './site/Rooms';
+import { GardenIndex } from './site/garden/GardenIndex';
+import { GardenNote } from './site/garden/GardenNote';
 import { Accessibility, Colophon, Missing } from './site/Utilities';
 import { useRoute } from './site/useRoute';
 import { installSoundListeners } from './site/sound';
@@ -64,7 +66,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
       case '/about': return <AboutJourney />;
       case '/work': return <Work />;
       case '/library': return <Library />;
-      case '/garden': return <Garden />;
+      case '/garden': return <GardenIndex />;
       case '/contact': return <Contact />;
       case '/accessibility': return <Accessibility />;
       case '/colophon': return <Colophon />;
@@ -73,10 +75,10 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
     if (project) return <Project project={project} />;
     const book = books.find((item) => path === '/library/' + item.slug);
     if (book) return <Book book={book} />;
-    const note = notes.find((item) => path === '/garden/' + item.slug);
-    if (note) return <Note note={note} />;
-    const topic = topics.find((item) => path === '/garden/topics/' + item.slug);
-    return topic ? <Garden topic={topic.slug} /> : <Missing />;
+    const note = garden.notes.find((item) => path === '/garden/' + item.slug);
+    if (note) return <GardenNote key={note.slug} note={note} />;
+    const topic = garden.topics.find((item) => path === '/garden/topics/' + item.slug);
+    return topic ? <GardenIndex key={topic.slug} topic={topic.slug} /> : <Missing />;
   }
 
   return (

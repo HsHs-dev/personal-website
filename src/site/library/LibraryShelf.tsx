@@ -160,7 +160,7 @@ export function LibraryShelf() {
       setCurrent((k) => Math.min(Math.max(0, count - 1), Math.max(0, k + direction)));
     };
     const wheel = (event: WheelEvent) => {
-      if ((event.target as HTMLElement).closest('.library-index, .library-search') || event.ctrlKey) return;
+      if ((event.target as HTMLElement).closest('.library-index, .site-search') || event.ctrlKey) return;
       event.preventDefault();
       const now = performance.now();
       const raw = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
@@ -185,7 +185,7 @@ export function LibraryShelf() {
   // on); a tap on a spine draws that book out.
   const swipe = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null);
   const onPointerDown = (event: ReactPointerEvent) => {
-    if (event.pointerType === 'mouse' || (event.target as HTMLElement).closest('.library-index, .library-views, .library-details, .library-search')) return;
+    if (event.pointerType === 'mouse' || (event.target as HTMLElement).closest('.library-index, .library-views, .library-details, .site-search')) return;
     swipe.current = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: false };
   };
   const onPointerMove = (event: ReactPointerEvent) => {
@@ -338,7 +338,7 @@ export function LibraryShelf() {
             );
           })}
           <span className="library-views-rule" aria-hidden="true" />
-          <button type="button" className="library-search-open" onClick={() => { setIndexOpen(false); setSearching(true); }} data-press="hi75-soft" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /" aria-label="Search books" title={'Search books (' + shortcut + ')'}>
+          <button type="button" className="site-search-open" onClick={() => { setIndexOpen(false); setSearching(true); }} data-press="hi75-soft" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /" aria-label="Search books" title={'Search books (' + shortcut + ')'}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
             <kbd aria-hidden="true">{shortcut}</kbd>
           </button>

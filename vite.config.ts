@@ -1,10 +1,44 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import type { Plugin } from 'vite'
+import { existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+
+/**
+ * The Garden's drawings, by name: every picture in public/garden/covers (a note's header, named like
+ * the note) and public/garden/images (pictures inside notes), as `virtual:garden-files`. Listed when the
+ * site is built, so adding a drawing needs no other change.
+ */
+function gardenFiles(): Plugin {
+  const id = 'virtual:garden-files'
+  const pictures = /\.(png|jpe?g|webp|avif|gif|svg)$/i
+  const list = (folder: string) => {
+    const path = fileURLToPath(new URL('./public/garden/' + folder, import.meta.url))
+    return existsSync(path) ? readdirSync(path).filter((name) => pictures.test(name)).sort() : []
+  }
+  return {
+    name: 'garden-files',
+    resolveId: (source) => (source === id ? '\0' + id : undefined),
+    load(resolved) {
+      if (resolved !== '\0' + id) return
+      const covers = Object.fromEntries(list('covers').map((name) => [name.replace(pictures, ''), '/garden/covers/' + name]))
+      return 'export default ' + JSON.stringify({ covers, images: list('images') })
+    },
+    configureServer(server) {
+      // A drawing added while the site runs locally shows on the next reload.
+      server.watcher.add(fileURLToPath(new URL('./public/garden', import.meta.url)))
+      server.watcher.on('all', (_, file) => {
+        if (!/[\\/]public[\\/]garden[\\/]/.test(file)) return
+        const module = server.moduleGraph.getModuleById('\0' + id)
+        if (module) server.moduleGraph.invalidateModule(module)
+      })
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), gardenFiles()],
   build: {
     rollupOptions: {
       input: fileURLToPath(new URL('./index.html', import.meta.url)),

@@ -1,7 +1,11 @@
-# Colors that travel between rooms
-Category: design
-Summary: Why a reading surface changes from warm paper to pond green at the garden door.
-Order: 2
+---
+title: Colors that travel between rooms
+kind: note
+stage: evergreen
+topics: [Design]
+planted: 2026-11-30
+summary: Why a reading surface changes from warm paper to pond green at the garden door.
+---
 
 ## Giving a color a job
 

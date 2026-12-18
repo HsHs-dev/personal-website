@@ -1,0 +1,206 @@
+/* The Garden: a greenhouse journal. Sage paper and pond-green ink by day, moonlit by night; terracotta
+   for the kind of note; plants for how grown it is. Fraunces (soft) for headings, Caveat for the hand. */
+@import '@fontsource-variable/fraunces/soft.css';
+@import '@fontsource-variable/fraunces/soft-italic.css';
+@import '@fontsource-variable/caveat';
+
+.site[data-room="garden"] {
+  --page: #eef0e2; --surface: #f7f8ee; --ink: #173a33; --muted: #4f6a5e; --line: #c9d2bd; --accent: #173a33; --soft-accent: #dfe7cf; --honey: #e7c06a;
+  --g-leaf: #3f7a4a; --g-terra: #a85a32; --g-paper: #f7f3e6; --g-paper-edge: #ddd6bf; --g-pot: #dfe7cf; --g-wiki: #cfe0b4; --g-ever: #173a33; --g-ever-ink: #f4f1e4; --g-ever-leaf: #a9d1a0; --g-shadow: rgb(23 58 51 / 0.55);
+  background: var(--page);
+}
+:root[data-theme="dark"] .site[data-room="garden"] {
+  --g-leaf: #8fd19e; --g-terra: #f0a27a; --g-paper: #16302a; --g-paper-edge: #0a1614; --g-pot: #183a30; --g-wiki: #24503e; --g-ever: #a5e6b6; --g-ever-ink: #0c1a1a; --g-ever-leaf: #1d5a3c; --g-shadow: rgb(0 0 0 / 0.7);
+}
+
+.garden { position: relative; max-width: 1120px; margin: 0 auto; padding: 72px 32px 96px; box-sizing: border-box; color: var(--ink); }
+.garden h1, .garden h2 { font-family: 'Fraunces Variable', Georgia, serif; font-variation-settings: 'SOFT' 100; color: var(--ink); }
+.garden a { color: var(--ink); }
+.garden-hand, .garden-now-title { font: 600 1.6rem/1 'Caveat Variable', cursive; color: var(--g-terra); }
+
+/* ——— The index ——— */
+.garden-head { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-end; justify-content: space-between; }
+.garden-intro { flex: 1 1 520px; min-width: 0; }
+.garden-eyebrow { margin: 0 0 14px; font: 600 0.75rem/1 system-ui, sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+.garden-eyebrow a { color: var(--muted); }
+.garden-intro h1 { margin: 0; font-size: clamp(3.2rem, 8vw, 5.5rem); font-weight: 600; line-height: 0.95; letter-spacing: -0.02em; outline: none; }
+.garden-lead { max-width: 34em; margin: 20px 0 0; font: 400 clamp(1.1rem, 1.8vw, 1.3rem)/1.5 'Fraunces Variable', Georgia, serif; color: color-mix(in srgb, var(--ink) 85%, var(--page)); }
+.garden-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 18px 0 0; font-size: 0.9rem; color: var(--muted); }
+.garden-stats strong { color: var(--ink); }
+.garden-stats a { color: var(--muted); }
+
+.garden-now { position: relative; flex: 0 1 320px; padding: 22px 24px 20px; background: var(--g-paper); border-radius: 4px; box-shadow: 0 1px 0 var(--g-paper-edge), 0 14px 30px -18px var(--g-shadow); transform: rotate(1.2deg); }
+.garden-now::before { content: ''; position: absolute; top: -10px; left: 50%; width: 70px; height: 20px; margin-left: -35px; background: rgb(214 196 150 / 0.7); transform: rotate(-3deg); }
+.garden-now-title { margin: 0 0 12px; }
+.garden-now dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; margin: 0; font-size: 0.9rem; }
+.garden-now dl > div { display: contents; }
+.garden-now dt { color: var(--muted); }
+.garden-now dd { margin: 0; }
+.garden-now a { text-decoration: none; }
+.garden-now a:hover { text-decoration: underline; }
+.garden-now .is-arabic { font: 700 1.05rem/1.2 'Aref Ruqaa', serif; }
+
+.garden-filters { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; margin-top: 56px; padding: 18px 0; border-block: 1px solid var(--line); }
+.garden-filters [role="group"] { display: flex; flex-wrap: wrap; gap: 8px; }
+.garden-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font: 500 0.875rem/1 system-ui, sans-serif; cursor: pointer; transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease; }
+.garden-chip:hover { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 40%, var(--line)); }
+.garden-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--page); }
+.garden-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.garden-search-open { gap: 10px; padding-right: 8px; }
+.garden-search-open kbd { padding: 3px 6px; border-radius: 6px; background: var(--soft-accent); font: 600 0.7rem/1 system-ui, sans-serif; color: var(--muted); }
+.garden-topics { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.9rem; }
+.garden-topics a { color: var(--muted); text-underline-offset: 4px; }
+.garden-topics a[aria-current="page"] { color: var(--ink); font-weight: 600; text-decoration-color: var(--g-terra); text-decoration-thickness: 2px; }
+
+.garden-featured { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 48px; }
+.garden-card { flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 6px; background: var(--surface); box-shadow: 0 1px 0 var(--line), 0 18px 40px -26px var(--g-shadow); text-decoration: none; transition: transform 300ms var(--ease-out), box-shadow 300ms var(--ease-out); }
+.garden-card:hover { transform: translateY(-3px); box-shadow: 0 1px 0 var(--line), 0 26px 50px -26px var(--g-shadow); }
+.garden-card-art { display: block; height: 220px; overflow: hidden; background: var(--g-ever); }
+/* One note to start with: drawing and words side by side. */
+@media (min-width: 761px) {
+  .garden-featured > .garden-card:only-child { flex-direction: row; }
+  .garden-featured > .garden-card:only-child .garden-card-art { flex: 0 0 52%; height: auto; min-height: 260px; }
+  .garden-featured > .garden-card:only-child .garden-card-body { justify-content: center; padding: 32px 36px; }
+}
+.garden-card-body { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px 26px; }
+.garden-card-title { font: 600 2rem/1.1 'Fraunces Variable', Georgia, serif; font-variation-settings: 'SOFT' 100; color: var(--ink); }
+.garden-card-summary { font-size: 1rem; line-height: 1.55; color: color-mix(in srgb, var(--ink) 80%, var(--page)); }
+.garden-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+.garden-meta .plant { color: var(--g-leaf); }
+
+.garden-cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sketch-ground { fill: var(--g-ever); }
+.sketch-line { fill: none; stroke: #7fb08a; stroke-width: 1.6; opacity: 0.85; }
+.sketch-line.is-gold { stroke: #e7c06a; }
+.sketch-dot { fill: #e7c06a; }
+.garden-sketch { position: relative; display: block; background: var(--g-ever); }
+.garden-sketch svg { display: block; width: 100%; height: 100%; }
+.sketch-note { position: absolute; right: 18px; bottom: 12px; font: 600 1.6rem/1 'Caveat Variable', cursive; color: #f4f1e4; }
+:root[data-theme="dark"] .sketch-ground { fill: #102a24; }
+
+.garden-list { margin-top: 64px; }
+.garden-list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 10px; }
+.garden-list-head h2 { margin: 0; font-size: 1.9rem; font-weight: 600; }
+.garden-list-head p { margin: 0; font: 600 1.4rem/1 'Caveat Variable', cursive; color: var(--g-terra); }
+.garden-list ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.garden-list li { border-bottom: 1px solid var(--line); }
+.garden-list li > a { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 16px 12px; text-decoration: none; border-radius: 6px; transition: background-color 160ms ease; }
+.garden-list li > a:hover { background: var(--soft-accent); }
+.garden-pot { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--g-pot); color: var(--g-leaf); }
+.garden-pot.is-seedling { background: transparent; border: 1px dashed color-mix(in srgb, var(--g-leaf) 70%, transparent); }
+.garden-pot.is-evergreen { background: var(--g-ever); color: var(--g-ever-leaf); }
+.site-search .garden-pot { width: 32px; height: 32px; }
+.garden-row-text { flex: 1 1 320px; min-width: 0; }
+.garden-row-title { display: block; font: 600 1.3rem/1.25 'Fraunces Variable', Georgia, serif; }
+.garden-row-line { display: block; margin-top: 3px; font-size: 0.875rem; color: var(--muted); }
+.garden-row-kind { flex: none; min-width: 64px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--g-terra); }
+.garden-row-date { flex: none; min-width: 110px; text-align: right; font-size: 0.8rem; color: var(--muted); }
+.garden-empty { margin: 24px 0; font: italic 400 1.2rem/1.4 'Fraunces Variable', Georgia, serif; color: var(--muted); }
+
+/* ——— The stamps ——— */
+.stamp { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border-radius: 999px; font-size: 0.875rem; font-weight: 600; line-height: 1; background: var(--g-pot); color: var(--g-leaf); }
+.stamp.is-seedling { padding: 5px 13px 5px 7px; background: var(--surface); border: 1px dashed color-mix(in srgb, var(--g-leaf) 70%, transparent); }
+.stamp.is-evergreen { background: var(--g-ever); color: var(--g-ever-ink); }
+.stamp.is-evergreen .plant { color: var(--g-ever-leaf); }
+.stamp-words { font-weight: 400; color: var(--muted); }
+.stamp.is-evergreen .stamp-words { color: color-mix(in srgb, var(--g-ever-ink) 75%, var(--g-ever)); }
+.stage-key { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.stage-key li { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; color: var(--muted); }
+
+/* ——— A note ——— */
+.garden-note { padding-top: 48px; }
+.garden-back { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+.garden-back a { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.95rem; text-decoration: none; color: var(--muted); }
+.garden-back a:hover { color: var(--ink); }
+.garden-note-head { max-width: 820px; margin-top: 28px; }
+.garden-note-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0; }
+.garden-note-tags a { font-size: 0.875rem; color: var(--muted); }
+.garden-kind { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--g-terra); }
+.garden-note-head h1 { margin: 22px 0 0; font-size: clamp(2.4rem, 6vw, 4.25rem); font-weight: 600; line-height: 1.02; letter-spacing: -0.015em; text-wrap: balance; outline: none; }
+.garden-dates { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 18px 0 0; font-size: 0.875rem; color: var(--muted); }
+.garden-dates time { color: var(--ink); }
+.garden-note-cover { margin: 36px 0 0; overflow: hidden; border-radius: 8px; box-shadow: 0 18px 40px -26px var(--g-shadow); }
+.garden-note-cover .garden-cover { height: auto; max-height: 560px; }
+.garden-note-cover .garden-sketch { aspect-ratio: 520 / 220; }
+
+.garden-note-body { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; margin-top: 44px; }
+.garden-note-text { flex: 999 1 560px; min-width: 0; max-width: 680px; }
+.garden-sure { margin: 0 0 36px; padding: 20px 24px 18px; border-radius: 4px; background: var(--g-paper); box-shadow: 0 1px 0 var(--g-paper-edge); }
+.garden-sure p { margin: 0; font-size: 1rem; line-height: 1.6; }
+.garden-sure .garden-hand { margin-bottom: 6px; font-size: 1.6rem; line-height: 1; }
+.garden-note-side { position: sticky; top: 32px; flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 28px; font-size: 0.875rem; }
+.garden-side-title { margin: 0 0 12px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.garden-toc { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.garden-toc a { text-decoration: none; }
+.garden-toc a:hover { text-decoration: underline; }
+.garden-growth { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0 0 0 18px; list-style: none; border-left: 2px solid var(--line); }
+.garden-growth li { position: relative; }
+.garden-growth li::before { content: ''; position: absolute; left: -25px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); box-shadow: 0 0 0 3px var(--page); }
+.garden-growth li.is-latest::before { background: var(--g-leaf); }
+.garden-growth strong { display: block; }
+.garden-growth span { color: var(--muted); }
+
+/* The note's words. */
+.garden-prose { font-size: 1.125rem; line-height: 1.75; color: color-mix(in srgb, var(--ink) 92%, var(--page)); }
+.garden-prose > :first-child { margin-top: 0; }
+.garden-prose p, .garden-prose ul, .garden-prose ol { margin: 0 0 1.2em; }
+.garden-prose h2 { margin: 1.6em 0 0.5em; font-size: 2rem; font-weight: 600; line-height: 1.15; scroll-margin-top: 24px; }
+.garden-prose h3 { margin: 1.4em 0 0.4em; font: 600 1.35rem/1.25 'Fraunces Variable', Georgia, serif; scroll-margin-top: 24px; }
+.garden-prose h2:dir(rtl), .garden-prose h3:dir(rtl) { font-family: 'Aref Ruqaa', serif; }
+.garden-prose [dir="auto"]:dir(rtl) { text-align: right; }
+.garden-prose ul, .garden-prose ol { padding-inline-start: 1.3em; }
+.garden-prose li + li { margin-top: 0.3em; }
+.garden-prose li::marker { color: var(--g-leaf); }
+.garden-prose a:not(.wiki-link) { text-decoration-color: var(--g-terra); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.garden-prose hr { width: 60px; margin: 2.2em auto; border: 0; border-top: 2px solid var(--honey); }
+.garden-prose code { padding: 0.1em 0.35em; border-radius: 4px; background: var(--soft-accent); font: 0.88em/1.4 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; }
+.md-code { margin: 0 0 1.4em; padding: 18px 20px; overflow-x: auto; border-radius: 8px; background: #102a24; color: #e3efe4; font: 0.9rem/1.6 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; tab-size: 2; }
+.md-code code { padding: 0; background: none; font: inherit; }
+.md-code:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.garden-prose .md-quote { margin: 1.8em 0; padding-inline-start: 22px; border-inline-start: 3px solid var(--honey); }
+.garden-prose .md-quote blockquote { margin: 0; font: italic 400 1.6rem/1.35 'Fraunces Variable', Georgia, serif; color: var(--ink); }
+.garden-prose .md-quote blockquote p { margin: 0; }
+.garden-prose .md-quote figcaption { margin-top: 8px; font-size: 0.875rem; color: var(--muted); }
+.garden-prose .md-picture { margin: 2em 0; }
+.garden-prose .md-picture img { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 6px; }
+.garden-prose .md-picture figcaption { margin-top: 10px; text-align: center; font: 600 1.25rem/1.3 'Caveat Variable', cursive; color: var(--muted); }
+
+/* [[Links]]: a soft green highlight that fills on hover, with a leaf. */
+.wiki-link { padding: 0 2px; border-radius: 2px; color: var(--ink); text-decoration: none; background: linear-gradient(var(--g-wiki), var(--g-wiki)) 0 100% / 100% 35% no-repeat; transition: background-size 220ms var(--ease-out); }
+.wiki-link:hover, .wiki-link:focus-visible { background-size: 100% 100%; }
+.wiki-link::before { content: '❧ '; font-size: 0.8em; color: var(--g-leaf); }
+.wiki-link.is-book::before { content: ''; display: inline-block; width: 0.45em; height: 0.68em; margin: 0 0.35em 0 0.1em; border: 1.5px solid var(--g-leaf); border-left-width: 3px; border-radius: 1px 2px 2px 1px; vertical-align: -0.02em; }
+.wiki-link.is-missing { background: none; border-bottom: 1px dashed var(--muted); color: var(--muted); cursor: help; }
+.wiki-link.is-missing::before { content: '· '; }
+.garden-peek { position: fixed; z-index: 800; display: flex; flex-direction: column; gap: 6px; width: 340px; max-width: calc(100vw - 24px); padding: 18px 20px; border-radius: 6px; background: var(--surface); box-shadow: 0 2px 0 var(--line), 0 24px 50px -20px var(--g-shadow); font-size: 0.875rem; line-height: 1.55; pointer-events: none; animation: garden-peek 180ms var(--ease-out) both; }
+.garden-peek.is-above { transform: translateY(-100%); }
+@keyframes garden-peek { from { opacity: 0; translate: 0 4px; } }
+.garden-peek-title { font: 600 1.2rem/1.2 'Fraunces Variable', Georgia, serif; color: var(--ink); }
+.garden-peek-summary { color: color-mix(in srgb, var(--ink) 80%, var(--page)); }
+
+.garden-backlinks { margin-top: 72px; padding-top: 32px; border-top: 1px solid var(--line); }
+.garden-backlinks h2 { margin: 0 0 6px; font-size: 1.75rem; font-weight: 600; }
+.garden-backlinks-lead { margin: 0 0 22px; font-size: 0.95rem; color: var(--muted); }
+.garden-backlink-cards { display: flex; flex-wrap: wrap; gap: 20px; }
+.garden-backlink-cards > a { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; border-radius: 6px; background: var(--surface); box-shadow: 0 1px 0 var(--line); text-decoration: none; transition: transform 240ms var(--ease-out); }
+.garden-backlink-cards > a:hover { transform: translateY(-2px); }
+.garden-backlink-title { font: 600 1.25rem/1.25 'Fraunces Variable', Georgia, serif; }
+.garden-backlink-context { font-size: 0.95rem; line-height: 1.55; color: color-mix(in srgb, var(--ink) 80%, var(--page)); }
+
+/* A book's page: the notes that mention it. */
+.book-mentions ul { padding-left: 1.2em; }
+
+@media (max-width: 760px) {
+  .garden { padding: 56px 20px 80px; }
+  .garden-now { transform: none; flex-basis: 100%; }
+  .garden-card-art { height: 180px; }
+  .garden-row-date { min-width: 0; text-align: left; }
+  .garden-note-side { position: static; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .garden-card, .garden-backlink-cards > a, .wiki-link { transition: none; }
+  .garden-card:hover, .garden-backlink-cards > a:hover { transform: none; }
+  .garden-peek { animation: none; }
+}
+/* Touch screens have no Ctrl key: the search button shows no shortcut there. */
+@media (hover: none) { .garden-search-open kbd { display: none; } .garden-search-open { padding-right: 14px; } }
