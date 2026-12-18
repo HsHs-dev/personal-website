@@ -43,12 +43,14 @@ function records<T extends RecordBase>(files: Record<string, T>) {
         (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title),
     );
 }
+// A book's reflections, if written: content/books/<book>.md beside its record, in Markdown.
+const reflections = import.meta.glob<string>('../../content/books/*.md', { eager: true, query: '?raw', import: 'default' });
 export const books = records(
   import.meta.glob<Book>('../../content/books/*.json', {
     eager: true,
     import: 'default',
   }),
-);
+).map((book) => ({ ...book, reflection: reflections['../../content/books/' + book.slug + '.md'] as string | undefined }));
 export const projects = records(
   import.meta.glob<Project>('../../content/projects/*.json', {
     eager: true,

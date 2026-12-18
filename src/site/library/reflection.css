@@ -1,0 +1,20 @@
+/* A book's reflections: an essay under its title, in a comfortable measure. */
+.reflection { max-width: 66ch; margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line); font-size: 1.05rem; line-height: 1.7; }
+.reflection > :first-child { margin-top: 0; }
+.reflection p, .reflection ul, .reflection ol { margin: 0 0 1.1em; }
+.reflection h2 { margin: 1.8em 0 0.5em; font: 600 1.7rem/1.15 'Cormorant Garamond', 'Aref Ruqaa', Georgia, serif; }
+.reflection h3 { margin: 1.5em 0 0.4em; font: 600 1.2rem/1.25 'Cormorant Garamond', 'Aref Ruqaa', Georgia, serif; }
+.reflection ul, .reflection ol { padding-inline-start: 1.3em; }
+.reflection li + li { margin-top: 0.3em; }
+.reflection li::marker { color: var(--honey, #c48a2c); }
+.reflection a { text-decoration-color: var(--honey, #c48a2c); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.reflection hr { width: 60px; margin: 2.2em auto; border: 0; border-top: 2px solid var(--honey, #c48a2c); }
+.reflection-quote { margin: 1.8em 0; padding-inline-start: 22px; border-inline-start: 3px solid var(--honey, #c48a2c); }
+.reflection-quote blockquote { margin: 0; font: italic 500 1.45rem/1.35 'Cormorant Garamond', 'Aref Ruqaa', Georgia, serif; }
+.reflection-quote blockquote p { margin: 0; }
+.reflection-quote figcaption { margin-top: 8px; font-size: 0.85rem; letter-spacing: 0.04em; color: var(--muted); }
+/* Arabic paragraphs and headings read and align right to left. */
+.reflection [dir='auto']:dir(rtl) { text-align: right; }
+.reflection h2:dir(rtl), .reflection h3:dir(rtl) { font-family: 'Aref Ruqaa', serif; }
+.reflection-quote:has(blockquote:dir(rtl)) { padding-inline-start: 0; padding-right: 22px; border-inline-start: 0; border-right: 3px solid var(--honey, #c48a2c); }
+.reflection-quote blockquote:dir(rtl) { font-style: normal; font-family: 'Aref Ruqaa', serif; }

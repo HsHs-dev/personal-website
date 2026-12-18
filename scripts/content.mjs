@@ -215,6 +215,11 @@ async function run() {
   }
   if (operation === 'cover') return replaceCover(args, coverSource);
   if (operation === 'check') {
+    // A book's reflections (content/books/<book>.md) belong to a book on the shelves.
+    const bookFiles = await readdir(join(base, 'books'));
+    for (const name of bookFiles.filter((file) => file.endsWith('.md')))
+      if (!bookFiles.includes(name.slice(0, -3) + '.json'))
+        throw new Error('content/books/' + name + ': reflections for a book that is not on the shelves (no ' + name.slice(0, -3) + '.json)');
     for (const [kind, folder] of Object.entries(folders)) {
       for (const name of await readdir(join(base, folder))) {
         const extension = kind === 'post' ? '.md' : '.json';

@@ -242,7 +242,7 @@ export function LibraryShelf() {
                 {book.group && book.group !== 'General' && <div><dt>Group</dt><dd>{book.group}</dd></div>}
               </dl>
               {book.notes && <blockquote dir="auto">“{book.notes}”</blockquote>}
-              <a className="library-open" href={'/library/' + book.slug}>Open its page <span aria-hidden="true">→</span></a>
+              <a className="library-open" href={'/library/' + book.slug}>{book.reflection ? 'Read my thoughts on it' : 'Open its page'} <span aria-hidden="true">→</span></a>
             </div>
           )}
         </header>

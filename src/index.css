@@ -231,7 +231,7 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 .project-detail-image figcaption { margin-top: 8px; color: var(--muted); font-size: .9rem; }
 .book-detail { display: grid; grid-template-columns: 180px 1fr; gap: 40px; align-items: start; }
 .book-detail [dir="auto"], .book-link [dir="auto"] { text-align: left; }
-.book-detail-cover { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 2px #0000001f, 0 10px 24px -10px #00000059; }
+.book-detail-cover { position: sticky; top: 96px; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 2px #0000001f, 0 10px 24px -10px #00000059; }
 .copy-control { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .copy-control [role="status"] { color: var(--muted); font-size: .9rem; }
 .contact-email { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 32px 0 48px; }
@@ -253,7 +253,7 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
   .index-list { grid-template-columns: 1fr; }
   .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .book-detail { grid-template-columns: 1fr; gap: 24px; }
-  .book-detail-cover { max-width: 160px; }
+  .book-detail-cover { position: static; max-width: 160px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

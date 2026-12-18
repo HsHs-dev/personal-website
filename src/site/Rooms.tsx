@@ -1,3 +1,4 @@
+import { Reflection } from './library/Reflection';
 import { LibraryShelf } from './library/LibraryShelf';
 import { workbench } from '../content/workbench';
 import { books, notes, projects, topics } from '../content/house';
@@ -81,7 +82,8 @@ export function Book({ book }: { book: typeof books[number] }) {
         <h1 tabIndex={-1} dir="auto">{book.title}</h1>
         <p className="lead" dir="auto">{book.author}</p>
         <p className="book-shelf">{{ read: 'On the Read shelf', reading: 'Reading it now', want: 'On the Want to read pile' }[book.status ?? 'read']}</p>
-        {book.notes && <section><h2>Reading notes</h2><p>{book.notes}</p></section>}
+        {book.notes && <section><h2>Reading notes</h2><p dir="auto">{book.notes}</p></section>}
+        {book.reflection && <Reflection text={book.reflection} />}
         <p><a href="/library">Back to the library</a></p>
       </div>
     </article>
