@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { KeyboardEvent, ReactNode } from 'react';
 import type { Hit } from './search';
 import './search.css';
@@ -68,7 +69,11 @@ export function SearchDialog<T>({
     }
   };
 
-  return (
+  // Out of the room's own layer (at night each room's main is a layer of its own), so the dialog sits
+  // above the room's fixed controls (the little door, the light chain, the sound button), and inside
+  // .site so it keeps the room's colours.
+  const host = typeof document === 'undefined' ? null : document.querySelector('.site') ?? document.body;
+  const dialog = (
     <div className="site-search" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="site-search-box" role="dialog" aria-modal="true" aria-label={label} onKeyDown={onKey}>
         <div className="site-search-field">
@@ -122,6 +127,7 @@ export function SearchDialog<T>({
       </div>
     </div>
   );
+  return host ? createPortal(dialog, host) : dialog;
 }
 
 /** A text with its matched parts marked. */

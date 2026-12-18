@@ -38,6 +38,7 @@ function stepSpring(s: Spring, k: number, dt: number) {
 export function LibraryShelf() {
   const stage = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLUListElement>(null);
+  const details = useRef<HTMLElement>(null);
   const slots = useRef<(HTMLLIElement | null)[]>([]);
   const [filter, setFilter] = useState<BookStatus | null>(null);
   const [current, setCurrent] = useState(0);
@@ -107,7 +108,21 @@ export function LibraryShelf() {
       line.style.transform = `translateX(${pan.x.toFixed(1)}px)`;
       // Where a book goes when it is out: in front of the shelf, right of the middle, at eye height.
       const wide = m!.stageW > 760;
-      const targetX = m!.stageW * (wide ? 0.6 : 0.5), targetY = m!.stageH * (wide ? 0.41 : 0.5), lift = wide ? 440 : 280;
+      // How far it comes towards the eye: less on a short phone, where there is less room for it.
+      const targetX = m!.stageW * (wide ? 0.6 : 0.5), lift = wide ? 440 : m!.stageH < 700 ? 180 : 280;
+      let targetY = m!.stageH * (wide ? 0.41 : 0.5);
+      // On a narrow screen the book comes out under the card, not over it: its top just clear of the
+      // card's last line, however many lines the title takes. Brought towards the eye it looks larger
+      // than on the shelf (the stage's perspective is 1200px), so that is allowed for.
+      const card = details.current;
+      if (!wide && card) {
+        const shelfH = slots.current.find(Boolean)?.offsetHeight ?? 0;
+        const half = (shelfH * 1200 / (1200 - lift)) / 2;
+        targetY = Math.max(targetY, card.offsetTop + card.offsetHeight + 16 + half);
+        // and never down onto the bar of shelves at the bottom.
+        const bar = view.querySelector<HTMLElement>('.library-views');
+        if (bar) targetY = Math.min(targetY, bar.getBoundingClientRect().top - view.getBoundingClientRect().top - 12 - half);
+      }
       for (const [at, s] of books) {
         if (still) { s.x = s.to; s.v = 0; } else moving = stepSpring(s, SPRING_BOOK, dt) || moving;
         const slot = slots.current[at];
@@ -258,7 +273,7 @@ export function LibraryShelf() {
           <span className="library-wainscot" />
         </div>
 
-        <header className="library-details" aria-live="polite">
+        <header ref={details} className="library-details" aria-live="polite">
           <h1 className="library-heading" tabIndex={-1}>Library{shelf && <> · {shelf.button}</>} <span>· {count ? two(current + 1) : '00'} / {two(count)}</span></h1>
           {!count && <p className="library-empty">{shelf?.empty}</p>}
           {book && (
@@ -333,7 +348,7 @@ export function LibraryShelf() {
             const total = shelved.filter((other) => statusOf(other) === item.status).length;
             return (
               <button key={item.status} type="button" aria-pressed={filter === item.status} onClick={() => choose(item.status)} data-press="hi75-soft">
-                {item.button} <span className="library-views-count">{total}</span>
+                {item.short ? <><span className="library-views-long">{item.button}</span><span className="library-views-short">{item.short}</span></> : item.button} <span className="library-views-count">{total}</span>
               </button>
             );
           })}
@@ -343,7 +358,8 @@ export function LibraryShelf() {
             <kbd aria-hidden="true">{shortcut}</kbd>
           </button>
           <button type="button" aria-expanded={indexOpen} onClick={() => setIndexOpen((open) => !open)} data-press="hi75-soft" disabled={!count}>
-            Index <span aria-hidden="true" className="library-views-caret" />
+            <svg className="library-views-list" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg>
+            <span className="library-views-word">Index</span> <span aria-hidden="true" className="library-views-caret" />
           </button>
         </nav>
       </div>
