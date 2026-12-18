@@ -1,3 +1,7 @@
+@import '@fontsource-variable/fraunces/soft.css';
+@import '@fontsource-variable/fraunces/soft-italic.css';
+@import '@fontsource-variable/caveat';
+
 /* The colophon: the hall's plaster wall, with posters pinned to it. Each room's poster wears that room's
    own typeface and colours. The wall is in afternoon light by day and lit by the lamp at night. */
 
@@ -106,11 +110,30 @@
 .poster-tabs a { display: grid; place-items: center; min-height: 90px; padding: 8px 4px; writing-mode: vertical-rl; rotate: 180deg; font: 600 0.82rem/1 'Barlow Condensed', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
 .poster-tabs a:hover { background: rgb(0 0 0 / 0.08); }
 
-/* ——— Garden: moss green, Fraunces, a few fireflies ——— */
-.poster-garden { color: #eaf3e4; background: radial-gradient(4px 4px at 80% 30%, #f6ffc4, transparent), radial-gradient(3px 3px at 70% 58%, #f6ffc4, transparent), radial-gradient(3px 3px at 88% 72%, #e9ff9a, transparent), linear-gradient(160deg, #4f7b56, #355c3b); }
-.poster-garden h2 { font: 600 clamp(2.4rem, 5vw, 3.1rem)/1 'Fraunces Variable', serif; color: #c8f0b8; }
-.poster-garden .poster-sub { margin: 4px 0 12px; font: italic 500 1.1rem/1.2 'Fraunces Variable', serif; }
-.poster-garden p:last-of-type { line-height: 1.5; }
+/* ——— Garden: a seed packet. Sage paper, pond-green ink, a terracotta brand strip, three pots showing
+   how a note grows, the planting instructions, and the packet's small print. ——— */
+.poster-garden { padding-top: 0; color: #173a33; background: linear-gradient(180deg, transparent calc(100% - 6px), rgb(23 58 51 / 0.08) calc(100% - 6px)), #eef0e2; }
+.poster-garden::before { content: ''; position: absolute; inset: 0 0 auto; height: 12px; background: radial-gradient(circle at 6px 12px, #d4945c 4.5px, transparent 5px) 0 0 / 12px 12px repeat-x; opacity: 0.55; }
+:root[data-theme="dark"] .poster-garden::before { background-image: radial-gradient(circle at 6px 12px, #34304a 4.5px, transparent 5px); }
+.packet-brand { display: flex; justify-content: space-between; gap: 12px; margin: 0 -24px 18px !important; padding: 20px 24px 8px; background: #a85a32; color: #fbeee0; font: 600 0.72rem/1 system-ui, sans-serif; letter-spacing: 0.22em; text-transform: uppercase; }
+.poster-garden h2 { font: 600 clamp(2.4rem, 5vw, 3rem)/0.95 'Fraunces Variable', serif; font-variation-settings: 'SOFT' 100; letter-spacing: -0.02em; color: #173a33; }
+.poster-garden .poster-sub { margin: 6px 0 0; font: 600 1.45rem/1 'Caveat Variable', cursive; color: #a85a32; }
+.packet-art { margin: 14px 0 4px; padding: 12px 10px 8px; border: 1.5px solid #173a33; border-radius: 6px; background: #f7f8ee; }
+.packet-art svg { display: block; width: 100%; height: auto; }
+.packet-ground { stroke: #173a33; stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }
+.packet-plant path { fill: none; stroke: #173a33; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.packet-plant .leaf { fill: #9cc58f; }
+.packet-plant .bud { fill: #f2b8c6; }
+.packet-plant .tree { fill: #3f7a4a; }
+.packet-pot path { fill: #c97a4a; stroke: #173a33; stroke-width: 1.8; stroke-linejoin: round; }
+.packet-art figcaption { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; font: 600 1.15rem/1.2 'Caveat Variable', cursive; color: #4f6a5e; }
+.packet-heading { margin: 16px 0 6px !important; font: 600 0.7rem/1 system-ui, sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: #4f6a5e; }
+.packet-how { margin: 0; border-top: 1.5px solid #173a33; }
+.packet-how > div { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px dashed #9db3a2; font-size: 0.85rem; line-height: 1.4; }
+.packet-how dt { font: 600 1rem/1.3 'Fraunces Variable', serif; color: #a85a32; }
+.packet-how dd { margin: 0; }
+.packet-seeds { margin: 14px 0 0 !important; font: italic 400 0.92rem/1.5 'Fraunces Variable', serif; }
+.packet-net { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 16px -24px -24px !important; padding: 10px 24px; border-top: 1.5px dashed #173a33; font: 600 0.68rem/1.4 system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #4f6a5e; }
 
 /* ——— Typefaces: an index card, each name in its own type ——— */
 .poster-type { color: #1d2330; background: linear-gradient(180deg, transparent 54px, #e05b5b 54px 56px, transparent 56px), repeating-linear-gradient(180deg, #fffefa 0 29px, #c7d7ea 29px 30px); background-color: #fffefa; }

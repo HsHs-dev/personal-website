@@ -1,5 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import tokens from '../../../docs/design/tokens.json';
+import { garden } from '../../content/house';
+import { longDate } from '../../content/gardenModel';
 import './colophon.css';
 
 const link = (href: string, text: ReactNode) => <a href={href}>{text}</a>;
@@ -21,7 +23,7 @@ const typefaces: [name: string, where: string, style: CSSProperties][] = [
   ['Cormorant Garamond', 'the Library', { fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontWeight: 600 }],
   ['Fraunces', 'the Garden', { fontFamily: "'Fraunces Variable', serif", fontWeight: 600 }],
   ['Sriracha', 'chalk on the floor', { fontFamily: "'Sriracha', cursive" }],
-  ['Caveat', 'the About room’s hand', { fontFamily: "'Caveat Variable', cursive", fontWeight: 600 }],
+  ['Caveat', 'the hand in About and the Garden', { fontFamily: "'Caveat Variable', cursive", fontWeight: 600 }],
   ['عارف رقعة', 'Aref Ruqaa, in Arabic', { fontFamily: "'Aref Ruqaa', serif" }],
 ];
 
@@ -109,9 +111,35 @@ export function Colophon() {
         </div>
         <div className="colophon-column">
         <Poster kind="garden" tilt={2} hold="tape" label="The Garden">
-          <h2>Garden</h2>
-          <p className="poster-sub">growing thoughts</p>
-          <p>Notes written in Markdown and grown in public. At night, fireflies.</p>
+          <p className="packet-brand"><span>Hassan’s Seed Co.</span><span>No. 04</span></p>
+          <h2>The Garden</h2>
+          <p className="poster-sub">notes, grown in public</p>
+          <figure className="packet-art">
+            <svg viewBox="0 0 270 118" role="img" aria-label="Three pots: a seedling, a budding plant and a small evergreen">
+              <path d="M6 104h258" className="packet-ground" />
+              <g className="packet-plant">
+                <path d="M45 84V70" /><path className="leaf" d="M45 72c0-8-6-12-14-12 0 8 6 12 14 12z" /><path className="leaf" d="M45 68c0-6 5-10 12-10 0 6-5 10-12 10z" />
+              </g>
+              <g className="packet-plant">
+                <path d="M135 84V44" /><path className="bud" d="M135 44c-5 0-8-4-8-9 0-5 8-7 8-7s8 2 8 7c0 5-3 9-8 9z" /><path className="leaf" d="M135 66c-4 0-12-3-15-10 7-1 13 2 15 10z" /><path className="leaf" d="M135 74c4 0 12-3 15-10-7-1-13 2-15 10z" />
+              </g>
+              <g className="packet-plant">
+                <path d="M225 84v-8" /><path className="tree" d="M225 14 205 44h9l-13 20h11l-13 14h52l-13-14h11l-13-20h9z" />
+              </g>
+              <g className="packet-pot"><path d="M29 84h32l-4 20H33z" /><path d="M119 84h32l-4 20h-24z" /><path d="M209 84h32l-4 20h-24z" /></g>
+            </svg>
+            <figcaption><span>seedling</span><span>budding</span><span>evergreen</span></figcaption>
+          </figure>
+          <p className="packet-heading">Planting instructions</p>
+          <dl className="packet-how">
+            <div><dt>Sow</dt><dd>a Markdown file for each note, with a short header on top</dd></div>
+            <div><dt>Feed</dt><dd>[[links]] between notes; the backlinks grow by themselves</dd></div>
+            <div><dt>Grows</dt><dd>seedling to evergreen, each step dated</dd></div>
+            <div><dt>Light</dt><dd>sage paper by day; moonlight and fireflies by night</dd></div>
+            <div><dt>Harvest</dt><dd>{link('/garden/feed.xml', 'the RSS feed')}</dd></div>
+          </dl>
+          <p className="packet-seeds">Grown from Maggie Appleton’s {link('https://maggieappleton.com/garden-history', 'history of digital gardens')}, swyx’s {link('https://swyx.io/learn-in-public', 'Learn in Public')} and {link('https://garden.bencuan.me/', 'Ben Cuan’s garden')}. Set in {link('https://fonts.google.com/specimen/Fraunces', 'Fraunces')}, with {link('https://fonts.google.com/specimen/Caveat', 'Caveat')} for the handwriting.</p>
+          <p className="packet-net"><span>Contents: {garden.notes.length} {garden.notes.length === 1 ? 'note' : 'notes'}</span>{garden.notes[0] && <span>Last tended {longDate(garden.notes[0].tended)}</span>}</p>
         </Poster>
 
         <Poster kind="type" tilt={-1} label="Typefaces">
