@@ -12,6 +12,35 @@ const two = (n: number) => String(n).padStart(2, '0');
 const noChange = () => () => {};
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/**
+ * A puff of dust off the shelf where a book stood: a dozen or so warm specks kicked out from its foot to
+ * either side, each sent at an angle and a distance (turned into x and y), rising a little and fading
+ * in under a second, lit like the room. (Its slot itself is hidden behind the book as it comes out.)
+ */
+function puff(layer: HTMLDivElement | null, slot: HTMLElement | null) {
+  if (!layer || !slot || reduced()) return;
+  const from = layer.getBoundingClientRect(), gap = slot.getBoundingClientRect();
+  for (let i = 0; i < 14; i++) {
+    const speck = document.createElement('span');
+    const size = 2.5 + Math.random() * 3;
+    const side = i % 2 ? 1 : -1;
+    const x = gap.left - from.left + gap.width / 2 + side * gap.width * (0.35 + Math.random() * 0.4);
+    const y = gap.bottom - from.top - 2 - Math.random() * 10;
+    // Out to its side and up: 10 to 60 degrees above the shelf.
+    const angle = (side > 0 ? -(10 + Math.random() * 50) : -(180 - 10 - Math.random() * 50)) * (Math.PI / 180);
+    const distance = 30 + Math.random() * 54;
+    const drift = (Math.random() - 0.5) * 14;
+    speck.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px`;
+    layer.append(speck);
+    const time = 700 + Math.random() * 450;
+    speck.animate([
+      { transform: 'translate(0, 0) scale(0.6)', opacity: 0 },
+      { opacity: 0.9, offset: 0.18 },
+      { transform: `translate(${Math.cos(angle) * distance + drift}px, ${Math.sin(angle) * distance}px) scale(1)`, opacity: 0 },
+    ], { duration: time, delay: Math.random() * 120, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'backwards' }).finished.then(() => speck.remove(), () => speck.remove());
+  }
+}
+
 /** A critically damped spring: eases in and settles without overshoot, and can be retargeted mid-way
  *  without a jolt (it keeps its speed). */
 type Spring = { x: number; v: number; to: number };
@@ -164,6 +193,19 @@ export function LibraryShelf() {
     return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', onResize); motion.current = null; };
   }, []);
   useEffect(() => { motion.current?.target(out); }, [out]);
+
+  // Dust from the gap a book leaves (after Josh W. Comeau's particles: each speck flung at an angle and
+  // a distance). Only for the book you land on: a moment's wait, cancelled if another comes out first.
+  const dust = useRef<HTMLDivElement>(null);
+  const lastOut = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    // Not for the book the room opens on, nor the same book again.
+    const before = lastOut.current;
+    lastOut.current = out;
+    if (out === undefined || before === undefined || before === out) return;
+    const timer = window.setTimeout(() => puff(dust.current, slots.current[out] ?? null), 140);
+    return () => window.clearTimeout(timer);
+  }, [out]);
 
   // The wheel and the trackpad: a notch of a mouse wheel is a book; a trackpad stroke is a book too, and
   // its glide afterwards is ignored, so a flick never races through the shelf.
@@ -344,6 +386,7 @@ export function LibraryShelf() {
           </nav>
         )}
 
+        <div className="library-dust" ref={dust} aria-hidden="true" />
         <nav className="library-views" aria-label="Shelves">
           {shelves.map((item) => {
             const total = shelved.filter((other) => statusOf(other) === item.status).length;
