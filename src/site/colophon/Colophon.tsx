@@ -136,7 +136,7 @@ export function Colophon() {
             <div><dt>Feed</dt><dd>[[links]] between notes; the backlinks grow by themselves</dd></div>
             <div><dt>Grows</dt><dd>seedling to evergreen, each step dated</dd></div>
             <div><dt>Light</dt><dd>sage paper by day; moonlight and fireflies by night</dd></div>
-            <div><dt>Harvest</dt><dd>{link('/garden/feed.xml', 'the RSS feed')}</dd></div>
+            <div><dt>Harvest</dt><dd>{link('/garden/follow', 'the RSS feed')}</dd></div>
           </dl>
           <p className="packet-seeds">Grown from Maggie Appleton’s {link('https://maggieappleton.com/garden-history', 'history of digital gardens')}, swyx’s {link('https://swyx.io/learn-in-public', 'Learn in Public')} and {link('https://garden.bencuan.me/', 'Ben Cuan’s garden')}. Set in {link('https://fonts.google.com/specimen/Fraunces', 'Fraunces')}, with {link('https://fonts.google.com/specimen/Caveat', 'Caveat')} for the handwriting.</p>
           <p className="packet-net"><span>Contents: {garden.notes.length} {garden.notes.length === 1 ? 'note' : 'notes'}</span>{garden.notes[0] && <span>Last tended {longDate(garden.notes[0].tended)}</span>}</p>

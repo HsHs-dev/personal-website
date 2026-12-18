@@ -195,6 +195,7 @@ async function gardenFiles() {
 
 async function checkGarden() {
   const { sources, covers, books } = await gardenFiles();
+  if (sources.follow !== undefined) throw new Error('content/garden/follow.md: "follow" is the Garden\'s own page (how to follow it): choose another file name');
   for (const name of Object.keys(sources)) if (!slugPattern.test(name)) throw new Error('content/garden/' + name + '.md: name the file in lowercase letters, numbers and hyphens (it is the note\'s web address)');
   const garden = buildGarden(sources, { covers, books });
   for (const warning of garden.warnings) console.warn('Note: ' + warning);

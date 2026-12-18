@@ -7,6 +7,7 @@ import { Contact } from './site/Postcard';
 import { Book, Library, Project, Work } from './site/Rooms';
 import { GardenIndex } from './site/garden/GardenIndex';
 import { GardenNote } from './site/garden/GardenNote';
+import { GardenFollow } from './site/garden/GardenFollow';
 import { Accessibility, Colophon } from './site/Utilities';
 import { Lost } from './site/lost/Lost';
 import { useRoute } from './site/useRoute';
@@ -68,6 +69,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
       case '/work': return <Work />;
       case '/library': return <Library />;
       case '/garden': return <GardenIndex />;
+      case '/garden/follow': return <GardenFollow />;
       case '/contact': return <Contact />;
       case '/accessibility': return <Accessibility />;
       case '/colophon': return <Colophon />;

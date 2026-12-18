@@ -291,9 +291,12 @@ test('an address with nothing behind it shows the 404 door, says what was meant,
   await expect(page.locator('.lost-lead code')).toHaveText('/garden/abuot-this-garden');
   await page.getByRole('link', { name: /About this garden/ }).click();
   await expect(page).toHaveURL(/\/garden\/about-this-garden$/);
-  // The feed is a file: following its link opens it, not the house's not-found page.
+  // Following the Garden: a page with the feed's address; the feed is a file, and its link opens it.
   await page.goto('/garden');
   await page.getByRole('link', { name: 'Follow by RSS' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Follow the Garden' })).toBeVisible();
+  await expect(page.locator('.garden-follow-copy code')).toHaveText('https://hshsdev.pages.dev/garden/feed.xml');
+  await page.getByRole('link', { name: '/garden/feed.xml' }).click();
   await expect(page).toHaveURL(/\/garden\/feed\.xml$/);
   await expect(page.locator('body')).not.toContainText('This door was never built');
 });

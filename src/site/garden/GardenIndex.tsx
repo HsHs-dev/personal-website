@@ -39,7 +39,7 @@ export function GardenIndex({ topic }: { topic?: string }) {
             <span><strong>{inTopic.length}</strong> {inTopic.length === 1 ? 'note' : 'notes'}</span>
             {!selected && seedlings > 0 && <span><strong>{seedlings}</strong> {seedlings === 1 ? 'seedling' : 'seedlings'} sprouting</span>}
             {garden.notes[0] && <span>last tended <strong>{longDate(garden.notes[0].tended).replace(/ \d{4}$/, '')}</strong></span>}
-            <a href="/garden/feed.xml">Follow by RSS</a>
+            <a href="/garden/follow">Follow by RSS</a>
           </p>
         </div>
         {!selected && (reading.length > 0 || now.items.length > 0) && (

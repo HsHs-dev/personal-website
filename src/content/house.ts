@@ -91,6 +91,12 @@ export const entries = [
     description: n.summary || n.title + ', a note in Hassan’s garden.',
     type: 'Garden',
   })),
+  {
+    path: '/garden/follow',
+    title: 'Follow the Garden',
+    description: 'Follow Hassan’s garden in a feed reader: every note, as it grows.',
+    type: 'Garden',
+  },
   ...garden.topics.map((t) => ({
     path: '/garden/topics/' + t.slug,
     title: t.name,
