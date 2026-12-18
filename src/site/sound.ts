@@ -24,11 +24,14 @@ type HowlerModule = typeof import('howler');
 type Door = 'about' | 'work' | 'library' | 'garden';
 export type Cue = 'whoosh' | 'rug' | `door:${Door}`;
 /** Physical sounds from Button Sounds, self-hosted under /audio/buttons. */
-export type Press = 'hi75-soft' | 'guitar-toggle-on' | 'guitar-toggle-off' | 'ps5-snappy' | 'ps5-clicky' | 'tonal-on' | 'led-blacklight';
+export type Press = 'hi75-soft' | 'guitar-toggle-on' | 'guitar-toggle-off' | 'ps5-snappy' | 'ps5-clicky' | 'tonal-on' | 'led-blacklight' | 'low-thumps';
 const pressVolume: Record<Press, number> = {
   'hi75-soft': 0.35, 'guitar-toggle-on': 0.4, 'guitar-toggle-off': 0.4, 'ps5-snappy': 0.4, 'ps5-clicky': 0.4, 'tonal-on': 0.35,
   // The hall lamp's pull chain: a real lamp switch, clicking as the chain goes down and as it comes back.
   'led-blacklight': 0.45,
+  // The hall's living icons (GitHub, LinkedIn, X, Email): a soft drum thump, deeper than every key on
+  // the site, for the four things that spring when you reach for them.
+  'low-thumps': 0.55,
 };
 type Buttons = typeof import('button-sounds');
 let buttons: Promise<Buttons> | null = null;
@@ -324,7 +327,7 @@ export function installSoundListeners() {
     if (cue && cue in cueFiles) play(cue as Cue);
   };
   // Warm the keys up front once audio is allowed, so the first press is never late.
-  const warm = () => { void start().then(() => buttonSounds()).then((m) => { m.load('hi75-soft'); m.load('guitar-toggle-on'); m.load('guitar-toggle-off'); }).catch(() => undefined); };
+  const warm = () => { void start().then(() => buttonSounds()).then((m) => { m.load('hi75-soft'); m.load('low-thumps'); m.load('guitar-toggle-on'); m.load('guitar-toggle-off'); }).catch(() => undefined); };
   // Setting up the browser's audio engine can take a quarter of a second on some computers (Windows
   // especially), and doing it on the first click froze whatever that click started (a door opening, the
   // clock). So once the page is idle, Howler is fetched and the engine set up, still silent and suspended:

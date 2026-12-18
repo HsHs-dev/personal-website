@@ -32,7 +32,7 @@ function HallLink({ name, href }: { name: Name; href: string }) {
     }
   };
   return (
-    <a href={href} aria-label={name} title={name} data-press="hi75-soft" {...boopOn(fire)} {...(href.startsWith('http') ? { rel: 'me noopener noreferrer', target: '_blank' } : {})}>
+    <a href={href} aria-label={name} title={name} data-press="low-thumps" {...boopOn(fire)} {...(href.startsWith('http') ? { rel: 'me noopener noreferrer', target: '_blank' } : {})}>
       {name === 'GitHub' && (
         <svg viewBox="0 0 24 24" aria-hidden="true"><path data-part="cat" className="boop-part" d={siGithub.path} /></svg>
       )}
