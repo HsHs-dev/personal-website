@@ -288,7 +288,7 @@ test('the garden filters its notes, searches them with Ctrl K, and each note sho
 test('the colophon is a wall of posters: each room, the typefaces, the colours and the sounds', async ({ page }) => {
   await page.goto('/colophon');
   await expect(page.getByRole('heading', { level: 1, name: 'How this house was made' })).toBeVisible();
-  for (const name of ['The Hall', 'About', 'Things I’ve put into the world', 'Library', 'Garden', 'The Sounds', 'Typefaces', 'Colours', 'Thank you'])
+  for (const name of ['The Hall', 'About', 'Things I’ve put into the world', 'Library', 'The Garden', 'The Sounds', 'Typefaces', 'Colours', 'Thank you'])
     await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
   await expect(page.locator('.poster-type li')).toHaveCount(8);
   await expect(page.getByRole('link', { name: 'Accessibility' })).toHaveAttribute('href', '/accessibility');
