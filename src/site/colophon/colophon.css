@@ -150,3 +150,9 @@
 }
 @media (hover: none) { .poster:hover { rotate: var(--tilt, 0deg); translate: none; } }
 @media (prefers-reduced-motion: reduce) { .poster { transition: none; } }
+
+/* The highlighters, each room's name marked in its own. */
+.poster-highlighters { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 6px; margin: 14px 0 0; font-size: 0.85rem; line-height: 1.6; }
+.poster-highlighters small { flex-basis: 100%; opacity: 0.8; }
+.poster-highlighters mark { padding: 0 5px; border-radius: 2px; font-weight: 600; box-decoration-break: clone; transform: rotate(-1deg); }
+.poster-highlighters mark:nth-of-type(even) { transform: rotate(0.8deg); }

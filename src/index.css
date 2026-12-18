@@ -29,7 +29,19 @@ a { color: var(--accent); text-underline-offset: .18em; text-decoration-thicknes
 a:hover { text-decoration-thickness: .14em; }
 button { color: inherit; }
 img, svg { max-width: 100%; }
-::selection { background: var(--honey); color: #203931; }
+/* The house's highlighter: what you select, and what the search finds, is marked in one colour per
+   room (by day and by night), always with ink that reads on it. Set by --select and --select-ink. */
+:root { --select: #f6d36a; --select-ink: #1f2f28; }
+::selection { background: var(--select); color: var(--select-ink); text-shadow: none; }
+::target-text { background: var(--select); color: var(--select-ink); }
+mark { background: var(--select); color: var(--select-ink); }
+.site[data-room="home"] { --select: #ffe3a3; --select-ink: #3b1c0c; }       /* the hall: candle-warm cream on terracotta */
+.site[data-room="about"] { --select: #ffe55c; --select-ink: #2a2414; }      /* the notebook: a yellow highlighter */
+.site[data-room="work"] { --select: #f4b98c; --select-ink: #2e170b; }       /* the study: apricot, like the desk lamp */
+.site[data-room="library"] { --select: #bfe08a; --select-ink: #1b3022; }    /* the library: the banker's lamp's green */
+.site[data-room="garden"] { --select: #f7c6d4; --select-ink: #3a1a26; }     /* the garden: blossom */
+.site[data-room="contact"] { --select: #bcd9f5; --select-ink: #142338; }    /* contact: sky blue, for a note */
+.site[data-room="colophon"] { --select: #ffb39a; --select-ink: #2b120a; }   /* the poster wall: a poster's coral */
 
 .site { position: relative; min-height: 100vh; background: var(--page); color: var(--ink); }
 /* Home: the hall fills the whole screen. */

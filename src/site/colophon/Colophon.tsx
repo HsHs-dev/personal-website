@@ -131,6 +131,12 @@ export function Colophon() {
               <li key={name} style={{ '--chip': value } as CSSProperties}><span /><strong>{name}</strong><code>{value.toLowerCase()}</code></li>
             ))}
           </ul>
+          <p className="poster-highlighters">
+            <small>Selecting text marks it in each room’s highlighter:</small>{' '}
+            {Object.entries(tokens.highlighters).map(([room, { mark, ink }]) => (
+              <mark key={room} style={{ background: mark, color: ink }}>{room}</mark>
+            ))}
+          </p>
         </Poster>
 
         <Poster kind="note" tilt={-4} hold="tape" label="Thanks">

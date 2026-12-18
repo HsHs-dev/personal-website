@@ -219,6 +219,34 @@ test('the library draws one book at a time out of its shelf, by scrolling, the k
   await expect(page).toHaveURL(/\/library\/[a-z0-9-]+$/);
 });
 
+test('the library is searched with Ctrl K, in English or Arabic, and the book found comes out', async ({ page }) => {
+  await page.goto('/library');
+  const search = page.getByRole('dialog', { name: 'Search the library' });
+  // (Pressed again until the page has come alive: it is first shown as plain HTML.)
+  await expect(async () => {
+    if (!(await search.isVisible())) await page.keyboard.press('Control+k');
+    await expect(search).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await expect(search.getByRole('combobox')).toBeFocused();
+  // An author, a title written with a different form of a letter, and an Arabic title in Latin letters.
+  await page.keyboard.type('feynman');
+  await expect(search.getByRole('option')).toHaveCount(2);
+  await search.getByRole('combobox').fill('العصفوريه');
+  await expect(search.getByRole('option')).toHaveText([/العصفورية/]);
+  await search.getByRole('combobox').fill('asfwrya');
+  await expect(search.getByRole('option')).toHaveText([/العصفورية/]);
+  // From another shelf: the search shows all the books again and draws it out.
+  await page.keyboard.press('Escape');
+  await expect(search).toBeHidden();
+  await page.getByRole('button', { name: /^Reading \d/ }).click();
+  await page.getByRole('button', { name: 'Search books' }).click();
+  await page.keyboard.type('the art of learning');
+  await page.keyboard.press('Enter');
+  await expect(search).toBeHidden();
+  await expect(page.locator('.library-card h2')).toHaveText('The Art of Learning');
+  await expect(page.locator('.library-heading')).not.toContainText('Reading');
+});
+
 test('the colophon is a wall of posters: each room, the typefaces, the colours and the sounds', async ({ page }) => {
   await page.goto('/colophon');
   await expect(page.getByRole('heading', { level: 1, name: 'How this house was made' })).toBeVisible();

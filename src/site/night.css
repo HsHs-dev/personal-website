@@ -18,7 +18,15 @@
   --honey: #c79a3a;
   --focus: #f0a76c;
 }
-:root[data-theme="dark"] ::selection { background: #c79a3a; color: #15171f; }
+/* Highlighters at night: the colour of each room's own light. */
+:root[data-theme="dark"] { --select: #d9a441; --select-ink: #15171f; }
+:root[data-theme="dark"] .site[data-room="home"] { --select: #f0b866; --select-ink: #1b1a26; }
+:root[data-theme="dark"] .site[data-room="about"] { --select: #f2a65a; --select-ink: #0e1120; }      /* the lantern */
+:root[data-theme="dark"] .site[data-room="work"] { --select: #eaaa5c; --select-ink: #1c100e; }       /* the candle */
+:root[data-theme="dark"] .site[data-room="library"] { --select: #79c48f; --select-ink: #10130e; }    /* the green lamp glass */
+:root[data-theme="dark"] .site[data-room="garden"] { --select: #d8f07a; --select-ink: #0c1a1a; }     /* a firefly */
+:root[data-theme="dark"] .site[data-room="contact"] { --select: #ffd27a; --select-ink: #101630; }    /* starlight */
+:root[data-theme="dark"] .site[data-room="colophon"] { --select: #ff9f80; --select-ink: #1a0f0b; }
 :root[data-theme="dark"] .site:not([data-room="home"]) > main { position: relative; z-index: 1; }
 :root[data-theme="dark"] .project-image, :root[data-theme="dark"] .project-detail-image img { border-color: var(--line); }
 :root[data-theme="dark"] .book-link img, :root[data-theme="dark"] .book-detail-cover { box-shadow: 0 1px 2px #0006, 0 10px 24px -10px #000c; }

@@ -36,3 +36,5 @@ export function titleParts(title: string): [string, string?] {
   const at = title.search(/[:：]\s/);
   return at > 0 ? [title.slice(0, at).trim(), title.slice(at + 1).trim()] : [title];
 }
+/** Whether this is a Mac (or iPhone, iPad): its shortcuts use ⌘, not Ctrl. */
+export const mac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);

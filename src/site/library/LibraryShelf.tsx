@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import type { BookStatus } from '../../content/house';
 import { Book3D } from './Book3D';
-import { inkOn, isRtl, shelved, shelves, spineOf, statusOf, thickness } from './books';
+import { LibrarySearch } from './LibrarySearch';
+import { inkOn, isRtl, mac, shelved, shelves, spineOf, statusOf, thickness } from './books';
 import type { Book } from './books';
 import './shelf.css';
 
 const shelfLabel = (book: Book) => shelves.find((shelf) => shelf.status === statusOf(book))!.label;
 const two = (n: number) => String(n).padStart(2, '0');
+const noChange = () => () => {};
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** A critically damped spring: eases in and settles without overshoot, and can be retargeted mid-way
@@ -40,6 +42,9 @@ export function LibraryShelf() {
   const [filter, setFilter] = useState<BookStatus | null>(null);
   const [current, setCurrent] = useState(0);
   const [indexOpen, setIndexOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  // "⌘K" on a Mac, "Ctrl K" elsewhere (the page is first drawn without knowing which: Ctrl K).
+  const shortcut = useSyncExternalStore(noChange, () => (mac() ? '⌘K' : 'Ctrl K'), () => 'Ctrl K');
   // The books that come out, in order, as positions on the shelf.
   const order = shelved.map((book, at) => ({ book, at })).filter(({ book }) => !filter || statusOf(book) === filter);
   const count = order.length;
@@ -56,6 +61,16 @@ export function LibraryShelf() {
     setFilter(next);
     setCurrent(Math.max(0, keep.findIndex(({ item }) => item.slug === book?.slug)));
     setIndexOpen(false);
+  };
+
+  // A book found by the search comes out; if it is not on the shelf being shown, all are shown again.
+  const reveal = (slug: string) => {
+    setSearching(false);
+    setIndexOpen(false);
+    const at = order.findIndex((entry) => entry.book.slug === slug);
+    if (at >= 0) { setCurrent(at); return; }
+    setFilter(null);
+    setCurrent(Math.max(0, shelved.findIndex((item) => item.slug === slug)));
   };
 
   // The motion: a spring for each book (0 on the shelf, 1 out) and one for where the shelf stands.
@@ -145,7 +160,7 @@ export function LibraryShelf() {
       setCurrent((k) => Math.min(Math.max(0, count - 1), Math.max(0, k + direction)));
     };
     const wheel = (event: WheelEvent) => {
-      if ((event.target as HTMLElement).closest('.library-index') || event.ctrlKey) return;
+      if ((event.target as HTMLElement).closest('.library-index, .library-search') || event.ctrlKey) return;
       event.preventDefault();
       const now = performance.now();
       const raw = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
@@ -170,7 +185,7 @@ export function LibraryShelf() {
   // on); a tap on a spine draws that book out.
   const swipe = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null);
   const onPointerDown = (event: ReactPointerEvent) => {
-    if (event.pointerType === 'mouse' || (event.target as HTMLElement).closest('.library-index, .library-views, .library-details')) return;
+    if (event.pointerType === 'mouse' || (event.target as HTMLElement).closest('.library-index, .library-views, .library-details, .library-search')) return;
     swipe.current = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: false };
   };
   const onPointerMove = (event: ReactPointerEvent) => {
@@ -207,7 +222,21 @@ export function LibraryShelf() {
   // The arrow keys (and Page Up/Down, Home, End) step through the books; Escape closes the index.
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || (event.target as HTMLElement).closest?.('input, textarea')) return;
+      // Ctrl K (⌘K on a Mac), or / when not typing: the search.
+      const typing = (event.target as HTMLElement).closest?.('input, textarea, [contenteditable="true"]');
+      if ((event.key === 'k' || event.key === 'K') && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+        event.preventDefault();
+        setIndexOpen(false);
+        setSearching((open) => !open);
+        return;
+      }
+      if (event.key === '/' && !typing && !searching && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        setIndexOpen(false);
+        setSearching(true);
+        return;
+      }
+      if (searching || event.altKey || event.ctrlKey || event.metaKey || typing) return;
       if (event.key === 'Escape') setIndexOpen(false);
       if ((event.target as HTMLElement).closest?.('.library-index')) return;
       const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1, Home: -Infinity, End: Infinity };
@@ -281,6 +310,8 @@ export function LibraryShelf() {
           <span className="library-board" aria-hidden="true" />
         </div>
 
+        {searching && <LibrarySearch onChoose={(item) => reveal(item.slug)} onClose={() => setSearching(false)} />}
+
         {indexOpen && (
           <nav className="library-index" aria-label="All the books">
             <ol>
@@ -307,6 +338,10 @@ export function LibraryShelf() {
             );
           })}
           <span className="library-views-rule" aria-hidden="true" />
+          <button type="button" className="library-search-open" onClick={() => { setIndexOpen(false); setSearching(true); }} data-press="hi75-soft" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /" aria-label="Search books" title={'Search books (' + shortcut + ')'}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+            <kbd aria-hidden="true">{shortcut}</kbd>
+          </button>
           <button type="button" aria-expanded={indexOpen} onClick={() => setIndexOpen((open) => !open)} data-press="hi75-soft" disabled={!count}>
             Index <span aria-hidden="true" className="library-views-caret" />
           </button>

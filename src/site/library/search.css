@@ -1,0 +1,52 @@
+/* Searching the Library: a card over the room, like a drawer of the card catalogue pulled out. */
+.library-search { position: fixed; z-index: 900; inset: 0; display: grid; justify-items: center; align-items: start; padding: min(14svh, 120px) 16px 16px; background: rgb(24 20 12 / 0.32); backdrop-filter: blur(3px); animation: library-search-veil 180ms ease-out both; }
+@keyframes library-search-veil { from { opacity: 0; } }
+.library-search-box {
+  display: flex; flex-direction: column;
+  width: min(620px, 100%); max-height: min(560px, calc(100svh - 2 * min(14svh, 120px)));
+  overflow: hidden;
+  border-radius: 16px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--page) 96%, var(--ink));
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.6), 0 2px 0 rgb(255 255 255 / 0.4) inset, inset 0 0 0 1px var(--line);
+  transform-origin: 50% 0;
+  animation: library-search-in 260ms var(--ease-out, cubic-bezier(.23, 1, .32, 1)) both;
+}
+@keyframes library-search-in { from { opacity: 0; transform: translateY(-8px) scale(0.97); } }
+.library-search-field { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.library-search-field svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.library-search-field input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--ink); font: 500 1.15rem/1.4 inherit; }
+.library-search-field input::placeholder { color: var(--muted); opacity: 0.8; }
+.library-search-field input::-webkit-search-cancel-button { display: none; }
+.library-search kbd { display: inline-grid; place-items: center; min-width: 1.6em; padding: 2px 6px; border-radius: 6px; font: 600 0.7rem/1.2 system-ui, sans-serif; color: var(--muted); background: var(--soft-accent); box-shadow: inset 0 -1px 0 var(--line), inset 0 0 0 1px var(--line); }
+.library-search-field kbd { cursor: pointer; }
+
+.library-search-results { flex: 1; min-height: 0; margin: 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; list-style: none; scroll-padding: 6px; }
+.library-search-results li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 10px; cursor: pointer; }
+.library-search-results li[aria-selected='true'] { background: var(--soft-accent); box-shadow: inset 3px 0 0 var(--select, var(--honey)); }
+.library-search-cover { position: relative; width: 30px; height: 44px; overflow: hidden; border-radius: 2px 3px 3px 2px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), inset 2px 0 0 rgb(0 0 0 / 0.2); }
+.library-search-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.library-search-text { display: grid; min-width: 0; }
+.library-search-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.12rem/1.25 'Cormorant Garamond', 'Aref Ruqaa', Georgia, serif; }
+.library-search-title.is-rtl { font-family: 'Aref Ruqaa', serif; font-weight: 700; font-size: 1.05rem; text-align: right; }
+.library-search-author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; color: var(--muted); }
+.library-search-shelf { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+/* Matches are marked in the house's highlighter. */
+.library-search mark { padding: 0 1px; border-radius: 2px; color: var(--select-ink, inherit); background: var(--select, var(--honey)); }
+.library-search-empty { margin: 0; padding: 28px 16px; text-align: center; font: italic 500 1.2rem/1.3 'Cormorant Garamond', Georgia, serif; color: var(--muted); }
+.library-search-help { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); }
+.library-search-help span { display: inline-flex; align-items: center; gap: 4px; }
+.library-search-count { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* The search button in the pill, with its shortcut. */
+.library-views .library-search-open { gap: 8px; }
+.library-search-open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.library-search-open kbd { padding: 1px 5px; border-radius: 5px; font: 600 0.66rem/1.3 system-ui, sans-serif; background: var(--soft-accent); box-shadow: inset 0 0 0 1px var(--line); }
+
+@media (max-width: 560px) {
+  .library-search { padding-top: 12px; }
+  .library-search-shelf, .library-search-help span:not(.library-search-count) { display: none; }
+  .library-search-open kbd, .library-search-open .library-search-label { display: none; }
+}
+@media (hover: none) { .library-search-open kbd, .library-search-help span:not(.library-search-count) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .library-search, .library-search-box { animation: none; } }
