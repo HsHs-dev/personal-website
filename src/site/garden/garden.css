@@ -13,7 +13,7 @@
   --g-leaf: #8fd19e; --g-terra: #f0a27a; --g-paper: #16302a; --g-paper-edge: #0a1614; --g-pot: #183a30; --g-wiki: #24503e; --g-ever: #a5e6b6; --g-ever-ink: #0c1a1a; --g-ever-leaf: #1d5a3c; --g-shadow: rgb(0 0 0 / 0.7);
 }
 
-.garden { position: relative; max-width: 1120px; margin: 0 auto; padding: 72px 32px 96px; box-sizing: border-box; color: var(--ink); }
+.garden { position: relative; max-width: 1120px; margin: 0 auto; padding: 0 32px 96px; /* the page frame already gives the top its room */ box-sizing: border-box; color: var(--ink); }
 .garden h1, .garden h2 { font-family: 'Fraunces Variable', Georgia, serif; font-variation-settings: 'SOFT' 100; color: var(--ink); }
 .garden a { color: var(--ink); }
 .garden-hand, .garden-now-title { font: 600 1.6rem/1 'Caveat Variable', cursive; color: var(--g-terra); }
@@ -191,7 +191,7 @@
 .book-mentions ul { padding-left: 1.2em; }
 
 @media (max-width: 760px) {
-  .garden { padding: 56px 20px 80px; }
+  .garden { padding: 0 20px 80px; }
   .garden-now { transform: none; flex-basis: 100%; }
   .garden-card-art { height: 180px; }
   .garden-row-date { min-width: 0; text-align: left; }
