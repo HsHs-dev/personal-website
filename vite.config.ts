@@ -22,7 +22,9 @@ function gardenFiles(): Plugin {
     load(resolved) {
       if (resolved !== '\0' + id) return
       const covers = Object.fromEntries(list('covers').map((name) => [name.replace(pictures, ''), '/garden/covers/' + name]))
-      return 'export default ' + JSON.stringify({ covers, images: list('images') })
+      // A note's own link preview, drawn whole (1200x630), if there is one: public/garden/previews/<note>.png.
+      const previews = Object.fromEntries(list('previews').filter((name) => /\.(png|jpe?g)$/i.test(name)).map((name) => [name.replace(pictures, ''), '/garden/previews/' + name]))
+      return 'export default ' + JSON.stringify({ covers, images: list('images'), previews })
     },
     configureServer(server) {
       // A drawing added while the site runs locally shows on the next reload.
