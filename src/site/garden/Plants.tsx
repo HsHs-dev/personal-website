@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { GardenNote, Stage } from '../../content/gardenModel';
-import { stageNames as names, stageWords } from '../../content/gardenModel';
+import { sketch, stageNames as names, stageWords } from '../../content/gardenModel';
 
 
 /** A growth stage as a little plant: a sprout, a bud, a tree. */
@@ -37,20 +37,6 @@ export function StageKey() {
 }
 
 /** A sketch from a note's name: two wandering lines and three dots, the same every time. */
-function sketch(slug: string) {
-  let seed = 0;
-  for (const char of slug) seed = (seed * 31 + char.charCodeAt(0)) >>> 0;
-  const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-  const line = (y: number) => {
-    let d = 'M20 ' + y, x = 20;
-    while (x < 500) { x += 40 + random() * 50; y = Math.max(40, Math.min(190, y + (random() - 0.5) * 90)); d += 'H' + x.toFixed(0) + 'V' + y.toFixed(0); }
-    return d;
-  };
-  const lines = [line(170), line(120)];
-  const dots = Array.from({ length: 3 }, () => [80 + random() * 360, 50 + random() * 120]);
-  return { lines, dots };
-}
-
 /**
  * A note's cover: its drawing (public/garden/covers/<note>.png, .jpg, .webp or .svg) if there is one;
  * otherwise a sketch made from its name, with a pencil note that a drawing is coming.

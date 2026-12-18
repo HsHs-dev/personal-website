@@ -1,4 +1,5 @@
 import { entries } from './house';
+import { cardFor } from './share';
 
 export const origin = 'https://hshsdev.pages.dev';
 export const site = 'Hassan’s Digital Space';
@@ -13,7 +14,8 @@ export function metadata(path: string, imageOrigin = origin) {
   const title = path ? (entry?.title ?? 'Page not found') + ' · ' + site : site;
   const description = entry?.description ?? 'This page could not be found.';
   const url = origin + (path || '') + '/';
-  const image = new URL('/brand/share-card.png?v=doorway', imageOrigin).href;
+  const card = cardFor(path);
+  const image = new URL(card.image, imageOrigin).href;
   const tags: Record<string, string>[] = [
     { name: 'description', content: description },
     { name: 'robots', content: entry ? 'index,follow' : 'noindex,follow' },
@@ -29,15 +31,15 @@ export function metadata(path: string, imageOrigin = origin) {
           ? 'article'
           : 'website',
       'og:image': image,
-      'og:image:type': 'image/png',
+      'og:image:type': /\.png(\?|$)/.test(card.image) ? 'image/png' : 'image/jpeg',
       'og:image:width': '1200',
       'og:image:height': '630',
-      'og:image:alt':
-        'A pixel-art portrait of Hassan standing in a lit doorway, beside the site name and its four rooms: About, Work, Library and Garden.',
+      'og:image:alt': card.alt,
     };
     for (const [property, content] of Object.entries(values))
       tags.push({ property, content });
     tags.push({ name: 'twitter:card', content: 'summary_large_image' });
+    tags.push({ name: 'twitter:image:alt', content: card.alt });
   }
   return { title, tags, canonical: entry ? url : undefined };
 }

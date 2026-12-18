@@ -99,6 +99,8 @@ Arabic paragraphs and headings read right to left by themselves.
 
 **Drawings.** An essay's header is a drawing named like the note: `public/garden/covers/debugging-as-diagnosis.png` (or `.jpg`, `.webp`, `.svg`). Drop it in and it appears, on the note's page and on its card; until then the card shows a sketch saying a drawing is coming. Export drawings about 1600 px wide (the check warns about files over 900 KB). Pictures inside notes go in `public/garden/images`.
 
+**Link previews.** Every note gets its own picture for when its link is shared (WhatsApp, Telegram, iMessage, X): its title, summary, stage and the date it was last tended, beside its drawing (or the sketch, until it is drawn). The build draws them; adding a drawing in `public/garden/covers` puts it on the preview too. To design a note's preview yourself, draw it whole at 1200 x 630 px and save it as `public/garden/previews/<note>.png` (or `.jpg`): that note's link then shows your picture instead. Keep the important part in the middle 630 px, since some apps crop to a square. The other pages' previews are listed in `src/content/share.ts` and drawn by `scripts/share-cards.mjs`.
+
 **Now.** `content/now.md` is the *Now* card on the Garden's front page: an `updated: 2026-12-18` line, then one `Label: what` per line. What you're reading comes from the Library's *Reading* shelf by itself.
 
 **Checks.** `npm run content:check` (it also runs before every build) stops on a mistake in a note's header, saying which file and line, and notes links to notes that don't exist yet. The Garden's feed is `/garden/feed.xml`.

@@ -104,6 +104,17 @@ try {
       '<updated>' + (garden.notes[0]?.tended ?? '2026-01-01') + 'T00:00:00Z</updated>\n' +
       feedEntries.join('\n') + '\n</feed>\n',
   );
+  // Link previews: a picture for every page (scripts/share-cards.mjs, cards listed in src/content/share.ts).
+  const { shareCards } = await server.ssrLoadModule('/src/content/share.ts');
+  const { doorMarkup } = await server.ssrLoadModule('/src/site/share/doorMarkup.tsx');
+  const { sketch } = await server.ssrLoadModule('/src/content/gardenModel.ts');
+  const { createRenderer } = await import('./share-cards.mjs');
+  const cards = await createRenderer();
+  const missing = routes.filter((path) => !shareCards.some((card) => card.path === path));
+  if (missing.length) throw new Error('Pages with no link preview (add them to src/content/share.ts): ' + missing.join(', '));
+  const drawn = shareCards.filter((card) => card.drawn);
+  for (const card of drawn) await cards.render(card, join(dist, card.image.slice(1).split('?')[0]), { door: doorMarkup, sketch });
+  console.log('Drew ' + drawn.length + ' link previews.');
   await writeFile(
     join(dist, 'robots.txt'),
     'User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n',

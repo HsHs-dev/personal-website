@@ -181,3 +181,19 @@ export function parseNow(source: string | undefined) {
   }
   return { updated, items };
 }
+
+/** A note's stand-in drawing until a real one is drawn: two lines of hills and three dots, the same for a
+ *  note every time (seeded by its name). Drawn on 520x220. Used by its cover and its link preview. */
+export function sketch(slug: string) {
+  let seed = 0;
+  for (const char of slug) seed = (seed * 31 + char.charCodeAt(0)) >>> 0;
+  const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  const line = (y: number) => {
+    let d = 'M20 ' + y, x = 20;
+    while (x < 500) { x += 40 + random() * 50; y = Math.max(40, Math.min(190, y + (random() - 0.5) * 90)); d += 'H' + x.toFixed(0) + 'V' + y.toFixed(0); }
+    return d;
+  };
+  const lines = [line(170), line(120)];
+  const dots = Array.from({ length: 3 }, () => [80 + random() * 360, 50 + random() * 120]);
+  return { lines, dots };
+}

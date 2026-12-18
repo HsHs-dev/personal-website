@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { buildGarden, kinds, stages } from '../src/content/gardenModel.ts';
 import {
   readFile,
@@ -204,6 +205,16 @@ async function checkGarden() {
       const { size } = await stat(join('public/garden', folder, name));
       if (size > 900_000) console.warn('Note: public/garden/' + folder + '/' + name + ' is ' + Math.round(size / 1000) + ' KB: export it smaller (about 1600 px wide) so the page opens quickly');
     }
+  // Previews drawn by hand: a note's name, the size apps expect, and small enough that they show it.
+  for (const name of await readdir('public/garden/previews').catch(() => [])) {
+    const path = join('public/garden/previews', name), note = name.replace(/\.[^.]+$/, '');
+    if (!/\.(png|jpe?g)$/i.test(name)) { console.warn('Note: ' + path + ': save a preview as .png or .jpg (apps do not show others)'); continue; }
+    if (!(note in sources)) garden.problems.push(path + ': "' + note + '" is not the name of a note');
+    const { width, height } = await sharp(path).metadata();
+    if (width !== 1200 || height !== 630) console.warn('Note: ' + path + ' is ' + width + 'x' + height + ': draw previews at 1200x630, or apps crop them');
+    const { size } = await stat(path);
+    if (size > 600_000) console.warn('Note: ' + path + ' is ' + Math.round(size / 1000) + ' KB: WhatsApp leaves out preview pictures over about 600 KB; save it as a .jpg');
+  }
   if (garden.problems.length) throw new Error('The garden has ' + garden.problems.length + ' problem' + (garden.problems.length === 1 ? '' : 's') + ':\n  ' + garden.problems.join('\n  '));
 }
 

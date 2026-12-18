@@ -1,0 +1,89 @@
+import gardenFiles from 'virtual:garden-files';
+import { books, garden, projects, rooms } from './house';
+import { kindNames, longDate, stageNames } from './gardenModel';
+
+/**
+ * Link previews: the picture a page shows when its link is shared (WhatsApp, Telegram, iMessage, X…).
+ * Every page has its own, drawn at build time by scripts/share-cards.mjs from what is listed here:
+ * the room's colours, a line above the title, the title, a line or two under it, and a picture
+ * (a book's cover, a project's screenshot, a note's drawing, a room's door).
+ *
+ * A note in the Garden can have one drawn whole instead: public/garden/previews/<note>.png (1200x630).
+ */
+export type Palette = 'home' | 'about' | 'work' | 'library' | 'garden' | 'plain';
+export type Picture =
+  | { kind: 'portrait' }
+  | { kind: 'door'; door: 'about' | 'work' | 'library' | 'garden' | 'plain' }
+  | { kind: 'cover'; src?: string; aspect: number; spine: string; title: string }
+  | { kind: 'shot'; src: string }
+  | { kind: 'drawing'; src?: string; seed: string };
+export type Card = {
+  path: string;
+  /** Where the picture is served from. */
+  image: string;
+  /** Drawn by the build (false: a picture made by hand, used as it is). */
+  drawn: boolean;
+  palette: Palette;
+  eyebrow: string;
+  title: string;
+  text?: string;
+  /** A small line at the bottom right (a note's dates). */
+  aside?: string;
+  picture: Picture;
+  alt: string;
+};
+
+const site = 'Hassan’s Digital Space';
+const statusLabel = (status?: string) => (status === 'reading' ? 'Reading now' : status === 'want' ? 'Want to read' : 'Read');
+const file = (path: string) => '/share' + (path || '/home') + '.jpg';
+// The picture's address carries a fingerprint of what is on it: apps keep a preview by its picture's
+// address, so a retitled page or a book moved to another shelf is fetched afresh. (Bump DESIGN when
+// scripts/share-cards.mjs draws differently.)
+const DESIGN = 1;
+const fingerprint = (value: unknown) => {
+  let hash = 2166136261;
+  for (const char of JSON.stringify(value) + DESIGN) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+  return hash.toString(36);
+};
+const card = (c: Omit<Card, 'image' | 'drawn' | 'alt'> & { alt?: string }): Card => ({
+  ...c, image: file(c.path) + '?v=' + fingerprint(c), drawn: true, alt: c.alt ?? site + ': ' + c.title + (c.text ? '. ' + c.text : ''),
+});
+
+function build(): Card[] {
+  const cards: Card[] = [
+    card({ path: '', palette: 'home', eyebrow: 'A personal website', title: site,
+      text: 'The things I make, the books I read, and the ideas I’m still thinking through.',
+      picture: { kind: 'portrait' },
+      alt: 'A pixel portrait of Hassan in a lit doorway, beside the name of his website, Hassan’s Digital Space.' }),
+  ];
+  for (const room of rooms) {
+    const door = room.id as 'about' | 'work' | 'library' | 'garden';
+    cards.push(card({ path: '/' + room.id, palette: door, eyebrow: 'Room ' + room.number, title: room.name, text: room.caption, picture: { kind: 'door', door } }));
+  }
+  for (const p of projects)
+    cards.push(card({ path: '/work/' + p.slug, palette: 'work', eyebrow: 'Work · ' + (p.kind ?? 'Project'), title: p.title, text: p.description,
+      picture: p.detail?.screenshot ? { kind: 'shot', src: '/project-images/' + p.slug + '.webp' } : { kind: 'door', door: 'work' } }));
+  for (const b of books)
+    cards.push(card({ path: '/library/' + b.slug, palette: 'library', eyebrow: 'Library · ' + statusLabel(b.status), title: b.title, text: 'by ' + b.author,
+      picture: { kind: 'cover', src: b.cover, aspect: b.aspect ?? 0.66, spine: b.spine ?? '#6b4a2e', title: b.title } }));
+  for (const n of garden.notes) {
+    const drawnWhole = gardenFiles.previews?.[n.slug];
+    const c = card({ path: '/garden/' + n.slug, palette: 'garden', eyebrow: 'Garden · ' + stageNames[n.stage] + ' ' + kindNames[n.kind][0].toLowerCase(),
+      title: n.title, text: n.summary || undefined, aside: 'Tended ' + longDate(n.tended),
+      picture: { kind: 'drawing', src: n.cover, seed: n.slug } });
+    cards.push(drawnWhole ? { ...c, image: drawnWhole, drawn: false } : c);
+  }
+  cards.push(card({ path: '/garden/follow', palette: 'garden', eyebrow: 'Garden · Follow', title: 'Follow the Garden', text: 'Every note, as it grows, in your feed reader.', picture: { kind: 'door', door: 'garden' } }));
+  for (const t of garden.topics) {
+    const count = garden.notes.filter((n) => n.topics.some((x) => x.slug === t.slug)).length;
+    cards.push(card({ path: '/garden/topics/' + t.slug, palette: 'garden', eyebrow: 'Garden · Topic', title: t.name, text: count + (count === 1 ? ' note' : ' notes') + ' on ' + t.name.toLowerCase() + ', growing in public.', picture: { kind: 'drawing', seed: 'topic-' + t.slug } }));
+  }
+  cards.push(card({ path: '/contact', palette: 'plain', eyebrow: 'Contact', title: 'Say hello', text: 'Email Hassan, or find him elsewhere.', picture: { kind: 'door', door: 'plain' } }));
+  cards.push(card({ path: '/accessibility', palette: 'plain', eyebrow: 'Accessibility', title: 'Accessibility', text: 'Keyboard navigation, motion and reading preferences.', picture: { kind: 'door', door: 'plain' } }));
+  cards.push(card({ path: '/colophon', palette: 'plain', eyebrow: 'Colophon', title: 'How this home was made', text: 'The artwork, typefaces and sounds in it.', picture: { kind: 'door', door: 'plain' } }));
+  return cards;
+}
+
+export const shareCards = build();
+const byPath = new Map(shareCards.map((c) => [c.path, c]));
+export const cardFor = (path: string) => byPath.get(path) ?? byPath.get('')!;
