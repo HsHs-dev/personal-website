@@ -27,7 +27,9 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
   useEffect(() => {
     const box = canvasBox.current!, root = stage.current!;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const { canvas, renderer, scene, turntable, camera, ready: compiled, light } = prepareClock();
+    const engine = prepareClock();
+    if (!engine) { onClosed(); return; } // no WebGL here: no closer look to show
+    const { canvas, renderer, scene, turntable, camera, ready: compiled, light } = engine;
     let clock: Clock | null = null;
     light(night);
     box.appendChild(canvas);

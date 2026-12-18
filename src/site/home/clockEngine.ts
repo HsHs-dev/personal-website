@@ -83,9 +83,12 @@ function buildEngine() {
   };
 }
 type Engine = ReturnType<typeof buildEngine>;
-let engine: Engine | null = null;
+// undefined: not built yet; null: this browser cannot draw it (no WebGL), so there is no closer look.
+let engine: Engine | null | undefined;
 /** Get the closer look ready ahead of time (on the way to a click). Safe to call any number of times. */
 export function prepareClock() {
-  engine ??= buildEngine();
+  if (engine === undefined) {
+    try { engine = buildEngine(); } catch { engine = null; }
+  }
   return engine;
 }

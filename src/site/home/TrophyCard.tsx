@@ -7,9 +7,57 @@ const KEY = 'hds-nothing-trophy';
 
 /**
  * The prize: a card with a gold trophy that is worth exactly nothing. Shown as a modal dialog,
- * with a burst of confetti (canvas-confetti) unless the visitor prefers reduced motion.
+ * with a burst of pixel stars from behind the trophy (burst() below) unless the visitor prefers
+ * reduced motion.
  * The trophy art is Microsoft's Fluent Emoji "Trophy" (MIT licence).
  */
+const COLORS = ['#ffcf5a', '#ffe9a8', '#ff9a45', '#f6d9b8', '#e4572e', '#8fe3aa'];
+
+/**
+ * Pixel stars and pixel squares flung from behind the trophy (after Josh W. Comeau's particles, in
+ * A Million Little Secrets: each one an angle and a distance, turned into x and y). Mostly upward in
+ * a wide fountain, then gravity bends each one down while it spins and twinkles out. Built into the
+ * dialog itself, so they sit in the top layer with the card, above the dimmed hall.
+ */
+function burst(dialog: HTMLDialogElement, count: number, power: number) {
+  const art = dialog.querySelector('.trophy-art-wrap');
+  if (!art) return;
+  const card = dialog.getBoundingClientRect(), at = art.getBoundingClientRect();
+  // Two layers at the trophy's middle: most pieces behind the card, a third in front of it.
+  const layers = [dialog.prepend.bind(dialog), dialog.append.bind(dialog)].map((put) => {
+    const layer = document.createElement('div');
+    layer.className = 'trophy-burst';
+    layer.style.left = at.left - card.left + at.width / 2 + 'px';
+    layer.style.top = at.top - card.top + at.height / 2 + 'px';
+    put(layer);
+    return layer;
+  });
+  const ends: Promise<unknown>[] = [];
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement('span');
+    piece.className = Math.random() < 0.55 ? 'is-star' : 'is-square';
+    const size = (piece.className === 'is-star' ? 12 : 8) + Math.round(Math.random() * 3) * 2;
+    piece.style.cssText = `width:${size}px;height:${size}px;background:${COLORS[i % COLORS.length]}`;
+    layers[i % 3 === 0 ? 1 : 0].append(piece);
+    // Up and out: anywhere from 20 degrees below one side, over the top, to 20 below the other.
+    const angle = (-90 + (Math.random() - 0.5) * 220) * (Math.PI / 180);
+    const distance = (140 + Math.random() * 220) * power;
+    const fall = 180 + Math.random() * 160; // how far gravity has pulled it by the end
+    const spin = (Math.random() - 0.5) * 720;
+    const path = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+      // Out fast, slowing (ease-out on the throw), while the fall grows with the square of time.
+      const out = 1 - (1 - t) ** 2.4;
+      return {
+        transform: `translate(${(Math.cos(angle) * distance * out).toFixed(1)}px, ${(Math.sin(angle) * distance * out + fall * t * t).toFixed(1)}px) rotate(${(spin * t).toFixed(0)}deg) scale(${t === 0 ? 0.3 : t < 0.75 ? 1 : 0.7})`,
+        opacity: t === 0 ? 0 : t < 0.75 ? 1 : t < 1 ? 0.7 : 0,
+        offset: t,
+      };
+    });
+    ends.push(piece.animate(path, { duration: 1100 + Math.random() * 700, delay: Math.random() * 90, easing: 'linear', fill: 'backwards' }).finished.catch(() => {}));
+  }
+  void Promise.all(ends).then(() => layers.forEach((layer) => layer.remove()));
+}
+
 export function TrophyCard({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   // Winning twice is still winning nothing, and the card says so.
@@ -27,17 +75,15 @@ export function TrophyCard({ onClose }: { onClose: () => void }) {
     try { localStorage.setItem(KEY, new Date().toISOString()); } catch { /* fine */ }
     clickSound('tonal-on');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timers: number[] = [];
     if (!reduced) {
-      void import('canvas-confetti').then(({ default: confetti }) => {
-        const colors = ['#ffcf5a', '#ff9a45', '#f6d9b8', '#9a2f20', '#8fe3aa'];
-        confetti({ particleCount: 90, spread: 70, startVelocity: 42, origin: { y: 0.62 }, colors, zIndex: 1000, disableForReducedMotion: true });
-        window.setTimeout(() => confetti({ particleCount: 60, angle: 60, spread: 55, origin: { x: 0, y: 0.7 }, colors, zIndex: 1000 }), 200);
-        window.setTimeout(() => confetti({ particleCount: 60, angle: 120, spread: 55, origin: { x: 1, y: 0.7 }, colors, zIndex: 1000 }), 320);
-      });
+      // As the trophy rises into place: the big pop, then a smaller ring of sparkles.
+      timers.push(window.setTimeout(() => burst(node, 56, 1), 180));
+      timers.push(window.setTimeout(() => burst(node, 22, 0.55), 420));
     }
     const close = () => closeRef.current();
     node.addEventListener('close', close);
-    return () => node.removeEventListener('close', close);
+    return () => { node.removeEventListener('close', close); timers.forEach(clearTimeout); };
   }, []);
 
   useGSAP(() => {

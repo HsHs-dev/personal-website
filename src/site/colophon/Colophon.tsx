@@ -170,7 +170,7 @@ export function Colophon() {
         <Poster kind="note" tilt={-4} hold="tape" label="Thanks">
           <h2>Thank you</h2>
           <p>{link('https://www.joshwcomeau.com/', 'Josh W. Comeau')}, for the care in every click · {link('https://momen.codes/', 'Momen Abdelwadoud')}, for the walk through a life · {link('https://a24.raviklaassens.com/', 'Ravi Klaassens')}, for one book at a time · {link('https://teachyourselfcs.com/', 'Teach Yourself CS')}</p>
-          <p className="poster-small">Also: {link('https://gsap.com/', 'GSAP')}, {link('https://github.com/catdad/canvas-confetti', 'canvas-confetti')}, {link('https://simpleicons.org/', 'Simple Icons')} and {link('https://github.com/microsoft/fluentui-emoji', 'Fluent Emoji')}’s trophy.</p>
+          <p className="poster-small">Also: {link('https://gsap.com/', 'GSAP')}, {link('https://simpleicons.org/', 'Simple Icons')} and {link('https://github.com/microsoft/fluentui-emoji', 'Fluent Emoji')}’s trophy.</p>
         </Poster>
         </div>
       </div>
