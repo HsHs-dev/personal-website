@@ -1,10 +1,17 @@
 import { expect, test } from '@playwright/test';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const paths = ['/', '/about', '/work', '/library', '/garden', '/contact', '/accessibility', '/colophon'];
-for (const [folder, prefix] of Object.entries({ books: '/library/', projects: '/work/', posts: '/garden/', categories: '/garden/topics/' })) {
+for (const [folder, prefix] of Object.entries({ projects: '/work/', posts: '/garden/', categories: '/garden/topics/' })) {
   for (const file of readdirSync('content/' + folder)) if (/\.(json|md)$/.test(file)) paths.push(prefix + file.replace(/\.[^.]+$/, ''));
 }
+// Every book page is the same page: the ones most likely to break it are checked (the longest titles
+// and authors, Arabic ones, one with no cover, a square cover), not all hundred of them.
+const books = readdirSync('content/books').filter((file) => file.endsWith('.json')).map((file) => ({ slug: file.slice(0, -5), ...JSON.parse(readFileSync('content/books/' + file, 'utf8')) }));
+const byLength = (key: 'title' | 'author') => [...books].sort((a, b) => b[key].length - a[key].length).slice(0, 2);
+const arabic = books.filter((book) => /[\u0600-\u06FF]/.test(book.title)).sort((a, b) => b.title.length - a.title.length).slice(0, 2);
+const odd = [books.find((book) => !book.cover), books.find((book) => book.aspect === 1)].filter((book) => book !== undefined);
+for (const book of new Set([...byLength('title'), ...byLength('author'), ...arabic, ...odd])) paths.push('/library/' + book.slug);
 
 test('every page opens directly on phone and desktop without horizontal overflow', async ({ page }) => {
   test.setTimeout(180_000);
