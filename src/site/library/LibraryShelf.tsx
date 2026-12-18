@@ -286,7 +286,7 @@ export function LibraryShelf() {
                 {book.group && book.group !== 'General' && <div><dt>Group</dt><dd>{book.group}</dd></div>}
               </dl>
               {book.notes && <blockquote dir="auto">“{book.notes}”</blockquote>}
-              <a className="library-open" href={'/library/' + book.slug}>{book.reflection ? 'Read my thoughts on it' : 'Open its page'} <span aria-hidden="true">→</span></a>
+              <a className="library-open" data-press="hi75-soft" href={'/library/' + book.slug}>{book.reflection ? 'Read my thoughts on it' : 'Open its page'} <span aria-hidden="true">→</span></a>
             </div>
           )}
         </header>
@@ -306,6 +306,7 @@ export function LibraryShelf() {
                   <div className="library-pose">
                     <a
                       className="library-book"
+                      data-press="low-thumps"
                       href={'/library/' + item.slug}
                       tabIndex={at === out ? 0 : -1}
                       aria-label={`${item.title}, by ${item.author}`}
@@ -332,7 +333,7 @@ export function LibraryShelf() {
             <ol>
               {order.map(({ book: item }, k) => (
                 <li key={item.slug}>
-                  <button type="button" aria-current={k === current || undefined} onClick={() => { setIndexOpen(false); go(k); }}>
+                  <button type="button" data-press="hi75-soft" aria-current={k === current || undefined} onClick={() => { setIndexOpen(false); go(k); }}>
                     <span className="library-index-n">{two(k + 1)}</span>
                     <span className="library-index-title" dir="auto">{item.title}</span>
                     <span className="library-index-shelf">{shelfLabel(item)}</span>

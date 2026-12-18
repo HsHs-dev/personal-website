@@ -103,6 +103,7 @@ export function SearchDialog<T>({
                 key={keyOf(item)}
                 id={id + '-' + k}
                 role="option"
+                data-press="hi75-soft"
                 aria-selected={k === chosen}
                 onPointerMove={() => { if (k !== chosen) setActive(k); }}
                 onClick={(event) => open(item, event.ctrlKey || event.metaKey)}

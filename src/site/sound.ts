@@ -29,8 +29,8 @@ const pressVolume: Record<Press, number> = {
   'hi75-soft': 0.35, 'guitar-toggle-on': 0.4, 'guitar-toggle-off': 0.4, 'ps5-snappy': 0.4, 'ps5-clicky': 0.4, 'tonal-on': 0.35,
   // The hall lamp's pull chain: a real lamp switch, clicking as the chain goes down and as it comes back.
   'led-blacklight': 0.45,
-  // The hall's living icons (GitHub, LinkedIn, X, Email): a soft drum thump, deeper than every key on
-  // the site, for the four things that spring when you reach for them.
+  // A soft drum thump, deeper than every key on the site: the hall's living icons (GitHub, LinkedIn, X,
+  // Email), and a book taken off the Library's shelf.
   'low-thumps': 0.55,
 };
 type Buttons = typeof import('button-sounds');

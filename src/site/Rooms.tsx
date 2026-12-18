@@ -57,7 +57,7 @@ export function Project({ project }: { project: typeof projects[number] }) {
       <h1 tabIndex={-1}>{project.title}</h1>
       <p className="lead">{project.description}</p>
       <div className="inline-actions">
-        {project.live && <a className="button-link" href={project.live}>Open live project</a>}
+        {project.live && <a className="button-link" data-press="hi75-soft" href={project.live}>Open live project</a>}
         {project.source && <a href={project.source}>View source on GitHub</a>}
       </div>
       <p className="meta">{details(project.kind, project.tech)}</p>

@@ -75,7 +75,7 @@ export function GardenIndex({ topic }: { topic?: string }) {
         {garden.topics.length > 0 && (
           <div className="garden-topics" aria-label="Topics">
             {garden.topics.map((t) => (
-              <a key={t.slug} href={t.slug === selected?.slug ? '/garden' : '/garden/topics/' + t.slug} aria-current={t.slug === selected?.slug ? 'page' : undefined}>{t.name}</a>
+              <a key={t.slug} data-press="hi75-soft" href={t.slug === selected?.slug ? '/garden' : '/garden/topics/' + t.slug} aria-current={t.slug === selected?.slug ? 'page' : undefined}>{t.name}</a>
             ))}
           </div>
         )}
