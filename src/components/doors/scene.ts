@@ -171,30 +171,43 @@ export async function createDoorScene(options: SceneOptions) {
   // expensive part) are recomputed only when a door actually moves.
   let dirty = true;
   // Living details (tree, fireflies) run only while this device keeps up. Judged on the typical length of
-  // frames that drew the scene, against the shortest frames this display gives (60 Hz, 120 Hz, or a
-  // power-saving 30), over a couple of seconds, so a single hiccup never switches them off.
+  // frames that drew the scene, against this display's own pace (60 Hz, 120 Hz, or a power-saving 30),
+  // over a couple of seconds, so a single hiccup never switches them off.
+  // The display's pace is read from every frame, drawn or idle, as the low tenth of a few seconds of
+  // them, never from the single shortest: browsers now and then deliver one short frame (catching up
+  // after a long one), and measured against that every ordinary frame looked slow, so over a long visit
+  // the hall gave up its shading, its sharpness and at last its fireflies on devices that were fine.
   // While the clock is taken down to look at, the hall behind the blur holds still: nothing to draw.
   let clockAway = false;
   let swayOn = true, lastSway = 0, drewLastFrame = false, retryAt = 0, rest = 20000, slowStreak = 0;
-  const samples: number[] = [];
-  let fastest = 1;
-  function pause() { swayOn = false; samples.length = 0; slowStreak = 0; retryAt = performance.now() + rest; rest *= 2; }
+  const samples: number[] = [], ticks: number[] = [];
+  let pace = 1 / 60;
+  function tick(interval: number) {
+    if (interval > 0.5) return; // a paused or hidden tab
+    ticks.push(interval);
+    if (ticks.length < 120) return;
+    const low = [...ticks].sort((a, b) => a - b)[12];
+    ticks.length = 0;
+    // A faster display shows at once; a slower reading is believed only gradually (a busy few seconds
+    // must not convince it the screen is slow).
+    pace = Math.min(Math.max(low, 1 / 240), pace * 1.02, 1 / 24);
+  }
+  function pause() { swayOn = false; samples.length = 0; slowStreak = 0; retryAt = performance.now() + rest; rest = Math.min(rest * 2, 120000); }
   function judge(interval: number) {
     if (interval > 0.5) return; // a paused or hidden tab, not a slow device
     // A run of very slow frames needs no further evidence.
     slowStreak = interval > 0.1 ? slowStreak + 1 : 0;
     if (slowStreak >= 8) { pause(); return; }
-    fastest = Math.min(fastest * 1.002, interval);
     samples.push(interval);
     if (samples.length < 90) return;
     const typical = [...samples].sort((a, b) => a - b)[45];
     samples.length = 0;
-    // Missing the display's refresh: first give up a little sharpness, and only when already at 1x
-    // let the living details rest. Smoothness comes before resolution.
-    if (typical > 0.05 || typical > fastest * 1.25) {
+    // Missing the display's refresh: first the shading, then a little sharpness, and only when already
+    // at 1x let the living details rest. Smoothness comes before resolution.
+    if (typical > 0.05 || typical > pace * 1.35) {
       if (occlusion?.enabled) { occlusion.enabled = false; invalidate(); }
       else if (pixelRatio > 1.01) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); fit(); }
-      else if (typical > fastest * 1.6 || typical > 0.05) pause();
+      else if (typical > pace * 1.7 || typical > 0.05) pause();
     }
   }
   renderer.shadowMap.autoUpdate = false;
@@ -598,6 +611,7 @@ export async function createDoorScene(options: SceneOptions) {
     // Keep to real time even if frames are slow (up to 100 ms a frame), so an entry never drags.
     const realDt = (now - last) / 1000;
     const dt = Math.min(realDt, .1); last = now;
+    tick(realDt);
     if (drewLastFrame && swayOn) judge(realDt);
     drewLastFrame = false;
     // After a rest, give the living details another chance (the device may have been busy elsewhere).
