@@ -486,6 +486,12 @@
 }
 .hall-sign-links svg { width: 20px; height: 20px; fill: currentColor; }
 .hall-sign-links svg.is-line { fill: none; }
+/* The icons' moving parts (HallSign.tsx, boop.ts) turn and stretch about their own middles; the
+   LinkedIn letters about their feet, the envelope's flap about its hinge along the top. */
+.hall-sign-links svg { overflow: visible; }
+.hall-sign-links .boop-part { transform-box: fill-box; transform-origin: 50% 50%; }
+.hall-sign-links .boop-part.is-foot { transform-origin: 50% 100%; }
+.hall-sign-links .boop-part.is-hinge { transform-origin: 50% 0%; }
 .hall-sign-links a:active { transform: translateY(2px) scale(0.94); transition-duration: 80ms; }
 .hall-sign-links a:focus-visible { outline: 2px solid #fff1dc; outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) { .hall-sign-links a:hover { transform: translateY(-3px); background: rgb(60 22 8 / 0.5); } }
