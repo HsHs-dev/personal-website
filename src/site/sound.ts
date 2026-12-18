@@ -103,8 +103,15 @@ function start(): Promise<HowlerModule | null> {
     // quarter-second freeze on the first click. The page wakes the engine itself instead (below).
     module.Howler.autoUnlock = false;
     module.Howler.volume(1);
-    // A hidden tab goes quiet; it comes back softly.
-    document.addEventListener('visibilitychange', () => { if (!muted) rampMaster(document.hidden ? 0 : 1, document.hidden ? 0.2 : 1.2); });
+    // A hidden tab goes quiet; it comes back softly. It goes quiet a moment late, so the click that took
+    // you away (a link opening in a new tab, the mail app) is heard to its end, not cut off at once.
+    let hush = 0;
+    document.addEventListener('visibilitychange', () => {
+      window.clearTimeout(hush);
+      if (muted) return;
+      if (document.hidden) hush = window.setTimeout(() => { if (document.hidden) rampMaster(0, 0.2); }, 450);
+      else rampMaster(1, 1.2);
+    });
     if (ambienceWanted) ambience ??= startAmbience(ambienceWanted);
     pending.forEach(cue);
     pending.clear();
