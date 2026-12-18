@@ -97,7 +97,7 @@ try {
   await mkdir(join(dist, 'garden'), { recursive: true });
   await writeFile(
     join(dist, 'garden', 'feed.xml'),
-    '<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom">\n' +
+    '<?xml version="1.0" encoding="utf-8"?>\n<?xml-stylesheet type="text/xsl" href="/garden/feed.xsl"?>\n<feed xmlns="http://www.w3.org/2005/Atom">\n' +
       '<title>Hassan’s Garden</title>\n<subtitle>Notes Hassan is growing in public.</subtitle>\n' +
       '<link href="' + origin + '/garden/"/>\n<link rel="self" href="' + origin + '/garden/feed.xml"/>\n' +
       '<id>' + origin + '/garden/</id>\n<author><name>Hassan Siddig</name></author>\n' +

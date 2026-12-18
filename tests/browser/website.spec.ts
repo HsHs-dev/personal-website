@@ -285,6 +285,19 @@ test('the garden filters its notes, searches them with Ctrl K, and each note sho
   await expect(page).toHaveURL(/\/garden$/);
 });
 
+test('an address with nothing behind it shows the 404 door, says what was meant, and files are not taken for pages', async ({ page }) => {
+  await page.goto('/garden/abuot-this-garden');
+  await expect(page.getByRole('heading', { level: 1, name: 'This door was never built' })).toBeVisible();
+  await expect(page.locator('.lost-lead code')).toHaveText('/garden/abuot-this-garden');
+  await page.getByRole('link', { name: /About this garden/ }).click();
+  await expect(page).toHaveURL(/\/garden\/about-this-garden$/);
+  // The feed is a file: following its link opens it, not the house's not-found page.
+  await page.goto('/garden');
+  await page.getByRole('link', { name: 'Follow by RSS' }).click();
+  await expect(page).toHaveURL(/\/garden\/feed\.xml$/);
+  await expect(page.locator('body')).not.toContainText('This door was never built');
+});
+
 test('the colophon is a wall of posters: each room, the typefaces, the colours and the sounds', async ({ page }) => {
   await page.goto('/colophon');
   await expect(page.getByRole('heading', { level: 1, name: 'How this house was made' })).toBeVisible();

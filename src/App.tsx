@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { books, garden, projects } from './content/house';
+import { books, entries, garden, projects } from './content/house';
 import { metadata } from './content/metadata';
 import { HouseCorner, RoomExit, RoomLightChain } from './site/HouseCorner';
 import { AboutJourney } from './site/about/AboutJourney';
@@ -7,7 +7,8 @@ import { Contact } from './site/Postcard';
 import { Book, Library, Project, Work } from './site/Rooms';
 import { GardenIndex } from './site/garden/GardenIndex';
 import { GardenNote } from './site/garden/GardenNote';
-import { Accessibility, Colophon, Missing } from './site/Utilities';
+import { Accessibility, Colophon } from './site/Utilities';
+import { Lost } from './site/lost/Lost';
 import { useRoute } from './site/useRoute';
 import { installSoundListeners } from './site/sound';
 import { HomeRoom } from './site/home/HomeRoom';
@@ -78,11 +79,14 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
     const note = garden.notes.find((item) => path === '/garden/' + item.slug);
     if (note) return <GardenNote key={note.slug} note={note} />;
     const topic = garden.topics.find((item) => path === '/garden/topics/' + item.slug);
-    return topic ? <GardenIndex key={topic.slug} topic={topic.slug} /> : <Missing />;
+    return topic ? <GardenIndex key={topic.slug} topic={topic.slug} /> : <Lost />;
   }
 
+  // An address with no page behind it: the 404, on the hall's own wall.
+  const lost = !!path && !entries.some((entry) => entry.path === path);
+  const room = lost ? 'lost' : roomOf(path);
   return (
-    <div className="site" data-room={roomOf(path)}>
+    <div className="site" data-room={room}>
       <a className="skip-link" href="#content">Skip to content</a>
       {hallBuilt && (
         <main ref={homeMain} id={path ? undefined : 'content'} className="page-shell page-shell--room" tabIndex={-1} hidden={!!path} style={path ? { display: 'none' } : undefined}>
@@ -90,11 +94,11 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
         </main>
       )}
       {path && (
-        <main ref={main} key={place.url} id="content" className={path === '/about' || path === '/library' || path === '/colophon' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
+        <main ref={main} key={place.url} id="content" className={lost || path === '/about' || path === '/library' || path === '/colophon' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
           {page()}
         </main>
       )}
-      {path && <RoomExit room={roomOf(path)} />}
+      {path && <RoomExit room={lost ? 'other' : room} />}
       {path && <RoomLightChain />}
       <HouseCorner />
     </div>

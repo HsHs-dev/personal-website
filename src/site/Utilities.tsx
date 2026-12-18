@@ -1,5 +1,4 @@
 export { Colophon } from './colophon/Colophon';
-import { rooms } from '../content/house';
 
 export function Accessibility() {
   return (
@@ -15,12 +14,3 @@ export function Accessibility() {
   );
 }
 
-export function Missing() {
-  return (
-    <article className="page-column prose">
-      <h1 tabIndex={-1}>Page not found</h1>
-      <p className="lead">That page isn’t here. You can choose a room instead.</p>
-      <ul>{rooms.map((room) => <li key={room.id}><a href={'/' + room.id}>{room.name}</a></li>)}</ul>
-    </article>
-  );
-}

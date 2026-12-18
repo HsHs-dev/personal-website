@@ -23,6 +23,8 @@ export function useRoute(initialPath?: string) {
       if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const anchor = (event.target as Element).closest<HTMLAnchorElement>('a[href]');
       if (!anchor || anchor.target || anchor.hasAttribute('download') || anchor.origin !== location.origin || anchor.hash) return;
+      // A file (the feed, a picture, the mark): the browser opens it, not the house.
+      if (/\.[a-z0-9]{2,5}$/i.test(anchor.pathname)) return;
       event.preventDefault();
       navigate(anchor.href);
     }
