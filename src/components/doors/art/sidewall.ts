@@ -254,6 +254,18 @@ export function createSideWall(scene: THREE.Scene) {
   const lamp = buildLamp();
   const wallGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: wallWashTexture(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(wall, skirt, clock.group, lamp.group, wallGlow);
+  // The wall and skirting are lit as if they turned towards the room (their normals say so) but really
+  // face the camera, painted in perspective. Ambient occlusion reads normals and depth, so it would see
+  // them leaning into themselves and shade them all over: it gets stand-ins that face the way they truly
+  // do, and never sees the painted ones.
+  const occlusionStandIns = [wall, skirt].map((part) => {
+    part.userData.noOcclusion = true;
+    const twin = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
+    twin.visible = false;
+    part.geometry.userData.twin = twin.geometry;
+    scene.add(twin);
+    return twin;
+  });
   // The occlusion along the seams (see occlusionBand): the floor along the back wall, the floor along
   // this wall, and the corner where the two walls meet.
   const occlusionMaterial = new THREE.MeshBasicMaterial({ color: OCCLUSION, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
@@ -303,6 +315,14 @@ export function createSideWall(scene: THREE.Scene) {
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     geometry.setIndex(index);
     geometry.computeBoundingSphere();
+    // Its stand-in for the AO: the same points, facing the way the surface really faces (the camera).
+    const twin = geometry.userData.twin as THREE.BufferGeometry | undefined;
+    if (twin) {
+      twin.setAttribute('position', geometry.getAttribute('position'));
+      twin.setAttribute('normal', new THREE.Float32BufferAttribute(positions.map((_, k) => (k % 3 === 2 ? 1 : 0)), 3));
+      twin.setIndex(geometry.index);
+      twin.computeBoundingSphere();
+    }
   }
 
   /** Where a point on the wall falls on screen: depth u (0 corner, 1 screen edge), height h px above the foot at the corner's scale. */
@@ -383,5 +403,6 @@ export function createSideWall(scene: THREE.Scene) {
     },
     wallMaterial,
     occlusionMaterial,
+    occlusionStandIns,
   };
 }

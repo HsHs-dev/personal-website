@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createDoorModel } from './art/models';
 import { WINDOW_PANES, contactShadowTexture, createWindowGobo, plasterTexture } from './art/light';
 import { createSideWall } from './art/sidewall';
+import { createOcclusion } from './art/occlusion';
 import { DOOR_IDS } from './catalog';
 import { entryFrame, ENTER_DURATION, REDUCED_ENTER_DURATION } from './transition';
 import type { DoorId, DoorMood, HallReport } from './types';
@@ -137,6 +138,14 @@ export async function createDoorScene(options: SceneOptions) {
     return { wall, light, contacts, landing, gobo, side, lamp: side.lampLight };
   })() : null;
 
+  // Ambient occlusion in the hall: the creases where things meet the wall, the floor and each other.
+  // Its floor is the hall's own: from the back wall forward, and only as far as the corner (beyond it
+  // the side wall is painted in perspective, and a floor there would shade it all).
+  const occlusionFloor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());
+  occlusionFloor.rotation.x = -Math.PI / 2;
+  occlusionFloor.visible = false;
+  if (hall) scene.add(occlusionFloor);
+  const occlusion = hall ? createOcclusion(renderer, scene, camera, [occlusionFloor, ...(hallParts?.side.occlusionStandIns ?? [])]) : null;
   mark = step('build-room', mark);
   // Artwork resources are owned by this scene, never shared across mounts.
   const models: { id: DoorId; model: ReturnType<typeof createDoorModel> }[] = [];
@@ -183,25 +192,35 @@ export async function createDoorScene(options: SceneOptions) {
     // Missing the display's refresh: first give up a little sharpness, and only when already at 1x
     // let the living details rest. Smoothness comes before resolution.
     if (typical > 0.05 || typical > fastest * 1.25) {
-      if (pixelRatio > 1.01) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); fit(); }
+      if (occlusion?.enabled) { occlusion.enabled = false; invalidate(); }
+      else if (pixelRatio > 1.01) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); fit(); }
       else if (typical > fastest * 1.6 || typical > 0.05) pause();
     }
   }
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const invalidate = (shadows = false) => { dirty = true; if (shadows) renderer.shadowMap.needsUpdate = true; };
+  const invalidate = (shadows = false) => { dirty = true; if (shadows) { renderer.shadowMap.needsUpdate = true; occlusion?.invalidate(); } };
 
   let moodInitialized = false;
   let moodTransition: { elapsed: number; apply: (t: number) => void } | null = null;
-  const moodColors = [backdrop, sun.color, hemisphere.color, hemisphere.groundColor, fill.color, floor.material.color, ...(hallParts ? [hallParts.light.color, (hallParts.wall.material as THREE.MeshStandardMaterial).color, hallParts.side.wallMaterial.color, hallParts.side.occlusionMaterial.color] : [])];
+  const moodColors = [backdrop, sun.color, hemisphere.color, hemisphere.groundColor, fill.color, floor.material.color, ...(hallParts ? [hallParts.light.color, (hallParts.wall.material as THREE.MeshStandardMaterial).color, hallParts.side.wallMaterial.color, hallParts.side.occlusionMaterial.color] : []), ...(occlusion ? [occlusion.tint] : [])];
   let nightness = 0;
   const moodNumbers = () => [sun.intensity, hemisphere.intensity, fill.intensity, floor.material.opacity, hallParts?.light.intensity ?? 0, hallParts?.lamp.intensity ?? 0, nightness, scene.environmentIntensity];
+  // Polished brass and glass need something to reflect. The hall keeps the shared environment low (more of
+  // it greys the shade), so these few materials carry their own copy of it, kept in step with the mood
+  // (dim at night): a material's envMapIntensity only counts for its own envMap, never the scene's.
+  const shiny: { material: THREE.MeshStandardMaterial; base: number }[] = [];
+  const SHINE = 3.6; // the hall's day environment (0.18) brings brass to about two thirds of its own
+  function syncShine() {
+    for (const { material, base } of shiny) material.envMapIntensity = base * scene.environmentIntensity * SHINE;
+  }
   function applyNumbers(values: number[]) {
     [sun.intensity, hemisphere.intensity, fill.intensity, floor.material.opacity] = values;
     if (hallParts) {
       [hallParts.light.intensity, hallParts.lamp.intensity, nightness, scene.environmentIntensity] = [values[4], values[5], values[6], values[7]];
       hallParts.side.setNight(nightness);
     }
+    syncShine();
   }
   let currentMood: DoorMood | null = null;
   function setMood(mood: DoorMood) {
@@ -254,6 +273,7 @@ export async function createDoorScene(options: SceneOptions) {
         (hallParts.wall.material as THREE.MeshStandardMaterial).color.set('#ab9c9a');
         hallParts.side.wallMaterial.color.set('#ab9c9a');
         hallParts.side.occlusionMaterial.color.set('#06081a');
+        occlusion?.tint.set('#06081a');
         nightness = 1;
       } else {
         hallParts.light.color.set('#ffa63f');
@@ -262,6 +282,7 @@ export async function createDoorScene(options: SceneOptions) {
         (hallParts.wall.material as THREE.MeshStandardMaterial).color.set('#d6a377');
         hallParts.side.wallMaterial.color.set('#d6a377');
         hallParts.side.occlusionMaterial.color.set('#2a0d02');
+        occlusion?.tint.set('#2a0d02');
         nightness = 0;
       }
     }
@@ -279,6 +300,7 @@ export async function createDoorScene(options: SceneOptions) {
       };
       moodTransition = { elapsed: 0, apply }; apply(0);
     } else { moodTransition = null; hallParts?.side.setNight(nightness); }
+    syncShine();
     moodInitialized = true;
     invalidate(true);
   }
@@ -359,6 +381,7 @@ export async function createDoorScene(options: SceneOptions) {
     }
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     renderer.setSize(width, height, false);
+    occlusion?.setSize(width * pixelRatio, height * pixelRatio);
     invalidate(true);
     positionLabels();
     if (hallParts) {
@@ -386,6 +409,9 @@ export async function createDoorScene(options: SceneOptions) {
       };
       const edge = baseTarget.x + (width / 2 - side) / unitPx;
       const corner = width - side;
+      // The AO's floor: from far left to the corner, from the back wall to the front of the scene.
+      occlusionFloor.scale.set(edge + 80, 6, 1);
+      occlusionFloor.position.set((edge - 80) / 2, -0.012, -1.32 + 3);
       const foot = toScreen(new THREE.Vector3(edge, 0, -1.21)).y;
       const skirtTop = toScreen(new THREE.Vector3(edge, 0.32, -1.21)).y;
       // The eye: the middle of the back wall, a little under door-handle height.
@@ -529,6 +555,16 @@ export async function createDoorScene(options: SceneOptions) {
   resize.observe(container);
   const visibility = new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? true; });
   visibility.observe(container);
+  if (hall) scene.traverse(object => {
+    const material = (object as THREE.Mesh).material;
+    for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+      if (!(m instanceof THREE.MeshStandardMaterial) || m.envMap || shiny.some(item => item.material === m)) continue;
+      const glass = m.transparent && m.roughness < 0.2;
+      if (m.metalness < 0.5 && !glass) continue;
+      m.envMap = environment;
+      shiny.push({ material: m, base: m.envMapIntensity });
+    }
+  });
   setMood(options.mood); fit();
   step('build-doors', mark);
   // Compile every shader up front without blocking (parallel compile where the browser supports it).
@@ -552,12 +588,12 @@ export async function createDoorScene(options: SceneOptions) {
   // compiles the shadow maps' shaders, which compileAsync does not cover).
   await breathe();
   mark = performance.now();
-  if (!disposed) renderer.render(scene, camera);
+  if (!disposed) { renderer.render(scene, camera); occlusion?.render(); }
   step('first-frame', mark);
   dirty = false;
   last = performance.now();
 
-  if (import.meta.env.DEV) (window as unknown as { __hall?: unknown }).__hall = { scene, renderer, camera, hallParts };
+  if (import.meta.env.DEV) (window as unknown as { __hall?: unknown }).__hall = { scene, renderer, camera, hallParts, occlusion };
   renderer.setAnimationLoop(now => {
     // Keep to real time even if frames are slow (up to 100 ms a frame), so an entry never drags.
     const realDt = (now - last) / 1000;
@@ -624,6 +660,14 @@ export async function createDoorScene(options: SceneOptions) {
       }
     }
     renderer.render(scene, camera);
+    // While the camera travels, the shade has to follow it; once the doorway fills most of the view
+    // (the veil is coming up), it is left out.
+    if (occlusion) {
+      const fade = entry ? Math.max(0, 1 - travel / 0.45) : 1;
+      occlusion.uniforms.strength.value = 0.9 * fade;
+      if (entry) occlusion.invalidate();
+      if (fade > 0) occlusion.render();
+    }
     drewLastFrame = true;
   });
 
@@ -644,6 +688,7 @@ export async function createDoorScene(options: SceneOptions) {
       if (object instanceof THREE.Light && 'shadow' in object) (object.shadow as THREE.LightShadow | undefined)?.dispose();
     });
     environment.dispose();
+    occlusion?.dispose();
     if (hallParts) hallParts.gobo.texture.dispose();
     textures.forEach(texture => texture.dispose()); materials.forEach(material => material.dispose()); geometries.forEach(geometry => geometry.dispose());
     // Keep the canvas context reusable for prop changes and React Fast Refresh.
