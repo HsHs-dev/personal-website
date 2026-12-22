@@ -129,7 +129,7 @@ export default function Editor() {
   const [fill, setFill] = useState(false);
   const [font, setFont] = useState<Font>('caveat');
   const [sticker, setSticker] = useState<Sticker>('heart');
-  const [panel, setPanel] = useState<null | 'colour' | 'shape' | 'text' | 'sticker' | 'paper' | 'more'>(null);
+  const [panel, setPanel] = useState<null | 'colour' | 'size' | 'shape' | 'text' | 'sticker' | 'paper' | 'more'>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [writing, setWriting] = useState<{ x: number; y: number; index: number | null; text: string } | null>(null);
   const [signing, setSigning] = useState(false);
@@ -147,6 +147,15 @@ export default function Editor() {
   const born = useRef<number | null>(null);
   const wet = useRef(new Map<Stroke, number>());
   const spaceDown = useRef(false);
+  // The eraser's ring: its real size on the page, following the pointer (moved directly, not re-rendered).
+  const ring = useRef<HTMLDivElement>(null);
+  const placeRing = (clientX: number, clientY: number) => {
+    const el = ring.current, box = stage.current;
+    if (!el || !box) return;
+    const r = box.getBoundingClientRect();
+    el.style.translate = `${clientX - r.left}px ${clientY - r.top}px`;
+    el.style.opacity = '1';
+  };
   // Holding Space shows the open hand; moving the page closes it, as on any canvas app.
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [panning, setPanning] = useState(false);
@@ -330,6 +339,7 @@ export default function Editor() {
   };
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (tool === 'eraser' && event.pointerType !== 'touch') placeRing(event.clientX, event.clientY);
     if (!pointers.current.has(event.pointerId)) return;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pinch.current && pointers.current.size === 2) {
@@ -521,10 +531,11 @@ export default function Editor() {
     setTool(next);
     setSelected(null);
     setPanel((p) => (opens && (p !== opens || tool !== next) ? opens : null));
-    if (next === 'eraser' || next === 'hand' || next === 'select') setPanel(null);
+    if (next === 'hand' || next === 'select') setPanel(null);
   };
 
-  const cursor = panning ? 'grabbing' : spaceHeld || tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : tool === 'text' ? 'text' : 'crosshair';
+  const cursor = panning ? 'grabbing' : spaceHeld || tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : tool === 'text' ? 'text' : tool === 'eraser' ? 'none' : 'crosshair';
+  const showRing = tool === 'eraser' && !spaceHeld && !panning;
 
   return (
     <div className="gbe" data-paper={paper}>
@@ -545,6 +556,7 @@ export default function Editor() {
       <div
         ref={stage}
         className="gbe-stage"
+        onPointerLeave={() => { if (ring.current) ring.current.style.opacity = '0'; }}
         style={{ cursor }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -561,6 +573,7 @@ export default function Editor() {
         }}
       >
         <canvas ref={paperCanvas} aria-hidden="true" />
+        {showRing && <div ref={ring} className="gbe-eraser-ring" style={{ width: sizes.eraser * view.scale, height: sizes.eraser * view.scale }} aria-hidden="true" />}
         <canvas ref={inkCanvas} role="img" aria-label={`Your page: ${items.length} ${items.length === 1 ? 'thing' : 'things'} on it`} />
         {!items.length && !frame && <p className="gbe-empty" aria-hidden="true">Draw anywhere. The page goes on forever.</p>}
         {handleStyle && sel && (
@@ -607,6 +620,9 @@ export default function Editor() {
 
       {panel && (
         <div className={`gbe-panel gbe-panel--${panel}`} role="dialog" aria-label={panel}>
+          {panel === 'size' && (
+            <label className="gbe-size gbe-size--alone">Eraser size <input type="range" min={4} max={160} value={sizes.eraser} onChange={(e) => setSizes((s) => ({ ...s, eraser: Number(e.target.value) }))} /><span>{sizes.eraser}</span></label>
+          )}
           {panel === 'colour' && (
             <>
               <div className="gbe-swatches">
@@ -651,7 +667,7 @@ export default function Editor() {
         <ToolButton label="Pen (N)" ink={{ color, size: sizes.pen, pen: 'pen' }} on={tool === 'pen'} onClick={() => pickTool('pen', 'colour')}><path d="M5 19c3-1 5-3 6-5l6-9 2 2-9 6c-2 1-4 3-5 6z M3 21h4" /></ToolButton>
         <ToolButton label="Brush (B)" ink={{ color, size: sizes.brush, pen: 'brush' }} on={tool === 'brush'} onClick={() => pickTool('brush', 'colour')}><path d="M18 3l3 3-8 8-3-3z M10 11c-3 0-5 2-5 5 0 1-1 3-3 3 3 2 9 1 10-3" /></ToolButton>
         <ToolButton label="Marker (M)" ink={{ color, size: sizes.marker, pen: 'marker' }} on={tool === 'marker'} onClick={() => pickTool('marker', 'colour')}><path d="M14 4l6 6-9 9H5v-6z M4 21h8" /></ToolButton>
-        <ToolButton label="Eraser (E)" on={tool === 'eraser'} onClick={() => pickTool('eraser', 'colour')}><path d="M9 20l-5-5 10-10 6 6-9 9z M20 20H9 M7 11l6 6" /></ToolButton>
+        <ToolButton label="Eraser (E)" on={tool === 'eraser'} onClick={() => pickTool('eraser', 'size')}><path d="M9 20l-5-5 10-10 6 6-9 9z M20 20H9 M7 11l6 6" /></ToolButton>
         <span className="gbe-rule" aria-hidden="true" />
         <button type="button" data-press="hi75-soft" className="gbe-tool gbe-colour" aria-label={`Colour and size (now ${color})`} aria-expanded={panel === 'colour'} onClick={() => setPanel((p) => (p === 'colour' ? null : 'colour'))}><span style={{ background: color, boxShadow: '0 0 0 2px #f3e6cc, 0 0 0 3px rgb(30 12 4 / 0.4)' }} /></button>
         <ToolButton label="Shapes (S)" on={tool === 'shape'} onClick={() => pickTool('shape', 'shape')}><path d="M4 4h7v7H4z M17.5 7.5m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0 M4 20l7-6 M14 20h7l-3.5-6z" /></ToolButton>
