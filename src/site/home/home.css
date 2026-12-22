@@ -412,6 +412,9 @@
 .home-room[data-layout='stacked'] .hds-label[data-door='work'] .hds-description::before,
 .home-room[data-layout='stacked'] .hds-label[data-door='work'] .hds-description::after { display: none; }
 .home-room[data-layout='stacked'] .home-rug-egg { width: min(86%, 420px); }
+/* Stacked in a wide but short window: tall enough for two rows of doors and the floor (the page scrolls),
+   never doors squeezed to nothing with the lectern over their labels. */
+@media (min-width: 600px) { .home-room[data-layout='stacked'] { min-height: 1000px; } }
 /* Phones: the hall may run a little taller than the screen, so the doors can use the full width. */
 @media (max-width: 599px) {
   .home-room { height: auto; min-height: max(100svh - 122px, 100vw * 1.86 + 520px); }

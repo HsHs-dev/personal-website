@@ -180,6 +180,8 @@ function buildLamp() {
   const place = () => { chain.position.y = REST - REACH * down; chain.rotation.z = swing; };
   return {
     group, shade, chain, glow, shadeMaterial, bulbMaterial,
+    /** Whether the chain is anywhere but hanging still. */
+    get displaced() { return moving || held; },
     /** Chain length in local units (for the page's button over it). */
     chainLength: BEADS * step + 0.14,
     /** A quick tug (a click, or the keyboard): down and back up, with a swing. */

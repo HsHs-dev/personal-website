@@ -5,6 +5,7 @@ import { WINDOW_PANES, contactShadowTexture, createWindowGobo, plasterTexture } 
 import { createSideWall } from './art/sidewall';
 import { createOcclusion } from './art/occlusion';
 import { createLectern } from './art/lectern';
+import { createPlates } from './plates';
 import { DOOR_IDS } from './catalog';
 import { entryFrame, ENTER_DURATION, REDUCED_ENTER_DURATION } from './transition';
 import type { DoorId, DoorMood, HallReport } from './types';
@@ -35,10 +36,22 @@ interface SceneOptions {
 /** The colour each room's doorway fills the view with, going in and coming out. */
 const VEIL: Record<DoorId, string> = { about: '#f4ecdd', work: '#e4e5da', library: '#49392f', garden: '#172f30' };
 const NIGHT_VEIL: Record<DoorId, string> = { about: '#0e1120', work: '#18110d', library: '#1c100e', garden: '#0c1a1a' };
-const EXIT_DURATION = 1.05;
+const EXIT_DURATION = 0.9;
 
-/** Yield to the browser so loading animations keep moving while the hall is built. */
-const breathe = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+/**
+ * Yield to the browser so loading animations keep moving while the hall is built, but only once the
+ * build has held the page for most of a frame. (A timer waits at least 4 ms each time, which over the
+ * hall's seventy-odd textures was a third of a second of doing nothing; a message does not wait.)
+ */
+let heldSince = 0;
+const channel = typeof MessageChannel === 'undefined' ? null : new MessageChannel();
+const breathe = () => {
+  if (performance.now() - heldSince < 10) return Promise.resolve();
+  return new Promise<void>(resolve => {
+    const go = () => { heldSince = performance.now(); resolve(); };
+    if (channel) { channel.port1.onmessage = go; channel.port2.postMessage(0); } else setTimeout(go, 0);
+  });
+};
 
 /**
  * Builds the scene in small steps (one door at a time) and compiles its shaders in parallel
@@ -150,6 +163,7 @@ export async function createDoorScene(options: SceneOptions) {
   occlusionFloor.visible = false;
   if (hall) scene.add(occlusionFloor);
   const occlusion = hall ? createOcclusion(renderer, scene, camera, [occlusionFloor, ...(hallParts?.side.occlusionStandIns ?? [])]) : null;
+  const plates = hallParts ? createPlates(renderer, scene, camera, hallParts.light, hallParts.gobo.texture) : null;
   mark = step('build-room', mark);
   // Artwork resources are owned by this scene, never shared across mounts.
   const models: { id: DoorId; model: ReturnType<typeof createDoorModel> }[] = [];
@@ -162,6 +176,7 @@ export async function createDoorScene(options: SceneOptions) {
   let disposed = false;
   let reduced = options.reducedMotion;
   let elapsed = 0;
+  let travel = 0;
   let last = performance.now();
   let baseHeight = 6.6;
   const baseTarget = new THREE.Vector3();
@@ -183,7 +198,7 @@ export async function createDoorScene(options: SceneOptions) {
   // the hall gave up its shading, its sharpness and at last its fireflies on devices that were fine.
   // While the clock is taken down to look at, the hall behind the blur holds still: nothing to draw.
   let clockAway = false;
-  let swayOn = true, lastSway = 0, drewLastFrame = false, retryAt = 0, rest = 20000, slowStreak = 0;
+  let swayOn = true, beat = false, lastSway = 0, drewLastFrame = false, retryAt = 0, rest = 20000, slowStreak = 0;
   const samples: number[] = [], ticks: number[] = [];
   let pace = 1 / 60;
   function tick(interval: number) {
@@ -206,17 +221,25 @@ export async function createDoorScene(options: SceneOptions) {
     if (samples.length < 90) return;
     const typical = [...samples].sort((a, b) => a - b)[45];
     samples.length = 0;
-    // Missing the display's refresh: first the shading, then a little sharpness, and only when already
-    // at 1x let the living details rest. Smoothness comes before resolution.
+    // Missing the display's refresh: first a little sharpness, and only when already at 1x
+    // let the living details rest. Smoothness comes before resolution.
     if (typical > 0.05 || typical > pace * 1.35) {
-      if (occlusion?.enabled) { occlusion.enabled = false; invalidate(); }
-      else if (pixelRatio > 1.01) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); fit(); }
+      if (pixelRatio > 1.01) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); fit(); }
       else if (typical > pace * 1.7 || typical > 0.05) pause();
     }
   }
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   const invalidate = (shadows = false) => { dirty = true; if (shadows) { renderer.shadowMap.needsUpdate = true; occlusion?.invalidate(); } };
+
+  // The hall is lit once and kept (see plates.ts); a change to the room or its light has it lit again.
+  // Until things hold still for a moment (a window being resized) it is drawn the long way.
+  let relitAt = -Infinity;
+  const relight = () => { plates?.drop(); relitAt = performance.now(); invalidate(true); };
+  // A change of mood: the hall as it was fades out over the hall as it is now. 1 when done.
+  let fade = 1;
+  /** The few things that move while the camera stands still: only their part of the screen is drawn anew. */
+  const movers: { displaced: () => boolean; kept: boolean; rect: { x: number; y: number; w: number; h: number } | null }[] = [];
 
   let moodInitialized = false;
   let moodTransition: { elapsed: number; apply: (t: number) => void } | null = null;
@@ -244,6 +267,8 @@ export async function createDoorScene(options: SceneOptions) {
     // The same mood again is not a change: no relighting, no shadow pass.
     if (mood === currentMood) return;
     currentMood = mood;
+    const crossfade = !!plates?.ready && moodInitialized && !reduced && !entry && travel === 0;
+    if (crossfade) { drawKept(); plates!.keep(); }
     const before = moodColors.map(color => color.clone());
     const numbersBefore = moodNumbers();
     const night = mood === 'night';
@@ -310,7 +335,7 @@ export async function createDoorScene(options: SceneOptions) {
       }
     });
     const after = moodColors.map(color => color.clone()), numbersAfter = moodNumbers();
-    if (moodInitialized && !reduced) {
+    if (moodInitialized && !reduced && !crossfade) {
       const apply = (t: number) => {
         moodColors.forEach((color, i) => color.copy(before[i]).lerp(after[i], t));
         applyNumbers(numbersBefore.map((value, i) => THREE.MathUtils.lerp(value, numbersAfter[i], t)));
@@ -319,7 +344,9 @@ export async function createDoorScene(options: SceneOptions) {
     } else { moodTransition = null; hallParts?.side.setNight(nightness); }
     syncShine();
     moodInitialized = true;
-    invalidate(true);
+    relight();
+    // Nothing else is changing: light the new mood straight away, and fade into it.
+    if (crossfade) { relitAt = -Infinity; fade = 0; }
   }
 
   function positionLabels() {
@@ -387,7 +414,7 @@ export async function createDoorScene(options: SceneOptions) {
   }
 
   let report: HallReport | null = null;
-  let travel = 0;
+  let fitted = '';
   function fit() {
     // A hidden hall (while a room is open) keeps its last layout: no shrinking to nothing and back.
     if (!container.clientWidth || !container.clientHeight) return;
@@ -453,8 +480,15 @@ export async function createDoorScene(options: SceneOptions) {
       camera.lookAt(baseTarget); camera.zoom = 1;
     }
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-    renderer.setSize(width, height, false);
-    occlusion?.setSize(width * pixelRatio, height * pixelRatio);
+    // Shown again at the size it had (coming back from a room): everything kept still fits.
+    const size = `${width} ${height} ${pixelRatio}`;
+    if (size !== fitted) {
+      fitted = size;
+      renderer.setSize(width, height, false);
+      occlusion?.setSize(width * pixelRatio, height * pixelRatio);
+      plates?.setSize(canvas.width, canvas.height);
+      relight();
+    }
     invalidate(true);
     positionLabels();
     if (hallParts) {
@@ -516,12 +550,118 @@ export async function createDoorScene(options: SceneOptions) {
       models.forEach(({ model }, i) => hallParts.contacts[i].position.set(model.root.position.x + 0.28, model.root.position.y - 0.42, 0.45));
       reportFloorLight(width, height, floorFraction, grid);
       if (report) options.onHallLayout?.(report);
+      if (!locked) placeMovers();
     }
     // Tell the page where the doors stand, so its floor and rug line up with the 3D doors.
     const floorAt = (y: number) => ((-new THREE.Vector3(0, y, 0).project(camera).y * .5 + .5) * height).toFixed(1) + 'px';
     container.dataset.layout = grid ? 'grid' : 'row';
     container.style.setProperty('--hds-floor', floorAt(0));
     container.style.setProperty('--hds-floor-top', grid ? floorAt(upper) : floorAt(0));
+  }
+
+  /** Where each mover is on screen, in the drawing buffer's pixels from the top left, with room for its shadow. */
+  function placeMovers() {
+    if (!hallParts) return;
+    const W = canvas.width, H = canvas.height, corner = new THREE.Vector3();
+    const area = (object: THREE.Object3D, left: number, right: number, up: number, down: number) => {
+      object.updateWorldMatrix(true, true);
+      const box = new THREE.Box3().setFromObject(object);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (let n = 0; n < 8; n++) {
+        corner.set(n & 1 ? box.max.x + right : box.min.x - left, n & 2 ? box.max.y + up : box.min.y - down, n & 4 ? box.max.z : box.min.z).project(camera);
+        const x = (corner.x * 0.5 + 0.5) * W, y = (-corner.y * 0.5 + 0.5) * H;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+      x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1));
+      return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+    };
+    const { side, lectern } = hallParts;
+    const rects = [
+      ...models.map(({ model }) => area(model.root, 0.1, 0.55, 0.05, 0.05)),
+      area(side.clock.moving, 0.02, 0.02, 0.02, 0.02),
+      area(side.lamp.chain, 0.45, 0.45, 0.05, 0.2),
+      lectern.group.visible ? area(lectern.lifting, 0.35, 0.15, 0.5, 0.05) : null,
+    ];
+    if (!movers.length) {
+      models.forEach(({ model }) => movers.push({ displaced: () => model.angle !== 0 || model.hover > 0 || model.target > 0, kept: false, rect: null }));
+      // The clock never rests (its pendulum), so its part is always drawn, unless it is down off the wall.
+      movers.push({ displaced: () => !clockAway, kept: false, rect: null });
+      movers.push({ displaced: () => side.lamp.displaced, kept: false, rect: null });
+      movers.push({ displaced: () => lectern.displaced, kept: false, rect: null });
+    }
+    movers.forEach((mover, i) => { mover.rect = rects[i]; });
+  }
+
+  // The fireflies are drawn on their own over the kept hall: a scene of just them, which leaves them where
+  // they are in the garden (their parent places them).
+  const drifting: THREE.Object3D[] = [];
+  const driftScene = new THREE.Scene();
+  driftScene.matrixWorldAutoUpdate = false;
+
+  /** The whole hall drawn and lit the long way: what the kept pictures are made of. */
+  function drawLit() {
+    renderer.render(scene, camera);
+    occlusion?.render();
+  }
+  function bake() {
+    if (!plates) return;
+    if (occlusion) occlusion.uniforms.strength.value = 0.9;
+    plates.bake(drawLit, drifting);
+    for (const mover of movers) mover.kept = mover.displaced();
+  }
+  /** The kept hall, and over it only what moves. */
+  function drawKept() {
+    if (!plates) return;
+    plates.draw();
+    const autoClear = renderer.autoClear;
+    if (drifting.length) {
+      // Seen through the garden door's glass, which takes about a third of their light.
+      for (const object of drifting) (object as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>).material.opacity = 0.7;
+      renderer.autoClear = false; renderer.render(driftScene, camera); renderer.autoClear = autoClear;
+      for (const object of drifting) (object as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>).material.opacity = 1;
+    }
+    const W = canvas.width, H = canvas.height;
+    for (const { rect, kept, displaced } of movers) {
+      if (!rect || (!kept && !displaced())) continue;
+      // The same picture the full view would have there, but only that part: everything off it is left out.
+      const { x, y, w, h } = rect, flipped = H - y - h;
+      camera.setViewOffset(W, H, x, y, w, h);
+      renderer.setViewport(x / pixelRatio, flipped / pixelRatio, w / pixelRatio, h / pixelRatio);
+      renderer.setScissor(x / pixelRatio, flipped / pixelRatio, w / pixelRatio, h / pixelRatio);
+      renderer.setScissorTest(true);
+      renderer.render(scene, camera);
+      camera.clearViewOffset();
+      renderer.setViewport(0, 0, W / pixelRatio, H / pixelRatio);
+      occlusion?.lay();
+      renderer.setScissorTest(false);
+    }
+    if (fade < 1) plates.layKept(fade * fade * (3 - 2 * fade));
+  }
+  /**
+   * The camera on the move: all of it is drawn each frame, smaller as it gets going and scaled up. In a
+   * move this fast the eye cannot tell, and it takes half the time.
+   */
+  function drawMoving() {
+    const scale = plates ? 1 - 0.38 * Math.min(1, travel * 6) : 1;
+    if (!plates || scale > 0.99) { renderer.render(scene, camera); shadeLeaving(); return; }
+    const w = canvas.width / pixelRatio, h = canvas.height / pixelRatio;
+    renderer.setViewport(0, 0, w * scale, h * scale);
+    renderer.setScissor(0, 0, w * scale, h * scale);
+    renderer.setScissorTest(true);
+    renderer.render(scene, camera);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, w, h);
+    plates.keep();
+    plates.layKept(0, scale);
+    shadeLeaving();
+  }
+  /** The creases' shade belongs to the view it was worked out for: it fades as the camera sets off. */
+  function shadeLeaving() {
+    const left = 1 - travel / 0.035;
+    if (!occlusion || left <= 0) return;
+    occlusion.uniforms.strength.value = 0.9 * left;
+    occlusion.lay();
+    occlusion.uniforms.strength.value = 0.9;
   }
 
   /**
@@ -609,14 +749,22 @@ export async function createDoorScene(options: SceneOptions) {
     return new Promise((resolve, reject) => { entry = { id, elapsed: 0, duration: reduced ? REDUCED_ENTER_DURATION : EXIT_DURATION, reduced, reverse: true, resolve, reject }; });
   }
 
-  const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+  const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2(), doorBox = new THREE.Box3();
   let down: { x: number; y: number } | null = null;
   function hit(event: PointerEvent): DoorId | null {
     const rect = canvas.getBoundingClientRect();
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
-    const index = raycaster.intersectObjects(models.map(item => item.model.root), true)[0]?.object.userData.door as number | undefined;
-    return index === undefined ? null : DOOR_IDS[index];
+    // Each door's box first (next to nothing), and its real shape, triangle by triangle, only when the
+    // pointer is inside that box but not plainly on the door.
+    for (const { id, model } of models) {
+      const { x, y, z } = model.root.position;
+      doorBox.min.set(x - 1.5, y - 0.1, z - 1.2); doorBox.max.set(x + 1.5, y + 5.6, z + 0.6);
+      if (!raycaster.ray.intersectsBox(doorBox)) continue;
+      doorBox.min.set(x - 1.05, y, z - 0.1); doorBox.max.set(x + 1.05, y + 3.9, z + 0.1);
+      if (raycaster.ray.intersectsBox(doorBox) || raycaster.intersectObject(model.root, true).length) return id;
+    }
+    return null;
   }
   const events = new AbortController();
   // Raycast at most once a frame, and only tell the page when the door under the pointer changes.
@@ -655,6 +803,7 @@ export async function createDoorScene(options: SceneOptions) {
       shiny.push({ material: m, base: m.envMapIntensity });
     }
   });
+  scene.traverse(object => { if (object instanceof THREE.Points) { drifting.push(object); driftScene.children.push(object); } });
   setMood(options.mood); fit();
   step('build-doors', mark);
   // Compile every shader up front without blocking (parallel compile where the browser supports it).
@@ -678,12 +827,12 @@ export async function createDoorScene(options: SceneOptions) {
   // compiles the shadow maps' shaders, which compileAsync does not cover).
   await breathe();
   mark = performance.now();
-  if (!disposed) { renderer.render(scene, camera); occlusion?.render(); }
+  if (!disposed) { if (plates) { bake(); drawKept(); } else drawLit(); }
   step('first-frame', mark);
   dirty = false;
   last = performance.now();
 
-  if (import.meta.env.DEV) (window as unknown as { __hall?: unknown }).__hall = { scene, renderer, camera, hallParts, occlusion };
+  if (import.meta.env.DEV) (window as unknown as { __hall?: unknown }).__hall = { scene, renderer, camera, hallParts, occlusion, plates, drawLit, drawKept, bake, movers, models, drawMoving: (at: number) => { travel = at; drawMoving(); travel = 0; }, aim: baseTarget };
   renderer.setAnimationLoop(now => {
     // Keep to real time even if frames are slow (up to 100 ms a frame), so an entry never drags.
     const realDt = (now - last) / 1000;
@@ -705,17 +854,18 @@ export async function createDoorScene(options: SceneOptions) {
     for (const { model } of models) moved = model.update(dt, elapsed, reduced) || moved;
     // The clock ticks once a second; the lamp's chain swings for a moment after a pull.
     if (hallParts) {
+      if (fade < 1) { fade = Math.min(1, fade + dt / 0.5); invalidate(); }
       if (hallParts.side.clock.tick() && !clockAway) invalidate();
       if (hallParts.side.lamp.tick(dt)) invalidate();
       if (hallParts.lectern.tick(dt)) invalidate();
     }
     // Living details: the tree outside swaying in the sunbeam, the fireflies behind the garden glass.
-    // 30 times a second, lighting only (no shadow pass), and they stop for good if this device takes
-    // too long per frame, so they never cost smoothness.
+    // Every frame (up to 60 a second), over the kept hall, and they rest if this device takes too long
+    // per frame, so they never cost smoothness. The tree sways slowly: every other frame does for it.
     if (hallParts && swayOn && !reduced && !entry && !clockAway) {
-      if (elapsed - lastSway > 1 / 30) {
+      if (elapsed - lastSway > 1 / 75) {
         lastSway = elapsed;
-        hallParts.gobo.update(elapsed);
+        if ((beat = !beat)) hallParts.gobo.update(elapsed);
         hallParts.side.clock.swing();
         for (const { model } of models) model.ambient(elapsed);
         invalidate();
@@ -751,14 +901,17 @@ export async function createDoorScene(options: SceneOptions) {
         resolve();
       }
     }
-    renderer.render(scene, camera);
-    // While the camera travels, the shade has to follow it; once the doorway fills most of the view
-    // (the veil is coming up), it is left out.
-    if (occlusion) {
-      const fade = entry ? Math.max(0, 1 - travel / 0.45) : 1;
-      occlusion.uniforms.strength.value = 0.9 * fade;
-      if (entry) occlusion.invalidate();
-      if (fade > 0) occlusion.render();
+    if (travel > 0) {
+      fade = 1;
+      drawMoving();
+    } else if (!plates) drawLit();
+    else {
+      // Lit again once whatever was changing has held still for a moment, or once everything that was
+      // out of place in the kept hall (a door ajar) is back where it belongs.
+      const outOfDate = !plates.ready || movers.some((m, i) => m.kept && i !== models.length && !m.displaced());
+      if (outOfDate && now - relitAt > 140) bake();
+      else if (outOfDate) dirty = true;
+      if (plates.ready) drawKept(); else drawLit();
     }
     drewLastFrame = true;
   });
@@ -781,11 +934,12 @@ export async function createDoorScene(options: SceneOptions) {
     });
     environment.dispose();
     occlusion?.dispose();
+    plates?.dispose();
     if (hallParts) hallParts.gobo.texture.dispose();
     textures.forEach(texture => texture.dispose()); materials.forEach(material => material.dispose()); geometries.forEach(geometry => geometry.dispose());
     // Keep the canvas context reusable for prop changes and React Fast Refresh.
     scene.clear(); renderer.dispose();
   }
-  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setClockAway(away: boolean) { clockAway = away; if (hallParts) { hallParts.side.clock.group.visible = !away; invalidate(true); } }, hoverLectern(on: boolean) { if (hallParts && !reduced) { hallParts.lectern.hover(on); invalidate(); } }, setGuests(names: string[]) { if (hallParts) { hallParts.lectern.setNames(names); invalidate(); } }, lecternPicture, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
+  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setClockAway(away: boolean) { clockAway = away; if (hallParts) { hallParts.side.clock.group.visible = !away; relight(); } }, hoverLectern(on: boolean) { if (hallParts && !reduced) { hallParts.lectern.hover(on); invalidate(); } }, setGuests(names: string[]) { if (hallParts) { hallParts.lectern.setNames(names); relight(); } }, lecternPicture, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
 }
 export type DoorScene = Awaited<ReturnType<typeof createDoorScene>>;

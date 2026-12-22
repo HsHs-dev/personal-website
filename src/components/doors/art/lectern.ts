@@ -16,6 +16,9 @@ export interface Lectern {
   /** The right-hand page's newest signatures. */
   setNames(names: string[]): void;
   hover(on: boolean): void;
+  /** The loose page, and whether it is anywhere but lying flat. */
+  lifting: THREE.Object3D;
+  readonly displaced: boolean;
   /** Where the wall stands behind it (world z), for its shade. */
   setWall(z: number): void;
   /** Advances the lifting page; true while it moves. */
@@ -283,6 +286,8 @@ export function createLectern(): Lectern {
       right.dispose();
       right = fresh;
     },
+    lifting: leafPivot,
+    get displaced() { return target > 0 || Math.abs(angle) > 0.001 || Math.abs(speed) > 0.001; },
     hover(on) { target = on ? 0.55 : 0; },
     setWall(z) { wallShade.position.set(0.08, 1.12, z - group.position.z + 0.01); },
     tick(dt) {

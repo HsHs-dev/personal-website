@@ -28,9 +28,9 @@ export function ChalkDoorLoader({ ready, onDone }: { ready: boolean; onDone: () 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) { gsap.to(root.current, { opacity: 0, duration: 0.3, onComplete: onDone }); return; }
     gsap.timeline({ onComplete: onDone })
-      .to('.loader-leaf', { rotateY: -72, duration: 0.55, ease: 'power2.inOut' })
-      .to('.loader-glow', { opacity: 1, scale: 1.15, duration: 0.5, ease: 'power2.out' }, 0.1)
-      .to(root.current, { opacity: 0, duration: 0.45, ease: 'power1.in' }, 0.42);
+      .to('.loader-leaf', { rotateY: -72, duration: 0.42, ease: 'power2.out' })
+      .to('.loader-glow', { opacity: 1, scale: 1.15, duration: 0.35, ease: 'power2.out' }, 0)
+      .to(root.current, { opacity: 0, duration: 0.3, ease: 'power1.inOut' }, 0.2);
   }, { scope: root, dependencies: [ready] });
 
   return (

@@ -5,7 +5,8 @@
 .home-room:not([data-layout]) .hds-label[data-door='work'] .hds-description { display: block; white-space: normal; letter-spacing: 0.12em; max-width: 20ch; }
 .home-room:not([data-layout]) .hds-label[data-door='work'] .hds-description::before,
 .home-room:not([data-layout]) .hds-label[data-door='work'] .hds-description::after { display: none; }
-.home-room:not([data-layout]) .home-rug-egg { width: min(86%, 420px); } }
+.home-room:not([data-layout]) .home-rug-egg { width: min(86%, 420px); }
+@media (min-width: 600px) { .home-room:not([data-layout]) { min-height: 1000px; } } }
 @media (max-width: 1199px) {
 .home-room:not([data-sign]) .hall-sign { --face-phone: clamp(58px, 8vw, 72px); top: 14px; bottom: auto; left: 14px; grid-template-columns: auto auto; align-items: center; gap: 8px 16px; }
 .home-room:not([data-sign]) .hall-sign-face { --face: clamp(58px, 8vw, 72px); }

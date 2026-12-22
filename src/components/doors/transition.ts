@@ -1,5 +1,5 @@
 /** Pure timing function, shared by the camera and transition veil. */
-export const ENTER_DURATION = 1.1;
+export const ENTER_DURATION = 0.9;
 export const REDUCED_ENTER_DURATION = 0.1;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const ease = (n: number) => { const t = clamp(n); return t * t * (3 - 2 * t); };

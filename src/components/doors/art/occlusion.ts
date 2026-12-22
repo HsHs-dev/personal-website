@@ -93,6 +93,10 @@ export function createOcclusion(renderer: THREE.WebGLRenderer, scene: THREE.Scen
         renderer.setRenderTarget(null);
         stale = false;
       }
+      this.lay();
+    },
+    /** Lay the shade worked out last over what is drawn, as it is. */
+    lay() {
       const autoClear = renderer.autoClear;
       renderer.autoClear = false;
       quad.render(renderer);
