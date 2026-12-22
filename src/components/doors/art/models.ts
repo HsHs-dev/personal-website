@@ -4,7 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createTextureTools } from './textures';
 import type { Book, LetteringOptions } from './textures';
 interface Leaf {mesh:THREE.Mesh; base:number; phase:number}
-export interface DoorModel {root:THREE.Group;pivot:THREE.Group;interior:THREE.Group;leaves:Leaf[];angle:number;target:number;hover:number;index:number;/** Living details that move on their own (the garden's fireflies); returns true if anything changed. */ambient(time:number):boolean;/** Advances the door; returns true if anything visibly moved this frame. */update(dt:number,time:number,reduced:boolean):boolean}
+export interface DoorModel {root:THREE.Group;pivot:THREE.Group;interior:THREE.Group;leaves:Leaf[];angle:number;/** How fast the leaf is swinging, radians a second. */speed:number;target:number;hover:number;index:number;/** Living details that move on their own (the garden's fireflies); returns true if anything changed. */ambient(time:number):boolean;/** Advances the door; returns true if anything visibly moved this frame. */update(dt:number,time:number,reduced:boolean):boolean}
+/** How far a hovered door stands open, radians: enough to see into the room behind it. */
+const AJAR=.52;
 export function createDoorModel(index:number):DoorModel {
 const {paintedWood,paper,lettering,sticker,growthMarks,scribbles,books,bookSpine,random}=createTextureTools(9274+index*101);
 
@@ -279,16 +281,27 @@ function room(root:THREE.Object3D,index:number){
   mergeStill(root,new Set([...moving,pivot]));mergeStill(surface,moving);
   root.traverse(obj=>{obj.userData.door=index;});
   return {
-    root,pivot,interior,leaves,angle:0,target:0,hover:0,index,
+    root,pivot,interior,leaves,angle:0,speed:0,target:0,hover:0,index,
     ambient(time:number){return fireflyTick(time);},
     update(dt:number,time:number,reduced:boolean){
       const before=pivot.rotation.y+(handles[0]?.rotation.z??0);
-      // Restore the gentle inviting crack on hover; explicit opening takes precedence.
-      const target=this.target>0?this.target:(!reduced && this.hover ? .16 : 0);
-      // Hover answers quickly (about 0.25 s to settle) and stops cleanly; a full opening keeps its calmer pace.
-      const rate=reduced?1:1-Math.exp(-dt*(this.target>0?6:16));
-      this.angle=THREE.MathUtils.lerp(this.angle,target,rate);
-      if(Math.abs(this.angle-target)<.001)this.angle=target;
+      // Hovered, a door swings open on a spring: it goes at once, passes its mark a little and settles, and
+      // shuts with a small knock against its frame. An explicit opening (going in) keeps its calmer pace.
+      if(this.target>0||reduced){
+        const rate=reduced?1:1-Math.exp(-dt*7);
+        this.angle=THREE.MathUtils.lerp(this.angle,this.target,rate);this.speed=0;
+        if(Math.abs(this.angle-this.target)<.001)this.angle=this.target;
+      }else{
+        const goal=this.hover?AJAR:0;
+        // In small steps, so a slow frame never makes the spring overshoot wildly.
+        for(let left=Math.min(dt,.1);left>0;left-=1/120){
+          const step=Math.min(left,1/120);
+          this.speed+=((goal-this.angle)*150-this.speed*(goal?13:17))*step;
+          this.angle+=this.speed*step;
+          if(this.angle<0){this.angle=0;this.speed*=-.28;}
+        }
+        if(Math.abs(this.angle-goal)<.0008&&Math.abs(this.speed)<.01){this.angle=goal;this.speed=0;}
+      }
       pivot.rotation.y=-this.angle;
       for(const handle of handles){const goal=!reduced && this.hover ? -.07 : 0;handle.rotation.z=THREE.MathUtils.lerp(handle.rotation.z,goal,reduced?1:1-Math.exp(-dt*20));if(Math.abs(handle.rotation.z-goal)<.001)handle.rotation.z=goal;}
       const swaying=!reduced && !!this.hover && leaves.length>0;

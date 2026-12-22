@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties } from 'react';
@@ -29,6 +29,8 @@ import type { ClockRect } from './ClockView';
 import './home.css';
 import './home-first-paint.css';
 import { preloadRoute } from '../pages';
+import pictures from './hall-pictures.json';
+import { HALL, picture, placeHall, SIGN_ON_FLOOR } from './placeHall';
 
 // The clock, taken down to look at: its own little 3D view, loaded only when someone clicks the clock.
 // (Loaded by hand rather than with React.lazy: Suspense holds new content back for up to 300 ms,
@@ -38,20 +40,6 @@ let ClockView: ComponentType<ClockViewProps> | null = null;
 const loadClockView = () => import('./ClockView').then((module) => { ClockView = module.default; });
 
 gsap.registerPlugin(useGSAP);
-
-/** Wide enough for the hall's sign to stand on the floor, bottom left; narrower, it hangs along the top. */
-const SIGN_ON_FLOOR = 1200;
-
-/**
- * Floor kept in front of the doors, in pixels (door labels, the rug and the chalk invitation), the
- * strip of the stage the right-hand wall takes, and (on narrower screens) a band at the top for the sign.
- */
-const HALL = {
-  // Stacked, the floor also carries the guest book's lectern (a picture of it, about 190 px).
-  floorSpace: (_width: number, grid: boolean) => (grid ? 520 : 330),
-  side: (width: number, grid: boolean) => Math.round(grid ? Math.max(58, width * 0.15) : Math.min(260, Math.max(150, width * 0.14))),
-  top: (width: number, grid: boolean) => (!grid && width >= SIGN_ON_FLOOR ? 0 : grid ? 104 : 92),
-};
 
 /**
  * The home room: a quiet hall on a late afternoon. Orange sun falls in through a window the
@@ -82,8 +70,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   const [loaderGone, setLoaderGone] = useState(false);
   const hideLoader = useCallback(() => setLoaderGone(true), []);
   // The guest book's lectern: in a row the scene draws it right of the Garden door; stacked, a picture
-  // of it (made by the scene, lit as the hall is) stands on the floor under the doors.
-  const [lecternPicture, setLecternPicture] = useState<string | null>(null);
+  // of it stands on the floor under the doors.
   // Coming near the lectern rustles its pages (not again until the pointer has been away a moment).
   // Only on arriving: the focus a click brings (pointer already there) is not a second arrival.
   const rustled = useRef(0);
@@ -94,13 +81,6 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
     if (!on && near.current) rustled.current = performance.now();
     near.current = on;
   };
-  const stacked = !!report?.grid;
-  useEffect(() => {
-    if (!sceneReady || !stacked) return;
-    // After the day/night change has settled.
-    const timer = window.setTimeout(() => { void gallery.current?.lecternPicture().then((url) => { if (url) setLecternPicture(url); }); }, 700);
-    return () => clearTimeout(timer);
-  }, [sceneReady, stacked, theme]);
   // The newest guests' names, written on the open book's right-hand page.
   useEffect(() => {
     if (!sceneReady) return;
@@ -111,6 +91,17 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
       .catch(() => undefined);
     return () => controller.abort();
   }, [sceneReady]);
+
+  // Everything in its place before the 3D exists, under the hall's own picture (placeHall). Kept up with
+  // the window and the day until the scene takes over.
+  useLayoutEffect(() => {
+    const node = room.current;
+    if (!node || sceneReady) return;
+    placeHall(node);
+    const watch = new ResizeObserver(() => placeHall(node));
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, [sceneReady, theme]);
 
   // Stable handlers: the door scene never needs to hear about a re-render of this page.
   const markReady = useCallback(() => setSceneReady(true), []);
@@ -175,7 +166,8 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   }, [active, exitFrom]);
 
   useGSAP(() => {
-    if (!sceneReady) return;
+    // Under the hall's picture everything has been there from the start: nothing to bring in.
+    if (!sceneReady || room.current?.dataset.picture !== undefined) return;
     const mm = gsap.matchMedia();
     mm.add('(prefers-reduced-motion: no-preference)', () => {
       // clearProps: no transform may linger on these, or fixed overlays inside them get trapped.
@@ -196,7 +188,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   );
 
   return (
-    <div className="home-room" ref={room} data-scene={noScene ? 'none' : undefined}>
+    <div className="home-room" ref={room} data-scene={noScene ? 'none' : undefined} data-live={sceneReady || undefined}>
       <svg className="home-defs" width="0" height="0" aria-hidden="true" focusable="false">
         {/* Chalk: the stroke is eaten by fine grain and wobbles slightly, like dusty chalk on wood. */}
         <filter id="chalk" x="-5%" y="-20%" width="110%" height="140%">
@@ -218,6 +210,9 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
           {floorLight.map((pane, i) => <polygon key={i} points={pane.map((p) => p.join(',')).join(' ')} />)}
         </g>
       </svg>
+
+      {/* The hall as it will look, there at once; the 3D scene fades in over it when it is ready. */}
+      <div className="hall-picture" aria-hidden="true"><div className="hall-picture-back" /><div className="hall-picture-side" /></div>
 
       {/* Door sounds come from the doors themselves, so the shared click tap stays out of it. */}
       <div data-sound="none">
@@ -278,12 +273,11 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
       <div className="home-plaque-floor">{plaque}</div>
 
       <div className="home-front">
-        {(stacked || noScene) && (
-          <a className="hall-guestbook-floor" href="/guestbook" onPointerEnter={(e) => { if (e.pointerType === 'mouse') nearLectern(true); }} onPointerLeave={() => nearLectern(false)}>
-            <span className="hall-guestbook-picture">{lecternPicture && <img src={lecternPicture} alt="" />}</span>
-            <span className="hall-guestbook-sign">Sign the guest book</span>
-          </a>
-        )}
+        {/* (Shown when the doors are stacked, or there is no scene: home.css.) */}
+        <a className="hall-guestbook-floor" href="/guestbook" onPointerEnter={(e) => { if (e.pointerType === 'mouse') nearLectern(true); }} onPointerLeave={() => nearLectern(false)}>
+          <span className="hall-guestbook-picture"><img src={picture(theme === 'dark' ? 'lectern-night' : 'lectern-day')} alt="" width={pictures.lectern.width} height={pictures.lectern.height} loading="lazy" /></span>
+          <span className="hall-guestbook-sign">Sign the guest book</span>
+        </a>
         <RugEgg />
         <p className="home-contact">
           <ChalkLink href="/contact">Have a question or an idea? Say hello</ChalkLink>

@@ -349,6 +349,7 @@ export function buildClock(detail: 'wall' | 'close' = 'wall') {
     group, contact,
     /** The part with everything that moves in it: the dial and the case with the pendulum. */
     moving: frame,
+    hands: [hour, minute, second],
     /** Returns true when the hands moved (once a second). */
     tick() {
       const now = Math.floor(Date.now() / 1000);

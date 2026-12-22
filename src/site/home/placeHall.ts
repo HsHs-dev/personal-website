@@ -1,0 +1,59 @@
+import { onPage, planHall, type HallSpace } from '../../components/doors/layout';
+import pictures from './hall-pictures.json';
+
+/** Wide enough for the hall's sign to stand on the floor, bottom left; narrower, it hangs along the top. */
+export const SIGN_ON_FLOOR = 1200;
+
+/**
+ * Floor kept in front of the doors, in pixels (door labels, the rug and the chalk invitation), the
+ * strip of the stage the right-hand wall takes, and (on narrower screens) a band at the top for the sign.
+ */
+export const HALL: HallSpace = {
+  // Stacked, the floor also carries the guest book's lectern (a picture of it, about 190 px).
+  floorSpace: (_width: number, grid: boolean) => (grid ? 520 : 330),
+  side: (width: number, grid: boolean) => Math.round(grid ? Math.max(58, width * 0.15) : Math.min(260, Math.max(150, width * 0.14))),
+  top: (width: number, grid: boolean) => (!grid && width >= SIGN_ON_FLOOR ? 0 : grid ? 104 : 92),
+};
+export const picture = (name: string) => `/hall/${name}.webp?v=${pictures.v}`;
+
+const DOORS = ['about', 'work', 'library', 'garden'];
+
+/**
+ * Sets the hall out before there is any 3D: the floor line, the door names, and the hall's own finished
+ * picture under them, all from the window's size (the scene uses the same plan, so nothing moves when it
+ * takes over). It runs twice: from a few lines inside the page itself, before any other script has
+ * loaded, and again when React has built the room. No React and no three.js in here, so it stays small.
+ */
+export function placeHall(room: HTMLElement) {
+  const set = (name: string, value: number) => room.style.setProperty(name, value.toFixed(2) + 'px');
+  let plan = planHall(room.clientWidth, room.clientHeight, DOORS.length, HALL);
+  // The room's own height depends on whether the doors stack, so that is settled first.
+  if (room.dataset.layout !== (plan.grid ? 'stacked' : 'row')) {
+    room.dataset.layout = plan.grid ? 'stacked' : 'row';
+    plan = planHall(room.clientWidth, room.clientHeight, DOORS.length, HALL);
+  }
+  const width = room.clientWidth, height = room.clientHeight;
+  if (!width || !height) return;
+  room.dataset.sign = !plan.grid && width >= SIGN_ON_FLOOR ? 'floor' : 'top';
+  set('--floor-line', plan.floor); set('--floor-h', height - plan.floor); set('--side', plan.side);
+  room.querySelectorAll<HTMLElement>('.hds-label').forEach((label) => {
+    const at = plan.doors[DOORS.indexOf(label.dataset.door ?? '')];
+    if (!at) return;
+    const { x, y } = onPage(plan, at[0], at[1] - 0.12, 0.35);
+    label.style.left = x + 'px'; label.style.top = y + 'px';
+  });
+  // Which picture fits: the row's, or the phones' (their two columns stand 1.9 units out from the middle).
+  // Tablets in between, and windows wider or taller than the pictures reach, wait for the scene itself.
+  const name = !plan.grid ? 'row' : Math.abs(plan.doors[1][0] - 1.9) < 0.08 ? 'phone' : null;
+  const shape = name ? pictures.shapes[name] : null;
+  if (!shape || plan.centre / plan.unit > shape.left + 0.05 || plan.floor / plan.unit > shape.up + 0.05) { delete room.dataset.picture; return; }
+  const night = document.documentElement.dataset.theme === 'dark' ? 'night' : 'day';
+  const top = plan.floor - shape.up * plan.unit;
+  for (const [part, left, wide] of [['back', plan.centre - shape.left * plan.unit, shape.left * plan.unit + Math.min(plan.centre, (shape.back - shape.left) * plan.unit)], ['side', width - plan.side, shape.side * plan.unit]] as const) {
+    const el = room.querySelector<HTMLElement>('.hall-picture-' + part);
+    if (!el) continue;
+    const whole = (part === 'back' ? shape.back : shape.side) * plan.unit;
+    Object.assign(el.style, { left: left + 'px', top: top + 'px', width: wide + 'px', height: shape.tall * plan.unit + 'px', backgroundSize: `${whole}px 100%`, backgroundImage: `url("${picture(`${name}-${part}-${night}`)}")` });
+  }
+  room.dataset.picture = '';
+}

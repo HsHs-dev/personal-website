@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'vite';
+import { build } from 'esbuild';
 import { createElement } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { dirname, join } from 'node:path';
@@ -29,6 +30,10 @@ function pageAssets(path) {
   for (const source of routeSources(path)) walk(source);
   return [...[...css].map((href) => '<link rel="stylesheet" href="' + href + '">'), ...[...js].map((href) => '<link rel="modulepreload" crossorigin href="' + href + '">')];
 }
+// The home page sets its hall out by itself, before any script file has loaded (src/site/home/placeHall.ts):
+// a few lines written into the page, right after the room they lay out.
+const placed = await build({ stdin: { contents: "import { placeHall } from './src/site/home/placeHall.ts'; const room = document.querySelector('.home-room'); if (room) placeHall(room);", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, minify: true, format: 'iife', target: 'es2020', write: false });
+const hallFirst = '<script>' + placed.outputFiles[0].text.trim().replaceAll('</script', '<\\/script') + '</script>';
 async function render(App, metadata, path, file) {
   const previewOrigin =
     process.env.CF_PAGES_BRANCH !== 'main'
@@ -63,7 +68,7 @@ async function render(App, metadata, path, file) {
     .replace('</head>', () => [...pageAssets(path), ...tags].join('\n') + '</head>')
     .replace(
       '<div id="root"></div>',
-      () => '<div id="root">' + markup + '</div>',
+      () => '<div id="root">' + markup + '</div>' + (path === '' || path === '/' ? hallFirst : ''),
     );
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, html);

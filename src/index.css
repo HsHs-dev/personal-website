@@ -82,7 +82,6 @@ mark { background: var(--select); color: var(--select-ink); }
   color: var(--corner-ink);
   cursor: pointer;
   box-shadow: 0 3px 0 color-mix(in srgb, var(--corner-ink), transparent 72%), 0 6px 14px rgb(0 0 0 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.35);
-  backdrop-filter: blur(6px);
   transition: transform 460ms var(--spring), box-shadow 160ms ease, background-color 200ms ease;
 }
 .sound-toggle:active { transform: translateY(3px); box-shadow: 0 0 0 transparent, inset 0 2px 3px color-mix(in srgb, var(--corner-ink), transparent 80%); transition-duration: 80ms; }
@@ -137,8 +136,10 @@ mark { background: var(--select); color: var(--select-ink); }
 .sound-toggle .cross { transition: opacity 200ms ease, transform 360ms var(--spring-bouncy); transform-origin: 18.5px 12px; }
 .sound-toggle[aria-pressed="false"] .cross { opacity: 0; transform: scale(0.3) rotate(-45deg); }
 @media (prefers-reduced-motion: no-preference) {
-  .sound-toggle[aria-pressed="false"] .wave-1 { animation: wave 2.6s ease-in-out infinite; }
-  .sound-toggle[aria-pressed="false"] .wave-2 { animation: wave 2.6s ease-in-out 0.35s infinite; }
+  /* A few beats when it is touched, not for ever: a drawing that never stops moving is repainted on every
+     frame, whatever else the page is doing. */
+  .sound-toggle[aria-pressed="false"]:is(:hover, :focus-visible) .wave-1 { animation: wave 1.6s ease-in-out 3; }
+  .sound-toggle[aria-pressed="false"]:is(:hover, :focus-visible) .wave-2 { animation: wave 1.6s ease-in-out 0.25s 3; }
 }
 @keyframes wave { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 

@@ -19,6 +19,7 @@ export function ChalkLink({ href, children }: { href: string; children: ReactNod
     // Mouse and keyboard: draw on hover/focus. Touch: there is no hover, so the marks stay drawn.
     mm.add('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
       gsap.set('.chalk-squiggle, .chalk-arrow path', { drawSVG: '0%' });
+      link.current!.dataset.drawn = ''; // rubbed out by hand from here on: home.css need not hide them
       timeline.current = gsap.timeline({ paused: true })
         .to('.chalk-squiggle', { drawSVG: '100%', duration: 0.55, ease: 'power1.inOut' })
         .to('.chalk-arrow path', { drawSVG: '100%', duration: 0.16, stagger: 0.1, ease: 'power1.out' }, '-=0.08')

@@ -374,3 +374,28 @@ test('without WebGL the hall is a plain page: every door, the guest book and the
     await context.close();
   }
 });
+
+test('the hall is there at once, before any script file has loaded, and nothing moves when the 3D takes over', async ({ browser }) => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1536, height: 730 }]) {
+    const context = await browser.newContext({ viewport });
+    const page = await context.newPage();
+    await page.goto('/');
+    const gallery = page.locator('.hds-gallery');
+    await expect(page.locator('.home-room[data-picture]')).toBeAttached({ timeout: 20_000 });
+    const places = () => page.locator('.hds-label').evaluateAll((labels) => labels.map((l) => [Math.round((l as HTMLElement).offsetLeft), Math.round((l as HTMLElement).offsetTop)]));
+    const before = await places();
+    // The window is touched again and again while the scene is being built: whatever it measures then must
+    // still be the whole hall (it once was a slice of it, and the names went off the screen).
+    for (let i = 0; i < 12 && (await gallery.getAttribute('data-status')) !== 'ready'; i++) {
+      await page.setViewportSize({ width: viewport.width - (i % 2) * 6, height: viewport.height });
+      await page.waitForTimeout(120);
+    }
+    await page.setViewportSize(viewport);
+    await expect(gallery).toHaveAttribute('data-status', 'ready', { timeout: 90_000 });
+    await expect(page.locator('.home-room[data-live]')).toBeAttached();
+    await expect.poll(places, { timeout: 15_000 }).toEqual(before);
+    for (const label of await page.locator('.hds-label').all()) await expect(label).toBeInViewport();
+    await expect(page.locator('.hall-picture')).toBeHidden();
+    await context.close();
+  }
+});

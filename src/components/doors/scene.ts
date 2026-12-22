@@ -5,6 +5,7 @@ import { WINDOW_PANES, contactShadowTexture, createWindowGobo, plasterTexture } 
 import { createSideWall } from './art/sidewall';
 import { createOcclusion } from './art/occlusion';
 import { createLectern } from './art/lectern';
+import { nameHalf, planHall, UPPER, type HallSpace } from './layout';
 import { createPlates } from './plates';
 import { DOOR_IDS } from './catalog';
 import { entryFrame, ENTER_DURATION, REDUCED_ENTER_DURATION } from './transition';
@@ -20,7 +21,7 @@ interface SceneOptions {
   reducedMotion: boolean;
   maxPixelRatio: number;
   /** Frame the doors inside a room: a wall behind them and the floor line at this fraction of the height. */
-  hall?: { floorSpace: number | ((width: number, grid: boolean) => number); side?: (width: number, grid: boolean) => number; top?: (width: number, grid: boolean) => number } | null;
+  hall?: HallSpace | null;
   /** In the hall: where the floor line falls (px from the top), how tall the floor is, the arrangement, the side wall's width,
    *  and where its clock and lamp are on screen (for the page's own controls over them). */
   onHallLayout?: (layout: HallReport) => void;
@@ -66,6 +67,8 @@ export async function createDoorScene(options: SceneOptions) {
   let mark = performance.now();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
+  // Asking whether each shader compiled well makes the page wait for it: only while developing.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   // Development only: lets the browser tests read frame statistics.
   if (import.meta.env.DEV) Object.assign(window, { __hdsRenderer: renderer });
   let pixelRatio = Math.max(1, Math.min(window.devicePixelRatio, options.maxPixelRatio, container.clientWidth <= 760 ? 1.5 : 2));
@@ -362,7 +365,8 @@ export async function createDoorScene(options: SceneOptions) {
 
   /**
    * A picture of the lectern alone, lit as the hall is now, for the page to stand on the floor when the
-   * doors are stacked (no room beside them). One small render in a throwaway context, then let go.
+   * doors are stacked (no room beside them). Only scripts/hall-pictures.mjs asks for it: visitors get the
+   * file it wrote, not a second 3D context of their own.
    */
   async function lecternPicture(): Promise<string | null> {
     if (!hallParts || disposed) return null;
@@ -421,44 +425,17 @@ export async function createDoorScene(options: SceneOptions) {
     // A hidden hall (while a room is open) keeps its last layout: no shrinking to nothing and back.
     if (!container.clientWidth || !container.clientHeight) return;
     const width = container.clientWidth, height = container.clientHeight;
-    // In the hall the stacked top row stands on a landing, with room under it for the lower row's labels.
-    const upper = hall ? 7.8 : 5.7;
-    let grid = width <= 1000 && ids.length > 2;
+    const plan = hall ? planHall(width, height, ids.length, hall) : null;
+    const upper = hall ? UPPER : 5.7;
+    const grid = plan ? plan.grid : width <= 1000 && ids.length > 2;
     const aspect = width / height;
-    let floorFraction = 0, side = 0, floorPx = 0;
-    if (hall) {
-      // Fit the doors to the room as large as they can be: a row of four, or two by two when that gives
-      // bigger doors (phones, tablets standing up). The floor keeps a fixed band for labels, rug and chalk;
-      // any height left over is shared between a little more wall and a little more floor, never a void.
-      const floorFor = (stacked: boolean) => Math.min(typeof hall.floorSpace === 'function' ? hall.floorSpace(width, stacked) : hall.floorSpace, height * (stacked ? 0.46 : 0.42));
-      // The right side wall takes a strip of the stage; the doors stand on the back wall that is left.
-      const rowSide = hall.side?.(width, false) ?? 0, gridSide = hall.side?.(width, true) ?? 0;
-      // A band at the top kept for the page's own sign, where it asks for one.
-      const rowTop = hall.top?.(width, false) ?? 0, gridTop = hall.top?.(width, true) ?? 0;
-      const rowWidth = ids.length * 3.35 + (width - rowSide < 1250 ? 2.2 : 4.4);
-      // Doors with their crowns (arch, transom, pediment, arbor) stand about 5.3 tall.
-      const tall = 5.3;
-      const rowScale = Math.min((width - rowSide) / rowWidth, (height - floorFor(false) - rowTop) / (tall + 0.5));
-      const gridScale = ids.length > 2 ? Math.min((width - gridSide) / 7.6, (height - floorFor(true) - gridTop) / (upper + tall + 1)) : 0;
-      // A row needs room for each door's label under it; otherwise stack two by two.
-      const rowFits = (width - rowSide) / ids.length >= 215;
-      grid = ids.length > 2 && (!rowFits || gridScale > rowScale * 1.08);
-      side = grid ? gridSide : rowSide;
-      const floorBand = floorFor(grid);
-      const top = grid ? gridTop : rowTop;
-      const scale = grid ? gridScale : rowScale;
-      const content = (grid ? upper + tall + 1 : tall + 0.5) * scale;
-      const spare = Math.max(0, height - floorBand - top - content);
-      floorPx = top + content + spare * 0.3;
-      floorFraction = floorPx / height;
-      baseHeight = height / scale;
-    }
+    const side = plan?.side ?? 0, floorPx = plan?.floor ?? 0, floorFraction = floorPx / height;
+    if (plan) baseHeight = height / plan.unit;
     const columns = grid ? 2 : ids.length;
     if (!hall) baseHeight = Math.max(grid ? 10.5 : 6.6, (columns === 2 ? 7.1 : columns * 3.35 + 1.1) / aspect);
-    // Half a label: stacked, each of the two takes at most half the back wall (less 8 px, as the page sets them).
-    const labelHalfWidth = grid ? Math.min(((width - side) / 2 - 8) / 2, 100) : Math.min((width - side) * .25, 100);
-    // Columns far enough apart that their labels never touch, close enough to stay on screen.
+    const labelHalfWidth = nameHalf(width, side, grid);
     const unitPx = height / baseHeight;
+    // Columns far enough apart that their labels never touch, close enough to stay on screen.
     const gridX = Math.max(1.3, Math.min(Math.max(2.6, (labelHalfWidth + 8) / unitPx), ((width - side) / 2 - labelHalfWidth - 4) / unitPx));
     camera.left = -baseHeight * aspect / 2; camera.right = baseHeight * aspect / 2;
     camera.top = baseHeight / 2; camera.bottom = -baseHeight / 2;
@@ -476,7 +453,7 @@ export async function createDoorScene(options: SceneOptions) {
         baseTarget.y += (floorFraction - at) * baseHeight;
       }
     }
-    models.forEach(({ model }, i) => model.root.position.set(grid ? (i % 2 ? gridX : -gridX) : (i - (ids.length - 1) / 2) * 3.35, grid ? (i < 2 ? upper : 0) : 0, 0));
+    models.forEach(({ model }, i) => { const [x, y] = plan?.doors[i] ?? [grid ? (i % 2 ? gridX : -gridX) : (i - (ids.length - 1) / 2) * 3.35, grid && i < 2 ? upper : 0]; model.root.position.set(x, y, 0); });
     if (!locked) {
       camera.position.copy(baseTarget).add(new THREE.Vector3(0, 2.3, 26));
       camera.lookAt(baseTarget); camera.zoom = 1;
@@ -579,7 +556,7 @@ export async function createDoorScene(options: SceneOptions) {
     };
     const { side, lectern } = hallParts;
     const rects = [
-      ...models.map(({ model }) => area(model.root, 0.1, 0.55, 0.05, 0.05)),
+      ...models.map(({ model }) => area(model.root, 0.1, 1.1, 0.05, 0.3)),
       area(side.clock.moving, 0.02, 0.02, 0.02, 0.02),
       area(side.lamp.chain, 0.45, 0.45, 0.05, 0.2),
       lectern.group.visible ? area(lectern.lifting, 0.35, 0.15, 0.5, 0.05) : null,
@@ -643,17 +620,17 @@ export async function createDoorScene(options: SceneOptions) {
    */
   function* firstFrame(): Generator<void, void> {
     const W = canvas.width, H = canvas.height, strips = 4;
-    renderer.shadowMap.needsUpdate = false;
-    for (let i = 0; i < strips; i++) {
+    // Between two steps the page may measure itself (fit), so each one leaves the camera as it found it.
+    const strip = (i: number, shadows: boolean) => {
       camera.setViewOffset(W, H, Math.floor((W * i) / strips), 0, Math.ceil(W / strips), H);
       renderer.setViewport(0, 0, 1, 1);
+      renderer.shadowMap.needsUpdate = shadows;
       renderer.render(scene, camera);
-      yield;
-    }
-    renderer.shadowMap.needsUpdate = true;
-    renderer.render(scene, camera);
-    camera.clearViewOffset();
-    renderer.setViewport(0, 0, W / pixelRatio, H / pixelRatio);
+      camera.clearViewOffset();
+      renderer.setViewport(0, 0, W / pixelRatio, H / pixelRatio);
+    };
+    for (let i = 0; i < strips; i++) { strip(i, false); yield; }
+    strip(0, true);
     yield;
     yield* bakeSteps();
     if (plates) drawKept(); else drawLit();
@@ -879,10 +856,10 @@ export async function createDoorScene(options: SceneOptions) {
   mark = performance.now();
   for (const _ of firstFrame()) { void _; heldSince = 0; await breathe(); if (disposed) break; }
   step('first-frame', mark);
-  dirty = false;
+  dirty = true;
   last = performance.now();
 
-  if (import.meta.env.DEV) (window as unknown as { __hall?: unknown }).__hall = { scene, renderer, camera, hallParts, occlusion, plates, drawLit, drawKept, bake, movers, models, drawMoving: (at: number) => { travel = at; drawMoving(); travel = 0; }, aim: baseTarget };
+  if (import.meta.env.DEV) (window as unknown as { __hall?: unknown }).__hall = { lecternPicture, scene, renderer, camera, hallParts, occlusion, plates, drawLit, drawKept, bake, movers, models, drawMoving: (at: number) => { travel = at; drawMoving(); travel = 0; }, aim: baseTarget, plan: planHall(container.clientWidth, container.clientHeight, ids.length, hall!) };
   renderer.setAnimationLoop(now => {
     // Keep to real time even if frames are slow (up to 100 ms a frame), so an entry never drags.
     const realDt = (now - last) / 1000;
@@ -990,6 +967,6 @@ export async function createDoorScene(options: SceneOptions) {
     // Keep the canvas context reusable for prop changes and React Fast Refresh.
     scene.clear(); renderer.dispose();
   }
-  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setClockAway(away: boolean) { clockAway = away; if (hallParts) { hallParts.side.clock.group.visible = !away; relight(); } }, hoverLectern(on: boolean) { if (hallParts && !reduced) { hallParts.lectern.hover(on); invalidate(); } }, setGuests(names: string[]) { if (hallParts) { hallParts.lectern.setNames(names); relight(); } }, lecternPicture, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
+  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setClockAway(away: boolean) { clockAway = away; if (hallParts) { hallParts.side.clock.group.visible = !away; relight(); } }, hoverLectern(on: boolean) { if (hallParts && !reduced) { hallParts.lectern.hover(on); invalidate(); } }, setGuests(names: string[]) { if (hallParts) { hallParts.lectern.setNames(names); relight(); } }, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
 }
 export type DoorScene = Awaited<ReturnType<typeof createDoorScene>>;
