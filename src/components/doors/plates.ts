@@ -100,6 +100,8 @@ export function createPlates(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
 
   return {
     get ready() { return ready; },
+    /** The shaders this needs: the first draws the scene, off the screen; the others fill the screen. */
+    shaders: { scene: placeMaterial, screen: [mixMaterial, overMaterial] },
     /** The room, its light or its size changed: the kept pictures no longer match it. */
     drop() { ready = false; },
     setSize(w: number, h: number) {

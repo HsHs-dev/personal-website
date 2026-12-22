@@ -62,6 +62,8 @@ export function createOcclusion(renderer: THREE.WebGLRenderer, scene: THREE.Scen
     tint: material.uniforms.tint.value as THREE.Color,
     uniforms: material.uniforms,
     pass,
+    /** Its shaders: the first draws the scene, off the screen; `off` fill a picture, `screen` the screen. */
+    shaders: { scene: pass.normalMaterial as THREE.Material, off: [pass.gtaoMaterial, pass.pdMaterial] as THREE.Material[], screen: [material] as THREE.Material[] },
     /** Something moved: work the shade out again on the next draw. */
     invalidate() { stale = true; },
     /** The drawing buffer's size in pixels; the AO runs at half of it. */

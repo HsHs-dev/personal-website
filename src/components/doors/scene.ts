@@ -225,7 +225,9 @@ export async function createDoorScene(options: SceneOptions) {
     // let the living details rest. Smoothness comes before resolution.
     if (typical > 0.05 || typical > pace * 1.35) {
       if (pixelRatio > 1.01) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); fit(); }
-      else if (typical > pace * 1.7 || typical > 0.05) pause();
+      // With the hall kept, a frame costs so little that a slow one is nearly always something else on
+      // the page or the device: only a real crawl stops the tree and the fireflies.
+      else if (typical > 0.05 || (!plates && typical > pace * 1.7)) pause();
     }
   }
   renderer.shadowMap.autoUpdate = false;
@@ -592,6 +594,31 @@ export async function createDoorScene(options: SceneOptions) {
     movers.forEach((mover, i) => { mover.rect = rects[i]; });
   }
 
+  /**
+   * The shaders the scene's own materials don't bring: the shadow maps', the creases' shade, the kept
+   * pictures. Left to the first frame they were compiled one after another inside it, and on a first
+   * visit (Windows keeps them after that) froze the page for a second. Compiled for where they will draw,
+   * since a shader for the screen and one for a picture differ.
+   */
+  function compileRest(): Promise<unknown>[] {
+    const off = new THREE.WebGLRenderTarget(1, 1), shape = new THREE.PlaneGeometry(1, 1);
+    const depths = [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide].map((side) => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side }));
+    const jobs: Promise<unknown>[] = [];
+    renderer.setRenderTarget(off);
+    const overScene = [occlusion?.shaders.scene, plates?.shaders.scene].filter((m) => !!m);
+    const group = new THREE.Group();
+    for (const material of [...depths, ...overScene]) group.add(new THREE.Mesh(shape, material));
+    for (const material of overScene) group.add(new THREE.InstancedMesh(shape, material, 1));
+    jobs.push(renderer.compileAsync(group, camera, scene));
+    const fill = (material: THREE.Material) => jobs.push(renderer.compileAsync(new THREE.Mesh(shape, material), camera));
+    occlusion?.shaders.off.forEach(fill);
+    renderer.setRenderTarget(null);
+    if (drifting.length) jobs.push(renderer.compileAsync(driftScene, camera));
+    [...(occlusion?.shaders.screen ?? []), ...(plates?.shaders.screen ?? [])].forEach(fill);
+    void Promise.allSettled(jobs).then(() => setTimeout(() => { off.dispose(); shape.dispose(); depths.forEach((m) => m.dispose()); }, 5000));
+    return jobs;
+  }
+
   // The fireflies are drawn on their own over the kept hall: a scene of just them, which leaves them where
   // they are in the garden (their parent places them).
   const drifting: THREE.Object3D[] = [];
@@ -809,7 +836,8 @@ export async function createDoorScene(options: SceneOptions) {
   // Compile every shader up front without blocking (parallel compile where the browser supports it).
   await breathe();
   mark = performance.now();
-  await renderer.compileAsync(scene, camera).catch(() => undefined);
+  await Promise.all([renderer.compileAsync(scene, camera), ...compileRest()]).catch(() => undefined);
+  if (import.meta.env.DEV) Object.assign(window, { __hdsCompiled: renderer.info.programs?.length });
   mark = step('compile', mark);
   // Send the textures to the GPU one at a time, each in its own task, rather than all inside the
   // first frame (a big canvas texture can take tens of milliseconds to upload).
