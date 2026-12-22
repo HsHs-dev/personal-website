@@ -41,3 +41,6 @@ dist-ssr
 
 # Scratch scripts and screenshots
 .tmp/
+
+# Browser results from the Browsers workflow
+test-results-ci/

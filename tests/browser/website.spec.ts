@@ -104,13 +104,13 @@ test('a room\'s light chain can be drawn down by hand, or pulled from the keyboa
 test('the clock on the side wall tells the time in Riyadh, and comes down for a closer look', async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto('/');
-  const clock = page.getByRole('button', { name: /wall clock, showing Hassan’s time in Riyadh/ });
+  const clock = page.getByRole('button', { name: /wall clock, showing my time in Riyadh/ });
   await expect(clock).toBeVisible({ timeout: 60_000 });
   const expected = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Riyadh', hour: 'numeric' }).format(new Date()).replace(/\s.*/, '');
   await expect(clock).toHaveAttribute('aria-label', new RegExp(`Riyadh: ${expected}:`));
   await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
   await clock.click();
-  const view = page.getByRole('dialog', { name: 'Hassan’s clock' });
+  const view = page.getByRole('dialog', { name: 'My clock' });
   await expect(view).toBeVisible({ timeout: 90_000 });
   await expect(view).toContainText('Time where I am');
   await expect(page.getByRole('button', { name: 'Put the clock back on the wall' })).toBeFocused();

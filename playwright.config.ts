@@ -2,11 +2,19 @@ import { defineConfig } from '@playwright/test';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+// Locally: the browser suite in your own Chrome. On GitHub (the "Browsers" workflow, ENGINES=1): the
+// same suite in Chromium, Firefox and WebKit (Safari's engine), plus the screenshot matrix (MATRIX=1).
+const engines = !!process.env.ENGINES;
+
 export default defineConfig({
   testDir: './tests/browser',
-  outputDir: join(tmpdir(), 'hds-door-test-results'),
+  outputDir: engines ? 'test-results-ci' : join(tmpdir(), 'hds-door-test-results'),
   workers: 1,
   timeout: 240_000,
-  use: { channel: 'chrome', baseURL: 'http://127.0.0.1:5176', viewport: { width: 1440, height: 1100 } },
+  reporter: engines ? [['list'], ['json', { outputFile: 'test-results-ci/report.json' }]] : 'list',
+  use: { ...(engines ? {} : { channel: 'chrome' }), baseURL: 'http://127.0.0.1:5176', viewport: { width: 1440, height: 1100 } },
+  projects: engines
+    ? [{ name: 'chromium', use: { browserName: 'chromium' } }, { name: 'firefox', use: { browserName: 'firefox' } }, { name: 'webkit', use: { browserName: 'webkit' } }]
+    : undefined,
   webServer: { command: 'npm run dev -- --host 127.0.0.1 --port 5176 --strictPort', url: 'http://127.0.0.1:5176', reuseExistingServer: false },
 });
