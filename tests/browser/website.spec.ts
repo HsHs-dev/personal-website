@@ -199,8 +199,11 @@ test('the library draws one book at a time out of its shelf, by scrolling, the k
   const title = page.locator('.library-card h2');
   const room = page.locator('.library-heading');
   const first = await title.textContent();
-  await page.keyboard.press('ArrowDown');
-  await expect(title).not.toHaveText(first!, { timeout: 5000 });
+  // The shelf first arrives as plain HTML; the arrow key is pressed again until the page has come alive.
+  await expect(async () => {
+    await page.keyboard.press('ArrowDown');
+    await expect(title).not.toHaveText(first!, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await page.getByRole('button', { name: /Index/ }).click();
   const last = page.locator('.library-index button').last();
   const lastTitle = (await last.locator('.library-index-title').textContent())!;
@@ -335,4 +338,37 @@ test('the guest book opens on its directions and rules, and its desk draws, writ
   // Signing without a name asks for one.
   await page.locator('.gbe-top .gbe-sign').click();
   await expect(page.getByRole('status')).toContainText('Write your name');
+});
+
+test('without WebGL the hall is a plain page: every door, the guest book and the rug, nothing off screen or covered', async ({ browser }) => {
+  for (const width of [320, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 800 } });
+    // No WebGL, as on old graphics drivers or an iPhone in Lockdown Mode.
+    await context.addInitScript(() => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+        return /webgl/i.test(kind) ? null : (get as (...a: unknown[]) => unknown).call(this, kind, ...rest);
+      } as typeof get;
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    await expect(page.locator('.home-room[data-scene="none"]')).toBeAttached({ timeout: 15_000 });
+    for (const door of ['about', 'work', 'library', 'garden']) await expect(page.locator(`.hds-label[data-door="${door}"]`)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Sign the guest book' })).toBeVisible();
+    const problems = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>('.home-room a, .home-room button')) {
+        const b = el.getBoundingClientRect();
+        if (!b.width) continue;
+        if (b.x < -1 || b.right > innerWidth + 1) out.push('off screen: ' + el.textContent?.trim().slice(0, 24));
+        el.scrollIntoView({ block: 'center' });
+        const c = el.getBoundingClientRect();
+        const top = document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2);
+        if (top && !el.contains(top) && !top.closest('.sound-toggle, .house-corner')) out.push('covered: ' + el.textContent?.trim().slice(0, 24));
+      }
+      return out;
+    });
+    expect(problems, `at ${width}px`).toEqual([]);
+    await context.close();
+  }
 });

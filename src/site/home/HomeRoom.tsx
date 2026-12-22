@@ -112,6 +112,9 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
 
   // Stable handlers: the door scene never needs to hear about a re-render of this page.
   const markReady = useCallback(() => setSceneReady(true), []);
+  // No WebGL (old graphics drivers, iPhone Lockdown Mode): the hall becomes a plain page of door links.
+  const [noScene, setNoScene] = useState(false);
+  const markNoScene = useCallback(() => setNoScene(true), []);
   const followLayout = useCallback((next: HallReport) => {
     // The scene decides where the floor meets the wall; the page's floor, rug and chalk follow it.
     const node = room.current;
@@ -191,7 +194,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   );
 
   return (
-    <div className="home-room" ref={room}>
+    <div className="home-room" ref={room} data-scene={noScene ? 'none' : undefined}>
       <svg className="home-defs" width="0" height="0" aria-hidden="true" focusable="false">
         {/* Chalk: the stroke is eaten by fine grain and wobbles slightly, like dusty chalk on wood. */}
         <filter id="chalk" x="-5%" y="-20%" width="110%" height="140%">
@@ -231,6 +234,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
           onHallLayout={followLayout}
           hideLoading
           onReady={markReady}
+          onError={markNoScene}
           onTravel={followTravel}
           style={{ background: 'transparent' }}
         />
@@ -271,7 +275,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
       <div className="home-plaque-floor">{plaque}</div>
 
       <div className="home-front">
-        {stacked && (
+        {(stacked || noScene) && (
           <a className="hall-guestbook-floor" href="/guestbook" onPointerEnter={(e) => { if (e.pointerType === 'mouse') nearLectern(true); }} onPointerLeave={() => nearLectern(false)}>
             <span className="hall-guestbook-picture">{lecternPicture && <img src={lecternPicture} alt="" />}</span>
             <span className="hall-guestbook-sign">Sign the guest book</span>

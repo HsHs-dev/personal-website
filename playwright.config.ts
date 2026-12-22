@@ -14,7 +14,12 @@ export default defineConfig({
   reporter: engines ? [['list'], ['json', { outputFile: 'test-results-ci/report.json' }]] : 'list',
   use: { ...(engines ? {} : { channel: 'chrome' }), baseURL: 'http://127.0.0.1:5176', viewport: { width: 1440, height: 1100 } },
   projects: engines
-    ? [{ name: 'chromium', use: { browserName: 'chromium' } }, { name: 'firefox', use: { browserName: 'firefox' } }, { name: 'webkit', use: { browserName: 'webkit' } }]
+    ? [{ name: 'chromium', use: { browserName: 'chromium' } }, {
+        name: 'firefox',
+        // A headless Linux runner has no GPU, and Firefox refuses WebGL there unless told to use its
+        // software path, so the 3D hall would never be tested in Firefox.
+        use: { browserName: 'firefox', launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false, 'webgl.enable-webgl2': true, 'layers.acceleration.disabled': true } } },
+      }, { name: 'webkit', use: { browserName: 'webkit' } }]
     : undefined,
   webServer: { command: 'npm run dev -- --host 127.0.0.1 --port 5176 --strictPort', url: 'http://127.0.0.1:5176', reuseExistingServer: false },
 });

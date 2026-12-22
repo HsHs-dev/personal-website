@@ -570,3 +570,18 @@
   .trophy-button:hover { background: #c45e25; }
   .hall-guestbook:hover .hall-guestbook-label { translate: -50% -3px; opacity: 1; }
 }
+
+/* No 3D scene (no WebGL): the hall becomes a plain page in reading order (sign, doors, guest book,
+   rug, contact, plaque), with nothing placed by the scene's measurements. */
+.home-room[data-scene='none'] { height: auto; min-height: 100svh; display: flex; flex-direction: column; align-items: stretch; gap: 24px; padding: 24px 0 88px; box-sizing: border-box; }
+.home-room[data-scene='none'] .home-floor { inset: 0; }
+.home-room[data-scene='none'] .hall-sign { position: static; margin-inline: 20px; }
+.home-room[data-scene='none'] .home-doors .hds-stage { padding-top: 0; min-height: 0; }
+.home-room[data-scene='none'] .home-doors .hds-fallback-message { position: static; margin: 0 20px 8px; padding: 12px 16px; }
+.home-room[data-scene='none'] .home-doors .hds-labels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; padding: 0 20px; }
+.home-room[data-scene='none'] .home-doors .hds-label { min-width: 0; max-width: none; }
+.home-room[data-scene='none'] .home-front { position: static; padding: 0 20px; gap: 16px; }
+.home-room[data-scene='none'] .hall-guestbook-picture { display: none; }
+.home-room[data-scene='none'] .home-doors { position: static; inset: auto; height: auto; }
+/* The sign already carries the plaque. */
+.home-room[data-scene='none'] .home-plaque-floor { display: none; }

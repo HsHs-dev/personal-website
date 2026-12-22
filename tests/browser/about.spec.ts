@@ -32,6 +32,8 @@ test('arrow keys walk the About path one checkpoint at a time, to the X', async 
 });
 
 test('a swipe on a phone takes one step', async ({ browser }) => {
+  // WebKit's Linux build has no Touch constructor (iPhones dispatch real ones); the swipe code is the same.
+  test.skip(browser.browserType().name() === 'webkit', 'WebKit on Linux cannot construct Touch events');
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
   await page.goto('/about');
