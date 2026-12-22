@@ -19,7 +19,7 @@ export interface Env {
   TURNSTILE_SECRET?: string;
   TURNSTILE_SITEKEY?: string;
   IP_SALT?: string;
-  /** The back office's password (a secret, at least 16 characters; without it the back office is shut). */
+  /** The back office's password (a secret, at least 11 characters; without it the back office is shut). */
   ADMIN_PASSWORD?: string;
   /** "1" only in local development: allows Cloudflare's test Turnstile keys. */
   GUESTBOOK_DEV?: string;
@@ -116,7 +116,7 @@ function same(a: string, b: string) {
   return diff === 0;
 }
 /** The password, if one is set and long enough to be worth having; otherwise the back office stays shut. */
-const password = (env: Env) => (env.ADMIN_PASSWORD && env.ADMIN_PASSWORD.length >= 16 ? env.ADMIN_PASSWORD : null);
+const password = (env: Env) => (env.ADMIN_PASSWORD && env.ADMIN_PASSWORD.length >= 11 ? env.ADMIN_PASSWORD : null);
 
 /** 'hassan' when the request carries a valid sign-in, otherwise null. */
 export async function admin(request: Request, env: Env): Promise<string | null> {
@@ -130,7 +130,7 @@ export async function admin(request: Request, env: Env): Promise<string | null> 
 
 async function login(request: Request, env: Env) {
   const secret = password(env);
-  if (!secret) return fail(503, env.ADMIN_PASSWORD ? 'The back office password is shorter than 16 characters' : 'The back office has no password yet');
+  if (!secret) return fail(503, env.ADMIN_PASSWORD ? 'The back office password is shorter than 11 characters' : 'The back office has no password yet');
   const db = env.GUESTBOOK;
   const ip = await guest(request, env);
   const now = Date.now();

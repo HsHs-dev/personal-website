@@ -23,7 +23,7 @@ test('forged, stale or old-password cookies do not', async () => {
   assert.equal(await admin(req(cookie(later).replace(/\d+\./, String(later + 1e9) + '.')), env), null, 'expiry changed after signing');
   assert.equal(await admin(req('hds_admin=abc.def'), env), null, 'nonsense');
 });
-test('with no password, or a short one, the back office stays shut', async () => {
+test('with no password, or one under 11 characters, the back office stays shut', async () => {
   assert.equal(await admin(req(cookie(later)), {}), null);
   assert.equal(await admin(req(cookie(later, 'short')), { ADMIN_PASSWORD: 'short' }), null);
 });
