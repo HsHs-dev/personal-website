@@ -323,3 +323,8 @@
 /* The eraser's ring: exactly what it will rub out, a light circle with a dark rim (seen on any paper). */
 .gbe-eraser-ring { position: absolute; z-index: 2; left: 0; top: 0; margin: 0; border-radius: 50%; transform: translate(-50%, -50%); border: 1.5px solid rgb(40 28 18 / 0.75); background: rgb(255 255 255 / 0.18); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7); pointer-events: none; opacity: 0; transition: opacity 120ms ease; }
 .gbe-size--alone { margin-top: 0; }
+.gba-login { display: grid; gap: 12px; max-width: 360px; margin-top: 24px; }
+.gba-login label { display: grid; gap: 8px; font-weight: 600; }
+.gba-login input { min-height: 44px; padding: 0 12px; border: 1px solid rgb(255 255 255 / 0.3); border-radius: 10px; background: rgb(255 255 255 / 0.08); color: inherit; font: inherit; }
+.gba-login button, .gba-signout { justify-self: start; min-height: 44px; padding: 0 20px; border: 1px solid #d2ad5a; border-radius: 12px; background: rgb(210 173 90 / 0.2); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.gba-signout { margin: 8px 0 16px; }

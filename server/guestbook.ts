@@ -7,8 +7,9 @@
  *   - Everything a guest sends is checked against the page format (src/guestbook/doc.ts); pictures
  *     must really be WebP, PNG or JPEG, and are served back with headers that stop them being run.
  *   - Three reports from different people hide a page until Hassan looks at it.
- *   - The admin routes only answer to a Cloudflare Access login (verified here, not trusted from a
- *     header), and every admin or automatic action is written to a log that can undo it.
+ *   - The admin routes only answer to Hassan's password (a signed, script-proof cookie once given; five
+ *     wrong guesses and it stops listening), and every admin or automatic action is written to a log
+ *     that can undo it.
  * Guests are told apart by a salted hash of their address, never the address itself.
  */
 import { cleanName, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_THUMB_BYTES, MAX_DOC_BYTES, validate, type Doc } from '../src/guestbook/doc';
@@ -18,9 +19,8 @@ export interface Env {
   TURNSTILE_SECRET?: string;
   TURNSTILE_SITEKEY?: string;
   IP_SALT?: string;
-  ACCESS_TEAM_DOMAIN?: string;
-  ACCESS_AUD?: string;
-  ADMIN_EMAIL?: string;
+  /** The back office's password (a secret, at least 16 characters; without it the back office is shut). */
+  ADMIN_PASSWORD?: string;
   /** "1" only in local development: allows Cloudflare's test Turnstile keys. */
   GUESTBOOK_DEV?: string;
 }
@@ -38,6 +38,7 @@ const schema = [
   `CREATE TABLE IF NOT EXISTS stamps (page TEXT NOT NULL, kind TEXT NOT NULL, ip TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (page, kind, ip))`,
   `CREATE INDEX IF NOT EXISTS stamps_ip ON stamps(ip, created)`,
   `CREATE TABLE IF NOT EXISTS reports (page TEXT NOT NULL, ip TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (page, ip))`,
+  `CREATE TABLE IF NOT EXISTS logins (ip TEXT NOT NULL, at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS modlog (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, page TEXT NOT NULL, detail TEXT)`,
 ];
 let ready: Promise<unknown> | null = null;
@@ -95,41 +96,62 @@ async function human(token: unknown, request: Request, env: Env): Promise<boolea
   }
 }
 
-// ---------- Cloudflare Access (the admin's login) ----------
-type Jwk = JsonWebKey & { kid?: string };
-let certs: { at: number; keys: Jwk[] } | null = null;
-const b64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
-/** The signed-in admin's email, or null. Fails closed: with Access not configured, nobody is admin. */
-export async function admin(request: Request, env: Env): Promise<string | null> {
-  const team = env.ACCESS_TEAM_DOMAIN?.replace(/^https?:\/\//, '').replace(/\/$/, '');
-  if (!team || !env.ACCESS_AUD || !env.ADMIN_EMAIL) return null;
-  const token = request.headers.get('cf-access-jwt-assertion');
-  if (!token) return null;
-  const [head, body, sig] = token.split('.');
-  if (!head || !body || !sig) return null;
-  try {
-    const header = JSON.parse(new TextDecoder().decode(b64url(head))) as { alg?: string; kid?: string };
-    const claims = JSON.parse(new TextDecoder().decode(b64url(body))) as { aud?: string | string[]; exp?: number; nbf?: number; iss?: string; email?: string };
-    if (header.alg !== 'RS256') return null;
-    if (!certs || Date.now() - certs.at > HOUR) {
-      const res = await fetch(`https://${team}/cdn-cgi/access/certs`);
-      certs = { at: Date.now(), keys: ((await res.json()) as { keys: Jwk[] }).keys };
-    }
-    const jwk = certs.keys.find((k) => k.kid === header.kid);
-    if (!jwk) return null;
-    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-    const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64url(sig), new TextEncoder().encode(head + '.' + body));
-    if (!ok) return null;
-    const now = Date.now() / 1000;
-    const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-    if (!aud.includes(env.ACCESS_AUD) || !claims.exp || claims.exp < now || (claims.nbf && claims.nbf > now + 60)) return null;
-    if (claims.iss !== `https://${team}`) return null;
-    if (claims.email?.toLowerCase() !== env.ADMIN_EMAIL.toLowerCase()) return null;
-    return claims.email;
-  } catch {
-    return null;
-  }
+// ---------- the admin's login: one long password, kept as a Cloudflare secret ----------
+// Signed in, the browser holds a cookie its scripts cannot read: an expiry and a signature over it made
+// with the password itself, so changing the password signs everyone out. Five wrong guesses from one
+// place in 15 minutes and it stops listening for a while.
+const COOKIE = 'hds_admin';
+const WEEK = 7 * 24 * HOUR;
+const enc = new TextEncoder();
+const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+async function signature(text: string, password: string) {
+  const key = await crypto.subtle.importKey('raw', enc.encode('hds-guestbook-admin|' + password), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', key, enc.encode(text)));
 }
+/** Equal strings, compared without stopping at the first difference (so timing gives nothing away). */
+function same(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+/** The password, if one is set and long enough to be worth having; otherwise the back office stays shut. */
+const password = (env: Env) => (env.ADMIN_PASSWORD && env.ADMIN_PASSWORD.length >= 16 ? env.ADMIN_PASSWORD : null);
+
+/** 'hassan' when the request carries a valid sign-in, otherwise null. */
+export async function admin(request: Request, env: Env): Promise<string | null> {
+  const secret = password(env);
+  if (!secret) return null;
+  const cookie = (request.headers.get('cookie') ?? '').split(/;\s*/).find((c) => c.startsWith(COOKIE + '='));
+  const [exp, sig] = (cookie?.slice(COOKIE.length + 1) ?? '').split('.');
+  if (!exp || !sig || !/^\d+$/.test(exp) || Number(exp) < Date.now()) return null;
+  return same(sig, await signature(exp, secret)) ? 'hassan' : null;
+}
+
+async function login(request: Request, env: Env) {
+  const secret = password(env);
+  if (!secret) return fail(503, 'The back office has no password yet');
+  const db = env.GUESTBOOK;
+  const ip = await guest(request, env);
+  const now = Date.now();
+  await db.prepare('DELETE FROM logins WHERE at < ?').bind(now - HOUR).run();
+  const tries = await db.prepare('SELECT COUNT(*) AS n FROM logins WHERE ip = ? AND at > ?').bind(ip, now - HOUR / 4).first<{ n: number }>();
+  if ((tries?.n ?? 0) >= 5) return fail(429, 'Too many tries. Wait a quarter of an hour');
+  const body = (await request.json().catch(() => null)) as { password?: string } | null;
+  const given = typeof body?.password === 'string' ? body.password : '';
+  // Compared as digests, so both sides are the same length whatever was typed.
+  const [a, b] = await Promise.all([given, secret].map(async (t) => hex(await crypto.subtle.digest('SHA-256', enc.encode(t)))));
+  if (!same(a, b)) {
+    await db.prepare('INSERT INTO logins (ip, at) VALUES (?, ?)').bind(ip, now).run();
+    return fail(401, 'That is not the password');
+  }
+  const exp = String(now + WEEK);
+  const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
+  return new Response(JSON.stringify({ ok: true }), {
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'set-cookie': `${COOKIE}=${exp}.${await signature(exp, secret)}; Path=/api/guestbook/admin; HttpOnly; SameSite=Strict; Max-Age=${WEEK / 1000}${secure}` },
+  });
+}
+const logout = () => new Response(JSON.stringify({ ok: true }), { headers: { 'content-type': 'application/json', 'set-cookie': `${COOKIE}=; Path=/api/guestbook/admin; HttpOnly; SameSite=Strict; Max-Age=0` } });
 
 // ---------- reading ----------
 type Row = { id: string; number: number; name: string; paper: string; country: string | null; created: number; reply: string | null; hidden: number; deleted: number | null; reports: number };
@@ -331,9 +353,11 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     if (method === 'POST' && a === 'pages' && !b) return sign(request, env);
     if (method === 'POST' && a === 'pages' && b && c === 'stamp') return stamp(b, request, env);
     if (method === 'POST' && a === 'pages' && b && c === 'report') return report(b, request, env);
+    if (a === 'admin' && b === 'login' && method === 'POST') return login(request, env);
+    if (a === 'admin' && b === 'logout' && method === 'POST') return logout();
     if (a === 'admin') {
       const actor = await admin(request, env);
-      if (!actor) return fail(401, 'Only Hassan can open this');
+      if (!actor) return fail(401, 'Sign in first');
       if (method === 'GET' && b === 'pages') return adminList(env);
       if (method === 'POST' && b === 'pages' && c) return adminAct(c, request, env, actor);
       if (method === 'GET' && b === 'log') return adminLog(env);

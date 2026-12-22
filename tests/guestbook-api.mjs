@@ -104,7 +104,17 @@ test('stamps count once per guest, and three reports hide a page', async () => {
   assert.equal((await fetch(`${base}/api/guestbook/pages/${body.id}`)).status, 404, 'hidden after three people');
 });
 
-test('the admin routes are shut without a Cloudflare Access login', async () => {
+test('the back office needs the password, and stops listening after five wrong guesses', async () => {
+  // (.dev.vars sets ADMIN_PASSWORD=local-test-password-123 for this.)
   assert.equal((await fetch(`${base}/api/guestbook/admin/pages`)).status, 401);
-  assert.equal((await fetch(`${base}/api/guestbook/admin/pages`, { headers: { 'cf-access-authenticated-user-email': 'officialhassansmail@gmail.com', 'cf-access-jwt-assertion': 'a.b.c' } })).status, 401, 'headers alone are not a login');
+  const ip = freshIp();
+  const login = (password) => fetch(`${base}/api/guestbook/admin/login`, { method: 'POST', body: JSON.stringify({ password }), headers: { origin, 'content-type': 'application/json', 'cf-connecting-ip': ip } });
+  const ok = await login('local-test-password-123');
+  assert.equal(ok.status, 200);
+  const set = ok.headers.get('set-cookie');
+  assert.match(set, /HttpOnly/); assert.match(set, /SameSite=Strict/);
+  const pages = await fetch(`${base}/api/guestbook/admin/pages`, { headers: { cookie: set.split(';')[0] } });
+  assert.equal(pages.status, 200);
+  for (let i = 0; i < 5; i++) assert.equal((await login('wrong')).status, 401);
+  assert.equal((await login('local-test-password-123')).status, 429, 'even the right one, for a while');
 });
