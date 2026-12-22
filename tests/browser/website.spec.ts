@@ -315,7 +315,8 @@ test('the guest book opens on its directions and rules, and its desk draws, writ
   await page.goto('/guestbook');
   await page.getByRole('button', { name: 'Open the guest book' }).click();
   await expect(page.getByRole('heading', { name: 'House rules' })).toBeVisible();
-  await expect(page.locator('.gb-page--directions')).toContainText('What you can do');
+  // Once the cover has swung over (while it swings, its inside is the same page).
+  await expect(page.locator('.gb-book.is-open .gb-half--left .gb-page--directions')).toContainText('What you can do');
   await page.getByRole('link', { name: /Sign the book/ }).click();
   await expect(page).toHaveURL(/\/guestbook\/sign\/?$/);
   const stage = (await page.locator('.gbe-stage').boundingBox())!;
