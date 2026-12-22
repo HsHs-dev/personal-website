@@ -3,7 +3,7 @@
  * page's own title and picture go into the document's head, so a shared link shows that guest's page
  * ("Saud was here", with their drawing) in WhatsApp, X and the rest.
  * /guestbook/sign has a document of its own; /guestbook/admin is the book's document too (the page
- * itself asks the server, which checks the Cloudflare Access login).
+ * itself asks the server, which checks the back office's password cookie).
  */
 import type { Env } from '../../server/guestbook';
 

@@ -12,7 +12,7 @@
  *     that can undo it.
  * Guests are told apart by a salted hash of their address, never the address itself.
  */
-import { cleanName, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_THUMB_BYTES, MAX_DOC_BYTES, validate, type Doc } from '../src/guestbook/doc';
+import { cleanName, imagesOf, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_THUMB_BYTES, MAX_DOC_BYTES, validate, type Doc } from '../src/guestbook/doc';
 
 export interface Env {
   GUESTBOOK: D1Database;
@@ -57,7 +57,9 @@ async function hash(text: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-const guest = (request: Request, env: Env) => hash((env.IP_SALT ?? 'hds-guestbook') + '|' + (request.headers.get('cf-connecting-ip') ?? 'local'));
+// The salt must be secret, or every IPv4 address could be hashed and matched in minutes: IP_SALT, else
+// the Turnstile secret (always set where signing is open), and a fixed one only in local development.
+const guest = (request: Request, env: Env) => hash((env.IP_SALT ?? env.TURNSTILE_SECRET ?? 'hds-guestbook-dev') + '|' + (request.headers.get('cf-connecting-ip') ?? 'local'));
 
 /** What a file really is, by its first bytes (never by what the browser claims). */
 function sniff(bytes: Uint8Array): string | null {
@@ -205,6 +207,8 @@ const toBuffer = (data: ArrayBuffer | number[]) => (data instanceof ArrayBuffer 
 async function sign(request: Request, env: Env) {
   if (!sitekey(env)) return fail(503, 'The guest book is not open yet');
   const length = Number(request.headers.get('content-length') ?? 0);
+  // Browsers always say how big a form is; a request that won't is not read at all.
+  if (!length) return fail(411, 'Could not read the page');
   if (length > MAX_DOC_BYTES + MAX_IMAGES * MAX_IMAGE_BYTES + MAX_THUMB_BYTES + 64_000) return fail(413, 'That page is too heavy');
   let form: FormData;
   try { form = await request.formData(); } catch { return fail(400, 'Could not read the page'); }
@@ -228,7 +232,7 @@ async function sign(request: Request, env: Env) {
 
   // The pictures: each one the page uses, sent alongside it, really a picture, not too heavy.
   // They get new names here, so one guest can never overwrite another's.
-  const used = [...new Set(doc.items.flatMap((it) => (it.type === 'image' ? [it.image] : [])))];
+  const used = imagesOf(doc);
   const renamed = new Map<string, string>();
   const files: { id: string; type: string; data: Uint8Array }[] = [];
   for (const old of used) {
@@ -339,8 +343,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const method = request.method;
   // Writes only from this site's own pages.
   if (method !== 'GET' && method !== 'HEAD') {
+    // ("null" from a sandboxed frame or a privacy setting is not a URL: refused, not a crash.)
     const origin = request.headers.get('origin');
-    if (!origin || new URL(origin).host !== url.host) return fail(403, 'Not from here');
+    if (!origin || !URL.canParse(origin) || new URL(origin).host !== url.host) return fail(403, 'Not from here');
   }
   try {
     await ensure(env.GUESTBOOK);

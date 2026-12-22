@@ -6,7 +6,7 @@ import '@fontsource/aref-ruqaa/arabic-400.css';
 import '@fontsource/lilita-one/400.css';
 import '@fontsource-variable/fraunces';
 import { config, signPage } from '../../guestbook/api';
-import { cleanName, fonts, LIMIT, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_NAME, MAX_TEXT, papers, shapes as shapeKinds, stickers, VERSION } from '../../guestbook/doc';
+import { cleanName, fonts, LIMIT, MAX_DOC_BYTES, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_NAME, MAX_TEXT, papers, shapes as shapeKinds, stickers, validate, VERSION } from '../../guestbook/doc';
 import type { Doc, Font, Frame, ImageItem, Item, Paper, Pen, ShapeKind, Sticker, Stroke } from '../../guestbook/doc';
 import { bounds, drawFitted, drawItems, drawPaper, drawPortraitFrame, fontFamily, forgetStroke, PORTRAIT } from '../../guestbook/render';
 import type { Pictures } from '../../guestbook/render';
@@ -99,7 +99,7 @@ function scaled(it: Item, k: number): Item {
     case 'sticker': return { ...it, scale: Math.max(0.1, Math.min(10, it.scale * k)) };
     case 'image': { const w = Math.max(8, Math.min(4000, it.w * k)), h = Math.max(8, Math.min(4000, it.h * k)); return { ...it, x: it.x + (it.w - w) / 2, y: it.y + (it.h - h) / 2, w, h }; }
     case 'text': return { ...it, size: Math.max(8, Math.min(400, it.size * k)) };
-    case 'shape': { const cx = (it.x1 + it.x2) / 2, cy = (it.y1 + it.y2) / 2; return { ...it, x1: cx + (it.x1 - cx) * k, y1: cy + (it.y1 - cy) * k, x2: cx + (it.x2 - cx) * k, y2: cy + (it.y2 - cy) * k }; }
+    case 'shape': { const cx = (it.x1 + it.x2) / 2, cy = (it.y1 + it.y2) / 2; return { ...it, x1: clamp(cx + (it.x1 - cx) * k), y1: clamp(cy + (it.y1 - cy) * k), x2: clamp(cx + (it.x2 - cx) * k), y2: clamp(cy + (it.y2 - cy) * k) }; }
     default: return it;
   }
 }
@@ -591,6 +591,9 @@ export default function Editor() {
         <button type="button" className="gbe-sign" data-press="low-thumps" onClick={() => {
           if (!cleanName(name)) { setNoticeUndo(false); setNotice('Write your name first, up top.'); return; }
           if (!items.length) { setNoticeUndo(false); setNotice('The page is empty: draw something first.'); return; }
+          // The book's own limits, checked here rather than after the person check and a trip to the server.
+          const problem = validate(doc) ?? (JSON.stringify(doc).length > MAX_DOC_BYTES ? 'too much on the page' : null);
+          if (problem) { setNoticeUndo(false); setNotice(`This page is too full to keep (${problem}). Erase a little, then sign.`); return; }
           setSelected(null); setSigning(true);
         }}>Sign</button>
       </header>

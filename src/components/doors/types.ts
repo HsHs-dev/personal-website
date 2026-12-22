@@ -61,12 +61,3 @@ export interface HallReport {
   lectern: { left: number; top: number; width: number; height: number } | null;
 }
 
-export interface DoorEntranceProps extends DoorGalleryProps {
-  title?: string;
-  subtitle?: string;
-  initialMood?: DoorMood;
-  onMoodChange?: (mood: DoorMood) => void;
-  showControls?: boolean;
-}
-
-export interface DoorProps extends Omit<DoorGalleryProps, 'doors'> { door: DoorId }
