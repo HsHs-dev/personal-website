@@ -111,15 +111,33 @@ function softShadow() {
   soft = new THREE.CanvasTexture(canvas);
   return soft;
 }
-/** The shade on the wall: a tall soft shape, heavier at the bottom. */
+/**
+ * The shade on the wall: soft ovals that fade to nothing well inside the picture's edges (so no edge
+ * ever shows), a broad faint one for the whole lectern and a denser one low down, where it is closest.
+ */
 function wallShadow() {
   const canvas = document.createElement('canvas');
-  canvas.width = 128; canvas.height = 256;
+  canvas.width = 256; canvas.height = 512;
   const c = canvas.getContext('2d')!;
-  const g = c.createRadialGradient(64, 230, 4, 64, 190, 150);
-  g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.45, 'rgba(255,255,255,0.4)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = g; c.fillRect(0, 0, 128, 256);
-  return new THREE.CanvasTexture(canvas);
+  const oval = (x: number, y: number, rx: number, ry: number, alpha: number) => {
+    c.save();
+    c.translate(x, y);
+    c.scale(1, ry / rx);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+    for (let i = 0; i <= 10; i++) {
+      // A smooth fall-off (no ring where a linear ramp would end).
+      const t = i / 10;
+      g.addColorStop(t, `rgba(255,255,255,${(alpha * (1 - t * t * (3 - 2 * t))).toFixed(3)})`);
+    }
+    c.fillStyle = g;
+    c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill();
+    c.restore();
+  };
+  oval(128, 250, 110, 230, 0.55);
+  oval(128, 400, 96, 90, 0.5);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  return texture;
 }
 
 /** A turned post: a lathe profile of bead, vase and collar, the way a wood turner would cut it. */
@@ -222,15 +240,16 @@ export function createLectern(): Lectern {
   const ribbonCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0.01, 0.05, -0.1), new THREE.Vector3(0.03, 0.05, 0.25), new THREE.Vector3(0.04, 0.0, 0.33), new THREE.Vector3(0.045, -0.2, 0.36), new THREE.Vector3(0.05, -0.34, 0.33)]);
   add(desk, new THREE.TubeGeometry(ribbonCurve, 24, 0.009, 4, false), ribbon);
 
-  // An arm off the post with a small round tray: the inkpot, and the quill standing in it.
-  const arm = block(body, 0.34, 0.03, 0.05, 0.2, 1.08, 0.02, walnutDark, 0.01);
+  // An arm off the post, reaching past the desk's edge, with a small round tray: the inkpot, and the quill standing in it.
+  const arm = block(body, 0.58, 0.03, 0.05, 0.34, 1.08, 0.02, walnutDark, 0.01);
   arm.rotation.z = 0.06;
-  add(body, new THREE.CylinderGeometry(0.11, 0.1, 0.025, 24), walnut, 0.4, 1.1, 0.02);
-  add(body, new THREE.CylinderGeometry(0.06, 0.07, 0.1, 20), ink, 0.4, 1.16, 0.02);
-  add(body, new THREE.CylinderGeometry(0.032, 0.04, 0.03, 16), brass, 0.4, 1.225, 0.02);
+  add(body, new THREE.CylinderGeometry(0.11, 0.1, 0.025, 24), walnut, 0.66, 1.1, 0.02);
+  add(body, new THREE.CylinderGeometry(0.06, 0.07, 0.1, 20), ink, 0.66, 1.16, 0.02);
+  add(body, new THREE.CylinderGeometry(0.032, 0.04, 0.03, 16), brass, 0.66, 1.225, 0.02);
   const q = quill(body);
-  q.position.set(0.39, 1.18, 0.02);
-  q.rotation.set(0.1, 0.4, -0.38);
+  // Out past the desk's edge, leaning away from it, so the feather never touches the desk.
+  q.position.set(0.65, 1.18, 0.02);
+  q.rotation.set(0.08, 0.4, -0.26);
 
 
   // Soft shadows of its own (the lamp casts none, and the Garden door's shade hides the sun's):
@@ -246,7 +265,7 @@ export function createLectern(): Lectern {
   };
   floorShadow(1.45, 1.05, 0.55);
   floorShadow(0.98, 0.7, 0.6).rotation.z = 0.32;
-  const wallShade = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.3), new THREE.MeshBasicMaterial({ map: wallShadow(), color: '#2a1004', transparent: true, opacity: 0.34, depthWrite: false }));
+  const wallShade = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.6), new THREE.MeshBasicMaterial({ map: wallShadow(), color: '#2a1004', transparent: true, opacity: 0.26, depthWrite: false }));
   wallShade.name = 'lectern-wall-shade';
   wallShade.renderOrder = 1;
   group.add(wallShade);
@@ -265,7 +284,7 @@ export function createLectern(): Lectern {
       right = fresh;
     },
     hover(on) { target = on ? 0.55 : 0; },
-    setWall(z) { wallShade.position.set(0.08, 1.02, z - group.position.z + 0.01); },
+    setWall(z) { wallShade.position.set(0.08, 1.12, z - group.position.z + 0.01); },
     tick(dt) {
       const step = Math.min(dt, 0.05);
       speed += ((target - angle) * 60 - speed * 9) * step;
