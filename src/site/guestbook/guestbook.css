@@ -174,7 +174,8 @@
 .gb-folio { min-width: 120px; text-align: center; color: rgb(255 240 215 / 0.8); font: italic 1rem/1 'Cormorant Garamond', Georgia, serif; }
 @media (max-width: 520px) { .gb-turns button span { display: none; } }
 /* Clear of the house's corner (the little door and the light chain) on narrow screens. */
-@media (max-width: 560px) { .gb-title { padding-inline: 64px; text-align: center; } .gb-room { padding-top: 24px; } }
+/* The house's corner (the little door and the chain, fixed to the screen) reaches 112 px down: the book starts below it. */
+@media (max-width: 560px) { .gb-title { padding-inline: 64px; margin-bottom: 76px; text-align: center; } .gb-room { padding-top: 24px; } }
 .gb-drawing-missing { display: grid; place-items: center; height: 100%; color: #8a7a60; font-style: italic; }
 
 /* ---------- one page, whole: the viewer ---------- */

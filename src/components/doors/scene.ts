@@ -349,9 +349,10 @@ export async function createDoorScene(options: SceneOptions) {
     mini.add(group);
     group.position.set(0, 0, 0);
     group.visible = true;
-    // On the page's floor there is no wall behind it: no shade on one.
+    // On the page's floor there is no wall behind it: no shade on one (taken out, not hidden, so it
+    // does not count towards the picture's framing either).
     const shade = group.getObjectByName('lectern-wall-shade');
-    if (shade) shade.visible = false;
+    if (shade) group.remove(shade);
     group.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(group), size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
     const tall = size.y * 1.08, wide = Math.max(size.x * 1.12, tall * 0.72);
@@ -377,7 +378,7 @@ export async function createDoorScene(options: SceneOptions) {
       r.dispose();
       r.forceContextLoss();
       parent?.add(group);
-      if (shade) shade.visible = true;
+      if (shade) group.add(shade);
       group.position.copy(at);
       group.visible = shown;
       group.updateMatrixWorld(true);
