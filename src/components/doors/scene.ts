@@ -630,11 +630,33 @@ export async function createDoorScene(options: SceneOptions) {
     renderer.render(scene, camera);
     occlusion?.render();
   }
-  function bake() {
+  function* bakeSteps(): Generator<void, void> {
     if (!plates) return;
     if (occlusion) occlusion.uniforms.strength.value = 0.9;
-    plates.bake(drawLit, drifting);
+    yield* plates.bake(drawLit, drifting);
     for (const mover of movers) mover.kept = mover.displaced();
+  }
+  const bake = () => { for (const _ of bakeSteps()) void _; };
+  /**
+   * The first frame sends every shape to the graphics chip, which in one go froze the page. A strip of
+   * the hall at a time instead (what is off the strip is left out), then the shadows, then the rest.
+   */
+  function* firstFrame(): Generator<void, void> {
+    const W = canvas.width, H = canvas.height, strips = 4;
+    renderer.shadowMap.needsUpdate = false;
+    for (let i = 0; i < strips; i++) {
+      camera.setViewOffset(W, H, Math.floor((W * i) / strips), 0, Math.ceil(W / strips), H);
+      renderer.setViewport(0, 0, 1, 1);
+      renderer.render(scene, camera);
+      yield;
+    }
+    renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
+    camera.clearViewOffset();
+    renderer.setViewport(0, 0, W / pixelRatio, H / pixelRatio);
+    yield;
+    yield* bakeSteps();
+    if (plates) drawKept(); else drawLit();
   }
   /** The kept hall, and over it only what moves. */
   function drawKept() {
@@ -855,7 +877,7 @@ export async function createDoorScene(options: SceneOptions) {
   // compiles the shadow maps' shaders, which compileAsync does not cover).
   await breathe();
   mark = performance.now();
-  if (!disposed) { if (plates) { bake(); drawKept(); } else drawLit(); }
+  for (const _ of firstFrame()) { void _; heldSince = 0; await breathe(); if (disposed) break; }
   step('first-frame', mark);
   dirty = false;
   last = performance.now();

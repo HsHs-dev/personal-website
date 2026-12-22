@@ -115,17 +115,20 @@ export function createPlates(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
     },
     /**
      * Light the hall and keep it. `draw` draws the finished hall to the screen; `skip` is what is left out
-     * of the kept pictures and drawn live instead (the fireflies).
+     * of the kept pictures and drawn live instead (the fireflies). In steps, so that the first time, while
+     * the loader is still playing, the page can breathe between them; otherwise run straight through.
      */
-    bake(draw: () => void, skip: THREE.Object3D[]) {
-      const { intensity, map } = light;
+    *bake(draw: () => void, skip: THREE.Object3D[]): Generator<void, void> {
+      const { intensity, map } = light, target = dark;
       const shown = skip.filter((object) => object.visible);
       for (const object of shown) object.visible = false;
       light.intensity = 0;
       draw(); renderer.copyFramebufferToTexture(dark);
+      yield;
       light.intensity = intensity; light.map = white;
       draw(); renderer.copyFramebufferToTexture(bright);
       light.map = map;
+      yield;
       // Glass, glows and painted shadows are not where the light lands: only what is solid counts (stickers too).
       const hidden: THREE.Object3D[] = [];
       scene.traverse((object) => {
@@ -138,7 +141,8 @@ export function createPlates(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
       renderer.setRenderTarget(null);
       scene.overrideMaterial = null;
       for (const object of [...hidden, ...shown]) object.visible = true;
-      ready = true;
+      // (Unless the window changed size between two steps: then it is lit again.)
+      ready = target === dark;
     },
     /** The hall as it looks right now, under the window's light as it falls right now. */
     draw() { lay(mixQuad); },
