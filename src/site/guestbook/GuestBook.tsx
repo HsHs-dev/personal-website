@@ -21,6 +21,7 @@ const Viewer = lazy(() => import('./Viewer'));
 type Leaf = { kind: 'directions' } | { kind: 'rules' } | { kind: 'guest'; page: PageSummary } | { kind: 'end' } | { kind: 'loading' };
 type Turn = { dir: 1 | -1; from: number; to: number };
 const TURN_MS = 700;
+const OPEN_MS = 950;
 
 const useSingle = () => {
   const query = '(max-width: 820px)';
@@ -130,7 +131,7 @@ export function GuestBook({ open: openId }: { open?: string }) {
     bookOpen();
     if (reduced) { setOpened(true); return; }
     setOpening(true);
-    window.setTimeout(() => { setOpened(true); setOpening(false); }, 900);
+    window.setTimeout(() => { setOpened(true); setOpening(false); }, OPEN_MS);
   };
 
   const view = (id: string, replay: boolean) => setViewing({ id, replay });
@@ -157,6 +158,7 @@ export function GuestBook({ open: openId }: { open?: string }) {
   if (turn && single) turning = { side: 'right', front: turn.dir === 1 ? turn.from : turn.to, back: -1 };
   const singleUnder = turn && single ? (turn.dir === 1 ? turn.to : turn.from) : shown;
 
+  const phase = opened ? 'open' : opening_ ? 'opening' : 'closed';
   const spreadLabel = single ? `Page ${shown + 1}` : `Pages ${shown + 1} and ${shown + 2}`;
 
   return (
@@ -164,8 +166,10 @@ export function GuestBook({ open: openId }: { open?: string }) {
       <h1 className="gb-title" tabIndex={-1}>The guest book</h1>
 
       <div className={'gb-stage' + (single ? ' is-single' : '')} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
-        {!opened ? (
-          <div className={'gb-book is-closed' + (opening_ ? ' is-opening' : '')}>
+        {/* One book throughout: closed, its cover lies over the pages; opening, the cover swings over the
+            spine and its inside is the first page, landing exactly where that page lies once open. */}
+        <div className={`gb-book is-${phase}${turn ? ' is-turning' : ''}`} aria-roledescription={phase === 'open' ? 'book' : undefined}>
+          {phase === 'closed' ? (
             <button type="button" className="gb-cover" onClick={openBook} aria-label="Open the guest book">
               <span className="gb-cover-face">
                 <span className="gb-cover-tooling" aria-hidden="true" />
@@ -173,36 +177,46 @@ export function GuestBook({ open: openId }: { open?: string }) {
                 <span className="gb-cover-sub">Hassan’s Digital Space</span>
                 <span className="gb-cover-hint">Open me</span>
               </span>
-              <span className="gb-cover-back" aria-hidden="true" />
             </button>
-          </div>
-        ) : (
-          <div className={'gb-book is-open' + (turn ? ' is-turning' : '')} aria-roledescription="book">
-            <div className="gb-boards" aria-hidden="true" />
-            <div className="gb-spread" aria-live="polite" aria-label={spreadLabel}>
-              {single ? (
-                <div className="gb-half gb-half--single">{leaf(singleUnder)}</div>
-              ) : (
-                <>
-                  <div className="gb-half gb-half--left">{leaf(left)}</div>
-                  <div className="gb-half gb-half--right">{leaf(right)}</div>
-                </>
-              )}
-              {turning && (
-                <div
-                  className={`gb-turning gb-turning--${turning.side} gb-turning--${turn!.dir === 1 ? 'next' : 'prev'}${single ? ' gb-turning--single' : ''}`}
-                  style={{ '--turn-ms': `${TURN_MS}ms` } as CSSProperties}
-                  aria-hidden="true"
-                  inert
-                >
-                  <div className="gb-turning-face gb-turning-front">{leaf(turning.front)}</div>
-                  <div className="gb-turning-face gb-turning-back">{turning.back >= 0 ? leaf(turning.back) : <div className="gb-page gb-page--blank" />}</div>
-                </div>
-              )}
-            </div>
-            <span className="gb-ribbon" aria-hidden="true" />
-          </div>
-        )}
+          ) : (
+            <>
+              <div className="gb-boards" aria-hidden="true" />
+              <div className="gb-spread" aria-live="polite" aria-label={spreadLabel}>
+                {single ? (
+                  <div className="gb-half gb-half--single">{leaf(singleUnder)}</div>
+                ) : (
+                  <>
+                    <div className="gb-half gb-half--left">{leaf(left)}</div>
+                    <div className="gb-half gb-half--right">{leaf(right)}</div>
+                  </>
+                )}
+                {turning && (
+                  <div
+                    className={`gb-turning gb-turning--${turning.side} gb-turning--${turn!.dir === 1 ? 'next' : 'prev'}${single ? ' gb-turning--single' : ''}`}
+                    style={{ '--turn-ms': `${TURN_MS}ms` } as CSSProperties}
+                    aria-hidden="true"
+                    inert
+                  >
+                    <div className="gb-turning-face gb-turning-front">{leaf(turning.front)}</div>
+                    <div className="gb-turning-face gb-turning-back">{turning.back >= 0 ? leaf(turning.back) : <div className="gb-page gb-page--blank" />}</div>
+                  </div>
+                )}
+                {phase === 'opening' && (
+                  <div className={`gb-turning gb-turning--cover${single ? ' gb-turning--single' : ''}`} style={{ '--turn-ms': `${OPEN_MS}ms` } as CSSProperties} aria-hidden="true" inert>
+                    <div className="gb-turning-face gb-turning-front"><span className="gb-cover-face">
+                <span className="gb-cover-tooling" aria-hidden="true" />
+                <span className="gb-cover-title">Guests</span>
+                <span className="gb-cover-sub">Hassan’s Digital Space</span>
+                <span className="gb-cover-hint">Open me</span>
+              </span></div>
+                    <div className="gb-turning-face gb-turning-back">{single ? <div className="gb-page gb-page--blank" /> : leaf(0)}</div>
+                  </div>
+                )}
+              </div>
+              {phase === 'open' && <span className="gb-ribbon" aria-hidden="true" />}
+            </>
+          )}
+        </div>
       </div>
 
       {opened && (

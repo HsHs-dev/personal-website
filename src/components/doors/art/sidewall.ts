@@ -185,7 +185,9 @@ function buildLamp() {
     /** A quick tug (a click, or the keyboard): down and back up, with a swing. */
     pull() { held = false; moving = true; downSpeed = 9; swingSpeed = 2.2; },
     /** Held in the hand: pulled down by `amount` (0 to 1), drawn sideways by `side` (-1 to 1). */
-    hold(amount: number, side: number) { held = true; moving = true; down = amount; swing = side * 0.32; downSpeed = swingSpeed = 0; place(); },
+    // The lamp hangs on the side wall, turned to face the room: turning the chain one way about its own z
+    // swings its end the other way on screen, so the hand's direction is flipped here.
+    hold(amount: number, side: number) { held = true; moving = true; down = amount; swing = -side * 0.32; downSpeed = swingSpeed = 0; place(); },
     /** Let go: it flies back up and swings, harder the further it was drawn aside. */
     release() { held = false; moving = true; swingSpeed += -swing * 2 + (down > 0.2 ? 1.4 : 0); },
     /** Returns true while the chain is still moving. */

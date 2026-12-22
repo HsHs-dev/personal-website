@@ -501,7 +501,10 @@ export async function createDoorScene(options: SceneOptions) {
       const { lectern } = hallParts;
       lectern.group.visible = !grid;
       if (!grid) {
-        lectern.group.position.set(Math.max(...xs) + 1.82, 0, -0.8);
+        // Well clear of the Garden door, so it reads as its own thing, not part of the garden; but
+        // never into the corner (the inkpot's arm reaches about 0.85 to the right of its post).
+        const last = Math.max(...xs);
+        lectern.group.position.set(Math.max(last + 1.8, Math.min(last + 2.45, edge - 0.95)), 0, -0.8);
         lectern.setWall(hallParts.wall.position.z);
         lectern.group.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(lectern.group);

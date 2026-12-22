@@ -68,16 +68,25 @@
 @keyframes gb-turn-light { 0% { opacity: 0.2; } 45% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ---------- the closed cover ---------- */
-.gb-book.is-closed { display: flex; justify-content: flex-end; transition: translate 900ms cubic-bezier(.5, 0, .25, 1); }
-/* Closed, the book lies in the middle; opening, it slides across as its cover swings over. */
-.gb-stage:not(.is-single) .gb-book.is-closed:not(.is-opening) { translate: -25% 0; }
+.gb-book { transition: translate 950ms cubic-bezier(.5, 0, .25, 1); }
+.gb-book.is-closed { display: flex; justify-content: flex-end; }
+/* Closed, the book lies in the middle; opening, it slides across as its cover swings over the spine. */
+.gb-stage:not(.is-single) .gb-book.is-closed { translate: -25% 0; }
+/* While the cover swings: the left page is the cover's inside (it lands there), and the left board only
+   appears as the cover arrives on it. */
+.gb-stage:not(.is-single) .gb-book.is-opening .gb-half--left { visibility: hidden; }
+.gb-stage:not(.is-single) .gb-book.is-opening .gb-boards { animation: gb-boards-open 950ms forwards; }
+@keyframes gb-boards-open { 0%, 90% { clip-path: inset(-40px -40px -40px 50%); } 100% { clip-path: inset(-40px); } }
+.gb-turning--cover { left: 50%; transform-origin: 0 50%; animation: gb-turn-next var(--turn-ms) cubic-bezier(.5, 0, .25, 1) forwards; }
+.gb-turning--cover.gb-turning--single { left: 0; animation-name: gb-turn-away; }
+.gb-turning--cover .gb-turning-front { background: none; }
+.gb-turning--cover .gb-turning-front::after { display: none; }
 .gb-stage:not(.is-single) .gb-book.is-closed { padding-left: 50%; box-sizing: border-box; }
 .gb-cover { position: relative; flex: 1; padding: 0; border: 0; background: none; cursor: pointer; transform-style: preserve-3d; transform-origin: 0 50%; transition: transform 300ms ease; }
 .gb-cover:hover { transform: rotateY(-6deg); }
 .gb-cover:focus-visible { outline: 3px solid #ffe3a3; outline-offset: 6px; }
-.gb-cover-face, .gb-cover-back { position: absolute; inset: 0; border-radius: 4px 12px 12px 4px; backface-visibility: hidden; }
+.gb-cover-face { position: absolute; inset: 0; border-radius: 4px 12px 12px 4px; backface-visibility: hidden; }
 .gb-cover-face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--gb-gilt); box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.7), inset 10px 0 18px rgb(0 0 0 / 0.35); }
-.gb-cover-back { transform: rotateY(180deg); background: linear-gradient(120deg, #2f5a63, #6a8f7c 30%, #c9a36b 60%, #2f5a63); }
 .gb-cover-tooling { position: absolute; inset: 22px; border: 2px solid var(--gb-gilt); border-radius: 4px; box-shadow: 0 0 0 6px transparent, inset 0 0 0 6px transparent, inset 0 0 0 8px rgb(210 173 90 / 0.55); opacity: 0.85; }
 .gb-cover-title {
   font: italic 600 clamp(3rem, 8vw, 5.4rem)/1 'Cormorant Garamond', Georgia, serif;
@@ -87,10 +96,6 @@
 }
 .gb-cover-sub { font: 600 0.78rem/1 'Cormorant Garamond', Georgia, serif; letter-spacing: 0.32em; text-transform: uppercase; color: rgb(210 173 90 / 0.85); }
 .gb-cover-hint { position: absolute; bottom: 44px; font: 1.15rem/1 'Caveat Variable', cursive; color: rgb(255 232 190 / 0.75); }
-.gb-book.is-opening .gb-cover { animation: gb-open 900ms cubic-bezier(.5, 0, .25, 1) forwards; }
-@keyframes gb-open { to { transform: rotateY(-178deg); } }
-.gb-stage.is-single .gb-book.is-opening .gb-cover { animation: gb-open-single 900ms cubic-bezier(.5, 0, .25, 1) forwards; }
-@keyframes gb-open-single { 70% { opacity: 1; } to { transform: rotateY(-160deg); opacity: 0; } }
 
 /* ---------- pages ---------- */
 .gb-page { position: absolute; inset: 0; box-sizing: border-box; padding: clamp(16px, 3.4vw, 40px) clamp(16px, 3.4vw, 44px); display: flex; flex-direction: column; overflow: hidden; font-size: clamp(0.78rem, 1.15vw, 0.95rem); line-height: 1.45; }
