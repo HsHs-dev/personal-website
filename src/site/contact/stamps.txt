@@ -1,6 +1,6 @@
 # The stamps on the contact page's envelope: public domain scans from Wikimedia Commons.
 # (A file in scans/ is our own: a stamp that Commons hasn't got.)
-# country | file on Commons | year | what it is | what makes it worth a look (optional) | part of the scan to keep: left top right bottom; or "triangle"; or "background", when it lies on something plain that is neither black nor white (optional)
+# country | file on Commons | year | what it is | what makes it worth a look (optional) | part of the scan to keep: left top right bottom; or "triangle" ("triangle on white"); or "background", when it lies on something plain that is neither black nor white (optional)
 # A country's most famous stamp comes first; each card a visitor posts moves on to the next one.
 # After a change: npm run stamps
 SA | scans/kaaba-20-halalah.png | 1976 | The Holy Kaaba | With the minarets of the Sacred Mosque, and light breaking behind it.
@@ -53,7 +53,7 @@ KE | Stamp British East Africa 1890 3a.jpg | 1890 | The sun of British East Afri
 NG | Nigeria 3d Victoria Centenary stamp 1958.jpg | 1958 | A hundred years of Victoria
 NG | 1953 Nigeria 10 Shilling stamp.jpg | 1953 | Hides and skins
 GH | Stamp Gold Coast 1928 2p.jpg | 1928 | Christiansborg Castle
-ZA | Cape Triangular Postage Stamp.jpg | 1853 | The Cape Triangular | From the Cape of Good Hope: the first three-cornered stamps in the world. | triangle
+ZA | Cape Triangular Postage Stamp.jpg | 1853 | The Cape Triangular | From the Cape of Good Hope: the first three-cornered stamps in the world. | triangle on white
 ZA | Cape1shilling1858.jpg | 1858 | The Cape Triangular, in green | | triangle
 ZA | Cape1penny1863delarue.jpg | 1863 | The Cape Triangular, in red | | triangle
 SO | Benadir 1 Besa 1903.jpg | 1903 | The Benadir elephant

@@ -50,7 +50,7 @@ export async function picture(bytes, part) {
     image = image.extract({ left: Math.round(l * width), top: Math.round(t * height), width: Math.round((r - l) * width), height: Math.round((b - t) * height) });
   }
   const { data, info } = await image.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const keep = cutOut(data, info.width, info.height, { triangle: part === 'triangle', plain: part === 'background' });
+  const keep = cutOut(data, info.width, info.height, { triangle: part.startsWith('triangle'), onWhite: part.endsWith('on white'), plain: part === 'background' });
   const cut = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).extract(keep).png().toBuffer();
   const size = (side, quality) => sharp(cut).resize({ width: side, height: side, fit: 'inside', withoutEnlargement: true }).webp({ quality, alphaQuality: 90 }).toBuffer();
   return { small: await size(240, 82), large: await size(800, 84) };
