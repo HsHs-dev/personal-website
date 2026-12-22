@@ -226,7 +226,9 @@ export function AboutJourney() {
         const from = stand(i - 1);
         const start = layout.points[i - 1];
         const off = { x: start.x, y: start.y + shapeBottom[entries[i - 1].shape] + 5 };
-        const begin = tl.duration();
+        // From the rest before it, not from where its last movement ended (a moment earlier): or every story
+        // would rest a little faded, already on its way to the next.
+        const begin = tl.labels['s' + i];
         tl.to(cards[i - 1], { opacity: 0.5, duration: 0.4 }, begin)
           // A little hop off the checkpoint onto the path…
           .to(head, { motionPath: { path: [from, { x: from.x + (start.x < layout.w / 2 ? 30 : -30), y: from.y - 18 }, off], curviness: 1.4 }, duration: 0.26, ease: 'power1.inOut' }, begin)

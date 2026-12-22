@@ -615,22 +615,34 @@ export async function createDoorScene(options: SceneOptions) {
   }
   const bake = () => { for (const _ of bakeSteps()) void _; };
   /**
-   * The first frame sends every shape to the graphics chip, which in one go froze the page. A strip of
-   * the hall at a time instead (what is off the strip is left out), then the shadows, then the rest.
+   * The first time a shader draws, the graphics driver finishes making it, and each shape is sent to the
+   * graphics chip: all in one frame, that froze the page for a second. One shader's things at a time
+   * instead (into a single pixel), then the shadows, then the rest, with the page let go in between.
    */
   function* firstFrame(): Generator<void, void> {
-    const W = canvas.width, H = canvas.height, strips = 4;
-    // Between two steps the page may measure itself (fit), so each one leaves the camera as it found it.
-    const strip = (i: number, shadows: boolean) => {
-      camera.setViewOffset(W, H, Math.floor((W * i) / strips), 0, Math.ceil(W / strips), H);
+    const W = canvas.width, H = canvas.height;
+    const kinds = new Map<unknown, Set<THREE.Material>>(), all = new Set<THREE.Material>();
+    scene.traverse((object) => {
+      const own = (object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      for (const material of Array.isArray(own) ? own : own ? [own] : []) {
+        if (!material.visible) continue;
+        const kind = (renderer.properties.get(material) as { currentProgram?: unknown }).currentProgram ?? material.type;
+        if (!kinds.has(kind)) kinds.set(kind, new Set());
+        kinds.get(kind)!.add(material); all.add(material);
+      }
+    });
+    // Between two steps the page may measure itself (fit), so each one leaves everything as it found it.
+    const small = (shown: Set<THREE.Material>, shadows: boolean) => {
+      for (const material of all) material.visible = shown.has(material);
       renderer.setViewport(0, 0, 1, 1);
       renderer.shadowMap.needsUpdate = shadows;
       renderer.render(scene, camera);
-      camera.clearViewOffset();
       renderer.setViewport(0, 0, W / pixelRatio, H / pixelRatio);
+      for (const material of all) material.visible = true;
     };
-    for (let i = 0; i < strips; i++) { strip(i, false); yield; }
-    strip(0, true);
+    for (const kind of kinds.values()) { small(kind, false); yield; }
+    // (A thing whose material is hidden casts no shadow, so this one shows them all.)
+    small(all, true);
     yield;
     yield* bakeSteps();
     if (plates) drawKept(); else drawLit();

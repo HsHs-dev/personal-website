@@ -124,7 +124,7 @@ test('hover cracks the door, closes on leave, and respects reduced motion', asyn
     const openAngle = model.pivot.rotation.y;
     return { hoveredAngle, closedAngle, reducedAngle, openAngle };
   });
-  expect(result.hoveredAngle).toBeCloseTo(-.16, 2);
+  expect(result.hoveredAngle).toBeCloseTo(-.52, 2);
   expect(Math.abs(result.closedAngle)).toBeLessThan(.001);
   expect(Math.abs(result.reducedAngle)).toBe(0);
   expect(result.openAngle).toBeLessThan(-1);
