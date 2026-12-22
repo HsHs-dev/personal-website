@@ -6,7 +6,7 @@
 
 .site[data-room="garden"] {
   --page: #eef0e2; --surface: #f7f8ee; --ink: #173a33; --muted: #4f6a5e; --line: #c9d2bd; --accent: #173a33; --soft-accent: #dfe7cf; --honey: #e7c06a;
-  --g-leaf: #3f7a4a; --g-terra: #a85a32; --g-paper: #f7f3e6; --g-paper-edge: #ddd6bf; --g-pot: #dfe7cf; --g-wiki: #cfe0b4; --g-ever: #173a33; --g-ever-ink: #f4f1e4; --g-ever-leaf: #a9d1a0; --g-shadow: rgb(23 58 51 / 0.55);
+  --g-leaf: #3f7a4a; --g-terra: #94502b; --g-paper: #f7f3e6; --g-paper-edge: #ddd6bf; --g-pot: #dfe7cf; --g-wiki: #cfe0b4; --g-ever: #173a33; --g-ever-ink: #f4f1e4; --g-ever-leaf: #a9d1a0; --g-shadow: rgb(23 58 51 / 0.55);
   background: var(--page);
 }
 :root[data-theme="dark"] .site[data-room="garden"] {

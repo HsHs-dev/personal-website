@@ -255,7 +255,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
             <a
               className="hall-guestbook"
               href="/guestbook"
-              aria-label="The guest book: sign it, draw in it, read who came before you"
+              aria-label="Guest book: sign it, draw in it, read who came before you"
               style={{ left: report.lectern.left, top: report.lectern.top, width: report.lectern.width, height: report.lectern.height }}
               onPointerEnter={() => nearLectern(true)}
               onPointerLeave={() => nearLectern(false)}
@@ -272,9 +272,9 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
 
       <div className="home-front">
         {stacked && (
-          <a className="hall-guestbook-floor" href="/guestbook" aria-label="The guest book: sign it, draw in it, read who came before you" onPointerEnter={(e) => { if (e.pointerType === 'mouse') nearLectern(true); }} onPointerLeave={() => nearLectern(false)}>
+          <a className="hall-guestbook-floor" href="/guestbook" onPointerEnter={(e) => { if (e.pointerType === 'mouse') nearLectern(true); }} onPointerLeave={() => nearLectern(false)}>
             <span className="hall-guestbook-picture">{lecternPicture && <img src={lecternPicture} alt="" />}</span>
-            <span className="hall-guestbook-sign" aria-hidden="true">Sign the guest book</span>
+            <span className="hall-guestbook-sign">Sign the guest book</span>
           </a>
         )}
         <RugEgg />

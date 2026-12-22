@@ -313,7 +313,7 @@ test('the colophon is a wall of posters: each room, the typefaces, the colours a
 
 test('the guest book opens on its directions and rules, and its desk draws, writes and undoes', async ({ page }) => {
   await page.goto('/guestbook');
-  await page.getByRole('button', { name: 'Open the guest book' }).click();
+  await page.getByRole('button', { name: /Open me/ }).click();
   await expect(page.getByRole('heading', { name: 'House rules' })).toBeVisible();
   // Once the cover has swung over (while it swings, its inside is the same page).
   await expect(page.locator('.gb-book.is-open .gb-half--left .gb-page--directions')).toContainText('What you can do');

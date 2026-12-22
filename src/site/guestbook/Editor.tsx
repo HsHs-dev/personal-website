@@ -685,7 +685,7 @@ export default function Editor() {
       </nav>
       <div className="gbe-zoom" role="group" aria-label="Zoom">
         <button type="button" data-press="hi75-soft" aria-label="Zoom out" onClick={() => { const b = stage.current!; zoomAt(1 / 1.25, b.clientWidth / 2, b.clientHeight / 2); }}>−</button>
-        <button type="button" data-press="hi75-soft" onClick={fit} aria-label="Fit the page on screen">{Math.round(view.scale * 100)}%</button>
+        <button type="button" data-press="hi75-soft" onClick={fit} aria-label={`${Math.round(view.scale * 100)}%: fit the page on screen`}>{Math.round(view.scale * 100)}%</button>
         <button type="button" data-press="hi75-soft" aria-label="Zoom in" onClick={() => { const b = stage.current!; zoomAt(1.25, b.clientWidth / 2, b.clientHeight / 2); }}>+</button>
       </div>
       <input ref={filePicker} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void addPicture(f); e.target.value = ''; }} />

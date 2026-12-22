@@ -127,7 +127,7 @@
 .library-views button { position: relative; display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; white-space: nowrap; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 500 0.9rem/1 inherit; cursor: pointer; transition: color 160ms ease, background-color 160ms ease; }
 .library-views button:hover { color: var(--ink); }
 .library-views [aria-pressed='true'], .library-views [aria-pressed='true']:hover { color: var(--page); background: var(--ink); }
-.library-views-count { font-size: 0.72em; font-variant-numeric: tabular-nums; opacity: 0.65; }
+.library-views-count { font-size: 0.72em; font-variant-numeric: tabular-nums; }
 .library-views-short, .library-views-list { display: none; }
 .library-views-list { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .library-views-rule { width: 1px; height: 22px; margin: 0 4px; background: var(--line); }

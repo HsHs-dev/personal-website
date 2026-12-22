@@ -178,7 +178,7 @@ export function GuestBook({ open: openId }: { open?: string }) {
             spine and its inside is the first page, landing exactly where that page lies once open. */}
         <div className={`gb-book is-${phase}${turn ? ' is-turning' : ''}`} aria-roledescription={phase === 'open' ? 'book' : undefined}>
           {phase === 'closed' ? (
-            <button type="button" className={'gb-cover' + (settling ? ' is-settling' : '')} onClick={openBook} aria-label="Open the guest book">
+            <button type="button" className={'gb-cover' + (settling ? ' is-settling' : '')} onClick={openBook}>
               <span className="gb-cover-body">
               <span className="gb-cover-spine" aria-hidden="true" />
               <span className="gb-cover-pages" aria-hidden="true" />

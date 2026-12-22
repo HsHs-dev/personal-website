@@ -113,9 +113,14 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
         </main>
       )}
       {/* The guest book's drawing desk takes the whole screen and has its own way back. */}
-      {path && path !== '/guestbook/sign' && <RoomExit room={lost ? 'other' : room} />}
-      {path && path !== '/guestbook/sign' && <RoomLightChain />}
-      {path !== '/guestbook/sign' && <HouseCorner />}
+      {/* The house's own controls (the way back, the light, the sound), one landmark for all of them. */}
+      {path !== '/guestbook/sign' && (
+        <nav aria-label="The house">
+          {path && <RoomExit room={lost ? 'other' : room} />}
+          {path && <RoomLightChain />}
+          <HouseCorner />
+        </nav>
+      )}
     </div>
   );
 }
