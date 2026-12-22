@@ -11,6 +11,8 @@ import { opening, rules } from './copy';
 import { bookOpen, pageTurn, preloadPageTurn } from './pageSound';
 import './guestbook.css';
 
+const reasons = [['unkind', 'Hateful or unkind'], ['sexual', 'Sexual or violent'], ['private', 'Someone’s private details'], ['spam', 'Spam or ads'], ['other', 'Something else']] as const;
+
 const Viewer = lazy(() => import('./Viewer'));
 
 /**
@@ -341,21 +343,11 @@ function GuestPage({ page, onView }: { page: PageSummary; onView: (id: string, r
         </div>
       </footer>
       {reporting && (
-        <form className="gb-report-form" onSubmit={(event) => {
-          event.preventDefault();
-          const reason = new FormData(event.currentTarget).get('reason') as string;
-          void reportPage(page.id, reason).finally(() => { setReported(true); setReporting(false); });
-        }}>
+        <div className="gb-report-form" role="group" aria-label="What’s wrong with this page?">
           <p>What’s wrong with this page?</p>
-          <select name="reason" defaultValue="unkind" aria-label="Reason">
-            <option value="unkind">Hateful or unkind</option>
-            <option value="sexual">Sexual or violent</option>
-            <option value="private">Someone’s private details</option>
-            <option value="spam">Spam or ads</option>
-            <option value="other">Something else</option>
-          </select>
-          <div><button type="submit">Report it</button><button type="button" onClick={() => setReporting(false)}>Never mind</button></div>
-        </form>
+          {reasons.map(([reason, words]) => <button key={reason} type="button" onClick={() => void reportPage(page.id, reason).finally(() => { setReported(true); setReporting(false); })}>{words}</button>)}
+          <button type="button" className="gb-never" onClick={() => setReporting(false)}>Never mind</button>
+        </div>
       )}
     </article>
   );

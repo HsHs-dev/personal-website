@@ -57,7 +57,21 @@ test('the stamp opens to be looked at, can be changed, and gives the focus back'
   const view = page.getByRole('dialog', { name: 'The Camel Post' });
   await expect(view).toBeVisible();
   expect((await new AxeBuilder({ page }).include('.stamp-view').analyze()).violations.map((v) => v.id)).toEqual([]);
-  await view.getByLabel('Stamps from').selectOption({ label: 'Great Britain' });
+  await view.getByRole('button', { name: 'Open the album' }).click();
+  const album = page.getByRole('dialog', { name: 'The stamp album' });
+  await expect(album.getByRole('button', { name: 'The Camel Post, 1898' })).toBeFocused();
+  expect((await new AxeBuilder({ page }).include('.stamp-view').analyze()).violations.map((v) => v.id)).toEqual([]);
+  // Escape goes back one step only: to the stamp, not to the letter.
+  await page.keyboard.press('Escape');
+  await expect(view.getByRole('button', { name: 'Open the album' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  // Typing looks for a stamp by what is on it, or a country by whatever it is called.
+  await page.keyboard.type('camel');
+  await expect(album.getByRole('region', { name: 'Iraq' }).getByRole('button')).toHaveCount(1);
+  await album.getByRole('searchbox').fill('atlantis');
+  await expect(album.getByText('Nothing like that in the album yet.')).toBeVisible();
+  await album.getByRole('searchbox').fill('uk');
+  await album.getByRole('button', { name: 'The Penny Black, 1840' }).click();
   await expect(page.getByRole('dialog', { name: 'The Penny Black' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

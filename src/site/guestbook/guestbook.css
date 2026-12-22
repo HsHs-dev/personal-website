@@ -171,10 +171,11 @@
 .gb-actions button { min-height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: #5b4a33; font: inherit; font-size: 0.86em; cursor: pointer; }
 .gb-report { color: #8a7a68 !important; }
 .gb-reported { font-size: 0.86em; color: #6a7a5a; align-self: center; }
-.gb-report-form { position: absolute; left: 16px; right: 16px; bottom: 16px; padding: 16px; border-radius: 10px; background: #fffaf0; box-shadow: 0 10px 30px -10px rgb(40 20 5 / 0.5); display: grid; gap: 8px; }
-.gb-report-form p { margin: 0; font-weight: 600; }
-.gb-report-form select, .gb-report-form button { font: inherit; min-height: 36px; }
-.gb-report-form div { display: flex; gap: 8px; }
+.gb-report-form { position: absolute; left: 16px; right: 16px; bottom: 16px; padding: 16px; border-radius: 10px; background: #fffaf0; box-shadow: 0 10px 30px -10px rgb(40 20 5 / 0.5); display: flex; flex-wrap: wrap; gap: 8px; }
+.gb-report-form p { width: 100%; margin: 0; font-weight: 600; }
+.gb-report-form button { min-height: 40px; padding: 0 16px; border: 1px solid rgb(120 90 60 / 0.4); border-radius: 999px; background: #fff; color: #4a3a2a; font: inherit; cursor: pointer; }
+.gb-report-form .gb-never { border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .gb-report-form button:hover { background: #f6e8cf; } }
 
 /* Paper looks on the book's pages behind each guest's drawing. */
 .gb-paper--kraft { background: #c9a77c; }
@@ -350,7 +351,7 @@
 
 /* iPhone zooms the whole page into any field under 16px. */
 @media (pointer: coarse) {
-  .gbe-picture-bar input, .gb-report-form select, .gbe-name input, .gba input { font-size: max(16px, 1em); }
+  .gbe-picture-bar input, .gbe-name input, .gba input { font-size: max(16px, 1em); }
 }
 
 
