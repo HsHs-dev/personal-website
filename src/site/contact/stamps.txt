@@ -1,10 +1,14 @@
 # The stamps on the contact page's envelope: public domain scans from Wikimedia Commons.
-# country | file on Commons | year | what it is | what makes it worth a look (optional) | part of the scan to keep: left top right bottom, or "triangle" (optional)
+# (A file in scans/ is our own: a stamp that Commons hasn't got.)
+# country | file on Commons | year | what it is | what makes it worth a look (optional) | part of the scan to keep: left top right bottom; or "triangle"; or "background", when it lies on something plain that is neither black nor white (optional)
 # A country's most famous stamp comes first; each card a visitor posts moves on to the next one.
 # After a change: npm run stamps
+SA | scans/kaaba-20-halalah.png | 1976 | The Holy Kaaba | With the minarets of the Sacred Mosque, and light breaking behind it.
+SA | scans/kaaba-1-riyal.png | 1976 | The Holy Kaaba, one riyal
 SA | Stamp Kingdom of Saudi Arabia 1934 1 4th g.jpg | 1934 | The first stamp of the Kingdom
+SA | Stamp Kingdom of Saudi Arabia 1938 3g.jpg | 1938 | The tughra of King Abdulaziz
 SD | Sudan-camel1898watermarks.jpg | 1898 | The Camel Post | A desert postman riding between towns, on Sudan’s stamps for half a century. | 0 0 0.66 1
-SD | Sudan Camel.jpg | 1927 | The Camel Post, in trial colours | | 0 0 1 0.53
+SD | Sudan Camel.jpg | 1927 | The Camel Post, in trial colours | | 0 0 1 0.5
 EG | 1867 20 piastres green Egypt.jpg | 1867 | The Sphinx and a pyramid
 EG | Post Stamp Egypt.jpg | 1914 | The pyramids of Giza
 EG | STM 302.jpg | 1924 | King Fuad
@@ -32,6 +36,7 @@ IQ | 1923 Iraq definitive postage stamp - 10 rupees - Florence Edith Cheesman.jp
 IR | 1882 Iran Yv40.jpg | 1882 | Naser al-Din Shah
 IR | Iran 1879 Sc41.jpg | 1879 | Naser al-Din Shah
 IR | 1904ca 30Krans Iran Mi196 Yv210.jpg | 1904 | Mozaffar ad-Din Shah
+IR | 1985 "The week of Hadj 20-26 July" stamp of Iran.jpg | 1985 | The week of the Hajj
 TR | Duloz9.jpg | 1865 | The star and crescent
 TR | Turkish postage stamp, Selimiye Mosque, Scott No. J61, issued 1913.jpg | 1913 | The Selimiye Mosque in Edirne
 MA | The Spanish protectorate in Morocco 1950 Mi 307 stamp (75th anniversary of the UPU. Mail carrier, 1890).jpg | 1950 | A mail carrier of 1890
@@ -95,7 +100,7 @@ DE | DR 1900 57 Germania Reichspost.jpg | 1900 | Germania
 ES | The first postage stamp of Spain.jpg | 1850 | The first Spanish stamp
 ES | España (Correos 01-05-1905) III Centenario publicación Don Quijote, sello 4 pesetas.png | 1905 | Three hundred years of Don Quixote
 ES | España (Correos 01-05-1905) III Centenario publicación Don Quijote, sello 1 peseta.png | 1905 | Three hundred years of Don Quixote
-PT | Marie2PortugalTimbre.jpg | 1853 | Queen Maria II, on the first Portuguese stamps
+PT | Marie2PortugalTimbre.jpg | 1853 | Queen Maria II, on the first Portuguese stamps | | background
 PT | Portugal 1898 Mi 139 stamp (Arrival at Calicut, India).jpg | 1898 | Vasco da Gama reaches India
 IT | ITA 1921 MiNr0145A pm B002.jpg | 1921 | Winged Victory
 IT | ITA 1897 MiNr0073 pm B002a.jpg | 1897 | The arms of Savoy
@@ -103,12 +108,12 @@ NL | Emissie 1852.jpg | 1852 | King Willem III, on the first Dutch stamps
 NL | Netherlands1852N3c.jpg | 1852 | King Willem III, in orange
 BE | Epaulette 10c.jpg | 1849 | The Epaulettes | The first Belgian stamp.
 CH | Stamp-Basler Taube.jpg | 1845 | The Basel Dove | The first stamp in the world printed in three colours.
-CH | Bern Kantonswappen, R. Münger, Pro Juventute 1921.jpg | 1921 | The bear of Bern
-CH | Wallis Kantonswappen, R. Münger, Pro Juventute 1921.jpg | 1921 | The stars of Valais
+CH | Bern Kantonswappen, R. Münger, Pro Juventute 1921.jpg | 1921 | The bear of Bern | | background
+CH | Wallis Kantonswappen, R. Münger, Pro Juventute 1921.jpg | 1921 | The stars of Valais | | background
 AT | 1850 2kr Mach Rohrbach OÖ.jpg | 1850 | The two-headed eagle
 AT | Kolo Moser - Kriegswohltätigkeitsmarke - 1915.jpeg | 1915 | A stamp by Koloman Moser
 SE | Gul tre skilling banco.jpg | 1855 | The Treskilling Yellow | Printed in the wrong colour. This is the only one ever found.
-SE | 1856 8skill Sweden Stockholm Mi4a.jpg | 1856 | Eight skilling, in the right yellow
+SE | 1856 8skill Sweden Stockholm Mi4a.jpg | 1856 | Eight skilling, in the right yellow | | background
 SE | Swedish stamp 1903 8 Öre POST.054102.jpg | 1903 | King Oscar II
 NO | Norgeposthorn20ore1910.jpg | 1910 | The Posthorn | Still printed today, in the same design as in 1872.
 NO | 1855 4sk Norway Aalesund Mi1.jpg | 1855 | The first Norwegian stamp
@@ -147,7 +152,6 @@ AM | Stamp of Armenia - 1921 - Colnect 620408 - Siren.jpeg | 1921 | A siren, by 
 AM | Stamp of Armenia - 1921 - Colnect 328642 - Ruins of Ani.jpeg | 1921 | The ruins of Ani
 AZ | Stamp of ADR1919.jpg | 1919 | A soldier with the flag: Azerbaijan’s first stamp
 KZ | Stamp Kazakhstan 1992 50k.jpg | 1992 | The Golden Man
-KZ | Turksib stamp (1992).jpg | 1992 | The Turksib railway
 IN | India 1854.jpg | 1854 | The half anna blue
 IN | Inauguration of New Delhi 1931.jpg | 1931 | New Delhi opens
 PK | Stamp of Bahawalpur - 1945 - Colnect 681138 - Blackbuck Antilope cervicapra.jpeg | 1945 | A blackbuck, from Bahawalpur
@@ -180,9 +184,9 @@ PH | The Philippines 1949 Mi 496 stamp (75th anniversary of the UPU. Hermes over
 AU | Australia 1913 stamp kangaroo map.jpg | 1913 | The Kangaroo and Map | The first Australian stamp.
 AU | Australia-Stamp-1932-SydneyHarbourBridge.jpg | 1932 | The Sydney Harbour Bridge
 AU | 1861ca 2d Western Australia numeral 10 Yv10 SG41.jpg | 1861 | The Black Swan of Western Australia
-NZ | 1898 pictorial 2 pence halfpenny blue (Lake Wakatipu).JPG | 1898 | Lake Wakatipu
-NZ | 1898 pictorial 1 penny blue & brown (Lake Taupo).JPG | 1898 | Lake Taupō
-NZ | 1898 pictorial 4 pence red (White Terrace).JPG | 1898 | The White Terrace
+NZ | 1898 pictorial 2 pence halfpenny blue (Lake Wakatipu).JPG | 1898 | Lake Wakatipu | | background
+NZ | 1898 pictorial 1 penny blue & brown (Lake Taupo).JPG | 1898 | Lake Taupō | | background
+NZ | 1898 pictorial 4 pence red (White Terrace).JPG | 1898 | The White Terrace | | background
 AF | Stamp of Afghanistan - 1871 - Colnect 425074 - Tiger s Head year 1288.jpeg | 1871 | The Tiger’s Head | The first Afghan stamps. Meant to be a lion.
 AF | Buddha stamp 1932.jpg | 1932 | The Buddha of Bamiyan
 MN | Stamp Mongolia 1924 25m.jpg | 1932 | Ten years of revolution

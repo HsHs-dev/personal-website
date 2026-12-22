@@ -308,7 +308,6 @@
 .gbe-sheet-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .gbe-sheet-actions button:first-child { min-height: 44px; padding: 0 16px; border: 1px solid rgb(0 0 0 / 0.15); border-radius: 12px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .gb-wait { margin: 40vh auto 0; text-align: center; font: 600 1.6rem 'Caveat Variable', cursive; color: #fff0d2; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 560px) {
   .gbe-top { gap: 4px; padding: 8px; }

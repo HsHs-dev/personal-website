@@ -50,7 +50,7 @@ export async function picture(bytes, part) {
     image = image.extract({ left: Math.round(l * width), top: Math.round(t * height), width: Math.round((r - l) * width), height: Math.round((b - t) * height) });
   }
   const { data, info } = await image.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const keep = cutOut(data, info.width, info.height, { triangle: part === 'triangle' });
+  const keep = cutOut(data, info.width, info.height, { triangle: part === 'triangle', plain: part === 'background' });
   const cut = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).extract(keep).png().toBuffer();
   const size = (side, quality) => sharp(cut).resize({ width: side, height: side, fit: 'inside', withoutEnlargement: true }).webp({ quality, alphaQuality: 90 }).toBuffer();
   return { small: await size(240, 82), large: await size(800, 84) };
@@ -65,21 +65,27 @@ if (process.argv[1]?.endsWith('stamps.mjs')) {
 
   mkdirSync(out, { recursive: true });
   const missing = stamps.filter(({ id }, i) => !existsSync(new URL(id + '.webp', out)) && stamps.findIndex((s) => s.id === id) === i);
+  let unreachable = false;
+  const save = async (stamp, bytes) => {
+    const { small, large } = await picture(bytes, stamp.part);
+    writeFileSync(new URL(stamp.id + '-s.webp', out), small);
+    writeFileSync(new URL(stamp.id + '.webp', out), large);
+  };
+  const ours = missing.filter((s) => s.file.startsWith('scans/')), queue = missing.filter((s) => !ours.includes(s));
+  for (const stamp of ours) await save(stamp, readFileSync(new URL('src/site/contact/' + stamp.file, root)));
   let failed = [];
   try {
-    const where = missing.length ? await addresses(missing.map((s) => s.file)) : new Map(), queue = [...missing];
+    const where = queue.length ? await addresses(queue.map((s) => s.file)) : new Map();
     await Promise.all([1, 2, 3].map(async () => {
       for (let stamp; (stamp = queue.shift());) {
         try {
           const url = where.get(stamp.file);
           if (!url) throw new Error('not on Commons');
-          const { small, large } = await picture(Buffer.from(await (await get(url)).arrayBuffer()), stamp.part);
-          writeFileSync(new URL(stamp.id + '-s.webp', out), small);
-          writeFileSync(new URL(stamp.id + '.webp', out), large);
+          await save(stamp, Buffer.from(await (await get(url)).arrayBuffer()));
         } catch (error) { failed.push(`${stamp.country} ${stamp.file}: ${error.message}`); }
       }
     }));
-  } catch (error) { failed = missing.map((s) => s.file); console.warn('Wikimedia Commons can’t be reached:', error.cause?.message ?? error.message); }
+  } catch (error) { unreachable = true; failed = queue.map((s) => s.file); console.warn('Wikimedia Commons can’t be reached:', error.cause?.message ?? error.message); }
   console.log(`Stamps: ${stamps.length} from ${Object.keys(list).length} countries, ${missing.length - failed.length} pictures fetched, ${failed.length} missing.`);
-  if (failed.length && failed.length < missing.length) console.warn(failed.join('\n'));
+  if (failed.length && !unreachable) console.warn(failed.join('\n'));
 }

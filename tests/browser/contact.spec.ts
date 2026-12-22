@@ -34,6 +34,11 @@ test('a letter goes into its envelope and through the letterbox, and the next on
   await expect(page.getByRole('button', { name: /Look at the stamp: The Camel Post, in trial colours/ })).toBeVisible();
 });
 
+test('the labels are heard and not seen', async ({ page }) => {
+  await open(page);
+  for (const label of await page.locator('.contact-desk .visually-hidden').all()) expect((await label.boundingBox())!.width).toBeLessThan(2);
+});
+
 test('what is missing is asked for, and a letter that was not taken comes back out', async ({ page }) => {
   const posted = await open(page, { status: 503, json: { error: 'The letterbox is shut for now' } });
   await page.getByRole('button', { name: 'Post it' }).click();

@@ -2,7 +2,7 @@
  * Cuts a scanned stamp out of whatever it was scanned on, along its own perforations.
  * Takes and gives back raw RGBA; returns the part worth keeping as well ({ left, top, width, height }).
  */
-export function cutOut(px, w, h, { triangle = false } = {}) {
+export function cutOut(px, w, h, { triangle = false, plain = false } = {}) {
   const at = (x, y) => (y * w + x) * 4;
   const ring = [];
   for (let x = 0; x < w; x++) for (const y of [0, 1, h - 2, h - 1]) ring.push(at(x, y));
@@ -11,7 +11,7 @@ export function cutOut(px, w, h, { triangle = false } = {}) {
   const whole = { left: 0, top: 0, width: w, height: h };
   // What it lies on: black card (most scans), or else a plain white page. Anything else is left as it is.
   const dark = ring.filter((i) => light(i) < 80), white = ring.filter((i) => light(i) > 236);
-  const [ground, near] = dark.length > ring.length * 0.2 ? [dark, 62] : white.length > ring.length * 0.85 ? [white, 13] : [null, 0];
+  const [ground, near] = plain ? [ring, 30] : dark.length > ring.length * 0.2 ? [dark, 62] : white.length > ring.length * (triangle ? 0.5 : 0.85) ? [white, 13] : [null, 0];
   if (!ground) return whole;
   const middle = (c) => { const all = ground.map((i) => px[i + c]).sort((a, b) => a - b); return all[all.length >> 1]; };
   const [r, g, b] = [middle(0), middle(1), middle(2)];
