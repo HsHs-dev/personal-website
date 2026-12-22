@@ -161,7 +161,7 @@ test('primary links have usable touch target sizes', async ({ page }) => {
 
 test('work, books, and garden remain browsable as ordinary links', async ({ page }) => {
   await page.goto('/work');
-  await page.getByRole('link', { name: 'Brutal Tomato', exact: true }).click();
+  await page.getByRole('heading', { name: 'Brutal Tomato' }).getByRole('link').click();
   await expect(page.locator('main:not([hidden]) h1')).toHaveText('Brutal Tomato');
   await expect(page.getByRole('link', { name: 'Open the timer' })).toHaveAttribute('href', 'https://brutal-tomato.netlify.app/');
 
@@ -312,7 +312,7 @@ test('the colophon is a wall of posters: each room, the typefaces, the colours a
   await expect(page.getByRole('heading', { level: 1, name: 'How this house was made' })).toBeVisible();
   for (const name of ['The Hall', 'About', 'Things I’ve put into the world', 'Library', 'The Garden', 'The Sounds', 'The Guest Book', 'The Stamps', 'The Letterbox', 'Typefaces', 'Colours', 'Thank you'])
     await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
-  await expect(page.locator('.poster-type li')).toHaveCount(8);
+  await expect(page.locator('.poster-type li')).toHaveCount(9);
   await expect(page.getByRole('link', { name: 'Accessibility' })).toHaveAttribute('href', '/accessibility');
 });
 
