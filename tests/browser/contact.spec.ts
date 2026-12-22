@@ -1,0 +1,60 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+/** The contact page without its helpers: a made-up person check, stamp picture and server. */
+async function open(page: Page, answer = { status: 201, json: { ok: true } as object }) {
+  const posted: Record<string, string>[] = [];
+  await page.route('**/turnstile/v0/api.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.turnstile={render:(e,o)=>{setTimeout(()=>o.callback("token"),50);return "w"},remove(){},reset(){}};' }));
+  await page.route('**/api/guestbook/config', (r) => r.fulfill({ json: { sitekey: 'x' } }));
+  await page.route('**/stamps/*.webp', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><rect width="200" height="240" fill="#a33"/></svg>' }));
+  await page.route('**/api/contact', (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: { country: 'SD' } });
+    posted.push(r.request().postDataJSON() as Record<string, string>);
+    return r.fulfill(answer);
+  });
+  await page.goto('/contact');
+  await expect(page.getByRole('button', { name: /Look at the stamp: The Camel Post, Sudan, 1898/ })).toBeVisible();
+  return posted;
+}
+const write = async (page: Page) => {
+  await page.getByLabel('Your letter').fill('Hello from a test');
+  await page.getByLabel('Your name').fill('Leila');
+};
+
+test('a letter goes into its envelope and through the letterbox, and the next one gets the next stamp', async ({ page }) => {
+  const posted = await open(page);
+  await write(page);
+  await page.getByRole('button', { name: 'Post it' }).click();
+  await expect(page.getByRole('heading', { name: 'It’s through the letterbox.' })).toBeVisible({ timeout: 20_000 });
+  expect(posted).toHaveLength(1);
+  expect(posted[0]).toMatchObject({ message: 'Hello from a test', name: 'Leila', email: '', turnstile: 'token' });
+  await page.getByRole('button', { name: 'Write another' }).click();
+  await expect(page.getByLabel('Your letter')).toHaveValue('');
+  await expect(page.getByLabel('Your name')).toHaveValue('Leila');
+  await expect(page.getByRole('button', { name: /Look at the stamp: The Camel Post, in trial colours/ })).toBeVisible();
+});
+
+test('what is missing is asked for, and a letter that was not taken comes back out', async ({ page }) => {
+  const posted = await open(page, { status: 503, json: { error: 'The letterbox is shut for now' } });
+  await page.getByRole('button', { name: 'Post it' }).click();
+  await expect(page.getByLabel('Your letter')).toBeFocused();
+  expect(posted).toHaveLength(0);
+  await write(page);
+  await page.getByRole('button', { name: 'Post it' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'The letterbox is shut for now' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel('Your letter')).toHaveValue('Hello from a test');
+  expect(await page.locator('.letter').evaluate((el) => el.getAnimations().length)).toBe(0);
+});
+
+test('the stamp opens to be looked at, can be changed, and gives the focus back', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: /Look at the stamp/ }).click();
+  const view = page.getByRole('dialog', { name: 'The Camel Post' });
+  await expect(view).toBeVisible();
+  expect((await new AxeBuilder({ page }).include('.stamp-view').analyze()).violations.map((v) => v.id)).toEqual([]);
+  await view.getByLabel('Stamps from').selectOption({ label: 'Great Britain' });
+  await expect(page.getByRole('dialog', { name: 'The Penny Black' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Look at the stamp: The Penny Black, Great Britain, 1840/ })).toBeFocused();
+});

@@ -1,0 +1,85 @@
+/**
+ * The stamps on the contact page's envelope (src/site/contact/stamps.txt, one a line).
+ *   node scripts/stamps.mjs          writes stamps.json, and gets the pictures that are not in public/stamps yet
+ * Each scan comes from Wikimedia Commons once, is cut out of its background and saved twice: small for the
+ * envelope, large for looking at it closely. The build runs this too. If Commons can't be reached it says so
+ * and goes on: a stamp without its picture shows as an empty place for one.
+ */
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import sharp from 'sharp';
+import { cutOut } from './stamp-cut.mjs';
+
+const root = new URL('../', import.meta.url), out = new URL('public/stamps/', root);
+const agent = { 'user-agent': 'HassansDigitalSpace/1.0 (https://hshsdev.pages.dev; officialhassansmail@gmail.com)' };
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+export function read(text) {
+  return text.split('\n').filter((line) => line.trim() && !line.startsWith('#')).map((line) => {
+    const [country, file, year, name, note = '', part = ''] = line.split('|').map((cell) => cell.trim());
+    return { id: createHash('md5').update(file + part).digest('hex').slice(0, 8), country, file, year: Number(year), name, note, part };
+  });
+}
+
+async function get(url) {
+  for (let tries = 0; ; tries++) {
+    const res = await fetch(url, { headers: agent, signal: AbortSignal.timeout(20_000) });
+    if (res.ok) return res;
+    if (tries >= 4 || (res.status !== 429 && res.status < 500)) throw new Error(`${res.status} for ${url}`);
+    await wait(Math.min(20, Number(res.headers.get('retry-after')) || 2 ** tries) * 1000);
+  }
+}
+
+/** Where each file's picture is, at the size nearest what is needed. */
+async function addresses(files) {
+  const found = new Map();
+  for (let i = 0; i < files.length; i += 40) {
+    const query = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', titles: files.slice(i, i + 40).map((f) => 'File:' + f).join('|'), prop: 'imageinfo', iiprop: 'url|size', iiurlwidth: '960' });
+    const { query: { pages, normalized = [] } } = await (await get('https://commons.wikimedia.org/w/api.php?' + query)).json();
+    const asked = new Map(normalized.map(({ from, to }) => [to, from]));
+    for (const { title, imageinfo } of pages) if (imageinfo) found.set((asked.get(title) ?? title).slice(5), imageinfo[0].width > 960 ? imageinfo[0].thumburl : imageinfo[0].url);
+  }
+  return found;
+}
+
+export async function picture(bytes, part) {
+  let image = sharp(bytes).toColourspace('srgb');
+  const { width, height } = await image.metadata();
+  if (/\d/.test(part)) {
+    const [l, t, r, b] = part.split(' ').map(Number);
+    image = image.extract({ left: Math.round(l * width), top: Math.round(t * height), width: Math.round((r - l) * width), height: Math.round((b - t) * height) });
+  }
+  const { data, info } = await image.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const keep = cutOut(data, info.width, info.height, { triangle: part === 'triangle' });
+  const cut = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).extract(keep).png().toBuffer();
+  const size = (side, quality) => sharp(cut).resize({ width: side, height: side, fit: 'inside', withoutEnlargement: true }).webp({ quality, alphaQuality: 90 }).toBuffer();
+  return { small: await size(240, 82), large: await size(800, 84) };
+}
+
+if (process.argv[1]?.endsWith('stamps.mjs')) {
+  const stamps = read(readFileSync(new URL('src/site/contact/stamps.txt', root), 'utf8'));
+  const list = {};
+  for (const { id, country, year, name, note } of stamps) (list[country] ??= []).push(note ? [id, year, name, note] : [id, year, name]);
+  const json = '{\n' + Object.entries(list).map(([c, s]) => `  "${c}": ${JSON.stringify(s)}`).join(',\n') + '\n}\n', to = new URL('src/site/contact/stamps.json', root);
+  if (!existsSync(to) || readFileSync(to, 'utf8') !== json) writeFileSync(to, json);
+
+  mkdirSync(out, { recursive: true });
+  const missing = stamps.filter(({ id }, i) => !existsSync(new URL(id + '.webp', out)) && stamps.findIndex((s) => s.id === id) === i);
+  let failed = [];
+  try {
+    const where = missing.length ? await addresses(missing.map((s) => s.file)) : new Map(), queue = [...missing];
+    await Promise.all([1, 2, 3].map(async () => {
+      for (let stamp; (stamp = queue.shift());) {
+        try {
+          const url = where.get(stamp.file);
+          if (!url) throw new Error('not on Commons');
+          const { small, large } = await picture(Buffer.from(await (await get(url)).arrayBuffer()), stamp.part);
+          writeFileSync(new URL(stamp.id + '-s.webp', out), small);
+          writeFileSync(new URL(stamp.id + '.webp', out), large);
+        } catch (error) { failed.push(`${stamp.country} ${stamp.file}: ${error.message}`); }
+      }
+    }));
+  } catch (error) { failed = missing.map((s) => s.file); console.warn('Wikimedia Commons can’t be reached:', error.cause?.message ?? error.message); }
+  console.log(`Stamps: ${stamps.length} from ${Object.keys(list).length} countries, ${missing.length - failed.length} pictures fetched, ${failed.length} missing.`);
+  if (failed.length && failed.length < missing.length) console.warn(failed.join('\n'));
+}

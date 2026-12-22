@@ -256,7 +256,7 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 .book-detail-cover { position: sticky; top: 96px; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 2px #0000001f, 0 10px 24px -10px #00000059; }
 .copy-control { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .copy-control [role="status"] { color: var(--muted); font-size: .9rem; }
-.contact-email { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 32px 0 48px; }
+.contact-email { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .contact-email > a { overflow-wrap: anywhere; font-size: 1.3rem; }
 .social-list { border-top: 1px solid var(--line); }
 .social-list a { display: flex; min-height: 52px; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }

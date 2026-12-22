@@ -1,0 +1,204 @@
+# The stamps on the contact page's envelope: public domain scans from Wikimedia Commons.
+# country | file on Commons | year | what it is | what makes it worth a look (optional) | part of the scan to keep: left top right bottom, or "triangle" (optional)
+# A country's most famous stamp comes first; each card a visitor posts moves on to the next one.
+# After a change: npm run stamps
+SA | Stamp Kingdom of Saudi Arabia 1934 1 4th g.jpg | 1934 | The first stamp of the Kingdom
+SD | Sudan-camel1898watermarks.jpg | 1898 | The Camel Post | A desert postman riding between towns, on Sudan’s stamps for half a century. | 0 0 0.66 1
+SD | Sudan Camel.jpg | 1927 | The Camel Post, in trial colours | | 0 0 1 0.53
+EG | 1867 20 piastres green Egypt.jpg | 1867 | The Sphinx and a pyramid
+EG | Post Stamp Egypt.jpg | 1914 | The pyramids of Giza
+EG | STM 302.jpg | 1924 | King Fuad
+AE | Trucial States - United Arab Emirates Postal Stamp 1961 - Ship (2 rupees).jpg | 1961 | A dhow | From the Trucial States, ten years before they became the Emirates.
+AE | Trucial States - United Arab Emirates Postal Stamp 1961 - Palm Trees (5 np).jpg | 1961 | Seven palms | From the Trucial States, ten years before they became the Emirates.
+KW | Kuwait-1960-YT-141.png | 1960 | Sheikh Abdullah al-Salim and the flag
+BH | Stamp Bahrain 1960 2r.jpg | 1960 | Sheikh Salman bin Hamad
+QA | British stamp overprinted for use in Qatar 1 April 1957.jpg | 1957 | A British stamp, overprinted for Qatar
+OM | 1944 1 rupee Indian stamp for use in Oman.jpg | 1944 | An Indian stamp, overprinted for Oman
+YE | Stamp Aden Kathiri Seiyun 1942 2.5a.jpg | 1942 | The Kathiri State of Seiyun
+YE | Aden 1939-1r (mint).jpg | 1939 | A dhow off Aden
+JO | Transjordan-Stamp-1930-KingAbdullah.jpg | 1930 | Abdullah I
+JO | Jordan 1949 Mi 215 stamp (75th anniversary of the UPU. Globe and transport).jpg | 1949 | The globe and every way to carry a letter
+PS | Palestine Mandate Stamp 92.jpg | 1927 | The Dome of the Rock
+PS | EI - Mandate - Pictorials - 08.jpg | 1927 | The Dome of the Rock
+PS | EI - Mandate - Blues - 03.jpg | 1918 | “Postage paid”
+LB | Lebanon 1949 Mi 408 stamp (75th anniversary of the UPU. Camel post rider).jpg | 1949 | A camel post rider
+LB | Lebanon 1949 Mi 411 stamp (75th anniversary of the UPU. Helicopter mail delivery).jpg | 1949 | The mail, by helicopter
+LB | LEB 1928 MiNr0127 pm B002a.jpg | 1928 | A Lebanese landscape
+SY | Syria stamp Al-Ma'arri (1934), 3 p.jpg | 1934 | The poet al-Ma’arri
+SY | Syria stamp Al-Ma'arri (1934), 1.5 p.jpg | 1934 | The poet al-Ma’arri
+SY | Syria stamp Al-Ma'arri (1934), 1 p.jpg | 1934 | The poet al-Ma’arri
+IQ | 1923 Iraq definitive postage stamp - 5 rupees - Florence Edith Cheesman.jpg | 1923 | A camel rider with the flag of the Dulaim | Drawn by Edith Cheesman.
+IQ | 1923 Iraq definitive postage stamp - 10 rupees - Florence Edith Cheesman.jpg | 1923 | A mosque and its minarets | Drawn by Edith Cheesman.
+IR | 1882 Iran Yv40.jpg | 1882 | Naser al-Din Shah
+IR | Iran 1879 Sc41.jpg | 1879 | Naser al-Din Shah
+IR | 1904ca 30Krans Iran Mi196 Yv210.jpg | 1904 | Mozaffar ad-Din Shah
+TR | Duloz9.jpg | 1865 | The star and crescent
+TR | Turkish postage stamp, Selimiye Mosque, Scott No. J61, issued 1913.jpg | 1913 | The Selimiye Mosque in Edirne
+MA | The Spanish protectorate in Morocco 1950 Mi 307 stamp (75th anniversary of the UPU. Mail carrier, 1890).jpg | 1950 | A mail carrier of 1890
+MA | The Spanish protectorate in Morocco 1950 Mi 303 stamp (75th anniversary of the UPU. Mail rider, 1906).jpg | 1950 | A mail rider of 1906
+MA | The Spanish protectorate in Morocco 1950 Mi 304 stamp (75th anniversary of the UPU. Mail coach, 1913).jpg | 1950 | The mail coach of 1913
+DZ | Stamp of Algeria - 1936 - Colnect 211227 - El Kebir Mosque Algiers.jpeg | 1936 | The Great Mosque of Algiers
+DZ | Stamp of Algeria - 1926 - Colnect 910266 - Mosque of Sidi Abder Rahman.jpeg | 1926 | The mosque of Sidi Abderrahmane
+TN | Premier timbre tunisien.jpg | 1888 | The first Tunisian stamp
+LY | LIY 1952 MiNr0038 pm B002.jpg | 1952 | King Idris
+ET | 1894 1G Ethiopia unused Mi3.jpg | 1894 | Menelik II, on Ethiopia’s first stamps
+ET | 1894 4G Ethiopia unused Mi5.jpg | 1894 | A lion, on Ethiopia’s first stamps
+KE | KenyaUgandaTanganyika-Stamp-1938-Royal Lion.jpg | 1938 | The lion at sunset
+KE | Stamp British East Africa 1890 3a.jpg | 1890 | The sun of British East Africa
+NG | Nigeria 3d Victoria Centenary stamp 1958.jpg | 1958 | A hundred years of Victoria
+NG | 1953 Nigeria 10 Shilling stamp.jpg | 1953 | Hides and skins
+GH | Stamp Gold Coast 1928 2p.jpg | 1928 | Christiansborg Castle
+ZA | Cape Triangular Postage Stamp.jpg | 1853 | The Cape Triangular | From the Cape of Good Hope: the first three-cornered stamps in the world. | triangle
+ZA | Cape1shilling1858.jpg | 1858 | The Cape Triangular, in green | | triangle
+ZA | Cape1penny1863delarue.jpg | 1863 | The Cape Triangular, in red | | triangle
+SO | Benadir 1 Besa 1903.jpg | 1903 | The Benadir elephant
+SN | SEN 1914 MiNr054 mt B002.jpg | 1914 | At the market
+TZ | Zanzibar Katamaran-5r.jpg | 1913 | A dhow under sail, Zanzibar
+TZ | Stamp of Zanzibar - 1904 - Colnect 547574 - Coat of arms with the monogram of the Sultan.jpeg | 1904 | The Sultan’s arms, Zanzibar
+UG | A pair of 50 cowries showing a correction.jpg | 1895 | The Uganda Cowries | Typed on a missionary’s typewriter, and priced in shells.
+UG | 1898uganda5rupees.jpg | 1898 | Queen Victoria, five rupees
+MU | Modry mauritius.jpg | 1847 | The Blue Mauritius | One of the rarest and most wanted stamps there are.
+MU | RedMauritius1847postoffice.jpg | 1847 | The Red Mauritius | One of the rarest and most wanted stamps there are.
+US | US Airmail inverted Jenny 24c 1918 issue.jpg | 1918 | The Inverted Jenny | A single sheet of a hundred reached the public with the plane upside down.
+US | US stamp 1869 3c Locomotive.jpg | 1869 | The Locomotive
+US | US stamp 1893 3c Landing of Columbus.jpg | 1893 | Columbus lands
+US | Statue of Liberty stamp 15c 1922 issue.jpg | 1922 | The Statue of Liberty
+CA | Canada bluenose 1928 issue-50c.jpg | 1928 | The Bluenose | A Nova Scotia racing schooner, often called Canada’s finest engraved stamp.
+CA | Stamp Canada 1851 12d black empress.jpg | 1851 | The Twelve Penny Black
+CA | Stamp Canada 1898 2c Xmas blue.jpg | 1898 | The Map Stamp
+MX | Mexico 1897-1898 12c perf 12x6 Sc273b.jpg | 1897 | A mounted courier and his mule
+MX | Mexico 1895 15c perf 12 Sc251 unused.jpg | 1895 | The mail coach
+BR | Série Olho-de-Boi, 90 réis.jpg | 1843 | The Bull’s Eye | Brazil was the second country to have stamps for all of its post.
+BR | Stamp of Brazil - 1928 - Colnect 275319 - Bicentenary.jpeg | 1928 | Two hundred years of coffee
+BR | Stamp of Brazil - 1879 - Colnect 187607 - Emperor Dom Pedro II.jpeg | 1879 | Emperor Pedro II
+AR | 1892issue 2pesos Argentina SanMartin Yv108 Mi97.jpg | 1892 | General San Martín
+CL | 1862ca 10c Chile Yv6 Mi5b.jpg | 1862 | Columbus, on every early stamp of Chile
+CL | Centenario chile 5 centavos.jpg | 1910 | A hundred years of independence
+CO | Colombia 1865 Sc42a.jpg | 1865 | One peso
+CO | 1902 3c Antioquia used Mi130.jpg | 1902 | Antioquia’s own stamp
+PE | Stamp of Peru - 1896 - Colnect 225345 - Atahualpa.jpeg | 1896 | An Inca ruler
+PE | Stamp of Peru - 1907 - Colnect 419590 - Admiral Miguel L Grau.jpeg | 1907 | Admiral Grau
+VE | Escudo de Venezuela primera emisión filatelica 1859 000.jpg | 1859 | The first Venezuelan stamp
+VE | 1910 25c Venezuela 100years Allegory Mi86.jpg | 1910 | A hundred years of independence
+UY | Uruguay-stamp-5-centisimo-1866.jpg | 1866 | The big five of Montevideo
+CU | 1899-Cuba-1-Centavo-Stamp.jpg | 1899 | The statue of Columbus
+GB | Penny black.jpg | 1840 | The Penny Black | The first postage stamp in the world.
+GB | "Two Penny Blue" postage stamps MET SF2002 236 2 img1 (cropped).jpg | 1840 | The Two Penny Blue | The second one, issued days after the Penny Black.
+GB | 1934 5 shilling Rose red seahorse stamp SG 451.jpg | 1934 | The Seahorses | Britannia and her horses, one of the great engraved stamps.
+IE | 2d Map of Ireland- first Irish postage stamp.jpg | 1922 | The map: Ireland’s first stamp
+IE | Stamp-ireland 1930 shannon scheme.jpg | 1930 | The Shannon dam
+FR | France timbre Cérès 20c noir 1849.jpg | 1849 | Ceres | The first French stamp.
+FR | Semeuse lignee de 1903.JPG | 1903 | The Sower | She sowed on French stamps and coins for a century.
+FR | Type Sage 1F.jpg | 1900 | Peace and Commerce
+DE | Bayern-1-la-Schwarzer-Einser-Voll-bis-Breitrandig-Sauber-Gestempelt-Tadellose-Erhaltung-mit-Fotoattest-gestempelt-30-1-07.jpg | 1849 | The Black One of Bavaria | The first German stamp.
+DE | DR 1900 57 Germania Reichspost.jpg | 1900 | Germania
+ES | The first postage stamp of Spain.jpg | 1850 | The first Spanish stamp
+ES | España (Correos 01-05-1905) III Centenario publicación Don Quijote, sello 4 pesetas.png | 1905 | Three hundred years of Don Quixote
+ES | España (Correos 01-05-1905) III Centenario publicación Don Quijote, sello 1 peseta.png | 1905 | Three hundred years of Don Quixote
+PT | Marie2PortugalTimbre.jpg | 1853 | Queen Maria II, on the first Portuguese stamps
+PT | Portugal 1898 Mi 139 stamp (Arrival at Calicut, India).jpg | 1898 | Vasco da Gama reaches India
+IT | ITA 1921 MiNr0145A pm B002.jpg | 1921 | Winged Victory
+IT | ITA 1897 MiNr0073 pm B002a.jpg | 1897 | The arms of Savoy
+NL | Emissie 1852.jpg | 1852 | King Willem III, on the first Dutch stamps
+NL | Netherlands1852N3c.jpg | 1852 | King Willem III, in orange
+BE | Epaulette 10c.jpg | 1849 | The Epaulettes | The first Belgian stamp.
+CH | Stamp-Basler Taube.jpg | 1845 | The Basel Dove | The first stamp in the world printed in three colours.
+CH | Bern Kantonswappen, R. Münger, Pro Juventute 1921.jpg | 1921 | The bear of Bern
+CH | Wallis Kantonswappen, R. Münger, Pro Juventute 1921.jpg | 1921 | The stars of Valais
+AT | 1850 2kr Mach Rohrbach OÖ.jpg | 1850 | The two-headed eagle
+AT | Kolo Moser - Kriegswohltätigkeitsmarke - 1915.jpeg | 1915 | A stamp by Koloman Moser
+SE | Gul tre skilling banco.jpg | 1855 | The Treskilling Yellow | Printed in the wrong colour. This is the only one ever found.
+SE | 1856 8skill Sweden Stockholm Mi4a.jpg | 1856 | Eight skilling, in the right yellow
+SE | Swedish stamp 1903 8 Öre POST.054102.jpg | 1903 | King Oscar II
+NO | Norgeposthorn20ore1910.jpg | 1910 | The Posthorn | Still printed today, in the same design as in 1872.
+NO | 1855 4sk Norway Aalesund Mi1.jpg | 1855 | The first Norwegian stamp
+NO | NOR 1926 MiNr0120 pm B002.jpg | 1926 | The lion of Norway
+DK | Stamp Denmark 1851, 4 RBS.png | 1851 | The first Danish stamp
+DK | StampDenmark1920Michel110.jpg | 1920 | Kronborg, Hamlet’s castle
+DK | StampDenmark1875Michel23.jpg | 1875 | Four øre in two colours
+FI | FIN 1919 MiNr069A pm B002.jpg | 1919 | The Saarinen lion | Drawn by the architect Eliel Saarinen.
+FI | Stamp of Finland - 1889 - Colnect 414262 - Coat of Arms Type m 89 - Trilingual.jpeg | 1889 | One stamp in three languages
+IS | 1930 Iceland 10 Aur.png | 1930 | A falcon, for a thousand years of the Althing | | triangle
+IS | Althing-stamp.jpg | 1930 | A thousand years of the Althing
+PL | Znaczek Fi 1.jpg | 1860 | The first Polish stamp
+PL | Polska-washington-1938.jpg | 1938 | For America’s constitution, from Poland
+CZ | Ceskoslovensko1918hradcany25h-typeA.jpg | 1918 | Prague Castle, by Alfons Mucha | The first stamp of Czechoslovakia.
+CZ | Hradcany 1.jpg | 1918 | Prague Castle, by Alfons Mucha
+SK | Hradcany 1.jpg | 1918 | Prague Castle, by Alfons Mucha | From the first stamps of Czechoslovakia.
+HU | Stamp of Hungary - 1900 - Colnect 238183 - 1 - Mythical Bird Turul Flying over Crown of St Stephen.jpeg | 1900 | The Turul over the crown of St Stephen
+HU | Hungary Newspaper stamp 1871.jpg | 1871 | The crown and the posthorn
+RO | Stamp Moldavian Cap de bour 1858.jpg | 1858 | The Bull’s Head of Moldavia | Stamped by hand, one at a time.
+RO | Romania 1906 3b 40 years rule.jpg | 1906 | Forty years of Carol I
+BG | WWI-Bulgarian-stamp.jpg | 1931 | A stamp that was never issued
+GR | LargeHermes 20L (1861).jpg | 1861 | The Large Hermes Head | The first Greek stamps, with the messenger of the gods.
+GR | Stamp of Greece. 1896 Olympic Games. 2d.jpg | 1896 | The first modern Olympics
+RU | Russia stamp 1858 10k.jpg | 1858 | The double eagle, ten kopecks
+RU | Russia stamp 1858 30k.jpg | 1858 | The double eagle, thirty kopecks
+UA | Stamp-Ukrainian Peoples Republic-80 Hryven.jpg | 1920 | Cossacks on the Black Sea
+BY | 1920 Belarusian Peoples Republic Bulak-Balachowicz Brigade PERF 15k.jpg | 1920 | From the Belarusian People’s Republic
+LT | Lithuanian postage stamp with the Lithuanian Liberty Bell, 1940.jpg | 1940 | The Bell of Freedom
+LT | Lithuania 1937 MiNr415 B002a.jpg | 1937 | The Vytis, Lithuania’s knight
+EE | StampEstonia1927Michel67.jpg | 1927 | The towers of Tallinn
+EE | StampEstonia1927Michel64.jpg | 1927 | The cathedral ruins of Tartu
+GE | Stamp Georgia 1920 2r.jpg | 1920 | Queen Tamar
+GE | Stamp Georgia 1919 10k.jpg | 1919 | St George
+AM | Stamp of Armenia - 1921 - Colnect 414575 - Mount Ararat and plowman.jpeg | 1921 | Mount Ararat
+AM | Stamp of Armenia - 1921 - Colnect 620408 - Siren.jpeg | 1921 | A siren, by Sarkis Khachatryan
+AM | Stamp of Armenia - 1921 - Colnect 328642 - Ruins of Ani.jpeg | 1921 | The ruins of Ani
+AZ | Stamp of ADR1919.jpg | 1919 | A soldier with the flag: Azerbaijan’s first stamp
+KZ | Stamp Kazakhstan 1992 50k.jpg | 1992 | The Golden Man
+KZ | Turksib stamp (1992).jpg | 1992 | The Turksib railway
+IN | India 1854.jpg | 1854 | The half anna blue
+IN | Inauguration of New Delhi 1931.jpg | 1931 | New Delhi opens
+PK | Stamp of Bahawalpur - 1945 - Colnect 681138 - Blackbuck Antilope cervicapra.jpeg | 1945 | A blackbuck, from Bahawalpur
+PK | Stamp of Bahawalpur - 1948 - Colnect 299931 - Fort Derawar.jpeg | 1948 | Derawar Fort, from Bahawalpur
+PK | Stamp of Bahawalpur - 1948 - Colnect 299930 - Mosque in Sadiq Garh.jpeg | 1948 | The mosque at Sadiq Garh, from Bahawalpur
+LK | 1872 16c Ceylon SG126.jpg | 1872 | Ceylon, sixteen cents
+LK | 1899 1R50c Ceylon Yv141 SG263.jpg | 1899 | Ceylon, one rupee fifty
+NP | Gorkha stamp 1907.jpeg | 1907 | Shiva in the mountains
+NP | 1929nepal5rupeescott37.jpg | 1929 | Shiva in the mountains
+CN | Big Dragon stamp 5-candareen 1878.PNG | 1878 | The Large Dragon | The first Chinese stamps.
+CN | Stamp China 1897 overprint 1 dollar on 3 cents.jpg | 1897 | The Red Revenue | A tax stamp turned postage stamp, and one of China’s most wanted.
+TW | 20 Wén (制錢貳拾文) - Formosa, Qing Dynasty (大清臺灣郵政局) stamp (龍馬郵票) - 1896年 (光緒二十二年).png | 1888 | The Dragon and Horse | | 0 0 0.495 1
+HK | 19161227 HK Timepiece.jpg | 1916 | King George V, ten cents
+JP | Ryu Stamp 500mon.JPG | 1871 | The Dragons | The first Japanese stamps.
+JP | Ryu Stamp 48mon.JPG | 1871 | The Dragons, forty-eight mon
+KR | Korea 1884 stamp - 5 mun.jpg | 1884 | The first Korean stamps
+KR | Korea 1884 stamp - 100 mun (unissued).jpg | 1884 | A hundred mun, never issued
+KR | Commemorative stamps released by Japan's colonial rule of Korea.jpg | 1946 | A dove, for the liberation
+TH | Thai stamp 1st solot.jpg | 1883 | King Chulalongkorn, on Siam’s first stamp
+TH | 1899siam24attsrama5scott87.jpg | 1899 | King Chulalongkorn
+VN | FR-IC 1907 MiNr0045 pm B002.jpg | 1907 | A woman of Annam
+MY | Stamp of Perak - 1892 - Colnect 709674 - Tiger Panthera tigris.jpeg | 1892 | The leaping tiger of Perak
+MY | Stamp of Kedah - 1922 - Colnect 542876 - 1 - Malay Ploughing.jpeg | 1922 | Ploughing the rice fields, Kedah
+MY | Stamp of Perak - 1895 - Colnect 400094 - Tiger Panthera tigris.jpeg | 1895 | The leaping tiger, in orange
+SG | Stamp Straits Settlements 1918 4c.jpg | 1918 | The Straits Settlements, four cents
+ID | 1864nedindie10centwilliam3scott1.jpg | 1864 | The first stamp of the Indies
+ID | 5th World Scout Jamboree Netherlands East Indies stamp 1937.png | 1937 | For the scouts’ jamboree
+PH | PhilippineStamp-ca1935.jpg | 1935 | A woman and her carabao
+PH | The Philippines 1949 Mi 496 stamp (75th anniversary of the UPU. Hermes over globe).jpg | 1949 | Hermes over the globe
+AU | Australia 1913 stamp kangaroo map.jpg | 1913 | The Kangaroo and Map | The first Australian stamp.
+AU | Australia-Stamp-1932-SydneyHarbourBridge.jpg | 1932 | The Sydney Harbour Bridge
+AU | 1861ca 2d Western Australia numeral 10 Yv10 SG41.jpg | 1861 | The Black Swan of Western Australia
+NZ | 1898 pictorial 2 pence halfpenny blue (Lake Wakatipu).JPG | 1898 | Lake Wakatipu
+NZ | 1898 pictorial 1 penny blue & brown (Lake Taupo).JPG | 1898 | Lake Taupō
+NZ | 1898 pictorial 4 pence red (White Terrace).JPG | 1898 | The White Terrace
+AF | Stamp of Afghanistan - 1871 - Colnect 425074 - Tiger s Head year 1288.jpeg | 1871 | The Tiger’s Head | The first Afghan stamps. Meant to be a lion.
+AF | Buddha stamp 1932.jpg | 1932 | The Buddha of Bamiyan
+MN | Stamp Mongolia 1924 25m.jpg | 1932 | Ten years of revolution
+MN | Stamp Mongolia 1932 40m.jpg | 1932 | Sükhbaatar
+HR | StampYugoslavia1918Michel51.jpg | 1918 | The freeing of Croatia
+RS | NewspaperStampSerbia1866Michel7.jpg | 1866 | The first Serbian stamp
+RS | 1866serbia40para.jpg | 1866 | Prince Mihailo
+SI | DrzavaSHSverigar3h1919perf.jpg | 1919 | The Chain Breaker | The first Slovenian stamps.
+SI | Znamka Verigar 30.jpg | 1919 | The Chain Breaker
+AL | Stamp of Albania - 1930 - Colnect 274129 - Lake Butrinto.jpeg | 1930 | Lake Butrint
+AL | Stamp of Albania - 1922 - Colnect 136548 - View of Kanina.jpeg | 1922 | Kanina
+LU | First Luxembourgish stamps from 1852.JPG | 1852 | The first stamp of Luxembourg | | 0 0 0.5 1
+LU | 1882 Luxembourg 4c Jaune-olive Yv 49.jpg | 1882 | Farming and trade
+MT | Malta Gozo boat-2-6.jpg | 1926 | A Gozo boat
+MT | Malta 1895-5p.jpg | 1899 | A galley of the Knights
+CY | Cyprus map 1928.jpg | 1928 | An old map of Cyprus
+CY | Cyprus 1881 half piastre Emerald Green stamp SG11 SC11.JPG | 1881 | Queen Victoria, half a piastre
+IL | Stamp of Israel - Coins Doar Ivri 1948 - 250mil.jpg | 1948 | Ancient coins | From the first stamps of Israel.
+IL | Stamp of Israel - Coins Doar Ivri 1948 - 1000mil.jpg | 1948 | Ancient coins | From the first stamps of Israel.

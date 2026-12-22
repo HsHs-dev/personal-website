@@ -25,7 +25,7 @@ export const Book = page('src/site/Rooms.tsx', () => import('./Rooms').then((m) 
 export const GardenIndex = page('src/site/garden/GardenIndex.tsx', () => import('./garden/GardenIndex').then((m) => m.GardenIndex));
 export const GardenNote = page('src/site/garden/GardenNote.tsx', () => import('./garden/GardenNote').then((m) => m.GardenNote));
 export const GardenFollow = page('src/site/garden/GardenFollow.tsx', () => import('./garden/GardenFollow').then((m) => m.GardenFollow));
-export const Contact = page('src/site/Postcard.tsx', () => import('./Postcard').then((m) => m.Contact));
+export const Contact = page('src/site/contact/Contact.tsx', () => import('./contact/Contact').then((m) => m.Contact));
 export const Accessibility = page('src/site/Utilities.tsx', () => import('./Utilities').then((m) => m.Accessibility));
 export const Colophon = page('src/site/Utilities.tsx', () => import('./Utilities').then((m) => m.Colophon));
 export const Lost = page('src/site/lost/Lost.tsx', () => import('./lost/Lost').then((m) => m.Lost));

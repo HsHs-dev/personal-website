@@ -12,23 +12,13 @@
  *     that can undo it.
  * Guests are told apart by a salted hash of their address, never the address itself.
  */
+import { deleteMessage, listMessages } from './contact';
+import { fail, fromHere, guest, HOUR, human, id, json, sitekey, type Env } from './visitor';
 import { cleanName, imagesOf, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_THUMB_BYTES, MAX_DOC_BYTES, validate, type Doc } from '../src/guestbook/doc';
 
-export interface Env {
-  GUESTBOOK: D1Database;
-  TURNSTILE_SECRET?: string;
-  TURNSTILE_SITEKEY?: string;
-  IP_SALT?: string;
-  /** The back office's password (a secret, at least 11 characters; without it the back office is shut). */
-  ADMIN_PASSWORD?: string;
-  /** "1" only in local development: allows Cloudflare's test Turnstile keys. */
-  GUESTBOOK_DEV?: string;
-}
-
-const TEST_SITEKEY = '1x00000000000000000000AA';
-const TEST_SECRET = '1x0000000000000000000000000000000AA';
 const STAMPS = ['heart', 'star', 'plus'] as const;
-const HOUR = 3600_000;
+
+export type { Env };
 
 const schema = [
   `CREATE TABLE IF NOT EXISTS pages (id TEXT PRIMARY KEY, number INTEGER NOT NULL UNIQUE, name TEXT NOT NULL, paper TEXT NOT NULL, doc TEXT NOT NULL, thumb BLOB, thumb_type TEXT, country TEXT, ip TEXT NOT NULL, created INTEGER NOT NULL, hidden INTEGER NOT NULL DEFAULT 0, deleted INTEGER, reply TEXT, reports INTEGER NOT NULL DEFAULT 0)`,
@@ -44,23 +34,6 @@ const schema = [
 let ready: Promise<unknown> | null = null;
 const ensure = (db: D1Database) => (ready ??= db.batch(schema.map((s) => db.prepare(s))).catch((e) => { ready = null; throw e; }));
 
-// ---------- small helpers ----------
-const json = (body: unknown, status = 200, cache = 'no-store') =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache, 'x-content-type-options': 'nosniff' } });
-const fail = (status: number, error: string) => json({ error }, status);
-const id = (n = 10) => {
-  const abc = 'abcdefghijkmnopqrstuvwxyz23456789';
-  const bytes = crypto.getRandomValues(new Uint8Array(n));
-  return [...bytes].map((b) => abc[b % abc.length]).join('');
-};
-async function hash(text: string) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-// The salt must be secret, or every IPv4 address could be hashed and matched in minutes: IP_SALT, else
-// the Turnstile secret (always set where signing is open), and a fixed one only in local development.
-const guest = (request: Request, env: Env) => hash((env.IP_SALT ?? env.TURNSTILE_SECRET ?? 'hds-guestbook-dev') + '|' + (request.headers.get('cf-connecting-ip') ?? 'local'));
-
 /** What a file really is, by its first bytes (never by what the browser claims). */
 function sniff(bytes: Uint8Array): string | null {
   if (bytes.length > 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return 'image/webp';
@@ -70,33 +43,6 @@ function sniff(bytes: Uint8Array): string | null {
 }
 const picture = (data: ArrayBuffer, type: string, cache: string) =>
   new Response(data, { headers: { 'content-type': type, 'cache-control': cache, 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'content-disposition': 'inline' } });
-
-// ---------- Turnstile ----------
-function sitekey(env: Env) {
-  if (env.TURNSTILE_SITEKEY) return env.TURNSTILE_SITEKEY;
-  return env.GUESTBOOK_DEV === '1' ? TEST_SITEKEY : null;
-}
-async function human(token: unknown, request: Request, env: Env): Promise<boolean> {
-  const secret = env.TURNSTILE_SECRET ?? (env.GUESTBOOK_DEV === '1' ? TEST_SECRET : null);
-  if (!secret || typeof token !== 'string' || !token || token.length > 2048) return false;
-  // Cloudflare's test widget always hands out this token; in development it is all we check.
-  if (secret === TEST_SECRET) return env.GUESTBOOK_DEV === '1' && token === 'XXXX.DUMMY.TOKEN.XXXX';
-  const form = new FormData();
-  form.append('secret', secret);
-  form.append('response', token);
-  const ip = request.headers.get('cf-connecting-ip');
-  if (ip) form.append('remoteip', ip);
-  try {
-    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
-    const out = (await res.json()) as { success?: boolean; hostname?: string };
-    if (!out.success) return false;
-    // The token must have been made on this site, not lifted from another.
-    if (secret !== TEST_SECRET && out.hostname !== new URL(request.url).hostname) return false;
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 // ---------- the admin's login: one long password, kept as a Cloudflare secret ----------
 // Signed in, the browser holds a cookie its scripts cannot read: an expiry and a signature over it made
@@ -343,9 +289,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const method = request.method;
   // Writes only from this site's own pages.
   if (method !== 'GET' && method !== 'HEAD') {
-    // ("null" from a sandboxed frame or a privacy setting is not a URL: refused, not a crash.)
-    const origin = request.headers.get('origin');
-    if (!origin || !URL.canParse(origin) || new URL(origin).host !== url.host) return fail(403, 'Not from here');
+    if (!fromHere(request)) return fail(403, 'Not from here');
   }
   try {
     await ensure(env.GUESTBOOK);
@@ -366,6 +310,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       if (method === 'GET' && b === 'pages') return adminList(env);
       if (method === 'POST' && b === 'pages' && c) return adminAct(c, request, env, actor);
       if (method === 'GET' && b === 'log') return adminLog(env);
+      if (method === 'GET' && b === 'messages') return listMessages(env);
+      if (method === 'POST' && b === 'messages' && c) return deleteMessage(c, env);
     }
     return fail(404, 'Nothing here');
   } catch (error) {

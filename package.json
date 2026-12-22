@@ -6,7 +6,8 @@
   "scripts": {
     "tsc": "tsc",
     "dev": "vite",
-    "build": "node scripts/hall-first-paint.mjs && tsc -b && vite build",
+    "stamps": "node scripts/stamps.mjs",
+    "build": "node scripts/hall-first-paint.mjs && npm run stamps && tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",

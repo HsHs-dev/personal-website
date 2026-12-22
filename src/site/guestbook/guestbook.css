@@ -330,6 +330,9 @@
 .gba-list p { margin: 4px 0 8px; }
 .gba-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .gba-actions a, .gba-actions button { min-height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid rgb(255 255 255 / 0.25); border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: none; }
+.gba-post { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.gba-post li { padding: 16px; border-radius: 10px; background: rgb(255 255 255 / 0.5); }
+.gba-post p { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .gba-log { font-size: 0.85rem; opacity: 0.85; }
 
 /* Under each pen, a swipe of what it will draw: the current ink, at that pen's weight. A cream rim keeps

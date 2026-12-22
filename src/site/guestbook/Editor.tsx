@@ -6,6 +6,7 @@ import '@fontsource/aref-ruqaa/arabic-400.css';
 import '@fontsource/lilita-one/400.css';
 import '@fontsource-variable/fraunces';
 import { config, signPage } from '../../guestbook/api';
+import { loadTurnstile } from '../turnstile';
 import { cleanName, fonts, LIMIT, MAX_DOC_BYTES, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_NAME, MAX_TEXT, papers, shapes as shapeKinds, stickers, validate, VERSION } from '../../guestbook/doc';
 import type { Doc, Font, Frame, ImageItem, Item, Paper, Pen, ShapeKind, Sticker, Stroke } from '../../guestbook/doc';
 import { bounds, drawFitted, drawItems, drawPaper, drawPortraitFrame, fontFamily, forgetStroke, PORTRAIT } from '../../guestbook/render';
@@ -771,17 +772,6 @@ function ToolButton({ label, on, onClick, disabled, children, press = 'hi75-soft
 }
 
 // ---------- signing: the last look, the postmark, the human check ----------
-declare global { interface Window { turnstile?: { render: (el: HTMLElement, options: Record<string, unknown>) => string; remove: (id: string) => void } } }
-let turnstileScript: Promise<void> | null = null;
-const loadTurnstile = () => (turnstileScript ??= new Promise<void>((resolve, reject) => {
-  const script = document.createElement('script');
-  script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-  script.async = true;
-  script.onload = () => resolve();
-  script.onerror = () => { turnstileScript = null; reject(new Error('Could not load the check')); };
-  document.head.append(script);
-}));
-
 function SignSheet({ name, doc, pictures, blobs, onClose, onSigned }: { name: string; doc: Doc; pictures: { current: Pictures }; blobs: { current: Map<string, Blob> }; onClose: () => void; onSigned: (id: string) => void }) {
   const preview = useRef<HTMLCanvasElement>(null);
   const widget = useRef<HTMLDivElement>(null);
