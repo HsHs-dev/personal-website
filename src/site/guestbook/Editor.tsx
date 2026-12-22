@@ -147,6 +147,9 @@ export default function Editor() {
   const born = useRef<number | null>(null);
   const wet = useRef(new Map<Stroke, number>());
   const spaceDown = useRef(false);
+  // Holding Space shows the open hand; moving the page closes it, as on any canvas app.
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [panning, setPanning] = useState(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ d: number; mx: number; my: number; view: View } | null>(null);
   const measure = useMemo(() => document.createElement('canvas').getContext('2d')!, []);
@@ -292,13 +295,14 @@ export default function Editor() {
     }
     if (tool === 'hand' || spaceDown.current || event.button === 1) {
       drag.current = { kind: 'pan', x: event.clientX, y: event.clientY, view: viewRef.current };
+      setPanning(true);
       return;
     }
     if (tool === 'select') {
       const index = pick(p.x, p.y);
       setSelected(index);
       if (index !== null) drag.current = { kind: 'move', index, x: p.x, y: p.y, item: items[index] };
-      else drag.current = { kind: 'pan', x: event.clientX, y: event.clientY, view: viewRef.current };
+      else { drag.current = { kind: 'pan', x: event.clientX, y: event.clientY, view: viewRef.current }; setPanning(true); }
       return;
     }
     setSelected(null);
@@ -379,6 +383,7 @@ export default function Editor() {
     if (pointers.current.size < 2) pinch.current = null;
     const d = drag.current;
     drag.current = null;
+    setPanning(false);
     if (!d) return;
     if (d.kind === 'draw') {
       live.current = null;
@@ -473,7 +478,7 @@ export default function Editor() {
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       const typing = (event.target as HTMLElement)?.closest('input, textarea, select');
-      if (event.key === ' ' && !typing) { spaceDown.current = true; event.preventDefault(); }
+      if (event.key === ' ' && !typing) { spaceDown.current = true; if (!event.repeat) setSpaceHeld(true); event.preventDefault(); }
       if (typing) return;
       const mod = event.ctrlKey || event.metaKey;
       if (mod && event.key.toLowerCase() === 'z') { event.preventDefault(); if (event.shiftKey) redo(); else undo(); return; }
@@ -488,10 +493,13 @@ export default function Editor() {
       if (event.key === '-') { const b = stage.current!; zoomAt(1 / 1.2, b.clientWidth / 2, b.clientHeight / 2); }
       if (event.key === '0') fit();
     };
-    const up = (event: KeyboardEvent) => { if (event.key === ' ') spaceDown.current = false; };
+    const up = (event: KeyboardEvent) => { if (event.key === ' ') { spaceDown.current = false; setSpaceHeld(false); } };
+    // Leaving the window with Space held down never gets its key-up.
+    const away = () => { spaceDown.current = false; setSpaceHeld(false); };
+    window.addEventListener('blur', away);
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', away); };
   });
 
   // ---------- the selection's handles, on screen ----------
@@ -516,7 +524,7 @@ export default function Editor() {
     if (next === 'eraser' || next === 'hand' || next === 'select') setPanel(null);
   };
 
-  const cursor = tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : tool === 'text' ? 'text' : 'crosshair';
+  const cursor = panning ? 'grabbing' : spaceHeld || tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : tool === 'text' ? 'text' : 'crosshair';
 
   return (
     <div className="gbe" data-paper={paper}>
