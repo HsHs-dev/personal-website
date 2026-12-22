@@ -129,7 +129,7 @@ export default function ClockView({ from, night, onClosed }: { from: ClockRect; 
   }, []);
 
   return (
-    <div className="clock-view" ref={stage} role="dialog" aria-modal="true" aria-label="Hassan’s clock" data-theme-night={night || undefined} onClick={() => closing.current()}>
+    <div className="clock-view" ref={stage} role="dialog" aria-modal="true" aria-label="My clock" data-theme-night={night || undefined} onClick={() => closing.current()}>
       <div className="clock-view-backdrop" aria-hidden="true" />
       <div className="clock-view-clock" ref={canvasBox} style={{ visibility: 'hidden' }} />
       <p className="clock-view-caption" aria-live="off">

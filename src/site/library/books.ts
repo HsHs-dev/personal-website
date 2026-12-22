@@ -8,7 +8,7 @@ export type Book = (typeof books)[number];
 export const shelves: { status: BookStatus; button: string; short?: string; empty: string; label: string }[] = [
   { status: 'reading', button: 'Reading', empty: 'Nothing open right now.', label: 'Reading it now' },
   { status: 'read', button: 'Read', empty: 'Nothing finished yet.', label: 'Read' },
-  { status: 'want', button: 'Want to read', short: 'To read', empty: 'Nothing waiting, for once.', label: 'Want to read' },
+  { status: 'want', button: 'Might read', empty: 'Nothing waiting, for once.', label: 'Might read' },
 ];
 export const statusOf = (book: Book): BookStatus => book.status ?? 'read';
 /** Every book, shelf by shelf. */

@@ -34,7 +34,7 @@ export type Card = {
 };
 
 const site = 'Hassan’s Digital Space';
-const statusLabel = (status?: string) => (status === 'reading' ? 'Reading now' : status === 'want' ? 'Want to read' : 'Read');
+const statusLabel = (status?: string) => (status === 'reading' ? 'Reading now' : status === 'want' ? 'Might read' : 'Read');
 const file = (path: string) => '/share' + (path || '/home') + '.jpg';
 // The picture's address carries a fingerprint of what is on it: apps keep a preview by its picture's
 // address, so a retitled page or a book moved to another shelf is fetched afresh. (Bump DESIGN when
@@ -54,7 +54,7 @@ function build(): Card[] {
     card({ path: '', palette: 'home', eyebrow: 'A personal website', title: site,
       text: 'The things I make, the books I read, and the ideas I’m still thinking through.',
       picture: { kind: 'portrait' },
-      alt: 'A pixel portrait of Hassan in a lit doorway, beside the name of his website, Hassan’s Digital Space.' }),
+      alt: 'My pixel portrait in a lit doorway, beside the name of my website, Hassan’s Digital Space.' }),
   ];
   for (const room of rooms) {
     const door = room.id as 'about' | 'work' | 'library' | 'garden';
@@ -78,7 +78,7 @@ function build(): Card[] {
     const count = garden.notes.filter((n) => n.topics.some((x) => x.slug === t.slug)).length;
     cards.push(card({ path: '/garden/topics/' + t.slug, palette: 'garden', eyebrow: 'Garden · Topic', title: t.name, text: count + (count === 1 ? ' note' : ' notes') + ' on ' + t.name.toLowerCase() + ', growing in public.', picture: { kind: 'drawing', seed: 'topic-' + t.slug } }));
   }
-  cards.push(card({ path: '/contact', palette: 'plain', eyebrow: 'Contact', title: 'Say hello', text: 'Email Hassan, or find him elsewhere.', picture: { kind: 'door', door: 'plain' } }));
+  cards.push(card({ path: '/contact', palette: 'plain', eyebrow: 'Contact', title: 'Say hello', text: 'Let’s connect like it’s 1995.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/accessibility', palette: 'plain', eyebrow: 'Accessibility', title: 'Accessibility', text: 'Keyboard navigation, motion and reading preferences.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/colophon', palette: 'plain', eyebrow: 'Colophon', title: 'How this home was made', text: 'The artwork, typefaces and sounds in it.', picture: { kind: 'door', door: 'plain' } }));
   return cards;

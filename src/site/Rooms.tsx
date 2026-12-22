@@ -81,7 +81,7 @@ export function Book({ book }: { book: typeof books[number] }) {
       <div>
         <h1 tabIndex={-1} dir="auto">{book.title}</h1>
         <p className="lead" dir="auto">{book.author}</p>
-        <p className="book-shelf">{{ read: 'On the Read shelf', reading: 'Reading it now', want: 'On the Want to read pile' }[book.status ?? 'read']}</p>
+        <p className="book-shelf">{{ read: 'On the Read shelf', reading: 'Reading it now', want: 'On the Might read pile' }[book.status ?? 'read']}</p>
         {book.notes && <section><h2>Reading notes</h2><p dir="auto">{book.notes}</p></section>}
         {book.reflection && <Reflection text={book.reflection} />}
         {(garden.bookMentions.get(book.slug) ?? []).length > 0 && (

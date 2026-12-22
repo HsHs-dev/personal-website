@@ -1,7 +1,7 @@
 {
   "name": "Hassan’s Digital Space",
   "short_name": "Hassan",
-  "description": "The things Hassan makes, the books he reads, and the ideas he’s still thinking through.",
+  "description": "The things I make, the books I read, and the ideas I’m still thinking through.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

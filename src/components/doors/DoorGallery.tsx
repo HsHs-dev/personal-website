@@ -142,7 +142,7 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
   function hover(id: DoorId | null) { if (!busy) { setHovered(id); engine.current?.hover(id); } }
   function close() { const id = selected; reset(); if (id) requestAnimationFrame(() => { if (mounted.current) labels.current.get(id)?.focus({ preventScroll: true }); }); }
 
-  return <section ref={root} tabIndex={-1} className={`hds-doors hds-gallery ${className}`} data-mood={mood} data-reduced={reduced} data-count={ids.length} data-selected={selected ?? undefined} data-status={status} data-fallback={!!sceneError} style={style} aria-label="Doors into Hassan's digital space" onKeyDown={event => { if (event.key === 'Escape' && selected) { event.preventDefault(); close(); } }}>
+  return <section ref={root} tabIndex={-1} className={`hds-doors hds-gallery ${className}`} data-mood={mood} data-reduced={reduced} data-count={ids.length} data-selected={selected ?? undefined} data-status={status} data-fallback={!!sceneError} style={style} aria-label="Doors into my digital space" onKeyDown={event => { if (event.key === 'Escape' && selected) { event.preventDefault(); close(); } }}>
     <div className="hds-stage" ref={stage}>
       <canvas ref={canvas} className="hds-canvas" aria-hidden="true" />
       <div className="hds-labels">

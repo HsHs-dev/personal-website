@@ -62,7 +62,7 @@ function stepSpring(s: Spring, k: number, dt: number) {
  * One book at a time is drawn out: it comes towards you, turns to show its cover and floats in front of
  * the shelf with its details beside it. Choosing another (click its spine, the wheel, a swipe, the arrow
  * keys or the index) puts the one that is out straight back and draws the new one straight out: the
- * books between stay where they are, and the shelf glides along to it. Read, Reading and Want to read
+ * books between stay where they are, and the shelf glides along to it. Read, Reading and Might read
  * pick which books can come out (the others stay, dimmed).
  */
 export function LibraryShelf() {

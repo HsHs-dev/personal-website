@@ -39,7 +39,7 @@ npm run add -- book "A Wizard of Earthsea" "Ursula K. Le Guin" "Fiction"
 npm run add -- project "Example project" "What someone can do with it." "https://example.com"
 ```
 
-Books need a title and author. Press Enter to use the General shelf. Each book is on one of the Library's three shelves (the Read, Reading and Want to read buttons on the Library page), set by `status` in its record: `"read"`, `"reading"` or `"want"` (want to read; new books start there). Move a book by changing that one word. Optional: `pages` (a number) sets how thick its spine is, and `spine` (a colour such as `"#7b5d2c"`) its colour; without one, a colour is picked from the title. To add a cover, place an image in `public/covers` and set `cover` in the book record to a path such as `/covers/earthsea.webp`. Add a one-line note to the optional `notes` field (it shows on the shelf beside the book, and on its page).
+Books need a title and author. Press Enter to use the General shelf. Each book is on one of the Library's three shelves (the Read, Reading and Might read buttons on the Library page), set by `status` in its record: `"read"`, `"reading"` or `"want"` (might read; new books start there). Move a book by changing that one word. Optional: `pages` (a number) sets how thick its spine is, and `spine` (a colour such as `"#7b5d2c"`) its colour; without one, a colour is picked from the title. To add a cover, place an image in `public/covers` and set `cover` in the book record to a path such as `/covers/earthsea.webp`. Add a one-line note to the optional `notes` field (it shows on the shelf beside the book, and on its page).
 
 ## Write about a book
 

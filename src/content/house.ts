@@ -10,7 +10,7 @@ type Book = RecordBase & {
   group: string;
   cover?: string;
   notes?: string;
-  /** Read, reading now, or want to read. Missing means read. */
+  /** Read, reading now, or might read. Missing means read. */
   status?: BookStatus;
   /** Page count: how thick its spine is on the shelf. */
   pages?: number;
@@ -82,31 +82,31 @@ export const entries = [
   ...books.map((b) => ({
     path: '/library/' + b.slug,
     title: b.title,
-    description: b.title + ' by ' + b.author + ' on Hassan’s bookshelf.',
+    description: b.title + ' by ' + b.author + ', on my bookshelf.',
     type: 'Books',
   })),
   ...garden.notes.map((n) => ({
     path: '/garden/' + n.slug,
     title: n.title,
-    description: n.summary || n.title + ', a note in Hassan’s garden.',
+    description: n.summary || n.title + ', a note in my garden.',
     type: 'Garden',
   })),
   {
     path: '/garden/follow',
     title: 'Follow the Garden',
-    description: 'Follow Hassan’s garden in a feed reader: every note, as it grows.',
+    description: 'Follow my garden in a feed reader: every note, as it grows.',
     type: 'Garden',
   },
   ...garden.topics.map((t) => ({
     path: '/garden/topics/' + t.slug,
     title: t.name,
-    description: 'Notes on ' + t.name + ' from Hassan’s garden.',
+    description: 'Notes on ' + t.name + ' from my garden.',
     type: 'Garden',
   })),
   {
     path: '/contact',
     title: 'Contact',
-    description: 'Email Hassan or find him elsewhere.',
+    description: 'Let’s connect like it’s 1995.',
     type: 'Pages',
   },
   {
@@ -118,7 +118,7 @@ export const entries = [
   {
     path: '/colophon',
     title: 'Colophon',
-    description: 'The artwork, typefaces and sounds in this home.',
+    description: 'The artwork, typefaces and sounds in my home.',
     type: 'Pages',
   },
 ];

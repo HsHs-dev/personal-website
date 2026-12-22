@@ -6,7 +6,7 @@ export const site = 'Hassan’s Digital Space';
 const home = {
   title: site,
   description:
-    'A personal space for Hassan’s projects, books, and ideas—what he’s learning, making, reading, and following.',
+    'The things I make, the books I read, and the ideas I’m still thinking through.',
 };
 
 export function metadata(path: string, imageOrigin = origin) {

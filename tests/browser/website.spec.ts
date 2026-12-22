@@ -207,7 +207,7 @@ test('the library draws one book at a time out of its shelf, by scrolling, the k
   await last.click();
   await expect(title).toHaveText(lastTitle, { timeout: 5000 });
   // One shelf at a time: only its books, counted; the same button again shows them all.
-  for (const [name, shelf] of [['Reading', 'Reading it now'], ['Read', 'Read'], ['Want to read', 'Want to read']] as const) {
+  for (const [name, shelf] of [['Reading', 'Reading it now'], ['Read', 'Read'], ['Might read', 'Might read']] as const) {
     const button = page.getByRole('button', { name: new RegExp('^' + name + ' \\d') });
     const total = Number((await button.textContent())!.replace(/\D/g, ''));
     await button.click();
@@ -217,8 +217,8 @@ test('the library draws one book at a time out of its shelf, by scrolling, the k
     await expect(page.locator('.library-row li:not(.library-bookend):not(.library-plant):not(.is-away)')).toHaveCount(total);
     await expect(page.locator('.library-card dd').nth(1)).toHaveText(shelf);
   }
-  await page.getByRole('button', { name: /^Want to read \d/ }).click();
-  await expect(room).not.toContainText('Want to read');
+  await page.getByRole('button', { name: /^Might read \d/ }).click();
+  await expect(room).not.toContainText('Might read');
   // The book that is out opens its page (from the keyboard: it floats and eases, so a test's click could
   // land on it mid-move).
   await page.locator('.library-row li.is-current .library-book').focus();

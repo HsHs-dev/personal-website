@@ -261,8 +261,8 @@ function HallClock({ rect, away, onLook }: { rect: { left: number; top: number; 
     <button
       className="hall-clock"
       type="button"
-      aria-label={`The wall clock, showing Hassan’s time in Riyadh: ${time}. Take it down for a closer look`}
-      title="Hassan’s time"
+      aria-label={`The wall clock, showing my time in Riyadh: ${time}. Take it down for a closer look`}
+      title="My time in Riyadh"
       aria-haspopup="dialog"
       aria-expanded={away}
       style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height } as CSSProperties}

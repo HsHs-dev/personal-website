@@ -1,8 +1,8 @@
 export const rooms = [
-  { id: 'about', name: 'About', caption: 'About Hassan, a medical student with a passion for computer science.', number: '01' },
-  { id: 'work', name: 'Work', caption: 'Games, web applications, and systems projects by Hassan.', number: '02' },
-  { id: 'library', name: 'Library', caption: 'Fiction, design, and nonfiction on Hassan’s bookshelf.', number: '03' },
-  { id: 'garden', name: 'Garden', caption: 'Hassan’s notes on software and design.', number: '04' },
+  { id: 'about', name: 'About', caption: 'A self-taught computer scientist who is also studying medicine.', number: '01' },
+  { id: 'work', name: 'Work', caption: 'Things I’ve built: games, web apps and systems projects.', number: '02' },
+  { id: 'library', name: 'Library', caption: 'The books I’ve read, I’m reading, and might read.', number: '03' },
+  { id: 'garden', name: 'Garden', caption: 'My brain dump about learning and life.', number: '04' },
 ];
 export const projects = [
   { slug: 'memory-sequence', title: 'Memory Sequence', kind: 'Published application', category: 'Interfaces', tech: ['React', 'State machines', 'Web Audio'], description: 'A small game about paying attention. A sequence grows, one illuminated square at a time.', challenge: 'Coordinating playback, user input, and feedback without losing track of which state the game is in.', source: 'https://github.com/HsHs-dev/react-memory-game', live: 'https://hshs-dev.github.io/react-memory-game/', visual: 'memory' },

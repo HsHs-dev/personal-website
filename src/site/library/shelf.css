@@ -161,6 +161,7 @@
   .library-views { left: 12px; right: 64px; translate: none; justify-content: space-between; gap: 0; overflow-x: auto; scrollbar-width: none; }
   .library-views::-webkit-scrollbar { display: none; }
   .library-views button { gap: 4px; padding: 0 8px; font-size: 0.8rem; }
+  @media (max-width: 380px) { .library-views button { padding: 0 4px; font-size: 0.78rem; } }
   .library-views-rule, .library-views-long, .library-views kbd { display: none; }
   .library-views-short, .library-views-list { display: inline; }
   .library-views-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

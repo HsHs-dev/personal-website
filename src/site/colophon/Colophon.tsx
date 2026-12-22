@@ -58,7 +58,7 @@ export function Colophon() {
 
         <figure className="poster poster-polaroid" style={{ '--tilt': '4deg' } as CSSProperties}>
           <span className="poster-tape" aria-hidden="true" />
-          <img src="/brand/hall-face-384.webp" alt="Hassan’s pixel-art portrait" width="192" height="192" loading="lazy" />
+          <img src="/brand/hall-face-384.webp" alt="My pixel-art portrait" width="192" height="192" loading="lazy" />
           <figcaption>the architect<br /><span>Hassan Siddig Mahmoud, Riyadh</span></figcaption>
         </figure>
 
