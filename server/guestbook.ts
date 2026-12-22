@@ -130,7 +130,7 @@ export async function admin(request: Request, env: Env): Promise<string | null> 
 
 async function login(request: Request, env: Env) {
   const secret = password(env);
-  if (!secret) return fail(503, 'The back office has no password yet');
+  if (!secret) return fail(503, env.ADMIN_PASSWORD ? 'The back office password is shorter than 16 characters' : 'The back office has no password yet');
   const db = env.GUESTBOOK;
   const ip = await guest(request, env);
   const now = Date.now();
