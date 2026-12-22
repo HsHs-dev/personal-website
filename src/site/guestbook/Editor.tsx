@@ -540,7 +540,7 @@ export default function Editor() {
   return (
     <div className="gbe" data-paper={paper}>
       <header className="gbe-top">
-        <a className="gbe-back" href="/guestbook" aria-label="Back to the book" data-press="hi75-soft">← <span>The book</span></a>
+        <a className="gbe-back" href="/guestbook" aria-label="Back to the book" data-press="hi75-soft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5c2-1 4.5-1.2 7 0v14c-2.5-1.2-5-1-7 0z M19 5.5c-2-1-4.5-1.2-7 0v14c2.5-1.2 5-1 7 0z" /></svg><span>The book</span></a>
         <label className="gbe-name">
           <span className="visually-hidden">Your name</span>
           <input value={name} onChange={(e) => setName(e.target.value.slice(0, MAX_NAME))} placeholder="Your name" maxLength={MAX_NAME} autoComplete="nickname" spellCheck={false} dir="auto" />

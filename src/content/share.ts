@@ -1,6 +1,8 @@
 import gardenFiles from 'virtual:garden-files';
 import { books, garden, projects, rooms } from './house';
 import { kindNames, longDate, stageNames } from './gardenModel';
+// The home page's picture is a photograph of the hall itself (scripts/hall-card.mjs), not drawn here.
+import hallCard from './hall-card.json';
 
 /**
  * Link previews: the picture a page shows when its link is shared (WhatsApp, Telegram, iMessage, X…).
@@ -51,10 +53,11 @@ const card = (c: Omit<Card, 'image' | 'drawn' | 'alt'> & { alt?: string }): Card
 
 function build(): Card[] {
   const cards: Card[] = [
-    card({ path: '', palette: 'home', eyebrow: 'A personal website', title: site,
+    { ...card({ path: '', palette: 'home', eyebrow: 'A personal website', title: site,
       text: 'The things I make, the books I read, and the ideas I’m still thinking through.',
       picture: { kind: 'portrait' },
-      alt: 'My pixel portrait in a lit doorway, beside the name of my website, Hassan’s Digital Space.' }),
+      alt: 'My hall in afternoon light: four doors (About, Work, Library and Garden), the guest book on its lectern, a clock and a lamp, with my portrait and the name Hassan’s Digital Space.' }),
+      image: '/brand/hall-card.jpg?v=' + hallCard.v, drawn: false },
   ];
   for (const room of rooms) {
     const door = room.id as 'about' | 'work' | 'library' | 'garden';
