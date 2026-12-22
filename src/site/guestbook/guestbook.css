@@ -87,7 +87,6 @@
    along its top, all turned a little so both show. Hovered, it turns towards you; clicked, it faces
    you square before the cover swings open. */
 .gb-cover-body { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(-10deg) rotateY(28deg); transition: transform 420ms cubic-bezier(.3, .7, .3, 1); }
-.gb-cover:hover .gb-cover-body { transform: rotateX(-7deg) rotateY(18deg); }
 .gb-cover.is-settling .gb-cover-body { transform: none; transition-duration: 280ms; }
 .gb-cover-spine {
   position: absolute; top: 0; bottom: 0; left: 0; width: 36px; transform-origin: 0 50%; transform: rotateY(90deg);
@@ -134,7 +133,6 @@
 .gb-sign-here { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .gb-sign { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; background: var(--gb-leather); color: #fff1d8; text-decoration: none; font: 600 1.05rem/1 'Cormorant Garamond', Georgia, serif; letter-spacing: 0.04em; box-shadow: 0 4px 0 var(--gb-leather-dark), 0 8px 18px -6px rgb(40 20 5 / 0.5); transition: translate 120ms ease, box-shadow 120ms ease; }
 .gb-sign svg { width: 22px; height: 22px; }
-.gb-sign:hover { translate: 0 -2px; box-shadow: 0 6px 0 var(--gb-leather-dark), 0 12px 22px -6px rgb(40 20 5 / 0.5); }
 .gb-sign:active { translate: 0 3px; box-shadow: 0 1px 0 var(--gb-leather-dark); }
 .gb-sign:focus-visible { outline: 3px solid #b8892e; outline-offset: 3px; }
 .gb-sign--small { font-size: 0.95rem; padding: 8px 16px; margin-top: 16px; align-self: flex-start; }
@@ -165,14 +163,12 @@
 .gb-guest-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .gb-stamps { display: flex; gap: 8px; }
 .gb-stamp { position: relative; min-width: 40px; height: 36px; padding: 0 8px; border: 1.5px solid rgb(120 90 50 / 0.45); border-radius: 8px; background: rgb(255 255 255 / 0.4); color: #7a4a2a; font-family: inherit; font-weight: 600; font-size: 0.95rem; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: translate 120ms ease, background-color 160ms ease; }
-.gb-stamp:hover { translate: 0 -1px; background: rgb(255 255 255 / 0.7); }
 .gb-stamp[aria-pressed='true'] { background: #f3d6c6; border-color: #b3533a; color: #9e2b25; }
 .gb-stamp[aria-pressed='true'] span:first-child { animation: gb-stamped 360ms cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes gb-stamped { from { scale: 1.8; rotate: -12deg; opacity: 0.3; } }
 .gb-stamp-count { font-size: 0.78em; color: inherit; opacity: 0.8; }
 .gb-actions { display: flex; gap: 4px; flex-wrap: wrap; }
 .gb-actions button { min-height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: #5b4a33; font: inherit; font-size: 0.86em; cursor: pointer; }
-.gb-actions button:hover { background: rgb(120 90 50 / 0.12); }
 .gb-report { color: #8a7a68 !important; }
 .gb-reported { font-size: 0.86em; color: #6a7a5a; align-self: center; }
 .gb-report-form { position: absolute; left: 16px; right: 16px; bottom: 16px; padding: 16px; border-radius: 10px; background: #fffaf0; box-shadow: 0 10px 30px -10px rgb(40 20 5 / 0.5); display: grid; gap: 8px; }
@@ -189,7 +185,6 @@
 .gb-turns { display: flex; align-items: center; gap: 16px; margin-top: 48px; }
 .gb-turns button { min-width: 44px; min-height: 44px; padding: 0 16px; border: 1.5px solid rgb(255 236 200 / 0.35); border-radius: 999px; background: rgb(0 0 0 / 0.12); color: #fff0d2; font: inherit; cursor: pointer; }
 .gb-turns button:disabled { opacity: 0.35; cursor: default; }
-.gb-turns button:not(:disabled):hover { background: rgb(0 0 0 / 0.24); }
 .gb-folio { min-width: 120px; text-align: center; color: rgb(255 240 215 / 0.8); font: italic 1rem/1 'Cormorant Garamond', Georgia, serif; }
 @media (max-width: 520px) { .gb-turns button span { display: none; } }
 /* Clear of the house's corner (the little door and the light chain) on narrow screens. */
@@ -226,7 +221,6 @@
 /* Back to the book: a real key, leather with a gilt edge, like the toolbar's. */
 .gbe-back { min-height: 44px; min-width: 44px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px 0 12px; border-radius: 12px; background: rgb(243 230 204 / 0.08); box-shadow: inset 0 0 0 1px rgb(217 181 98 / 0.55), 0 2px 0 rgb(20 8 2 / 0.45); color: var(--gbe-cream); font: 600 0.95rem/1 'Bricolage Grotesque Variable', system-ui, sans-serif; text-decoration: none; transition: background-color 140ms ease, translate 120ms ease; }
 .gbe-back svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.gbe-back:hover { background: rgb(243 230 204 / 0.16); }
 .gbe-back:active { translate: 0 2px; box-shadow: inset 0 0 0 1px rgb(217 181 98 / 0.55); }
 .gbe-back:focus-visible { outline: 2px solid var(--gbe-gold); outline-offset: 2px; }
 .gbe-name { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; justify-content: center; }
@@ -235,10 +229,10 @@
 .gbe-name input::placeholder { color: rgb(255 255 255 / 0.4); }
 .gbe-was { font: 600 1.7rem/1.1 'Caveat Variable', cursive; color: rgb(255 247 230 / 0.75); white-space: nowrap; }
 .gbe-sign { min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: #d2ad5a; color: #2a1a08; font: 700 1rem/1 'Bricolage Grotesque Variable', system-ui, sans-serif; cursor: pointer; box-shadow: 0 3px 0 #8a6420; transition: translate 120ms ease, box-shadow 120ms ease; }
-.gbe-sign:hover:not(:disabled) { translate: 0 -1px; box-shadow: 0 4px 0 #8a6420; }
 .gbe-sign:active:not(:disabled) { translate: 0 2px; box-shadow: 0 1px 0 #8a6420; }
 .gbe-sign:disabled { opacity: 0.5; cursor: default; }
 .gbe-stage { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.gbe-stage:focus-visible { outline: 2px solid #d9b562; outline-offset: -4px; }
 .gbe-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gbe-empty { position: absolute; left: 50%; top: 40%; translate: -50% -50%; margin: 0; color: rgb(60 70 85 / 0.45); font: 600 1.6rem/1.2 'Caveat Variable', cursive; pointer-events: none; text-align: center; }
 .gbe[data-paper='black'] .gbe-empty { color: rgb(255 255 255 / 0.35); }
@@ -257,15 +251,13 @@
 .gbe-tool { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--gbe-cream); cursor: pointer; transition: background-color 140ms ease, translate 140ms ease, color 140ms ease }
 .gbe-tool svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .gbe-tool:nth-child(n + 7) { color: var(--gbe-cream) }
-.gbe-tool:hover:not(:disabled) { background: rgb(243 230 204 / 0.1) }
 .gbe-tool[aria-pressed='true'], .gbe-tool[aria-pressed='true']:hover:not(:disabled) { background: linear-gradient(160deg, #f3d98a, var(--gbe-gold) 45%, #b8892e); color: var(--gbe-ink-line); translate: 0 -2px; box-shadow: 0 2px 0 var(--gbe-gold-deep), inset 0 1px 0 rgb(255 248 220 / 0.7) }
 .gbe-tool:disabled { opacity: 0.35; cursor: default; }
 .gbe-tool:focus-visible { outline: 2px solid var(--gbe-gold); outline-offset: 2px }
 .gbe-colour span { width: 22px; height: 22px; border-radius: 50%; }
 .gbe-rule { flex: none; width: 1px; height: 24px; margin: 0 4px; background: rgb(217 181 98 / 0.35) }
 .gbe-zoom { position: fixed; z-index: 4; right: 12px; top: 72px; display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .07 0 0 0 0 .02 0 0 0 .45 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E"), linear-gradient(#4a2c1a, #3a2214); box-shadow: 0 0 0 1px rgb(217 181 98 / 0.45) }
-.gbe-zoom button { min-width: 40px; height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--gbe-cream); font: 600 0.85rem/1 system-ui, sans-serif; cursor: pointer }
-.gbe-zoom button:hover { background: rgb(243 230 204 / 0.1) }
+.gbe-zoom button { min-width: 40px; height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--gbe-cream); font: 600 0.85rem/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer }
 
 /* Panels open above the toolbar. */
 .gbe-panel { position: fixed; z-index: 5; left: 50%; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 72px); translate: -50% 0; width: min(440px, calc(100vw - 24px)); box-sizing: border-box; padding: 12px; border-radius: 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .07 0 0 0 0 .02 0 0 0 .45 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E"), linear-gradient(#4a2c1a, #3a2214); color: var(--gbe-cream); box-shadow: 0 0 0 1px rgb(217 181 98 / 0.5), 0 16px 40px -12px rgb(30 12 4 / 0.75) }
@@ -294,14 +286,18 @@
 .gbe-picture-bar { position: fixed; z-index: 4; left: 50%; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 72px); translate: -50% 0; display: flex; align-items: center; gap: 4px; max-width: calc(100vw - 24px); padding: 8px; border-radius: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .07 0 0 0 0 .02 0 0 0 .45 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E"), linear-gradient(#4a2c1a, #3a2214); box-shadow: 0 0 0 1px rgb(217 181 98 / 0.5), 0 12px 30px -10px rgb(30 12 4 / 0.7); overflow-x: auto }
 .gbe-picture-bar button { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--gbe-cream); font: inherit; font-size: 0.85rem; cursor: pointer }
 .gbe-picture-bar button[aria-pressed='true'] { background: rgb(217 181 98 / 0.28); color: #fff3d6 }
-.gbe-picture-bar button:hover { background: rgb(243 230 204 / 0.1) }
 .gbe-picture-bar input { min-width: 0; width: 14ch; min-height: 36px; padding: 0 8px; border: 1px solid rgb(243 230 204 / 0.22); border-radius: 8px; background: rgb(243 230 204 / 0.06); color: inherit; font: inherit; font-size: 0.85rem }
 .gbe-hint { padding: 0 8px; font-size: 0.8rem; color: rgb(243 230 204 / 0.7); white-space: nowrap }
-.gbe-notice { position: fixed; z-index: 6; left: 50%; top: 72px; translate: -50% 0; margin: 0; padding: 8px 16px; border-radius: 999px; background: #fff3d0; color: #3d2a10; font-size: 0.9rem; box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.5); cursor: pointer; }
+.gbe-notice:not([data-shown]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.gbe-notice[data-shown] { position: fixed; z-index: 6; left: 50%; top: 72px; translate: -50% 0; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 32px); box-sizing: border-box; padding: 4px 4px 4px 16px; border-radius: 999px; background: #fff3d0; color: #3d2a10; font-size: 0.9rem; box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.5); }
+.gbe-notice button { min-height: 32px; min-width: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: rgb(61 42 16 / 0.1); color: inherit; font: 600 0.85rem/1 inherit; cursor: pointer; }
+.gbe-notice .gbe-notice-close { padding: 0; background: none; }
 
 /* The last look before signing. */
-.gbe-sheet-backdrop { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; padding: 16px; background: rgb(20 14 10 / 0.6); }
-.gbe-sheet { width: min(600px, 100%); max-height: calc(100svh - 32px); overflow: auto; box-sizing: border-box; padding: 20px; border-radius: 16px; background: #fbf6ea; color: var(--gb-ink, #2c3440); display: grid; gap: 12px; box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.7); }
+.gbe-sheet-dialog { padding: 16px; border: 0; background: none; max-width: none; max-height: none; width: 100%; height: 100%; box-sizing: border-box; display: grid; place-items: center; overscroll-behavior: contain; }
+.gbe-sheet-dialog:not([open]) { display: none; }
+.gbe-sheet-dialog::backdrop { background: rgb(20 14 10 / 0.6); }
+.gbe-sheet { width: min(600px, 100%); max-height: calc(100svh - 32px); overflow: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 20px; border-radius: 16px; background: #fbf6ea; color: var(--gb-ink, #2c3440); display: grid; gap: 12px; box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.7); }
 .gbe-sheet-preview { width: 100%; height: auto; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); }
 .gbe-sheet .gbe-check input { accent-color: #9e2b25; }
 .gbe-turnstile { min-height: 64px; }
@@ -347,3 +343,23 @@
 .gba-login input { min-height: 44px; padding: 0 12px; border: 1px solid rgb(255 255 255 / 0.3); border-radius: 10px; background: rgb(255 255 255 / 0.08); color: inherit; font: inherit; }
 .gba-login button, .gba-signout { justify-self: start; min-height: 44px; padding: 0 20px; border: 1px solid #d2ad5a; border-radius: 12px; background: rgb(210 173 90 / 0.2); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .gba-signout { margin: 8px 0 16px; }
+
+/* iPhone zooms the whole page into any field under 16px. */
+@media (pointer: coarse) {
+  .gbe-picture-bar input, .gb-report-form select, .gbe-name input, .gba input { font-size: max(16px, 1em); }
+}
+
+
+/* Hover only where there is a pointer that hovers (no stuck states after a tap). */
+@media (hover: hover) {
+  .gb-cover:hover .gb-cover-body { transform: rotateX(-7deg) rotateY(18deg); }
+  .gb-sign:hover { translate: 0 -2px; box-shadow: 0 6px 0 var(--gb-leather-dark), 0 12px 22px -6px rgb(40 20 5 / 0.5); }
+  .gb-stamp:hover { translate: 0 -1px; background: rgb(255 255 255 / 0.7); }
+  .gb-actions button:hover { background: rgb(120 90 50 / 0.12); }
+  .gb-turns button:not(:disabled):hover { background: rgb(0 0 0 / 0.24); }
+  .gbe-back:hover { background: rgb(243 230 204 / 0.16); }
+  .gbe-sign:hover:not(:disabled) { translate: 0 -1px; box-shadow: 0 4px 0 #8a6420; }
+  .gbe-tool:hover:not(:disabled) { background: rgb(243 230 204 / 0.1) }
+  .gbe-zoom button:hover { background: rgb(243 230 204 / 0.1) }
+  .gbe-picture-bar button:hover { background: rgb(243 230 204 / 0.1) }
+}

@@ -134,6 +134,8 @@ export default function Editor() {
   const [writing, setWriting] = useState<{ x: number; y: number; index: number | null; text: string } | null>(null);
   const [signing, setSigning] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // A notice can offer to undo what was just done (clearing the page).
+  const [noticeUndo, setNoticeUndo] = useState(false);
   const [view, setViewState] = useState<View>({ scale: 1, x: 0, y: 0 });
   const viewRef = useRef(view);
   const pictures = useRef<Pictures>(new Map());
@@ -275,6 +277,30 @@ export default function Editor() {
       if (box && hits(box, x, y)) return i;
     }
     return null;
+  };
+
+  /** The middle of what is on screen, in page units. */
+  const centre = () => {
+    const box = stage.current!, v = viewRef.current;
+    return { x: (box.clientWidth / 2 - v.x) / v.scale, y: (box.clientHeight / 2 - v.y) / v.scale };
+  };
+  // The keyboard's way onto the page (focus it, then Enter): text, stickers and shapes go in the middle
+  // of the view; with the select tool, Enter picks each thing on the page in turn.
+  const onStageKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault();
+    const c = centre();
+    if (tool === 'text') setWriting({ x: c.x, y: c.y, index: null, text: '' });
+    else if (tool === 'sticker') commit((old) => { setSelected(old.length); return [...old, { type: 'sticker', t: now(), sticker, x: round(clamp(c.x)), y: round(clamp(c.y)), scale: 1, rotate: 0 }]; });
+    else if (tool === 'shape') {
+      const line = shape === 'line' || shape === 'arrow';
+      commit((old) => { setSelected(old.length); return [...old, { type: 'shape', t: now(), shape, color, size, fill, x1: round(c.x - 80), y1: round(c.y - (line ? 0 : 55)), x2: round(c.x + 80), y2: round(c.y + (line ? 0 : 55)) }]; });
+      setTool('select');
+    } else if (tool === 'select') {
+      const movable = items.map((it, i) => (itemBox(it, measure) ? i : -1)).filter((i) => i >= 0);
+      if (movable.length) setSelected(movable[(movable.indexOf(selected ?? -1) + 1) % movable.length]);
+    }
+    if (tool === 'sticker') setTool('select');
   };
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -437,8 +463,9 @@ export default function Editor() {
 
   // ---------- pictures ----------
   const addPicture = useCallback(async (file: Blob, at?: { x: number; y: number }) => {
-    if (items.filter((it) => it.type === 'image').length >= MAX_IMAGES) { setNotice(`A page can hold ${MAX_IMAGES} pictures.`); return; }
-    if (!file.type.startsWith('image/')) { setNotice('That isn’t a picture I can use (PNG, JPEG, WebP or GIF).'); return; }
+    if (items.filter((it) => it.type === 'image').length >= MAX_IMAGES) { setNoticeUndo(false); setNotice(`A page can hold ${MAX_IMAGES} pictures.`); return; }
+    if (!file.type.startsWith('image/')) { setNoticeUndo(false); setNotice('That isn’t a picture I can use (PNG, JPEG, WebP or GIF).'); return; }
+    setNoticeUndo(false);
     setNotice('Pasting the picture…');
     const out = await shrink(file);
     if (!out) { setNotice('That picture is too big to keep, even made smaller.'); return; }
@@ -496,6 +523,19 @@ export default function Editor() {
       if ((event.key === 'Delete' || event.key === 'Backspace') && selected !== null) { event.preventDefault(); commit((old) => old.filter((_, i) => i !== selected)); setSelected(null); return; }
       if (event.key === 'Escape') { setSelected(null); setPanel(null); return; }
       if (mod) return;
+      // Arrow keys: move what is selected (Shift: further), or else move around the page.
+      const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+      if (arrows[event.key]) {
+        event.preventDefault();
+        const [dx, dy] = arrows[event.key];
+        const step = (event.shiftKey ? 48 : 8) / viewRef.current.scale;
+        if (selected !== null) commit((old) => old.map((it, i) => (i === selected ? shifted(it, dx * step, dy * step) : it)));
+        else { const v = viewRef.current; setView({ ...v, x: v.x - dx * (event.shiftKey ? 240 : 60), y: v.y - dy * (event.shiftKey ? 240 : 60) }); }
+        return;
+      }
+      // With something selected: [ and ] turn it, , and . make it smaller and bigger.
+      if (selected !== null && (event.key === '[' || event.key === ']')) { event.preventDefault(); commit((old) => old.map((it, i) => (i === selected ? rotated(it, ('rotate' in it ? it.rotate : 0) + (event.key === '[' ? -15 : 15)) : it))); return; }
+      if (selected !== null && (event.key === ',' || event.key === '.')) { event.preventDefault(); commit((old) => old.map((it, i) => (i === selected ? scaled(it, event.key === ',' ? 1 / 1.1 : 1.1) : it))); return; }
       const keys: Record<string, Tool> = { p: 'pencil', n: 'pen', b: 'brush', m: 'marker', e: 'eraser', s: 'shape', t: 'text', k: 'sticker', v: 'select', h: 'hand' };
       const next = keys[event.key.toLowerCase()];
       if (next) { setTool(next); setSelected(null); }
@@ -520,11 +560,13 @@ export default function Editor() {
     width: selBox.w * view.scale + 16, height: selBox.h * view.scale + 16, rotate: `${selBox.rotate}deg`,
   } : undefined;
 
+  // Clearing needs no question first: it can be undone, right there in the notice.
   const clearAll = () => {
     if (!items.length) return;
-    if (!window.confirm('Clear the whole page? (You can undo it.)')) return;
     commit([]);
     setSelected(null);
+    setNotice('Page cleared.');
+    setNoticeUndo(true);
   };
 
   const pickTool = (next: Tool, opens?: typeof panel) => {
@@ -547,14 +589,18 @@ export default function Editor() {
           <span className="gbe-was" aria-hidden="true">was here</span>
         </label>
         <button type="button" className="gbe-sign" data-press="low-thumps" onClick={() => {
-          if (!cleanName(name)) { setNotice('Write your name first, up top.'); return; }
-          if (!items.length) { setNotice('The page is empty: draw something first.'); return; }
+          if (!cleanName(name)) { setNoticeUndo(false); setNotice('Write your name first, up top.'); return; }
+          if (!items.length) { setNoticeUndo(false); setNotice('The page is empty: draw something first.'); return; }
           setSelected(null); setSigning(true);
         }}>Sign</button>
       </header>
 
       <div
         ref={stage}
+        tabIndex={0}
+        aria-label="Your page"
+        aria-describedby="gbe-keys"
+        onKeyDown={onStageKey}
         className="gbe-stage"
         onPointerLeave={() => { if (ring.current) ring.current.style.opacity = '0'; }}
         style={{ cursor }}
@@ -572,6 +618,7 @@ export default function Editor() {
           if (it?.type === 'text') { setWriting({ x: it.x, y: it.y, index, text: it.text }); setSelected(null); }
         }}
       >
+        <p id="gbe-keys" className="visually-hidden">With the text, sticker or shape tool, press Enter to place one in the middle. With the select tool, Enter picks each thing in turn; arrow keys move it, square brackets turn it, comma and full stop resize it, Delete removes it. Without a selection, arrow keys move around the page.</p>
         <canvas ref={paperCanvas} aria-hidden="true" />
         {showRing && <div ref={ring} className="gbe-eraser-ring" style={{ width: sizes.eraser * view.scale, height: sizes.eraser * view.scale }} aria-hidden="true" />}
         <canvas ref={inkCanvas} role="img" aria-label={`Your page: ${items.length} ${items.length === 1 ? 'thing' : 'things'} on it`} />
@@ -594,7 +641,14 @@ export default function Editor() {
             onChange={(e) => setWriting({ ...writing, text: e.target.value })}
             onBlur={finishWriting}
             onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); (e.target as HTMLTextAreaElement).blur(); } }}
-            style={{ left: writing.x * view.scale + view.x, top: writing.y * view.scale + view.y, font: `${(writing.index !== null && items[writing.index]?.type === 'text' ? (items[writing.index] as Extract<Item, { type: 'text' }>).size : sizes.text) * view.scale}px ${fontFamily[writing.index !== null && items[writing.index]?.type === 'text' ? (items[writing.index] as Extract<Item, { type: 'text' }>).font : font]}`, color }}
+            style={(() => {
+              const editing = writing.index !== null && items[writing.index]?.type === 'text' ? (items[writing.index] as Extract<Item, { type: 'text' }>) : null;
+              const px = (editing ? editing.size : sizes.text) * view.scale;
+              // Never under 16px on screen (iPhone zooms the whole page into smaller fields): drawn at
+              // 16 and shrunk to its true size instead.
+              const k = px < 16 ? px / 16 : 1;
+              return { left: writing.x * view.scale + view.x, top: writing.y * view.scale + view.y, font: `${Math.max(16, px)}px ${fontFamily[editing ? editing.font : font]}`, color, transform: k < 1 ? `scale(${k})` : undefined, transformOrigin: '0 0' } as CSSProperties;
+            })()}
           />
         )}
       </div>
@@ -616,7 +670,16 @@ export default function Editor() {
         </div>
       )}
 
-      {notice && <p className="gbe-notice" role="status" onClick={() => setNotice(null)}>{notice}</p>}
+      {/* Always present (empty when quiet), so screen readers hear every new message. */}
+      <div className="gbe-notice" role="status" data-shown={notice ? '' : undefined}>
+        {notice && (
+          <>
+            <span>{notice}</span>
+            {noticeUndo && <button type="button" data-press="hi75-soft" onClick={() => { undo(); setNotice(null); setNoticeUndo(false); }}>Undo</button>}
+            <button type="button" className="gbe-notice-close" data-press="hi75-soft" aria-label="Dismiss the message" onClick={() => { setNotice(null); setNoticeUndo(false); }}>✕</button>
+          </>
+        )}
+      </div>
 
       {panel && (
         <div className={`gbe-panel gbe-panel--${panel}`} role="dialog" aria-label={panel}>
@@ -766,9 +829,18 @@ function SignSheet({ name, doc, pictures, blobs, onClose, onSigned }: { name: st
     }
   };
 
+  // A native dialog: the page behind goes inert, Escape closes it, focus comes back when it closes.
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = dialog.current!;
+    // React removes the dialog before this cleanup runs, so focus goes back to the trigger by hand.
+    const trigger = document.activeElement as HTMLElement | null;
+    d.showModal();
+    return () => { if (d.open) d.close(); trigger?.focus(); };
+  }, []);
   return (
-    <div className="gbe-sheet-backdrop" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-      <div className="gbe-sheet" role="dialog" aria-modal="true" aria-labelledby="gbe-sheet-title">
+    <dialog ref={dialog} className="gbe-sheet-dialog" aria-labelledby="gbe-sheet-title" onCancel={(e) => { e.preventDefault(); if (!busy) onClose(); }} onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+      <div className="gbe-sheet">
         <h2 id="gbe-sheet-title" className="gb-hand" dir="auto">{name} was here</h2>
         <canvas ref={preview} width={560} height={400} className="gbe-sheet-preview" aria-label="Your page, as it will look in the book" role="img" />
         <label className="gbe-check" data-press="hi75-soft"><input type="checkbox" checked={postmark} onChange={(e) => setPostmark(e.target.checked)} /> Add a postmark with my country</label>
@@ -780,6 +852,6 @@ function SignSheet({ name, doc, pictures, blobs, onClose, onSigned }: { name: st
           <button type="button" className="gbe-sign" data-press="low-thumps" onClick={() => void sign()} disabled={!token || busy}>{busy ? 'Signing…' : 'Sign the book'}</button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -208,7 +208,7 @@ async function sign(request: Request, env: Env) {
   if (length > MAX_DOC_BYTES + MAX_IMAGES * MAX_IMAGE_BYTES + MAX_THUMB_BYTES + 64_000) return fail(413, 'That page is too heavy');
   let form: FormData;
   try { form = await request.formData(); } catch { return fail(400, 'Could not read the page'); }
-  if (!(await human(form.get('turnstile'), request, env))) return fail(403, 'Please confirm you are a person and try again');
+  if (!(await human(form.get('turnstile'), request, env))) return fail(403, 'The person check didn’t pass. Tick the box again, then sign');
 
   const name = cleanName(form.get('name'));
   if (!name) return fail(400, 'Write your name (up to 40 characters)');
@@ -365,6 +365,6 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     return fail(404, 'Nothing here');
   } catch (error) {
     console.error('guestbook', error);
-    return fail(500, 'Something went wrong in the guest book');
+    return fail(500, 'The guest book couldn’t do that just now. Try again in a minute');
   }
 }
