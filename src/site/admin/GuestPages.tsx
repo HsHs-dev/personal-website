@@ -1,0 +1,60 @@
+import { useState } from 'react';
+import { countryName, guestNumber } from '../../guestbook/api';
+import type { Say } from './Admin';
+import { ago, exactly, type AdminPage, type Report } from './desk';
+
+type Filter = 'all' | 'reported' | 'hidden' | 'deleted';
+const filters: [Filter, string, (p: AdminPage) => boolean][] = [['all', 'In the book', (p) => !p.hidden && !p.deleted], ['reported', 'Reported', (p) => p.reports > 0 && !p.deleted], ['hidden', 'Hidden', (p) => p.hidden && !p.deleted], ['deleted', 'Deleted', (p) => !!p.deleted]];
+const reasons: Record<string, string> = { unkind: 'hateful or unkind', sexual: 'sexual or violent', private: 'private details', spam: 'spam', other: 'something else' };
+
+/** The guest book's pages, as they are now, with everything that can be done to one under it. */
+export function GuestPages({ pages, reports, act, say }: { pages: AdminPage[]; reports: Report[]; act: (path: string, body: unknown) => Promise<boolean>; say: Say }) {
+  const [filter, setFilter] = useState<Filter>(() => (pages.some(filters[1][2]) ? 'reported' : 'all'));
+  const [noting, setNoting] = useState<string | null>(null);
+  const shown = pages.filter(filters.find(([id]) => id === filter)![2]);
+  /** Every one of these can be taken back by its opposite. */
+  const change = async (p: AdminPage, action: string, words: string, back: string) => {
+    if (await act('pages/' + p.id, { action })) say(words, () => void act('pages/' + p.id, { action: back }));
+  };
+  if (!pages.length) return <p className="desk-empty">Nobody has signed the guest book yet.</p>;
+  return (
+    <div className="book">
+      <div className="desk-filters" role="group" aria-label="Which pages">
+        {filters.map(([id, name, keep]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{name} <span>{pages.filter(keep).length}</span></button>)}
+      </div>
+      {!shown.length && <p className="desk-empty">{filter === 'reported' ? 'Nothing reported. All good.' : 'None here.'}</p>}
+      <ul>
+        {shown.map((p) => (
+          <li key={p.id}>
+            <Picture page={p} />
+            <h2><bdi>{p.name}</bdi></h2>
+            <p>Guest {guestNumber(p.number)}, <time dateTime={new Date(p.created).toISOString()} title={exactly(p.created)}>{ago(p.created)}</time>{p.country && `, ${countryName(p.country)}`}</p>
+            {p.reports > 0 && <p className="book-reported">Reported {p.reports === 1 ? 'once' : `${p.reports} times`}: {[...new Set(reports.filter((r) => r.page === p.id).map((r) => reasons[r.reason] ?? r.reason))].join(', ')}{p.hidden && '. Hidden'}</p>}
+            {noting === p.id ? (
+              <form onSubmit={(event) => { event.preventDefault(); const reply = String(new FormData(event.currentTarget).get('reply') ?? ''); void act('pages/' + p.id, { action: 'reply', reply }).then((done) => { if (done) { setNoting(null); say(reply.trim() ? 'Your note is on the page' : 'Note taken off'); } }); }}>
+                <textarea name="reply" aria-label={`A note on ${p.name}’s page`} dir="auto" rows={3} maxLength={280} defaultValue={p.reply ?? ''} placeholder="A sticky note on their page" autoFocus />
+                <div className="book-do"><button type="submit" className="desk-main">Stick it on</button><button type="button" onClick={() => setNoting(null)}>Never mind</button></div>
+              </form>
+            ) : (
+              <>
+                {p.reply && <p className="book-note" dir="auto">{p.reply}</p>}
+                <div className="book-do">
+                  {!p.hidden && !p.deleted && <a href={`/guestbook/${p.id}`}>Open</a>}
+                  {!p.deleted && <button type="button" onClick={() => setNoting(p.id)}>{p.reply ? 'Edit note' : 'Leave a note'}</button>}
+                  {!p.deleted && (p.hidden || p.reports > 0) && <button type="button" onClick={() => void change(p, 'show', `${p.name}’s page is in the book`, 'hide')}>{p.hidden ? 'Put it back' : 'It’s fine'}</button>}
+                  {!p.deleted && !p.hidden && <button type="button" onClick={() => void change(p, 'hide', `${p.name}’s page is hidden`, 'show')}>Hide</button>}
+                  {p.deleted ? <button type="button" onClick={() => void change(p, 'restore', `${p.name}’s page is restored`, 'delete')}>Restore</button> : <button type="button" onClick={() => void change(p, 'delete', `${p.name}’s page is deleted`, 'restore')}>Delete</button>}
+                </div>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Picture({ page }: { page: AdminPage }) {
+  const [none, setNone] = useState(false);
+  return none ? <div className="book-picture">No picture</div> : <img className="book-picture" src={`/api/guestbook/admin/pages/${page.id}/thumb`} alt={`${page.name}’s page`} loading="lazy" onError={() => setNone(true)} />;
+}

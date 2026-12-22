@@ -11,6 +11,11 @@ export interface Env {
   ADMIN_PASSWORD?: string;
   /** Resend's key (a secret, allowed to send only): the postcards from the contact page become emails. */
   RESEND_API_KEY?: string;
+  /**
+   * Who answers from the back office are from, once Hassan has a domain of his own that Resend knows
+   * ("Hassan Siddig <hello@…>"). Without it Resend may write only to himself, so answers go through Gmail.
+   */
+  MAIL_FROM?: string;
   /** "1" only in local development: allows Cloudflare's test Turnstile keys. */
   GUESTBOOK_DEV?: string;
 }

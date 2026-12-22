@@ -2,8 +2,7 @@
  * /guestbook/<page>: one guest's page. The book (the prerendered /guestbook document) opens at it; the
  * page's own title and picture go into the document's head, so a shared link shows that guest's page
  * ("Saud was here", with their drawing) in WhatsApp, X and the rest.
- * /guestbook/sign has a document of its own; /guestbook/admin is the book's document too (the page
- * itself asks the server, which checks the back office's password cookie).
+ * /guestbook/sign has a document of its own; /guestbook/admin is where the back office used to be.
  */
 import type { Env } from '../../server/guestbook';
 
@@ -13,8 +12,9 @@ export const onRequestGet: PagesFunction<Env & Assets> = async ({ request, env, 
   const id = String(params.id);
   if (id === 'sign') return next();
   const url = new URL(request.url);
+  if (id === 'admin') return Response.redirect(new URL('/admin/', url).href, 301);
   const shell = await env.ASSETS.fetch(new URL('/guestbook/', url));
-  if (id === 'admin' || !/^[a-z0-9]{6,24}$/.test(id) || !env.GUESTBOOK) return new Response(shell.body, { status: id === 'admin' ? 200 : 404, headers: shell.headers });
+  if (!/^[a-z0-9]{6,24}$/.test(id) || !env.GUESTBOOK) return new Response(shell.body, { status: 404, headers: shell.headers });
   let row: { name: string; number: number; thumb_type: string | null } | null = null;
   try {
     row = await env.GUESTBOOK.prepare('SELECT name, number, thumb_type FROM pages WHERE id = ? AND hidden = 0 AND deleted IS NULL').bind(id).first();

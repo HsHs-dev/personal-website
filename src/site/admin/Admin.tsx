@@ -1,0 +1,95 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { ask, readDesk, type Desk } from './desk';
+import { GuestPages } from './GuestPages';
+import { History } from './History';
+import { Letters } from './Letters';
+import './admin.css';
+
+/**
+ * The back office, for Hassan only: /admin, behind his password (the server checks it, and keeps him
+ * signed in for a week in that browser). What comes through the letterbox is read and answered here,
+ * and the guest book is looked after.
+ */
+type Tab = 'letters' | 'guestbook' | 'history';
+export type Say = (words: string, undo?: () => void) => void;
+
+export default function Admin() {
+  const [desk, setDesk] = useState<Desk | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>(() => (typeof location !== 'undefined' && (location.hash === '#guestbook' || location.hash === '#history') ? (location.hash.slice(1) as Tab) : 'letters'));
+  const [note, setNote] = useState<{ words: string; undo?: () => void } | null>(null);
+  const noteTimer = useRef(0);
+
+  const say = useCallback<Say>((words, undo) => {
+    window.clearTimeout(noteTimer.current);
+    setNote({ words, undo });
+    noteTimer.current = window.setTimeout(() => setNote(null), undo ? 8000 : 4000);
+  }, []);
+  const refresh = useCallback(async () => {
+    try { setDesk(await readDesk()); setSignedOut(false); setError(null); }
+    catch (e) { if ((e as { status?: number }).status === 401) { setSignedOut(true); setDesk(null); } else setError((e as Error).message); }
+  }, []);
+  // Read when it opens, and again whenever he comes back to it.
+  useEffect(() => {
+    let last = 0;
+    const look = () => { if (!document.hidden && Date.now() - last > 15_000) { last = Date.now(); void refresh(); } };
+    const first = window.setTimeout(look);
+    document.addEventListener('visibilitychange', look); window.addEventListener('focus', look);
+    return () => { window.clearTimeout(first); document.removeEventListener('visibilitychange', look); window.removeEventListener('focus', look); };
+  }, [refresh]);
+
+  /** Something done on the server; what is on the desk follows. False if it didn't work. */
+  const act = useCallback(async (path: string, body: unknown) => {
+    try { await ask(path, body); await refresh(); return true; }
+    catch (e) { if ((e as { status?: number }).status === 401) { setSignedOut(true); setDesk(null); } else say((e as Error).message); return false; }
+  }, [refresh, say]);
+
+  const unread = desk?.letters.filter((l) => !l.seen).length ?? 0;
+  const waiting = desk?.pages.filter((p) => p.reports > 0 && !p.deleted).length ?? 0;
+  useEffect(() => { document.title = (unread ? `(${unread}) ` : '') + 'Back office · Hassan’s Digital Space'; }, [unread]);
+
+  if (signedOut) return <SignIn onIn={refresh} />;
+  const tabs: [Tab, string, number][] = [['letters', 'Letters', unread], ['guestbook', 'Guest book', waiting], ['history', 'History', 0]];
+  const open = (to: Tab) => { setTab(to); history.replaceState(history.state, '', to === 'letters' ? location.pathname : '#' + to); };
+  return (
+    <div className="desk">
+      <header className="desk-head">
+        <h1 tabIndex={-1}>Back office</h1>
+        <nav aria-label="Back office">
+          {tabs.map(([id, name, n]) => (
+            <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => open(id)}>{name}{n > 0 && <span className="desk-count">{n}<span className="visually-hidden">{id === 'letters' ? ' new' : ' reported'}</span></span>}</button>
+          ))}
+        </nav>
+        <button type="button" className="desk-out" onClick={() => void ask('logout', {}).catch(() => undefined).then(() => { setDesk(null); setSignedOut(true); })}>Sign out</button>
+      </header>
+      {error && <p className="desk-error" role="alert">{error} <button type="button" onClick={() => void refresh()}>Try again</button></p>}
+      {!desk ? !error && <p className="desk-wait">Fetching the post…</p>
+        : tab === 'letters' ? <Letters letters={desk.letters} canSend={desk.canSend} act={act} say={say} />
+        : tab === 'guestbook' ? <GuestPages pages={desk.pages} reports={desk.reports} act={act} say={say} />
+        : <History log={desk.log} />}
+      <div className="desk-note" role="status">{note && <p>{note.words}{note.undo && <button type="button" onClick={() => { note.undo!(); setNote(null); }}>Undo</button>}</p>}</div>
+    </div>
+  );
+}
+
+function SignIn({ onIn }: { onIn: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const password = String(new FormData(event.currentTarget).get('password') ?? '');
+    setBusy(true); setError(null);
+    try { await ask('login', { password }); await onIn(); } catch (e) { setError((e as Error).message); setBusy(false); }
+  };
+  return (
+    <form className="desk-door" onSubmit={(event) => void submit(event)}>
+      <h1 tabIndex={-1}>Back office</h1>
+      <p>Staff only, and the staff is me.</p>
+      <label>Password<input name="password" type="password" autoComplete="current-password" required autoFocus /></label>
+      <button type="submit" className="desk-main" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</button>
+      {error && <p className="desk-error" role="alert">{error}</p>}
+    </form>
+  );
+}

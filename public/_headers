@@ -8,6 +8,11 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Content-Security-Policy: frame-ancestors 'self'
 
+# The back office: in no search engine, and never kept by a cache.
+/admin/*
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
+
 # Built files carry a hash of their contents in their names, so they never change: keep them for a year.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

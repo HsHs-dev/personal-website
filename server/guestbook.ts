@@ -12,7 +12,7 @@
  *     that can undo it.
  * Guests are told apart by a salted hash of their address, never the address itself.
  */
-import { deleteMessage, listMessages } from './contact';
+import { actOnMessage, listMessages } from './contact';
 import { fail, fromHere, guest, HOUR, human, id, json, sitekey, type Env } from './visitor';
 import { cleanName, imagesOf, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_THUMB_BYTES, MAX_DOC_BYTES, validate, type Doc } from '../src/guestbook/doc';
 
@@ -135,10 +135,11 @@ async function one(pageId: string, env: Env) {
   return json({ ...summary(row, stamps), doc: JSON.parse(row.doc) }, 200, 'public, max-age=15');
 }
 
-async function thumb(pageId: string, env: Env) {
-  const row = await env.GUESTBOOK.prepare('SELECT thumb, thumb_type FROM pages WHERE id = ? AND hidden = 0 AND deleted IS NULL').bind(pageId).first<{ thumb: ArrayBuffer | number[] | null; thumb_type: string | null }>();
+/** A page's picture. In the back office (`any`) that of a hidden or deleted page too, kept by no cache. */
+async function thumb(pageId: string, env: Env, any = false) {
+  const row = await env.GUESTBOOK.prepare('SELECT thumb, thumb_type FROM pages WHERE id = ?' + (any ? '' : ' AND hidden = 0 AND deleted IS NULL')).bind(pageId).first<{ thumb: ArrayBuffer | number[] | null; thumb_type: string | null }>();
   if (!row?.thumb || !row.thumb_type) return fail(404, 'No picture');
-  return picture(toBuffer(row.thumb), row.thumb_type, 'public, max-age=300');
+  return picture(toBuffer(row.thumb), row.thumb_type, any ? 'private, no-store' : 'public, max-age=300');
 }
 
 async function image(imageId: string, env: Env) {
@@ -277,7 +278,7 @@ async function adminAct(pageId: string, request: Request, env: Env, actor: strin
   return json({ ok: true });
 }
 async function adminLog(env: Env) {
-  const { results } = await env.GUESTBOOK.prepare('SELECT * FROM modlog ORDER BY id DESC LIMIT 300').all();
+  const { results } = await env.GUESTBOOK.prepare('SELECT m.*, p.name FROM modlog m LEFT JOIN pages p ON p.id = m.page ORDER BY m.id DESC LIMIT 300').all();
   return json({ log: results });
 }
 
@@ -293,7 +294,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
   try {
     await ensure(env.GUESTBOOK);
-    const [a, b, c] = parts;
+    const [a, b, c, d] = parts;
     if (method === 'GET' && a === 'config' && !b) return json({ sitekey: sitekey(env) }, 200, 'public, max-age=300');
     if (method === 'GET' && a === 'pages' && !b) return list(url, env);
     if (method === 'GET' && a === 'pages' && b && !c) return one(b, env);
@@ -307,11 +308,14 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     if (a === 'admin') {
       const actor = await admin(request, env);
       if (!actor) return fail(401, 'Sign in first');
+      if (method === 'GET' && b === 'pages' && c && d === 'thumb') return thumb(c, env, true);
       if (method === 'GET' && b === 'pages') return adminList(env);
       if (method === 'POST' && b === 'pages' && c) return adminAct(c, request, env, actor);
       if (method === 'GET' && b === 'log') return adminLog(env);
       if (method === 'GET' && b === 'messages') return listMessages(env);
-      if (method === 'POST' && b === 'messages' && c) return deleteMessage(c, env);
+      if (method === 'POST' && b === 'messages' && c) {
+        return actOnMessage(c, request, env, (action, detail) => env.GUESTBOOK.prepare('INSERT INTO modlog (at, actor, action, page, detail) VALUES (?, ?, ?, ?, ?)').bind(Date.now(), actor, action, c, detail).run());
+      }
     }
     return fail(404, 'Nothing here');
   } catch (error) {

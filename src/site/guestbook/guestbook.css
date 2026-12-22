@@ -320,20 +320,6 @@
 }
 
 /* ---------- the back office ---------- */
-.gba { max-width: 900px; margin: 0 auto; padding: 32px 16px 64px; }
-.gba-error { padding: 12px 16px; border-radius: 12px; background: #fde2dc; color: #6b1a12; }
-.gba-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.gba-list li { display: grid; grid-template-columns: 120px 1fr; gap: 16px; padding: 12px; border-radius: 12px; background: rgb(255 255 255 / 0.08); }
-.gba-list li[data-state='hidden'] { background: rgb(255 200 80 / 0.16); }
-.gba-list li[data-state='deleted'] { opacity: 0.55; }
-.gba-list img { width: 120px; height: 90px; object-fit: contain; border-radius: 8px; background: #fbf6ea; }
-.gba-list p { margin: 4px 0 8px; }
-.gba-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.gba-actions a, .gba-actions button { min-height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid rgb(255 255 255 / 0.25); border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: none; }
-.gba-post { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
-.gba-post li { padding: 16px; border-radius: 10px; background: rgb(255 255 255 / 0.5); }
-.gba-post p { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.gba-log { font-size: 0.85rem; opacity: 0.85; }
 
 /* Under each pen, a swipe of what it will draw: the current ink, at that pen's weight. A cream rim keeps
    dark inks visible on the leather; the marker's is see-through, as its ink is. */
@@ -343,15 +329,10 @@
 /* The eraser's ring: exactly what it will rub out, a light circle with a dark rim (seen on any paper). */
 .gbe-eraser-ring { position: absolute; z-index: 2; left: 0; top: 0; margin: 0; border-radius: 50%; transform: translate(-50%, -50%); border: 1.5px solid rgb(40 28 18 / 0.75); background: rgb(255 255 255 / 0.18); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7); pointer-events: none; opacity: 0; transition: opacity 120ms ease; }
 .gbe-size--alone { margin-top: 0; }
-.gba-login { display: grid; gap: 12px; max-width: 360px; margin-top: 24px; }
-.gba-login label { display: grid; gap: 8px; font-weight: 600; }
-.gba-login input { min-height: 44px; padding: 0 12px; border: 1px solid rgb(255 255 255 / 0.3); border-radius: 10px; background: rgb(255 255 255 / 0.08); color: inherit; font: inherit; }
-.gba-login button, .gba-signout { justify-self: start; min-height: 44px; padding: 0 20px; border: 1px solid #d2ad5a; border-radius: 12px; background: rgb(210 173 90 / 0.2); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
-.gba-signout { margin: 8px 0 16px; }
 
 /* iPhone zooms the whole page into any field under 16px. */
 @media (pointer: coarse) {
-  .gbe-picture-bar input, .gbe-name input, .gba input { font-size: max(16px, 1em); }
+  .gbe-picture-bar input, .gbe-name input { font-size: max(16px, 1em); }
 }
 
 

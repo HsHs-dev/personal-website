@@ -8,14 +8,14 @@ import { installSoundListeners } from './site/sound';
 
 // The guest book's drawing desk and its admin page load only when visited (they carry the drawing tools).
 const GuestEditor = lazy(() => import('./site/guestbook/Editor'));
-const GuestAdmin = lazy(() => import('./site/guestbook/Admin'));
+const Admin = lazy(() => import('./site/admin/Admin'));
 /** A page of the guest book: /guestbook/<its id>. */
-const guestPage = (path: string) => /^\/guestbook\/[a-z0-9]{6,24}$/.test(path) && path !== '/guestbook/sign' && path !== '/guestbook/admin' ? path.slice(11) : null;
+const guestPage = (path: string) => /^\/guestbook\/[a-z0-9]{6,24}$/.test(path) && path !== '/guestbook/sign' ? path.slice(11) : null;
 
 /** Each room has its own atmosphere; the header and page take on the room's flavor. */
 function roomOf(path: string) {
   const first = path.split('/')[1] ?? '';
-  return ['about', 'work', 'library', 'garden', 'contact', 'colophon', 'guestbook'].includes(first) ? first : path ? 'other' : 'home';
+  return ['about', 'work', 'library', 'garden', 'contact', 'colophon', 'guestbook', 'admin'].includes(first) ? first : path ? 'other' : 'home';
 }
 
 export default function App({ initialPath }: { initialPath?: string } = {}) {
@@ -73,7 +73,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
       case '/colophon': return <Colophon />;
       case '/guestbook': return <GuestBook />;
       case '/guestbook/sign': return <Suspense fallback={<p className="gb-wait">Laying out the pens…</p>}><GuestEditor /></Suspense>;
-      case '/guestbook/admin': return <Suspense fallback={null}><GuestAdmin /></Suspense>;
+      case '/admin': return <Suspense fallback={null}><Admin /></Suspense>;
     }
     const guest = guestPage(path);
     if (guest) return <GuestBook key={guest} open={guest} />;
@@ -88,7 +88,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   }
 
   // An address with no page behind it: the 404, on the hall's own wall.
-  const lost = !!path && !entries.some((entry) => entry.path === path) && !guestPage(path) && path !== '/guestbook/admin';
+  const lost = !!path && !entries.some((entry) => entry.path === path) && !guestPage(path) && path !== '/admin';
   const room = lost ? 'lost' : roomOf(path);
   return (
     <div className="site" data-room={room}>
@@ -99,7 +99,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
         </main>
       )}
       {path && (
-        <main ref={main} key={place.url} id="content" className={lost || path === '/about' || path === '/library' || path === '/colophon' || path.startsWith('/guestbook') ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
+        <main ref={main} key={place.url} id="content" className={lost || path === '/about' || path === '/library' || path === '/colophon' || path.startsWith('/guestbook') || path === '/admin' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
           {page()}
         </main>
       )}

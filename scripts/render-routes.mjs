@@ -91,6 +91,8 @@ try {
   for (const path of routes)
     await render(App, metadata, path, join(dist, path.slice(1), 'index.html'));
   await render(App, metadata, '/404', join(dist, '404.html'));
+  // Hassan's own page: a document of its own, in no list (not the sitemap, the search or the share cards).
+  await render(App, metadata, '/admin', join(dist, 'admin', 'index.html'));
   const urls = routes.map(
     (path) => '<url><loc>' + escape(metadata(path).canonical) + '</loc></url>',
   );

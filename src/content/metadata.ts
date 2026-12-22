@@ -11,8 +11,8 @@ const home = {
 
 export function metadata(path: string, imageOrigin = origin) {
   const entry = path ? entries.find((e) => e.path === path) : home;
-  const title = path ? (entry?.title ?? 'Page not found') + ' · ' + site : site;
-  const description = entry?.description ?? 'This page could not be found.';
+  const title = path ? (entry?.title ?? (path === '/admin' ? 'Back office' : 'Page not found')) + ' · ' + site : site;
+  const description = entry?.description ?? (path === '/admin' ? 'For Hassan only.' : 'This page could not be found.');
   const url = origin + (path || '') + '/';
   const card = cardFor(path);
   const image = new URL(card.image, imageOrigin).href;

@@ -8,7 +8,7 @@
  */
 import { countryName, findStamp, smallPicture } from '../src/site/contact/stamps';
 import { MAX_EMAIL, MAX_MESSAGE, checkCard, type Card } from '../src/site/contact/card';
-import { fail, fromHere, guest, HOUR, human, id, json, sitekey, type Env } from './visitor';
+import { fail, fromHere, guest, hash, HOUR, human, id, json, sitekey, type Env } from './visitor';
 
 const HASSAN = 'officialhassansmail@gmail.com', SITE = 'https://hshsdev.pages.dev';
 
@@ -16,23 +16,28 @@ let ready: Promise<unknown> | null = null;
 const ensure = (db: D1Database) => (ready ??= db.batch([
   db.prepare('CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT, message TEXT NOT NULL, stamp TEXT NOT NULL, country TEXT, ip TEXT NOT NULL, created INTEGER NOT NULL, mailed INTEGER NOT NULL DEFAULT 0)'),
   db.prepare('CREATE INDEX IF NOT EXISTS messages_ip ON messages(ip, created)'),
-]).catch((e) => { ready = null; throw e; }));
+]).then(async () => {
+  // What came later: when a letter was read, and what was answered.
+  const { results } = await db.prepare("SELECT name FROM pragma_table_info('messages')").all<{ name: string }>();
+  const has = new Set(results.map((r) => r.name));
+  for (const column of ['seen INTEGER', 'answered INTEGER', 'answer TEXT']) if (!has.has(column.split(' ')[0])) await db.prepare('ALTER TABLE messages ADD COLUMN ' + column).run();
+}).catch((e) => { ready = null; throw e; }));
 
 const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 /** The card as an email. Everything a visitor wrote goes in as text, never as markup. */
-export function letter(card: Card, country: string | null) {
+export function letter(card: Card, country: string | null, key = '') {
   const from = country ? `${card.name}, ${countryName(country)}` : card.name, stamp = findStamp(card.stamp);
   const about = stamp ? `The stamp: ${stamp.name}, ${countryName(stamp.country)}, ${stamp.year}` : '';
-  const answer = card.email ? 'Reply to this email and it goes to them: ' + card.email : 'They left no address, so there is no way to write back.';
+  const answer = card.email ? 'Reply to this email and it goes to them: ' + card.email : 'They left no address, so there is no way to write back.', desk = `${SITE}/admin/${key ? '#' + key : ''}`;
   const first = card.message.replace(/\s+/g, ' ').trim();
   return {
     from: 'Hassan’s letterbox <onboarding@resend.dev>',
     to: [HASSAN],
     ...(card.email ? { reply_to: card.email } : {}),
     subject: `Letter from ${card.name}: ${first.length > 60 ? first.slice(0, 59).trimEnd() + '…' : first}`,
-    text: `${card.message}\n\n${from}${about ? '\n\n' + about : ''}\n\n${answer}`,
-    html: `<div style="max-width:560px;padding:24px;background:#f7f0df;color:#1f3a6b;font:18px/1.6 Georgia,serif"><p dir="auto" style="margin:0 0 24px;white-space:pre-wrap">${escape(card.message)}</p><p dir="auto" style="margin:0">${escape(from)}</p>${stamp ? `<p style="margin:24px 0 0"><img src="${SITE}${smallPicture(stamp.id)}" alt="" width="96"><br><small>${escape(about)}</small></p>` : ''}</div><p style="max-width:560px;color:#666;font:14px/1.5 Arial,sans-serif">${escape(answer)}</p>`,
+    text: `${card.message}\n\n${from}${about ? '\n\n' + about : ''}\n\n${answer}\n\nIn the back office: ${desk}`,
+    html: `<div style="max-width:560px;padding:24px;background:#f7f0df;color:#1f3a6b;font:18px/1.6 Georgia,serif"><p dir="auto" style="margin:0 0 24px;white-space:pre-wrap">${escape(card.message)}</p><p dir="auto" style="margin:0">${escape(from)}</p>${stamp ? `<p style="margin:24px 0 0"><img src="${SITE}${smallPicture(stamp.id)}" alt="" width="96"><br><small>${escape(about)}</small></p>` : ''}</div><p style="max-width:560px;color:#666;font:14px/1.5 Arial,sans-serif">${escape(answer)}<br><a href="${desk}">Open it in the back office</a></p>`,
   };
 }
 
@@ -43,7 +48,7 @@ async function mail(card: Card, country: string | null, key: string, env: Env): 
       method: 'POST',
       // (The same letter sent twice by a shaky connection is one email.)
       headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json', 'idempotency-key': 'card-' + key },
-      body: JSON.stringify(letter(card, country)),
+      body: JSON.stringify(letter(card, country, key)),
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) console.error('letterbox: the email was refused', res.status, (await res.text()).slice(0, 300));
@@ -95,14 +100,48 @@ export async function handleContact(request: Request, env: Env): Promise<Respons
 }
 
 // ---------- the back office (its routes, and the password in front of them, are in guestbook.ts) ----------
+const canSend = (env: Env) => !!(env.RESEND_API_KEY && env.MAIL_FROM);
 export async function listMessages(env: Env) {
   await ensure(env.GUESTBOOK);
-  const { results } = await env.GUESTBOOK.prepare('SELECT id, name, email, message, stamp, country, created, mailed FROM messages ORDER BY created DESC LIMIT 200').all();
-  return json({ messages: results });
-}
-export async function deleteMessage(key: string, env: Env) {
-  await ensure(env.GUESTBOOK);
-  const done = await env.GUESTBOOK.prepare('DELETE FROM messages WHERE id = ?').bind(key).run();
-  return done.meta.changes ? json({ ok: true }) : fail(404, 'No such letter');
+  const { results } = await env.GUESTBOOK.prepare('SELECT id, name, email, message, stamp, country, created, mailed, seen, answered, answer FROM messages ORDER BY created DESC LIMIT 500').all();
+  return json({ messages: results, canSend: canSend(env) });
 }
 
+const MAX_ANSWER = 10_000;
+/**
+ * One letter: seen, unseen, delete, or answer. With `send` the answer is emailed from here (it needs
+ * MAIL_FROM); without, Hassan sent it himself from Gmail and it is only written down.
+ */
+export async function actOnMessage(key: string, request: Request, env: Env, note: (action: string, detail: string) => Promise<unknown>) {
+  await ensure(env.GUESTBOOK);
+  const body = (await request.json().catch(() => null)) as { action?: string; text?: string; send?: boolean } | null;
+  const db = env.GUESTBOOK, now = Date.now();
+  const row = await db.prepare('SELECT name, email, message FROM messages WHERE id = ?').bind(key).first<{ name: string; email: string | null; message: string }>();
+  if (!row) return fail(404, 'No such letter');
+  switch (body?.action) {
+    case 'seen': await db.prepare('UPDATE messages SET seen = COALESCE(seen, ?) WHERE id = ?').bind(now, key).run(); break;
+    case 'unseen': await db.prepare('UPDATE messages SET seen = NULL WHERE id = ?').bind(key).run(); break;
+    case 'delete': await db.prepare('DELETE FROM messages WHERE id = ?').bind(key).run(); await note('letter:delete', row.name); break;
+    case 'answer': {
+      const text = typeof body.text === 'string' ? body.text.replace(/\r\n?/g, '\n').trim() : '';
+      if (!text) return fail(400, 'The answer is still empty');
+      if (text.length > MAX_ANSWER) return fail(413, 'That answer is too long');
+      if (body.send) {
+        if (!canSend(env)) return fail(503, 'Answers can’t be sent from here yet');
+        if (!row.email) return fail(400, 'They left no address');
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json', 'idempotency-key': `answer-${key}-${await hash(text)}` },
+          body: JSON.stringify({ from: env.MAIL_FROM, to: [row.email], reply_to: HASSAN, bcc: [HASSAN], subject: 'Re: your letter', text: `${text}\n\n${row.message.split('\n').map((l) => '> ' + l).join('\n')}` }),
+          signal: AbortSignal.timeout(10_000),
+        }).catch(() => null);
+        if (!res?.ok) { console.error('letterbox: an answer was refused', res?.status); return fail(502, 'The answer didn’t go. It is still here: try again in a minute'); }
+      }
+      await db.prepare('UPDATE messages SET answered = ?, answer = ?, seen = COALESCE(seen, ?) WHERE id = ?').bind(now, text, now, key).run();
+      await note('letter:answer', row.name);
+      break;
+    }
+    default: return fail(400, 'Unknown action');
+  }
+  return json({ ok: true, at: now });
+}
