@@ -136,13 +136,10 @@ export async function createDoorScene(options: SceneOptions) {
     // a task of its own.
     await breathe();
     const side = createSideWall(scene);
-    // The guest book's lectern, right of the Garden door, with a soft contact shadow of its own.
+    // The guest book's lectern, right of the Garden door (it brings its own soft shadows).
     const lectern = createLectern();
     scene.add(lectern.group);
-    const lecternContact = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.7), contactMaterial);
-    lecternContact.renderOrder = -1;
-    scene.add(lecternContact);
-    return { wall, light, contacts, landing, gobo, side, lamp: side.lampLight, lectern, lecternContact };
+    return { wall, light, contacts, landing, gobo, side, lamp: side.lampLight, lectern };
   })() : null;
 
   // Ambient occlusion in the hall: the creases where things meet the wall, the floor and each other.
@@ -352,6 +349,9 @@ export async function createDoorScene(options: SceneOptions) {
     mini.add(group);
     group.position.set(0, 0, 0);
     group.visible = true;
+    // On the page's floor there is no wall behind it: no shade on one.
+    const shade = group.getObjectByName('lectern-wall-shade');
+    if (shade) shade.visible = false;
     group.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(group), size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
     const tall = size.y * 1.08, wide = Math.max(size.x * 1.12, tall * 0.72);
@@ -377,6 +377,7 @@ export async function createDoorScene(options: SceneOptions) {
       r.dispose();
       r.forceContextLoss();
       parent?.add(group);
+      if (shade) shade.visible = true;
       group.position.copy(at);
       group.visible = shown;
       group.updateMatrixWorld(true);
@@ -497,11 +498,11 @@ export async function createDoorScene(options: SceneOptions) {
       };
       // The lectern stands against the back wall right of the last door, in a row only: stacked, the
       // doors fill the wall and the page puts a picture of it on the floor instead.
-      const { lectern, lecternContact } = hallParts;
-      lectern.group.visible = lecternContact.visible = !grid;
+      const { lectern } = hallParts;
+      lectern.group.visible = !grid;
       if (!grid) {
-        lectern.group.position.set(Math.max(...xs) + 1.8, 0, -0.72);
-        lecternContact.position.set(lectern.group.position.x + 0.12, -0.42, 0.45);
+        lectern.group.position.set(Math.max(...xs) + 1.82, 0, -0.8);
+        lectern.setWall(hallParts.wall.position.z);
         lectern.group.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(lectern.group);
         const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => toScreen(new THREE.Vector3(n & 1 ? box.max.x : box.min.x, n & 2 ? box.max.y : box.min.y, n & 4 ? box.max.z : box.min.z)));

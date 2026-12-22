@@ -522,7 +522,7 @@ export default function Editor() {
   return (
     <div className="gbe" data-paper={paper}>
       <header className="gbe-top">
-        <a className="gbe-back" href="/guestbook" aria-label="Back to the book">← <span>The book</span></a>
+        <a className="gbe-back" href="/guestbook" aria-label="Back to the book" data-press="hi75-soft">← <span>The book</span></a>
         <label className="gbe-name">
           <span className="visually-hidden">Your name</span>
           <input value={name} onChange={(e) => setName(e.target.value.slice(0, MAX_NAME))} placeholder="Your name" maxLength={MAX_NAME} autoComplete="nickname" spellCheck={false} dir="auto" />
@@ -582,17 +582,17 @@ export default function Editor() {
       {sel?.type === 'image' && (
         <div className="gbe-picture-bar" role="group" aria-label="This picture">
           {(['polaroid', 'tape', 'plain'] as Frame[]).map((f) => (
-            <button key={f} type="button" aria-pressed={sel.frame === f} onClick={() => commit((old) => old.map((it, i) => (i === selected && it.type === 'image' ? { ...it, frame: f } : it)))}>{f === 'polaroid' ? 'Polaroid' : f === 'tape' ? 'Taped' : 'Plain'}</button>
+            <button key={f} type="button" data-press="hi75-soft" aria-pressed={sel.frame === f} onClick={() => commit((old) => old.map((it, i) => (i === selected && it.type === 'image' ? { ...it, frame: f } : it)))}>{f === 'polaroid' ? 'Polaroid' : f === 'tape' ? 'Taped' : 'Plain'}</button>
           ))}
           <input placeholder="Caption" maxLength={80} value={sel.caption} onChange={(e) => { const caption = e.target.value; setItems((old) => old.map((it, i) => (i === selected && it.type === 'image' ? { ...it, caption } : it))); }} aria-label="Caption" dir="auto" />
-          <button type="button" onClick={() => { commit((old) => old.filter((_, i) => i !== selected)); setSelected(null); }}>Remove</button>
+          <button type="button" data-press="hi75-soft" onClick={() => { commit((old) => old.filter((_, i) => i !== selected)); setSelected(null); }}>Remove</button>
         </div>
       )}
       {sel && sel.type !== 'image' && (
         <div className="gbe-picture-bar" role="group" aria-label="This thing">
           <span className="gbe-hint">Drag to move · corner to resize{sel.type !== 'shape' ? ' · top to turn' : ''}</span>
-          <button type="button" onClick={() => { commit((old) => [...old.filter((_, i) => i !== selected), old[selected!]]); setSelected(items.length - 1); }}>To the front</button>
-          <button type="button" onClick={() => { commit((old) => old.filter((_, i) => i !== selected)); setSelected(null); }}>Remove</button>
+          <button type="button" data-press="hi75-soft" onClick={() => { commit((old) => [...old.filter((_, i) => i !== selected), old[selected!]]); setSelected(items.length - 1); }}>To the front</button>
+          <button type="button" data-press="hi75-soft" onClick={() => { commit((old) => old.filter((_, i) => i !== selected)); setSelected(null); }}>Remove</button>
         </div>
       )}
 
@@ -603,28 +603,28 @@ export default function Editor() {
           {panel === 'colour' && (
             <>
               <div className="gbe-swatches">
-                {HOUSE_COLOURS.map((c) => <button key={c} type="button" className="gbe-swatch" style={{ background: c }} aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)} />)}
-                <label className="gbe-swatch gbe-swatch--custom" aria-label="Any colour"><input type="color" value={color} onChange={(e) => setColor(e.target.value)} /></label>
+                {HOUSE_COLOURS.map((c) => <button key={c} type="button" data-press="hi75-soft" className="gbe-swatch" style={{ background: c }} aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)} />)}
+                <label className="gbe-swatch gbe-swatch--custom" aria-label="Any colour" data-press="hi75-soft"><input type="color" value={color} onChange={(e) => setColor(e.target.value)} /></label>
               </div>
               <label className="gbe-size">Size <input type="range" min={1} max={tool === 'text' ? 200 : 80} value={size} onChange={(e) => setSizes((s) => ({ ...s, [tool]: Number(e.target.value) }))} /><span>{size}</span></label>
             </>
           )}
           {panel === 'shape' && (
             <div className="gbe-choices">
-              {shapeKinds.map((k) => <button key={k} type="button" aria-pressed={shape === k} onClick={() => setShape(k)}>{SHAPE_NAMES[k]}</button>)}
-              <label className="gbe-check"><input type="checkbox" checked={fill} onChange={(e) => setFill(e.target.checked)} /> Filled</label>
+              {shapeKinds.map((k) => <button key={k} type="button" data-press="hi75-soft" aria-pressed={shape === k} onClick={() => setShape(k)}>{SHAPE_NAMES[k]}</button>)}
+              <label className="gbe-check" data-press="hi75-soft"><input type="checkbox" checked={fill} onChange={(e) => setFill(e.target.checked)} /> Filled</label>
             </div>
           )}
           {panel === 'text' && (
             <div className="gbe-choices gbe-choices--fonts">
-              {fonts.map((f) => <button key={f} type="button" aria-pressed={font === f} style={{ fontFamily: fontFamily[f] }} onClick={() => setFont(f)}>{FONT_NAMES[f]}</button>)}
+              {fonts.map((f) => <button key={f} type="button" data-press="hi75-soft" aria-pressed={font === f} style={{ fontFamily: fontFamily[f] }} onClick={() => setFont(f)}>{FONT_NAMES[f]}</button>)}
               <label className="gbe-size">Size <input type="range" min={12} max={200} value={sizes.text} onChange={(e) => setSizes((s) => ({ ...s, text: Number(e.target.value) }))} /></label>
             </div>
           )}
           {panel === 'sticker' && (
             <div className="gbe-sticker-sheet">
               {stickers.map((s) => (
-                <button key={s} type="button" aria-pressed={sticker === s} aria-label={stickerNames[s]} onClick={() => { setSticker(s); setPanel(null); }}>
+                <button key={s} type="button" data-press="hi75-soft" aria-pressed={sticker === s} aria-label={stickerNames[s]} onClick={() => { setSticker(s); setPanel(null); }}>
                   <img src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(stickerArt[s])} alt="" />
                 </button>
               ))}
@@ -632,8 +632,8 @@ export default function Editor() {
           )}
           {panel === 'paper' && (
             <div className="gbe-choices">
-              {papers.map((p) => <button key={p} type="button" aria-pressed={paper === p} className={`gbe-paper-chip gbe-paper-chip--${p}`} onClick={() => { setPaper(p); if ((p === 'black') !== (paper === 'black')) setColor(p === 'black' ? '#ffffff' : '#2c3440'); }}>{PAPER_NAMES[p]}</button>)}
-              <label className="gbe-check"><input type="checkbox" checked={frame} onChange={(e) => setFrame(e.target.checked)} /> Self-portrait frame</label>
+              {papers.map((p) => <button key={p} type="button" data-press="hi75-soft" aria-pressed={paper === p} className={`gbe-paper-chip gbe-paper-chip--${p}`} onClick={() => { setPaper(p); if ((p === 'black') !== (paper === 'black')) setColor(p === 'black' ? '#ffffff' : '#2c3440'); }}>{PAPER_NAMES[p]}</button>)}
+              <label className="gbe-check" data-press="hi75-soft"><input type="checkbox" checked={frame} onChange={(e) => setFrame(e.target.checked)} /> Self-portrait frame</label>
             </div>
           )}
         </div>
@@ -646,7 +646,7 @@ export default function Editor() {
         <ToolButton label="Marker (M)" on={tool === 'marker'} onClick={() => pickTool('marker', 'colour')}><path d="M14 4l6 6-9 9H5v-6z M4 21h8" /></ToolButton>
         <ToolButton label="Eraser (E)" on={tool === 'eraser'} onClick={() => pickTool('eraser', 'colour')}><path d="M9 20l-5-5 10-10 6 6-9 9z M20 20H9 M7 11l6 6" /></ToolButton>
         <span className="gbe-rule" aria-hidden="true" />
-        <button type="button" className="gbe-tool gbe-colour" aria-label={`Colour and size (now ${color})`} aria-expanded={panel === 'colour'} onClick={() => setPanel((p) => (p === 'colour' ? null : 'colour'))}><span style={{ background: color, boxShadow: `0 0 0 2px ${inkOnPaper === '#f4efe4' ? '#555' : '#fff'}` }} /></button>
+        <button type="button" data-press="hi75-soft" className="gbe-tool gbe-colour" aria-label={`Colour and size (now ${color})`} aria-expanded={panel === 'colour'} onClick={() => setPanel((p) => (p === 'colour' ? null : 'colour'))}><span style={{ background: color, boxShadow: `0 0 0 2px ${inkOnPaper === '#f4efe4' ? '#555' : '#fff'}` }} /></button>
         <ToolButton label="Shapes (S)" on={tool === 'shape'} onClick={() => pickTool('shape', 'shape')}><path d="M4 4h7v7H4z M17.5 7.5m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0 M4 20l7-6 M14 20h7l-3.5-6z" /></ToolButton>
         <ToolButton label="Text (T)" on={tool === 'text'} onClick={() => pickTool('text', 'text')}><path d="M5 6V4h14v2 M12 4v16 M9 20h6" /></ToolButton>
         <ToolButton label="Stickers (K)" on={tool === 'sticker'} onClick={() => pickTool('sticker', 'sticker')}><path d="M4 4h16v10l-6 6H4z M14 20v-6h6" /></ToolButton>
@@ -658,12 +658,12 @@ export default function Editor() {
         <span className="gbe-rule" aria-hidden="true" />
         <ToolButton label="Undo (Ctrl Z)" on={false} disabled={!past.length} onClick={undo}><path d="M9 7L4 12l5 5 M4 12h11a5 5 0 0 1 0 10h-3" /></ToolButton>
         <ToolButton label="Redo (Ctrl Shift Z)" on={false} disabled={!future.length} onClick={redo}><path d="M15 7l5 5-5 5 M20 12H9a5 5 0 0 0 0 10h3" /></ToolButton>
-        <ToolButton label="Clear the page" on={false} disabled={!items.length} onClick={clearAll}><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6" /></ToolButton>
+        <ToolButton label="Clear the page" press="low-thumps" on={false} disabled={!items.length} onClick={clearAll}><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6" /></ToolButton>
       </nav>
       <div className="gbe-zoom" role="group" aria-label="Zoom">
-        <button type="button" aria-label="Zoom out" onClick={() => { const b = stage.current!; zoomAt(1 / 1.25, b.clientWidth / 2, b.clientHeight / 2); }}>−</button>
-        <button type="button" onClick={fit} aria-label="Fit the page on screen">{Math.round(view.scale * 100)}%</button>
-        <button type="button" aria-label="Zoom in" onClick={() => { const b = stage.current!; zoomAt(1.25, b.clientWidth / 2, b.clientHeight / 2); }}>+</button>
+        <button type="button" data-press="hi75-soft" aria-label="Zoom out" onClick={() => { const b = stage.current!; zoomAt(1 / 1.25, b.clientWidth / 2, b.clientHeight / 2); }}>−</button>
+        <button type="button" data-press="hi75-soft" onClick={fit} aria-label="Fit the page on screen">{Math.round(view.scale * 100)}%</button>
+        <button type="button" data-press="hi75-soft" aria-label="Zoom in" onClick={() => { const b = stage.current!; zoomAt(1.25, b.clientWidth / 2, b.clientHeight / 2); }}>+</button>
       </div>
       <input ref={filePicker} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void addPicture(f); e.target.value = ''; }} />
 
@@ -672,9 +672,9 @@ export default function Editor() {
   );
 }
 
-function ToolButton({ label, on, onClick, disabled, children }: { label: string; on: boolean; onClick: () => void; disabled?: boolean; children: ReactNode }) {
+function ToolButton({ label, on, onClick, disabled, children, press = 'hi75-soft' }: { label: string; on: boolean; onClick: () => void; disabled?: boolean; children: ReactNode; press?: 'hi75-soft' | 'low-thumps' }) {
   return (
-    <button type="button" className="gbe-tool" aria-label={label} title={label} aria-pressed={on} onClick={onClick} disabled={disabled}>
+    <button type="button" data-press={press} className="gbe-tool" aria-label={label} title={label} aria-pressed={on} onClick={onClick} disabled={disabled}>
       <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>
     </button>
   );
@@ -747,13 +747,13 @@ function SignSheet({ name, doc, pictures, blobs, onClose, onSigned }: { name: st
       <div className="gbe-sheet" role="dialog" aria-modal="true" aria-labelledby="gbe-sheet-title">
         <h2 id="gbe-sheet-title" className="gb-hand" dir="auto">{name} was here</h2>
         <canvas ref={preview} width={560} height={400} className="gbe-sheet-preview" aria-label="Your page, as it will look in the book" role="img" />
-        <label className="gbe-check"><input type="checkbox" checked={postmark} onChange={(e) => setPostmark(e.target.checked)} /> Add a postmark with my country</label>
+        <label className="gbe-check" data-press="hi75-soft"><input type="checkbox" checked={postmark} onChange={(e) => setPostmark(e.target.checked)} /> Add a postmark with my country</label>
         <div ref={widget} className="gbe-turnstile" />
         {error && <p className="gbe-error" role="alert">{error}</p>}
         <p className="gbe-sheet-small">It goes up in the book straight away, for anyone to see.</p>
         <div className="gbe-sheet-actions">
-          <button type="button" onClick={onClose} disabled={busy}>Keep drawing</button>
-          <button type="button" className="gbe-sign" onClick={() => void sign()} disabled={!token || busy}>{busy ? 'Signing…' : 'Sign the book'}</button>
+          <button type="button" data-press="hi75-soft" onClick={onClose} disabled={busy}>Keep drawing</button>
+          <button type="button" className="gbe-sign" data-press="low-thumps" onClick={() => void sign()} disabled={!token || busy}>{busy ? 'Signing…' : 'Sign the book'}</button>
         </div>
       </div>
     </div>

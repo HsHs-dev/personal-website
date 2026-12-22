@@ -162,7 +162,6 @@ export function GuestBook({ open: openId }: { open?: string }) {
   return (
     <div className="gb-room">
       <h1 className="gb-title" tabIndex={-1}>The guest book</h1>
-      <p className="gb-sub">{total === null ? 'Signed by everyone who drops by.' : total === 1 ? 'Signed once so far.' : `Signed by ${total.toLocaleString('en')} guests so far.`} <a href="/guestbook/sign">Sign it</a></p>
 
       <div className={'gb-stage' + (single ? ' is-single' : '')} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
         {!opened ? (

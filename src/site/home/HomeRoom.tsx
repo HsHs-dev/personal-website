@@ -20,6 +20,7 @@ import { navigate } from '../useRoute';
 import { play, preload, wantAmbience } from '../sound';
 import { ChalkDoorLoader } from './ChalkDoorLoader';
 import { ChalkLink } from './ChalkLink';
+import { pageTurn, preloadPageTurn } from '../guestbook/pageSound';
 import { RugEgg } from './RugEgg';
 import { HallSign } from './HallSign';
 import { toggleTheme, useTheme } from '../theme';
@@ -81,6 +82,13 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   // The guest book's lectern: in a row the scene draws it right of the Garden door; stacked, a picture
   // of it (made by the scene, lit as the hall is) stands on the floor under the doors.
   const [lecternPicture, setLecternPicture] = useState<string | null>(null);
+  // Coming near the lectern rustles its pages (not again until the pointer has been away a moment).
+  const rustled = useRef(0);
+  const nearLectern = (on: boolean) => {
+    gallery.current?.hoverLectern(on);
+    if (on && performance.now() - rustled.current > 700) pageTurn();
+    if (!on) rustled.current = performance.now();
+  };
   const stacked = !!report?.grid;
   useEffect(() => {
     if (!sceneReady || !stacked) return;
@@ -139,6 +147,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
     if (!active) return;
     wantAmbience(theme === 'dark' ? 'hall-night' : 'hall');
     preload('door:about', 'door:work', 'door:library', 'door:garden');
+    preloadPageTurn();
     return () => wantAmbience(null);
   }, [active, theme]);
 
@@ -245,10 +254,10 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
               href="/guestbook"
               aria-label="The guest book: sign it, draw in it, read who came before you"
               style={{ left: report.lectern.left, top: report.lectern.top, width: report.lectern.width, height: report.lectern.height }}
-              onPointerEnter={() => gallery.current?.hoverLectern(true)}
-              onPointerLeave={() => gallery.current?.hoverLectern(false)}
-              onFocus={() => gallery.current?.hoverLectern(true)}
-              onBlur={() => gallery.current?.hoverLectern(false)}
+              onPointerEnter={() => nearLectern(true)}
+              onPointerLeave={() => nearLectern(false)}
+              onFocus={() => nearLectern(true)}
+              onBlur={() => nearLectern(false)}
             >
               <span className="hall-guestbook-label" aria-hidden="true">Guest book</span>
             </a>
@@ -260,7 +269,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
 
       <div className="home-front">
         {stacked && (
-          <a className="hall-guestbook-floor" href="/guestbook" aria-label="The guest book: sign it, draw in it, read who came before you">
+          <a className="hall-guestbook-floor" href="/guestbook" aria-label="The guest book: sign it, draw in it, read who came before you" onPointerEnter={(e) => { if (e.pointerType === 'mouse') nearLectern(true); }} onPointerLeave={() => nearLectern(false)}>
             <span className="hall-guestbook-picture">{lecternPicture && <img src={lecternPicture} alt="" />}</span>
             <span className="hall-guestbook-sign" aria-hidden="true">Sign the guest book</span>
           </a>

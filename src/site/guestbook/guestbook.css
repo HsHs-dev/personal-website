@@ -21,9 +21,7 @@
 }
 
 .gb-room { min-height: 100svh; display: flex; flex-direction: column; align-items: center; padding: var(--space-8, 32px) var(--space-4, 16px) var(--space-16, 64px); box-sizing: border-box; }
-.gb-title { margin: 0; font: italic 600 clamp(2rem, 4vw, 3rem)/1 'Cormorant Garamond', Georgia, serif; color: #fff0d2; letter-spacing: 0.01em; text-shadow: 0 2px 0 rgb(60 30 10 / 0.35); outline: none; }
-.gb-sub { margin: 8px 0 32px; color: rgb(255 240 215 / 0.82); font-size: 0.95rem; text-align: center; }
-.gb-sub a { color: #ffe3a3; }
+.gb-title { margin: 0 0 32px; font: italic 600 clamp(2rem, 4vw, 3rem)/1 'Cormorant Garamond', Georgia, serif; color: #fff0d2; letter-spacing: 0.01em; text-shadow: 0 2px 0 rgb(60 30 10 / 0.35); outline: none; }
 
 /* ---------- the book ---------- */
 .gb-stage { width: min(1120px, 100%, (100svh - 250px) * 1.5); display: flex; justify-content: center; perspective: 2400px; touch-action: pan-y; }
@@ -171,7 +169,7 @@
 .gb-folio { min-width: 120px; text-align: center; color: rgb(255 240 215 / 0.8); font: italic 1rem/1 'Cormorant Garamond', Georgia, serif; }
 @media (max-width: 520px) { .gb-turns button span { display: none; } }
 /* Clear of the house's corner (the little door and the light chain) on narrow screens. */
-@media (max-width: 560px) { .gb-title, .gb-sub { padding-inline: 64px; text-align: center; } .gb-room { padding-top: 24px; } }
+@media (max-width: 560px) { .gb-title { padding-inline: 64px; text-align: center; } .gb-room { padding-top: 24px; } }
 .gb-drawing-missing { display: grid; place-items: center; height: 100%; color: #8a7a60; font-style: italic; }
 
 /* ---------- one page, whole: the viewer ---------- */

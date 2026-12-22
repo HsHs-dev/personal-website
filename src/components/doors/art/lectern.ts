@@ -16,6 +16,8 @@ export interface Lectern {
   /** The right-hand page's newest signatures. */
   setNames(names: string[]): void;
   hover(on: boolean): void;
+  /** Where the wall stands behind it (world z), for its shade. */
+  setWall(z: number): void;
   /** Advances the lifting page; true while it moves. */
   tick(dt: number): boolean;
 }
@@ -96,11 +98,35 @@ function pageBlock(side: number) {
   return geometry;
 }
 
+/** A round shadow, darkest in the middle and fading to nothing. */
+let soft: THREE.Texture | null = null;
+function softShadow() {
+  if (soft) return soft;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext('2d')!;
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.75)'); g.addColorStop(0.7, 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+  soft = new THREE.CanvasTexture(canvas);
+  return soft;
+}
+/** The shade on the wall: a tall soft shape, heavier at the bottom. */
+function wallShadow() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128; canvas.height = 256;
+  const c = canvas.getContext('2d')!;
+  const g = c.createRadialGradient(64, 230, 4, 64, 190, 150);
+  g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.45, 'rgba(255,255,255,0.4)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 128, 256);
+  return new THREE.CanvasTexture(canvas);
+}
+
 /** A turned post: a lathe profile of bead, vase and collar, the way a wood turner would cut it. */
 function post() {
   const profile: [number, number][] = [
     [0.001, 0], [0.13, 0], [0.13, 0.04], [0.09, 0.07], [0.1, 0.1], [0.08, 0.15], [0.072, 0.3], [0.1, 0.42], [0.125, 0.55],
-    [0.118, 0.66], [0.085, 0.76], [0.072, 0.92], [0.09, 0.98], [0.07, 1.02], [0.066, 1.12], [0.08, 1.16], [0.1, 1.19], [0.001, 1.2],
+    [0.118, 0.66], [0.085, 0.76], [0.072, 0.92], [0.09, 0.98], [0.07, 1.02], [0.066, 1.12], [0.08, 1.16], [0.11, 1.2], [0.001, 1.21],
   ];
   return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 28);
 }
@@ -126,24 +152,43 @@ function quill(parent: THREE.Object3D) {
 export function createLectern(): Lectern {
   const group = new THREE.Group();
   group.name = 'lectern';
+  // The lectern itself, turned a little towards the middle of the hall (a real one is never squared
+  // up to the wall); its shadows stay square to the floor and the wall.
+  const body = new THREE.Group();
+  body.rotation.y = -0.32;
+  group.add(body);
 
-  // Plinth, two steps.
-  block(group, 0.78, 0.07, 0.58, 0, 0.035, 0, walnutDark, 0.02);
-  block(group, 0.6, 0.06, 0.44, 0, 0.1, 0, walnut, 0.02);
+  // A stepped plinth on four bun feet.
+  for (const [x, z] of [[-0.34, -0.24], [0.34, -0.24], [-0.34, 0.24], [0.34, 0.24]]) {
+    const foot = add(body, new THREE.SphereGeometry(0.06, 16, 10), walnutDark, x, 0.035, z);
+    foot.scale.y = 0.62;
+  }
+  block(body, 0.84, 0.07, 0.62, 0, 0.1, 0, walnutDark, 0.025);
+  block(body, 0.66, 0.06, 0.48, 0, 0.165, 0, walnut, 0.02);
   // The turned post, and a square capital to carry the desk.
-  add(group, post(), walnut, 0, 0.13, 0);
-  block(group, 0.34, 0.06, 0.3, 0, 1.36, 0, walnutDark, 0.015);
+  add(body, post(), walnut, 0, 0.19, 0);
+  block(body, 0.4, 0.06, 0.34, 0, 1.41, 0, walnutDark, 0.015);
+  // Two curved brackets from the post up under the desk.
+  for (const sx of [-1, 1]) {
+    const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(sx * 0.07, 1.16, 0), new THREE.Vector3(sx * 0.2, 1.3, 0.02), new THREE.Vector3(sx * 0.3, 1.45, 0.02));
+    add(body, new THREE.TubeGeometry(curve, 12, 0.022, 8, false), walnutDark);
+  }
 
-  // The desk, tipped towards the visitor, with a lip that holds the book.
+  // The desk: a box whose top slopes towards the visitor (cut from its side profile), with a lip
+  // along the front edge that holds the book.
+  const back = 0.3, front = 0.06, depth = 0.64, wide = 0.98;
+  const profile = new THREE.Shape();
+  profile.moveTo(-depth / 2, 0); profile.lineTo(depth / 2, 0); profile.lineTo(depth / 2, front); profile.lineTo(-depth / 2, back); profile.closePath();
+  const box = new THREE.ExtrudeGeometry(profile, { depth: wide, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 });
+  box.translate(0, 0, -wide / 2);
+  box.rotateY(-Math.PI / 2);
+  add(body, box, walnut, 0, 1.44, 0);
+  const slope = Math.atan2(back - front, depth);
   const desk = new THREE.Group();
-  desk.position.set(0, 1.42, 0.02);
-  desk.rotation.x = 0.46;
-  group.add(desk);
-  block(desk, 0.92, 0.045, 0.62, 0, 0, 0, walnut, 0.015);
-  block(desk, 0.92, 0.07, 0.035, 0, 0.035, 0.3, walnutDark, 0.012);
-  // Brackets under the desk.
-  for (const x of [-0.12, 0.12]) { const b = block(desk, 0.035, 0.12, 0.36, x, -0.07, -0.02, walnutDark, 0.01); b.rotation.x = -0.25; }
-
+  desk.position.set(0, 1.44 + (back + front) / 2 + 0.012, 0);
+  desk.rotation.x = slope;
+  body.add(desk);
+  block(desk, wide + 0.02, 0.08, 0.035, 0, 0.03, depth / 2 / Math.cos(slope) - 0.01, walnutDark, 0.012);
   // The book, open: covers, page blocks curving up from the spine, gilt edges, the ribbon.
   const book = new THREE.Group();
   book.position.set(0, 0.03, 0.0);
@@ -178,14 +223,33 @@ export function createLectern(): Lectern {
   add(desk, new THREE.TubeGeometry(ribbonCurve, 24, 0.009, 4, false), ribbon);
 
   // An arm off the post with a small round tray: the inkpot, and the quill standing in it.
-  const arm = block(group, 0.34, 0.03, 0.05, 0.2, 1.02, 0.02, walnutDark, 0.01);
+  const arm = block(body, 0.34, 0.03, 0.05, 0.2, 1.08, 0.02, walnutDark, 0.01);
   arm.rotation.z = 0.06;
-  add(group, new THREE.CylinderGeometry(0.11, 0.1, 0.025, 24), walnut, 0.4, 1.04, 0.02);
-  add(group, new THREE.CylinderGeometry(0.06, 0.07, 0.1, 20), ink, 0.4, 1.1, 0.02);
-  add(group, new THREE.CylinderGeometry(0.032, 0.04, 0.03, 16), brass, 0.4, 1.165, 0.02);
-  const q = quill(group);
-  q.position.set(0.39, 1.12, 0.02);
+  add(body, new THREE.CylinderGeometry(0.11, 0.1, 0.025, 24), walnut, 0.4, 1.1, 0.02);
+  add(body, new THREE.CylinderGeometry(0.06, 0.07, 0.1, 20), ink, 0.4, 1.16, 0.02);
+  add(body, new THREE.CylinderGeometry(0.032, 0.04, 0.03, 16), brass, 0.4, 1.225, 0.02);
+  const q = quill(body);
+  q.position.set(0.39, 1.18, 0.02);
   q.rotation.set(0.1, 0.4, -0.38);
+
+
+  // Soft shadows of its own (the lamp casts none, and the Garden door's shade hides the sun's):
+  // a contact shadow pooled on the floor under the feet, a tighter dark line where they touch, and
+  // a faint shade on the wall behind, darkest low down where the lectern is closest.
+  const floorShadow = (w: number, d: number, strength: number) => {
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: softShadow(), color: '#1e0c04', transparent: true, opacity: strength, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.004;
+    shadow.renderOrder = 1;
+    group.add(shadow);
+    return shadow;
+  };
+  floorShadow(1.45, 1.05, 0.55);
+  floorShadow(0.98, 0.7, 0.6).rotation.z = 0.32;
+  const wallShade = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.3), new THREE.MeshBasicMaterial({ map: wallShadow(), color: '#2a1004', transparent: true, opacity: 0.34, depthWrite: false }));
+  wallShade.name = 'lectern-wall-shade';
+  wallShade.renderOrder = 1;
+  group.add(wallShade);
 
   // The lifting page: a small spring, so it rises, settles and drops back naturally.
   let target = 0, angle = 0, speed = 0, names: string[] = [];
@@ -201,6 +265,7 @@ export function createLectern(): Lectern {
       right = fresh;
     },
     hover(on) { target = on ? 0.55 : 0; },
+    setWall(z) { wallShade.position.set(0.08, 1.02, z - group.position.z + 0.01); },
     tick(dt) {
       const step = Math.min(dt, 0.05);
       speed += ((target - angle) * 60 - speed * 9) * step;
