@@ -162,11 +162,22 @@ export default function Viewer({ id, replay: startReplay, onClose }: { id: strin
     return () => window.removeEventListener('keydown', key);
   });
 
+  // A native modal dialog sits in the browser's top layer, above the house controls (door, sound,
+  // lamp chain) whatever the page's stacking, and makes everything behind it unreachable.
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = dialog.current!;
+    const trigger = document.activeElement as HTMLElement | null;
+    d.showModal();
+    closeButton.current?.focus();
+    return () => { if (d.open) d.close(); trigger?.focus(); };
+  }, []);
+
   const dark = page?.doc.paper === 'black';
   const centre = () => { const r = box.current!.getBoundingClientRect(); return [r.width / 2, r.height / 2] as const; };
 
   return (
-    <div className="gb-viewer" role="dialog" aria-modal="true" aria-label={page ? wasHere(page.name) : 'A page of the guest book'} data-dark={dark || undefined} style={{ background: page ? paperLook[page.doc.paper].background : undefined }}>
+    <dialog ref={dialog} className="gb-viewer" onCancel={(event) => event.preventDefault()} aria-label={page ? wasHere(page.name) : 'A page of the guest book'} data-dark={dark || undefined} style={{ background: page ? paperLook[page.doc.paper].background : undefined }}>
       <header className="gb-viewer-bar">
         <div>
           <h2 className="gb-hand" dir="auto">{page ? wasHere(page.name) : error ?? 'Opening the page…'}</h2>
@@ -191,6 +202,6 @@ export default function Viewer({ id, replay: startReplay, onClose }: { id: strin
           </span>
         </footer>
       )}
-    </div>
+    </dialog>
   );
 }

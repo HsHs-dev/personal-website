@@ -193,7 +193,9 @@
 .gb-drawing-missing { display: grid; place-items: center; height: 100%; color: #8a7a60; font-style: italic; }
 
 /* ---------- one page, whole: the viewer ---------- */
-.gb-viewer { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto 1fr auto; color: var(--gb-ink); }
+.gb-viewer { position: fixed; inset: 0; z-index: 60; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; box-sizing: border-box; overscroll-behavior: contain; display: grid; grid-template-rows: auto 1fr auto; color: var(--gb-ink); }
+.gb-viewer:not([open]) { display: none; }
+.gb-viewer::backdrop { background: none; }
 .gb-viewer[data-dark] { color: #f4efe4; }
 .gb-viewer-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px 20px 8px; background: linear-gradient(rgb(255 250 240 / 0.92), rgb(255 250 240 / 0)); z-index: 1; }
 .gb-viewer[data-dark] .gb-viewer-bar { background: linear-gradient(rgb(20 18 22 / 0.9), transparent); }
