@@ -1,3 +1,4 @@
+import { clickSound } from '../sound';
 import { useEffect, useState } from 'react';
 import { garden } from '../../content/house';
 import { kindNames, stageNames } from '../../content/gardenModel';
@@ -16,7 +17,7 @@ const search = searcher<GardenNote>(garden.notes.map((note) => ({
 })));
 
 
-/** The Garden's search: Ctrl K (⌘K on a Mac) or /, anywhere in the Garden. */
+/** The Garden's search: Ctrl K (⌘K on a Mac) or /, anywhere in the Garden; either sounds like its button. */
 export function useGardenSearch() {
   const [searching, setSearching] = useState(false);
   useEffect(() => {
@@ -24,9 +25,11 @@ export function useGardenSearch() {
       const typing = (event.target as HTMLElement).closest?.('input, textarea, [contenteditable="true"]');
       if ((event.key === 'k' || event.key === 'K') && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
         event.preventDefault();
+        clickSound('hi75-soft');
         setSearching((open) => !open);
       } else if (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
+        clickSound('hi75-soft');
         setSearching(true);
       }
     };

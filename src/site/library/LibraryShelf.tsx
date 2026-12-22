@@ -1,3 +1,4 @@
+import { clickSound } from '../sound';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import type { BookStatus } from '../../content/house';
@@ -104,13 +105,19 @@ export function LibraryShelf() {
   };
 
   // The motion: a spring for each book (0 on the shelf, 1 out) and one for where the shelf stands.
-  const motion = useRef<{ target: (at: number | undefined) => void } | null>(null);
+  const motion = useRef<{
+    target: (at: number | undefined) => void;
+    grab: () => void;
+    slide: (dx: number) => void;
+    release: (velocity: number, allowed: number[]) => number | undefined;
+  } | null>(null);
   useEffect(() => {
     const view = stage.current!, line = row.current!;
     const books = new Map<number, Spring>();
     const pan: Spring = { x: NaN, v: 0, to: 0 };
     let chosen: number | undefined;
     let frame = 0, last = 0;
+    let held: number | null = null; // where the shelf stood when the mouse took hold of it
     let m: { centers: number[]; width: number; inner: number; stageW: number; stageH: number; shelfTop: number; left: number } | null = null;
     const measure = () => {
       m = {
@@ -186,6 +193,32 @@ export function LibraryShelf() {
         pan.to = panFor(at);
         kick();
       },
+      // Grabbed with the mouse: the shelf follows the hand exactly, and past either end it stretches
+      // (a third as far as the hand goes) rather than stopping dead.
+      grab() { held = Number.isNaN(pan.x) ? pan.to : pan.x; },
+      slide(dx) {
+        if (held === null) return;
+        if (!m) measure();
+        const low = Math.min(0, m!.inner - m!.width), high = Math.max(0, (m!.inner - m!.width) / 2);
+        let x = held + dx;
+        if (x > high) x = high + (x - high) / 3;
+        if (x < low) x = low + (x - low) / 3;
+        pan.x = pan.to = x; pan.v = 0;
+        kick();
+      },
+      // Let go: the shelf carries on for a moment with the throw, and the book that would then be in
+      // the middle is the one that comes out.
+      release(velocity, allowed) {
+        if (held === null || !m) { held = null; return undefined; }
+        held = null;
+        const middle = m.inner / 2 - (pan.x + Math.max(-1600, Math.min(1600, velocity)) * 0.22);
+        let best: number | undefined, gap = Infinity;
+        for (const at of allowed) {
+          const d = Math.abs(m.centers[at] - middle);
+          if (d < gap) { gap = d; best = at; }
+        }
+        return best;
+      },
     };
     const onResize = () => { measure(); pan.to = panFor(chosen); pan.x = pan.to; kick(); };
     window.addEventListener('resize', onResize);
@@ -241,15 +274,59 @@ export function LibraryShelf() {
   // Touch: a swipe left or up is the next book (a longer one skips a few, straight to the one it lands
   // on); a tap on a spine draws that book out.
   const swipe = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null);
+  // The mouse (and a pen): grab the shelf and slide it left or right; let go and the book nearest the
+  // middle comes out. A press that hardly moves is still a click on a spine.
+  const drag = useRef<{ x: number; id: number; held: boolean; trail: { x: number; t: number }[] } | null>(null);
+  const noClick = () => {
+    const stop = (click: MouseEvent) => { click.preventDefault(); click.stopPropagation(); };
+    window.addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
+  };
+  const letGo = (event: ReactPointerEvent | null) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.held) return;
+    delete stage.current!.dataset.grabbing;
+    // The speed of the last tenth of a second of the slide, in px a second.
+    const now = event?.timeStamp ?? 0, recent = d.trail.filter((p) => now - p.t < 100);
+    const first = recent[0], end = recent.at(-1);
+    const velocity = event && first && end && end.t > first.t ? ((end.x - first.x) / (end.t - first.t)) * 1000 : 0;
+    const at = motion.current?.release(velocity, order.map((entry) => entry.at));
+    const k = order.findIndex((entry) => entry.at === at);
+    if (k < 0 || k === current) motion.current?.target(out); // back to the book that is out
+    else go(k);
+    if (event) noClick();
+  };
   const onPointerDown = (event: ReactPointerEvent) => {
-    if (event.pointerType === 'mouse' || (event.target as HTMLElement).closest('.library-index, .library-views, .library-details, .site-search')) return;
+    if ((event.target as HTMLElement).closest('.library-index, .library-views, .library-details, .site-search')) return;
+    if (event.pointerType !== 'touch') {
+      if (event.button === 0) drag.current = { x: event.clientX, id: event.pointerId, held: false, trail: [] };
+      return;
+    }
     swipe.current = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: false };
   };
   const onPointerMove = (event: ReactPointerEvent) => {
+    const d = drag.current;
+    if (d && d.id === event.pointerId) {
+      const dx = event.clientX - d.x;
+      if (!d.held && Math.abs(dx) > 6) {
+        d.held = true;
+        stage.current!.setPointerCapture(event.pointerId);
+        stage.current!.dataset.grabbing = '';
+        motion.current?.grab();
+      }
+      if (d.held) {
+        motion.current?.slide(dx);
+        d.trail.push({ x: event.clientX, t: event.timeStamp });
+        if (d.trail.length > 12) d.trail.shift();
+      }
+      return;
+    }
     const s = swipe.current;
     if (s && s.id === event.pointerId && Math.hypot(event.clientX - s.x, event.clientY - s.y) > 12) s.moved = true;
   };
   const onPointerUp = (event: ReactPointerEvent) => {
+    if (drag.current) { letGo(event); return; }
     const s = swipe.current;
     swipe.current = null;
     if (!s || s.id !== event.pointerId || !s.moved) return;
@@ -258,10 +335,7 @@ export function LibraryShelf() {
     if (Math.abs(along) < 40) return;
     const books = Math.min(6, 1 + Math.floor((Math.abs(along) - 40) / 140));
     go(current + Math.sign(along) * books);
-    // The swipe is not a tap on whatever spine it ended on.
-    const stop = (click: MouseEvent) => { click.preventDefault(); click.stopPropagation(); };
-    window.addEventListener('click', stop, { capture: true, once: true });
-    setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
+    noClick(); // the swipe is not a tap on whatever spine it ended on
   };
 
   // The book that is out leans a little towards the pointer.
@@ -281,14 +355,17 @@ export function LibraryShelf() {
     const key = (event: KeyboardEvent) => {
       // Ctrl K (⌘K on a Mac), or / when not typing: the search.
       const typing = (event.target as HTMLElement).closest?.('input, textarea, [contenteditable="true"]');
+      // Either one sounds like the search button being clicked.
       if ((event.key === 'k' || event.key === 'K') && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
         event.preventDefault();
+        clickSound('hi75-soft');
         setIndexOpen(false);
         setSearching((open) => !open);
         return;
       }
       if (event.key === '/' && !typing && !searching && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
+        clickSound('hi75-soft');
         setIndexOpen(false);
         setSearching(true);
         return;
@@ -308,7 +385,7 @@ export function LibraryShelf() {
 
   return (
     <div className="library">
-      <div className="library-stage" ref={stage} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { swipe.current = null; }}>
+      <div className="library-stage" ref={stage} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { swipe.current = null; letGo(null); }} onDragStart={(event) => event.preventDefault()}>
         <div className="library-room" aria-hidden="true">
           <span className="library-light" />
           <span className="library-lamp"><span className="library-lamp-shade" /></span>
