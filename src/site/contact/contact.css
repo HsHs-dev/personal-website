@@ -41,6 +41,11 @@
 .letter textarea[data-hand="small"] { font-size: 1.2rem; }
 .contact-desk ::placeholder { color: #66749a; opacity: 1; }
 .contact-desk :is(textarea, input):focus-visible { outline: 2px solid #2f62c4; }
+/* Paper is paper by night too: the browser's own colours (autofill, selection, scrollbars) stay the light ones. */
+.contact-desk { color-scheme: light; }
+.contact-desk ::selection { background: #bcd3f2; color: var(--pen); }
+/* What the browser fills in is written with the same pen, on the same paper. */
+.contact-desk input:autofill, .contact-desk input:autofill:is(:hover, :focus) { -webkit-text-fill-color: var(--pen); caret-color: var(--pen); box-shadow: inset 0 0 0 100px var(--paper); }
 .contact-desk input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .letter-problem { display: block; margin-top: 4px; color: #a3231b; font: 500 0.9rem/1.4 'Fraunces Variable', Georgia, serif; }
 .contact-desk [aria-invalid="true"] { background-color: rgb(196 52 38 / 0.09); }
