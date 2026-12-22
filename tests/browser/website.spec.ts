@@ -310,7 +310,7 @@ test('an address with nothing behind it shows the 404 door, says what was meant,
 test('the colophon is a wall of posters: each room, the typefaces, the colours and the sounds', async ({ page }) => {
   await page.goto('/colophon');
   await expect(page.getByRole('heading', { level: 1, name: 'How this house was made' })).toBeVisible();
-  for (const name of ['The Hall', 'About', 'Things I’ve put into the world', 'Library', 'The Garden', 'The Sounds', 'Typefaces', 'Colours', 'Thank you'])
+  for (const name of ['The Hall', 'About', 'Things I’ve put into the world', 'Library', 'The Garden', 'The Sounds', 'The Guest Book', 'The Stamps', 'The Letterbox', 'Typefaces', 'Colours', 'Thank you'])
     await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
   await expect(page.locator('.poster-type li')).toHaveCount(8);
   await expect(page.getByRole('link', { name: 'Accessibility' })).toHaveAttribute('href', '/accessibility');

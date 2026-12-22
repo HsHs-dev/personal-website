@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import tokens from '../../../docs/design/tokens.json';
 import { garden } from '../../content/house';
 import { longDate } from '../../content/gardenModel';
+import { countries, smallPicture, stampsOf } from '../contact/stamps';
 import './colophon.css';
 
 const link = (href: string, text: ReactNode) => <a href={href}>{text}</a>;
@@ -21,11 +22,15 @@ const typefaces: [name: string, where: string, style: CSSProperties][] = [
   ['Lilita One', 'the About door', { fontFamily: "'Lilita One', sans-serif" }],
   ['Barlow Condensed', 'the Work door', { fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 600, textTransform: 'uppercase' }],
   ['Cormorant Garamond', 'the Library', { fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontWeight: 600 }],
-  ['Fraunces', 'the Garden', { fontFamily: "'Fraunces Variable', serif", fontWeight: 600 }],
+  ['Fraunces', 'the Garden, the letterbox', { fontFamily: "'Fraunces Variable', serif", fontWeight: 600 }],
   ['Sriracha', 'chalk on the floor', { fontFamily: "'Sriracha', cursive" }],
-  ['Caveat', 'the hand in About and the Garden', { fontFamily: "'Caveat Variable', cursive", fontWeight: 600 }],
+  ['Caveat', 'anything written by hand', { fontFamily: "'Caveat Variable', cursive", fontWeight: 600 }],
   ['عارف رقعة', 'Aref Ruqaa, in Arabic', { fontFamily: "'Aref Ruqaa', serif" }],
 ];
+
+// One leaf out of the stamp album, each country's best-known one.
+const leaf = ['SA', 'GB', 'KE', 'US', 'CH', 'ZA', 'MY', 'AF', 'BR'].map((country) => stampsOf(country)[0]);
+const collection = countries.flatMap(stampsOf);
 
 /**
  * The colophon, as a wall in the house: the hall's plaster, in its afternoon light (or by the lamp at
@@ -69,6 +74,27 @@ export function Colophon() {
           <span className="poster-glass" aria-hidden="true" />
         </Poster>
 
+        <Poster kind="book" tilt={-1.8} hold="tape" label="The guest book">
+          <h2>The Guest Book</h2>
+          <p className="poster-sub">on the lectern in the hall</p>
+          <ul>
+            <li>Ink that feels the hand, with {link('https://github.com/steveruizok/perfect-freehand', 'perfect-freehand')}</li>
+            <li>Shapes that wobble as if drawn, with {link('https://roughjs.com/', 'Rough.js')}</li>
+            <li>Every page remembers its strokes, and draws itself again if you ask</li>
+            <li>Kept in {link('https://developers.cloudflare.com/d1/', 'Cloudflare D1')}, with {link('https://www.cloudflare.com/products/turnstile/', 'Turnstile')} at the door</li>
+          </ul>
+          <a className="book-sign" href="/guestbook">Sign it</a>
+        </Poster>
+
+        <Poster kind="leaf" tilt={1.4} label="The stamps">
+          <h2>The Stamps</h2>
+          <p>{collection.length} real ones from {countries.length} countries, from the Penny Black of {Math.min(...collection.map((s) => s.year))} on. Free of copyright, most of them from {link('https://commons.wikimedia.org/', 'Wikimedia Commons')}, and cut out along their own perforations.</p>
+          <div className="leaf-stamps">
+            {leaf.map((s) => <img key={s.id} src={smallPicture(s.id)} alt={`${s.name}, ${s.year}`} loading="lazy" decoding="async" />)}
+          </div>
+          <p>A letter from you gets one from your country.</p>
+        </Poster>
+
         </div>
         <div className="colophon-column">
         <Poster kind="work" tilt={-2} hold="tape" label="The Work room">
@@ -107,6 +133,15 @@ export function Colophon() {
             <li><a href="/brand/mark.svg" download>The mark (SVG)</a></li>
             <li><a href="/contact">Say hello</a></li>
           </ul>
+        </Poster>
+
+        <Poster kind="letter" tilt={1.6} hold="tape" label="The letterbox">
+          <img className="letter-stamp" src={smallPicture(stampsOf('SD')[0].id)} alt="" loading="lazy" />
+          <svg className="letter-mark" viewBox="0 0 150 84" aria-hidden="true"><circle cx="42" cy="42" r="38" /><circle cx="42" cy="42" r="27" /><text x="42" y="40" textAnchor="middle">HDS</text><text x="42" y="54" textAnchor="middle">2026</text>{[0, 1, 2, 3].map((i) => <path key={i} d={`M82 ${18 + i * 16} q 11 -9 22 0 t 22 0 t 22 0`} />)}</svg>
+          <h2>The Letterbox</h2>
+          <p className="poster-sub">Say hello<br />The blue front door<br />Hassan’s Digital Space</p>
+          <p>Letters are sealed with wax, stamped, and dropped through a brass slot in CSS. {link('https://resend.com/', 'Resend')} carries them to my inbox, and I read every one.</p>
+          <p><a href="/contact">Write me one</a></p>
         </Poster>
 
         </div>
