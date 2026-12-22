@@ -22,7 +22,8 @@ for (const book of new Set([...byLength('title'), ...byLength('author'), ...arab
 test('every page opens directly on phone and desktop without horizontal overflow', async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  // (No guest book server runs in tests; WebKit reports its request, cancelled by the next page load, as a page error.)
+  page.on('pageerror', (error) => { if (!/api\/guestbook/.test(error.message)) errors.push(error.message); });
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of [...paths, '/missing']) {
