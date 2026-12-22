@@ -288,16 +288,13 @@ export function preloadTick() {
  * The contact page: what is written, folded, stamped and posted there, and the bells beside the door.
  * One file of recordings, each at a volume that sits with the rest of the house.
  */
-export type Foley = Exclude<keyof typeof letterboxSprite, 'write' | 'write2'>;
+export type Foley = Exclude<keyof typeof letterboxSprite, 'write'>;
 const foleyVolume: Record<Foley, number> = {
-  air: 0.8, puff: 0.5, slide: 1, paper: 0.65, wax: 0.5, postmark: 0.55, latch: 0.45, clack: 0.6, mat: 0.45, knock: 0.5,
+  air: 0.8, puff: 0.5, slide: 1, postmark: 0.55, clack: 0.6, knock: 0.5,
   lift: 1, set: 0.4, close: 0.6, bell1: 0.6, bell2: 0.6, bell3: 0.6, bell4: 0.55,
 };
-// The pen's two long takes, cut into single strokes: a letter or two each.
-const STROKE = 120;
-const strokes = (['write', 'write2'] as const).flatMap((take) => { const [at, length] = letterboxSprite[take]; return Array.from({ length: Math.floor(length / STROKE) - 1 }, (_, i): [string, [number, number]] => [`${take}-${i}`, [at + i * STROKE, STROKE + 30]]); });
 let letterbox: HowlType | null = null;
-const letterboxSounds = () => (letterbox ??= new lib!.Howl({ src: sources('letterbox'), sprite: { ...(letterboxSprite as unknown as Record<string, [number, number]>), ...Object.fromEntries(strokes) } }));
+const letterboxSounds = () => (letterbox ??= new lib!.Howl({ src: sources('letterbox'), sprite: { ...(letterboxSprite as unknown as Record<string, [number, number]>), write: [...(letterboxSprite.write as [number, number]), true] } }));
 
 /** Play one, now or `after` some milliseconds; `volume` is a share of its usual one. */
 export function foley(name: Foley, { after = 0, volume = 1 }: { after?: number; volume?: number } = {}) {
@@ -311,15 +308,28 @@ export function foley(name: Foley, { after = 0, volume = 1 }: { after?: number; 
     if (!name.startsWith('bell')) howl.rate(0.96 + Math.random() * 0.08, id);
   });
 }
-/** One stroke of the pen, as a letter is typed. However fast the typing, no more than a hand could write. */
-let lastStroke = 0;
-export function penStroke() {
-  const now = performance.now();
-  if (muted || !lib || now - lastStroke < 85) return;
-  lastStroke = now;
-  const howl = letterboxSounds(), id = howl.play(strokes[Math.floor(Math.random() * strokes.length)][0]), volume = 0.26 + Math.random() * 0.14;
-  howl.volume(volume, id); howl.rate(0.92 + Math.random() * 0.2, id);
-  window.setTimeout(() => howl.fade(volume, 0, 60, id), 60);
+/**
+ * The pen on the letter: it writes for as long as somebody types, and lifts a moment after they stop. One
+ * long take, picked up where it was left, so it is a hand writing and not a sound for every key.
+ */
+const PEN = 0.3;
+let penId: number | null = null, penDown = false, penLift = 0;
+export function writing() {
+  if (muted || !lib) return;
+  const howl = letterboxSounds();
+  if (howl.state() !== 'loaded') return;
+  window.clearTimeout(penLift);
+  if (!penDown) {
+    penDown = true;
+    if (penId === null) { penId = howl.play('write'); howl.volume(0, penId); }
+    else if (!howl.playing(penId)) howl.play(penId);
+    howl.fade(howl.volume(penId) as number, PEN, 50, penId);
+  }
+  penLift = window.setTimeout(() => {
+    penDown = false;
+    howl.fade(howl.volume(penId!) as number, 0, 180, penId!);
+    penLift = window.setTimeout(() => { howl.pause(penId!); }, 200);
+  }, 300);
 }
 /** Fetch them as soon as sound is allowed, so the first is not late. */
 export function preloadLetterbox() { if (!muted) { if (lib) letterboxSounds(); else waitingForSound.add(letterboxSounds); } }
