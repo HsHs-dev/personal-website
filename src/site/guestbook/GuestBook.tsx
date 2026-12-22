@@ -23,6 +23,7 @@ type Leaf = { kind: 'directions' } | { kind: 'rules' } | { kind: 'guest'; page: 
 type Turn = { dir: 1 | -1; from: number; to: number };
 const TURN_MS = 700;
 const OPEN_MS = 950;
+const SETTLE_MS = 280;
 
 const useSingle = () => {
   const query = '(max-width: 820px)';
@@ -128,11 +129,17 @@ export function GuestBook({ open: openId }: { open?: string }) {
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1);
   };
 
+  // The closed book stands at an angle (its spine showing); it turns to face you, then the cover swings.
+  const [settling, setSettling] = useState(false);
   const openBook = () => {
-    bookOpen();
-    if (reduced) { setOpened(true); return; }
-    setOpening(true);
-    window.setTimeout(() => { setOpened(true); setOpening(false); }, OPEN_MS);
+    if (settling) return;
+    if (reduced) { bookOpen(); setOpened(true); return; }
+    setSettling(true);
+    window.setTimeout(() => {
+      bookOpen();
+      setOpening(true);
+      window.setTimeout(() => { setOpened(true); setOpening(false); }, OPEN_MS);
+    }, SETTLE_MS);
   };
 
   const view = (id: string, replay: boolean) => setViewing({ id, replay });
@@ -171,12 +178,16 @@ export function GuestBook({ open: openId }: { open?: string }) {
             spine and its inside is the first page, landing exactly where that page lies once open. */}
         <div className={`gb-book is-${phase}${turn ? ' is-turning' : ''}`} aria-roledescription={phase === 'open' ? 'book' : undefined}>
           {phase === 'closed' ? (
-            <button type="button" className="gb-cover" onClick={openBook} aria-label="Open the guest book">
+            <button type="button" className={'gb-cover' + (settling ? ' is-settling' : '')} onClick={openBook} aria-label="Open the guest book">
+              <span className="gb-cover-body">
+              <span className="gb-cover-spine" aria-hidden="true" />
+              <span className="gb-cover-pages" aria-hidden="true" />
               <span className="gb-cover-face">
                 <span className="gb-cover-tooling" aria-hidden="true" />
                 <span className="gb-cover-title">Guests</span>
                 <span className="gb-cover-sub">Hassan’s Digital Space</span>
                 <span className="gb-cover-hint">Open me</span>
+              </span>
               </span>
             </button>
           ) : (
