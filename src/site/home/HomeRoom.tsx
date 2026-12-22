@@ -44,7 +44,8 @@ const SIGN_ON_FLOOR = 1200;
  * strip of the stage the right-hand wall takes, and (on narrower screens) a band at the top for the sign.
  */
 const HALL = {
-  floorSpace: 330,
+  // Stacked, the floor also carries the guest book's lectern (a picture of it, about 190 px).
+  floorSpace: (_width: number, grid: boolean) => (grid ? 520 : 330),
   side: (width: number, grid: boolean) => Math.round(grid ? Math.max(58, width * 0.15) : Math.min(260, Math.max(150, width * 0.14))),
   top: (width: number, grid: boolean) => (!grid && width >= SIGN_ON_FLOOR ? 0 : grid ? 104 : 92),
 };
@@ -77,6 +78,26 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   const [sceneReady, setSceneReady] = useState(false);
   const [loaderGone, setLoaderGone] = useState(false);
   const hideLoader = useCallback(() => setLoaderGone(true), []);
+  // The guest book's lectern: in a row the scene draws it right of the Garden door; stacked, a picture
+  // of it (made by the scene, lit as the hall is) stands on the floor under the doors.
+  const [lecternPicture, setLecternPicture] = useState<string | null>(null);
+  const stacked = !!report?.grid;
+  useEffect(() => {
+    if (!sceneReady || !stacked) return;
+    // After the day/night change has settled.
+    const timer = window.setTimeout(() => { void gallery.current?.lecternPicture().then((url) => { if (url) setLecternPicture(url); }); }, 700);
+    return () => clearTimeout(timer);
+  }, [sceneReady, stacked, theme]);
+  // The newest guests' names, written on the open book's right-hand page.
+  useEffect(() => {
+    if (!sceneReady) return;
+    const controller = new AbortController();
+    fetch('/api/guestbook/pages?limit=7', { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { pages?: { name: string }[] } | null) => { if (data?.pages) gallery.current?.setGuests(data.pages.map((p) => p.name)); })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [sceneReady]);
 
   // Stable handlers: the door scene never needs to hear about a re-render of this page.
   const markReady = useCallback(() => setSceneReady(true), []);
@@ -218,12 +239,32 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
               {...lampChain}
             />
           )}
+          {report.lectern && (
+            <a
+              className="hall-guestbook"
+              href="/guestbook"
+              aria-label="The guest book: sign it, draw in it, read who came before you"
+              style={{ left: report.lectern.left, top: report.lectern.top, width: report.lectern.width, height: report.lectern.height }}
+              onPointerEnter={() => gallery.current?.hoverLectern(true)}
+              onPointerLeave={() => gallery.current?.hoverLectern(false)}
+              onFocus={() => gallery.current?.hoverLectern(true)}
+              onBlur={() => gallery.current?.hoverLectern(false)}
+            >
+              <span className="hall-guestbook-label" aria-hidden="true">Guest book</span>
+            </a>
+          )}
         </div>
       )}
       {/* Narrow screens: the plaque lies bottom left on the floor (the sign has the top). */}
       <div className="home-plaque-floor">{plaque}</div>
 
       <div className="home-front">
+        {stacked && (
+          <a className="hall-guestbook-floor" href="/guestbook" aria-label="The guest book: sign it, draw in it, read who came before you">
+            <span className="hall-guestbook-picture">{lecternPicture && <img src={lecternPicture} alt="" />}</span>
+            <span className="hall-guestbook-sign" aria-hidden="true">Sign the guest book</span>
+          </a>
+        )}
         <RugEgg />
         <p className="home-contact">
           <ChalkLink href="/contact">Have a question or an idea? Say hello</ChalkLink>

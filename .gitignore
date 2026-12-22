@@ -34,3 +34,10 @@ dist-ssr
 
 # Files the Claude app saves into this folder
 /Claude outputs/
+
+# Local secrets for `wrangler pages dev`, and its local database
+.dev.vars
+.wrangler/
+
+# Scratch scripts and screenshots
+.tmp/

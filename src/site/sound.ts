@@ -22,7 +22,7 @@ import type { Howl as HowlType } from 'howler';
 
 type HowlerModule = typeof import('howler');
 type Door = 'about' | 'work' | 'library' | 'garden';
-export type Cue = 'whoosh' | 'rug' | `door:${Door}`;
+export type Cue = 'whoosh' | 'rug' | `door:${Door}` | 'page:1' | 'page:2' | 'page:3' | 'book:open';
 /** Physical sounds from Button Sounds, self-hosted under /audio/buttons. */
 export type Press = 'hi75-soft' | 'guitar-toggle-on' | 'guitar-toggle-off' | 'ps5-snappy' | 'ps5-clicky' | 'tonal-on' | 'led-blacklight' | 'low-thumps';
 const pressVolume: Record<Press, number> = {
@@ -56,6 +56,11 @@ const pending = new Set<Cue>();
 const cueFiles: Record<Cue, [file: string, volume: number]> = {
   whoosh: ['whoosh', 0.4],
   rug: ['rug', 0.4],
+  // The guest book's pages and cover: paper noise shaped by hand for this site (scripts in the commit).
+  'page:1': ['page-turn-1', 0.35],
+  'page:2': ['page-turn-2', 0.35],
+  'page:3': ['page-turn-3', 0.35],
+  'book:open': ['book-open', 0.45],
   'door:about': ['door-about', 0.45],
   'door:work': ['door-work', 0.45],
   'door:library': ['door-library', 0.5],

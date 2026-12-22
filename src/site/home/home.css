@@ -415,7 +415,7 @@
 .home-room[data-layout='stacked'] .home-rug-egg { width: min(86%, 420px); }
 /* Phones: the hall may run a little taller than the screen, so the doors can use the full width. */
 @media (max-width: 599px) {
-  .home-room { height: auto; min-height: max(100svh - 122px, 100vw * 1.86 + 330px); }
+  .home-room { height: auto; min-height: max(100svh - 122px, 100vw * 1.86 + 520px); }
 }
 @media (max-width: 560px) {
   /* Clear of the corner keys (home and sound) in the bottom left. */
@@ -548,3 +548,20 @@
 .hall-lamp-chain:focus-visible { outline: 2px dashed #fff1dc; outline-offset: 2px; }
 :root[data-theme="dark"] .hall-sign { --sign-bg: #33262a; }
 :root[data-theme="dark"] .hall-sign-links a { background: rgb(10 12 24 / 0.4); }
+
+/* The guest book's lectern, right of the Garden door: the scene draws it, this is its link, with a
+   small chalk label at its foot. Hovering lifts a page (the scene does that). */
+.hall-guestbook { position: absolute; display: block; pointer-events: auto; border-radius: 12px; min-width: 44px; min-height: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hall-guestbook:focus-visible { outline: 2px dashed #fff1dc; outline-offset: 4px; }
+.hall-guestbook-label {
+  position: absolute; top: calc(100% + 12px); left: 50%; translate: -50% 0;
+  font: 400 1.05rem/1 'Sriracha', cursive; color: var(--chalk, #fff3dc); white-space: nowrap;
+  filter: url(#chalk); opacity: 0.85; transition: translate 200ms ease, opacity 200ms ease;
+}
+.hall-guestbook:hover .hall-guestbook-label, .hall-guestbook:focus-visible .hall-guestbook-label { translate: -50% -3px; opacity: 1; }
+/* Stacked (phones): a picture of the lectern on the floor under the doors, its name chalked beneath. */
+.hall-guestbook-floor { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 16px; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.hall-guestbook-picture { display: block; height: 136px; aspect-ratio: 0.78; }
+.hall-guestbook-picture img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 8px 6px rgb(40 12 2 / 0.35)); }
+.hall-guestbook-sign { font: 400 1.05rem/1 'Sriracha', cursive; color: var(--chalk, #fff3dc); filter: url(#chalk); }
+.hall-guestbook-floor:focus-visible { outline: 2px dashed #fff1dc; outline-offset: 4px; border-radius: 12px; }

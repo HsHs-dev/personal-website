@@ -104,6 +104,18 @@ export const entries = [
     type: 'Garden',
   })),
   {
+    path: '/guestbook',
+    title: 'Guest book',
+    description: 'Sign my guest book: draw, write, paste a picture, leave a little mark.',
+    type: 'Pages',
+  },
+  {
+    path: '/guestbook/sign',
+    title: 'Sign the guest book',
+    description: 'A page of my guest book, all yours: pens, brushes, stickers and pictures.',
+    type: 'Pages',
+  },
+  {
     path: '/contact',
     title: 'Contact',
     description: 'Let’s connect like it’s 1995.',

@@ -4,6 +4,7 @@ import { createDoorModel } from './art/models';
 import { WINDOW_PANES, contactShadowTexture, createWindowGobo, plasterTexture } from './art/light';
 import { createSideWall } from './art/sidewall';
 import { createOcclusion } from './art/occlusion';
+import { createLectern } from './art/lectern';
 import { DOOR_IDS } from './catalog';
 import { entryFrame, ENTER_DURATION, REDUCED_ENTER_DURATION } from './transition';
 import type { DoorId, DoorMood, HallReport } from './types';
@@ -18,7 +19,7 @@ interface SceneOptions {
   reducedMotion: boolean;
   maxPixelRatio: number;
   /** Frame the doors inside a room: a wall behind them and the floor line at this fraction of the height. */
-  hall?: { floorSpace: number; side?: (width: number, grid: boolean) => number; top?: (width: number, grid: boolean) => number } | null;
+  hall?: { floorSpace: number | ((width: number, grid: boolean) => number); side?: (width: number, grid: boolean) => number; top?: (width: number, grid: boolean) => number } | null;
   /** In the hall: where the floor line falls (px from the top), how tall the floor is, the arrangement, the side wall's width,
    *  and where its clock and lamp are on screen (for the page's own controls over them). */
   onHallLayout?: (layout: HallReport) => void;
@@ -135,7 +136,13 @@ export async function createDoorScene(options: SceneOptions) {
     // a task of its own.
     await breathe();
     const side = createSideWall(scene);
-    return { wall, light, contacts, landing, gobo, side, lamp: side.lampLight };
+    // The guest book's lectern, right of the Garden door, with a soft contact shadow of its own.
+    const lectern = createLectern();
+    scene.add(lectern.group);
+    const lecternContact = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.7), contactMaterial);
+    lecternContact.renderOrder = -1;
+    scene.add(lecternContact);
+    return { wall, light, contacts, landing, gobo, side, lamp: side.lampLight, lectern, lecternContact };
   })() : null;
 
   // Ambient occlusion in the hall: the creases where things meet the wall, the floor and each other.
@@ -327,6 +334,56 @@ export async function createDoorScene(options: SceneOptions) {
     }
   }
 
+  /**
+   * A picture of the lectern alone, lit as the hall is now, for the page to stand on the floor when the
+   * doors are stacked (no room beside them). One small render in a throwaway context, then let go.
+   */
+  async function lecternPicture(): Promise<string | null> {
+    if (!hallParts || disposed) return null;
+    const { lectern } = hallParts;
+    const group = lectern.group, parent = group.parent, at = group.position.clone(), shown = group.visible;
+    const mini = new THREE.Scene();
+    mini.environment = environment;
+    mini.environmentIntensity = scene.environmentIntensity;
+    const key = new THREE.DirectionalLight(sun.color, sun.intensity * 0.9);
+    key.position.set(-5, 7, 6);
+    mini.add(hemisphere.clone(), key, fill.clone());
+    if (nightness > 0.5) { const glow = new THREE.PointLight('#ffb15c', 9, 5, 2); glow.position.set(0.9, 2.3, 1.2); mini.add(glow); }
+    mini.add(group);
+    group.position.set(0, 0, 0);
+    group.visible = true;
+    group.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(group), size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+    const tall = size.y * 1.08, wide = Math.max(size.x * 1.12, tall * 0.72);
+    const shot = new THREE.OrthographicCamera(-wide / 2, wide / 2, tall / 2, -tall / 2, 0.1, 100);
+    shot.position.copy(centre).add(new THREE.Vector3(0, 2.3, 26).normalize().multiplyScalar(30));
+    shot.lookAt(centre);
+    shot.updateProjectionMatrix();
+    const px = 220, ratio = wide / tall;
+    const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+    try {
+      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      r.setSize(Math.round(px * ratio), px, false);
+      r.toneMapping = renderer.toneMapping;
+      r.toneMappingExposure = renderer.toneMappingExposure;
+      r.outputColorSpace = renderer.outputColorSpace;
+      r.setClearColor(0x000000, 0);
+      r.render(mini, shot);
+      const url = r.domElement.toDataURL('image/webp', 0.92);
+      return url;
+    } catch {
+      return null;
+    } finally {
+      r.dispose();
+      r.forceContextLoss();
+      parent?.add(group);
+      group.position.copy(at);
+      group.visible = shown;
+      group.updateMatrixWorld(true);
+      invalidate(true);
+    }
+  }
+
   let report: HallReport | null = null;
   let travel = 0;
   function fit() {
@@ -342,7 +399,7 @@ export async function createDoorScene(options: SceneOptions) {
       // Fit the doors to the room as large as they can be: a row of four, or two by two when that gives
       // bigger doors (phones, tablets standing up). The floor keeps a fixed band for labels, rug and chalk;
       // any height left over is shared between a little more wall and a little more floor, never a void.
-      const floorBand = Math.min(hall.floorSpace, height * 0.42);
+      const floorFor = (stacked: boolean) => Math.min(typeof hall.floorSpace === 'function' ? hall.floorSpace(width, stacked) : hall.floorSpace, height * (stacked ? 0.46 : 0.42));
       // The right side wall takes a strip of the stage; the doors stand on the back wall that is left.
       const rowSide = hall.side?.(width, false) ?? 0, gridSide = hall.side?.(width, true) ?? 0;
       // A band at the top kept for the page's own sign, where it asks for one.
@@ -350,12 +407,13 @@ export async function createDoorScene(options: SceneOptions) {
       const rowWidth = ids.length * 3.35 + (width - rowSide < 1250 ? 2.2 : 4.4);
       // Doors with their crowns (arch, transom, pediment, arbor) stand about 5.3 tall.
       const tall = 5.3;
-      const rowScale = Math.min((width - rowSide) / rowWidth, (height - floorBand - rowTop) / (tall + 0.5));
-      const gridScale = ids.length > 2 ? Math.min((width - gridSide) / 7.6, (height - floorBand - gridTop) / (upper + tall + 1)) : 0;
+      const rowScale = Math.min((width - rowSide) / rowWidth, (height - floorFor(false) - rowTop) / (tall + 0.5));
+      const gridScale = ids.length > 2 ? Math.min((width - gridSide) / 7.6, (height - floorFor(true) - gridTop) / (upper + tall + 1)) : 0;
       // A row needs room for each door's label under it; otherwise stack two by two.
       const rowFits = (width - rowSide) / ids.length >= 215;
       grid = ids.length > 2 && (!rowFits || gridScale > rowScale * 1.08);
       side = grid ? gridSide : rowSide;
+      const floorBand = floorFor(grid);
       const top = grid ? gridTop : rowTop;
       const scale = grid ? gridScale : rowScale;
       const content = (grid ? upper + tall + 1 : tall + 0.5) * scale;
@@ -435,7 +493,21 @@ export async function createDoorScene(options: SceneOptions) {
         floor: floorPx, floorHeight: height - floorPx, grid, side,
         clock: placed.clock,
         lamp: { x: Math.min(lampTop.x, chainEnd.x) - 26, y: lampTop.y - 10, width: Math.abs(chainEnd.x - lampTop.x) + 52, height: chainEnd.y - lampTop.y + 22 },
+        lectern: null,
       };
+      // The lectern stands against the back wall right of the last door, in a row only: stacked, the
+      // doors fill the wall and the page puts a picture of it on the floor instead.
+      const { lectern, lecternContact } = hallParts;
+      lectern.group.visible = lecternContact.visible = !grid;
+      if (!grid) {
+        lectern.group.position.set(Math.max(...xs) + 1.8, 0, -0.72);
+        lecternContact.position.set(lectern.group.position.x + 0.12, -0.42, 0.45);
+        lectern.group.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(lectern.group);
+        const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => toScreen(new THREE.Vector3(n & 1 ? box.max.x : box.min.x, n & 2 ? box.max.y : box.min.y, n & 4 ? box.max.z : box.min.z)));
+        const xs2 = corners.map((p) => p.x), ys2 = corners.map((p) => p.y);
+        report.lectern = { left: Math.min(...xs2), top: Math.min(...ys2), width: Math.max(...xs2) - Math.min(...xs2), height: Math.max(...ys2) - Math.min(...ys2) };
+      }
       models.forEach(({ model }, i) => hallParts.contacts[i].position.set(model.root.position.x + 0.28, model.root.position.y - 0.42, 0.45));
       reportFloorLight(width, height, floorFraction, grid);
       if (report) options.onHallLayout?.(report);
@@ -630,6 +702,7 @@ export async function createDoorScene(options: SceneOptions) {
     if (hallParts) {
       if (hallParts.side.clock.tick() && !clockAway) invalidate();
       if (hallParts.side.lamp.tick(dt)) invalidate();
+      if (hallParts.lectern.tick(dt)) invalidate();
     }
     // Living details: the tree outside swaying in the sunbeam, the fireflies behind the garden glass.
     // 30 times a second, lighting only (no shadow pass), and they stop for good if this device takes
@@ -708,6 +781,6 @@ export async function createDoorScene(options: SceneOptions) {
     // Keep the canvas context reusable for prop changes and React Fast Refresh.
     scene.clear(); renderer.dispose();
   }
-  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setClockAway(away: boolean) { clockAway = away; if (hallParts) { hallParts.side.clock.group.visible = !away; invalidate(true); } }, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
+  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setClockAway(away: boolean) { clockAway = away; if (hallParts) { hallParts.side.clock.group.visible = !away; invalidate(true); } }, hoverLectern(on: boolean) { if (hallParts && !reduced) { hallParts.lectern.hover(on); invalidate(); } }, setGuests(names: string[]) { if (hallParts) { hallParts.lectern.setNames(names); invalidate(); } }, lecternPicture, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
 }
 export type DoorScene = Awaited<ReturnType<typeof createDoorScene>>;

@@ -41,6 +41,8 @@ function gardenFiles(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), gardenFiles()],
+  // The guest book’s API runs in Cloudflare’s local runtime alongside (docs/guestbook-setup.md)
+  server: { proxy: { '/api': { target: 'http://127.0.0.1:8788', changeOrigin: false } } },
   build: {
     rollupOptions: {
       input: fileURLToPath(new URL('./index.html', import.meta.url)),

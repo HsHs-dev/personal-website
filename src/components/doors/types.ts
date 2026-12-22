@@ -28,7 +28,7 @@ export interface DoorGalleryProps {
    * Stand the doors in a room: a lit plaster wall behind them, sized to fill the stage, keeping
    * floorSpace pixels of floor in front of them (for labels and whatever the page puts there).
    */
-  hall?: { floorSpace: number; side?: (width: number, grid: boolean) => number; top?: (width: number, grid: boolean) => number };
+  hall?: { floorSpace: number | ((width: number, grid: boolean) => number); side?: (width: number, grid: boolean) => number; top?: (width: number, grid: boolean) => number };
   /** In the hall: where the floor line falls, how tall the floor is, whether the doors stack, the side wall's width, and where its clock and lamp are. */
   onHallLayout?: (layout: HallReport) => void;
   /** During a doorway move, each frame: how far the camera is into the door (0 in the hall, 1 in the doorway). */
@@ -51,12 +51,14 @@ export interface DoorGalleryProps {
   style?: CSSProperties;
 }
 
-export interface DoorGalleryHandle { reset: () => void; pullChain: () => void; holdChain: (amount: number, side: number) => void; releaseChain: () => void; setClockAway: (away: boolean) => void }
+export interface DoorGalleryHandle { reset: () => void; pullChain: () => void; holdChain: (amount: number, side: number) => void; releaseChain: () => void; setClockAway: (away: boolean) => void; hoverLectern: (on: boolean) => void; setGuests: (names: string[]) => void; lecternPicture: () => Promise<string | null> }
 
 export interface HallReport {
   floor: number; floorHeight: number; grid: boolean; side: number;
   clock: { x: number; y: number; size: number; rect: { left: number; top: number; width: number; height: number } } | null;
   lamp: { x: number; y: number; width: number; height: number } | null;
+  /** The guest book's lectern, right of the last door (only in a row; stacked, the page shows its own). */
+  lectern: { left: number; top: number; width: number; height: number } | null;
 }
 
 export interface DoorEntranceProps extends DoorGalleryProps {

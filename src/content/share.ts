@@ -78,6 +78,8 @@ function build(): Card[] {
     const count = garden.notes.filter((n) => n.topics.some((x) => x.slug === t.slug)).length;
     cards.push(card({ path: '/garden/topics/' + t.slug, palette: 'garden', eyebrow: 'Garden · Topic', title: t.name, text: count + (count === 1 ? ' note' : ' notes') + ' on ' + t.name.toLowerCase() + ', growing in public.', picture: { kind: 'drawing', seed: 'topic-' + t.slug } }));
   }
+  cards.push(card({ path: '/guestbook', palette: 'library', eyebrow: 'Guest book', title: 'Sign my guest book', text: 'Draw, write, paste a picture: leave a little mark.', picture: { kind: 'door', door: 'plain' } }));
+  cards.push(card({ path: '/guestbook/sign', palette: 'library', eyebrow: 'Guest book', title: 'A page, all yours', text: 'Pens, brushes, stickers and pictures.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/contact', palette: 'plain', eyebrow: 'Contact', title: 'Say hello', text: 'Let’s connect like it’s 1995.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/accessibility', palette: 'plain', eyebrow: 'Accessibility', title: 'Accessibility', text: 'Keyboard navigation, motion and reading preferences.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/colophon', palette: 'plain', eyebrow: 'Colophon', title: 'How this home was made', text: 'The artwork, typefaces and sounds in it.', picture: { kind: 'door', door: 'plain' } }));

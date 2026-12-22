@@ -310,3 +310,28 @@ test('the colophon is a wall of posters: each room, the typefaces, the colours a
   await expect(page.locator('.poster-type li')).toHaveCount(8);
   await expect(page.getByRole('link', { name: 'Accessibility' })).toHaveAttribute('href', '/accessibility');
 });
+
+test('the guest book opens on its directions and rules, and its desk draws, writes and undoes', async ({ page }) => {
+  await page.goto('/guestbook');
+  await page.getByRole('button', { name: 'Open the guest book' }).click();
+  await expect(page.getByRole('heading', { name: 'House rules' })).toBeVisible();
+  await expect(page.locator('.gb-page--directions')).toContainText('What you can do');
+  await page.getByRole('link', { name: /Sign the book/ }).click();
+  await expect(page).toHaveURL(/\/guestbook\/sign\/?$/);
+  const stage = (await page.locator('.gbe-stage').boundingBox())!;
+  await page.mouse.move(stage.x + 200, stage.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(stage.x + 320, stage.y + 260, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator('.gbe-stage canvas[role="img"]')).toHaveAttribute('aria-label', /1 thing/);
+  await page.getByRole('button', { name: 'Text (T)' }).click();
+  await page.mouse.click(stage.x + 120, stage.y + 120);
+  await page.keyboard.type('hello');
+  await page.mouse.click(stage.x + 500, stage.y + 400);
+  await expect(page.locator('.gbe-stage canvas[role="img"]')).toHaveAttribute('aria-label', /2 things/);
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('.gbe-stage canvas[role="img"]')).toHaveAttribute('aria-label', /1 thing/);
+  // Signing without a name asks for one.
+  await page.locator('.gbe-top .gbe-sign').click();
+  await expect(page.getByRole('status')).toContainText('Write your name');
+});

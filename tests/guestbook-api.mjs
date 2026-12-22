@@ -1,0 +1,110 @@
+// The guest book's API against a local server:
+//   npx wrangler@4 pages dev dist --d1 GUESTBOOK --port 8788   (with GUESTBOOK_DEV=1 in .dev.vars)
+//   node --test tests/guestbook-api.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { deflateSync } from 'node:zlib';
+
+const base = process.env.GUESTBOOK_URL ?? 'http://127.0.0.1:8788';
+const origin = new URL(base).origin;
+const TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
+let ipCounter = Math.floor(Math.random() * 200);
+const freshIp = () => `10.9.${Math.floor(Math.random() * 250)}.${(ipCounter++ % 250) + 1}`;
+
+// A real 2x2 PNG.
+function png() {
+  const crc = (buf) => { let c, crc = 0xffffffff; for (const b of buf) { c = (crc ^ b) & 0xff; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crc = (crc >>> 8) ^ c; } return (crc ^ 0xffffffff) >>> 0; };
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(2, 0); ihdr.writeUInt32BE(2, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const raw = Buffer.from([0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 255, 255, 255, 0]);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+const doc = (extra = []) => ({
+  v: 1, paper: 'lined', frame: false,
+  items: [
+    { type: 'stroke', t: 0, pen: 'pencil', color: '#222222', size: 4, points: [[0, 0, 0.5, 0], [10, 12, 0.6, 16], [30, 20, 0.4, 32]] },
+    { type: 'text', t: 400, text: 'Hello from the test', font: 'caveat', color: '#7b2d26', size: 32, x: 10, y: 60, rotate: -3 },
+    ...extra,
+  ],
+});
+
+async function sign({ name = 'Test Guest', page = doc(), images = {}, token = TOKEN, ip = freshIp(), headers = {} } = {}) {
+  const form = new FormData();
+  form.append('name', name);
+  form.append('doc', typeof page === 'string' ? page : JSON.stringify(page));
+  form.append('turnstile', token);
+  form.append('postmark', 'yes');
+  for (const [id, bytes] of Object.entries(images)) form.append('image:' + id, new Blob([bytes]), id);
+  form.append('thumb', new Blob([png()]), 'thumb.png');
+  const res = await fetch(base + '/api/guestbook/pages', { method: 'POST', body: form, headers: { origin, 'cf-connecting-ip': ip, ...headers } });
+  return { status: res.status, body: await res.json() };
+}
+
+test('a page is signed, listed, read, and its pictures served safely', async () => {
+  const page = doc([{ type: 'image', t: 900, image: 'mine123', x: 100, y: 100, w: 200, h: 150, rotate: 4, frame: 'polaroid', caption: 'me' }]);
+  const out = await sign({ name: '  Saud\u200b  ', page, images: { mine123: png() } });
+  assert.equal(out.status, 201, JSON.stringify(out.body));
+  assert.ok(out.body.number >= 1);
+
+  const one = await (await fetch(`${base}/api/guestbook/pages/${out.body.id}`)).json();
+  assert.equal(one.name, 'Saud', 'the name is tidied');
+  const img = one.doc.items.find((it) => it.type === 'image');
+  assert.notEqual(img.image, 'mine123', 'the server renames pictures');
+
+  const pic = await fetch(`${base}/api/guestbook/images/${img.image}`);
+  assert.equal(pic.status, 200);
+  assert.equal(pic.headers.get('content-type'), 'image/png');
+  assert.equal(pic.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(pic.headers.get('content-security-policy'), /sandbox/);
+
+  const thumb = await fetch(`${base}/api/guestbook/pages/${out.body.id}/thumb`);
+  assert.equal(thumb.status, 200);
+
+  const list = await (await fetch(`${base}/api/guestbook/pages`)).json();
+  assert.ok(list.pages.some((p) => p.id === out.body.id));
+  assert.ok(!('ip' in list.pages[0]) && !('doc' in list.pages[0]), 'the list keeps addresses and drawings out');
+});
+
+test('what is refused', async () => {
+  assert.equal((await sign({ token: 'nope' })).status, 403, 'no Turnstile, no page');
+  assert.equal((await sign({ name: '' })).status, 400, 'a name is needed');
+  assert.equal((await sign({ name: 'x'.repeat(41) })).status, 400, 'names are short');
+  assert.equal((await sign({ page: { ...doc(), items: [] } })).status, 400, 'an empty page');
+  assert.equal((await sign({ page: { ...doc(), paper: 'velvet' } })).status, 400, 'unknown paper');
+  assert.equal((await sign({ page: doc([{ type: 'html', t: 0, html: '<script>' }]) })).status, 400, 'unknown things');
+  assert.equal((await sign({ page: doc([{ type: 'text', t: 0, text: 'x', font: 'caveat', color: 'red;background:url(x)', size: 20, x: 0, y: 0, rotate: 0 }]) })).status, 400, 'colours are only #rrggbb');
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+  assert.equal((await sign({ page: doc([{ type: 'image', t: 0, image: 'evil00', x: 0, y: 0, w: 10, h: 10, rotate: 0, frame: 'plain', caption: '' }]), images: { evil00: svg } })).status, 415, 'no SVG or other files dressed as pictures');
+  assert.equal((await sign({ page: doc([{ type: 'image', t: 0, image: 'gone00', x: 0, y: 0, w: 10, h: 10, rotate: 0, frame: 'plain', caption: '' }]) })).status, 400, 'a picture that did not arrive');
+  const res = await fetch(base + '/api/guestbook/pages', { method: 'POST', body: new FormData(), headers: { origin: 'https://evil.example' } });
+  assert.equal(res.status, 403, 'writes only from this site');
+});
+
+test('a guest can sign 3 pages an hour', async () => {
+  const ip = freshIp();
+  for (let i = 0; i < 3; i++) assert.equal((await sign({ ip })).status, 201);
+  assert.equal((await sign({ ip })).status, 429);
+});
+
+test('stamps count once per guest, and three reports hide a page', async () => {
+  const { body } = await sign();
+  const stampAs = (ip) => fetch(`${base}/api/guestbook/pages/${body.id}/stamp`, { method: 'POST', body: JSON.stringify({ kind: 'heart' }), headers: { origin, 'content-type': 'application/json', 'cf-connecting-ip': ip } }).then((r) => r.json());
+  const ip = freshIp();
+  await stampAs(ip);
+  const twice = await stampAs(ip);
+  assert.equal(twice.stamps.heart, 1);
+  assert.equal((await stampAs(freshIp())).stamps.heart, 2);
+
+  const reportAs = (ip) => fetch(`${base}/api/guestbook/pages/${body.id}/report`, { method: 'POST', body: JSON.stringify({ reason: 'test' }), headers: { origin, 'content-type': 'application/json', 'cf-connecting-ip': ip } });
+  const same = freshIp();
+  await reportAs(same); await reportAs(same);
+  assert.equal((await fetch(`${base}/api/guestbook/pages/${body.id}`)).status, 200, 'one person reporting twice counts once');
+  await reportAs(freshIp()); await reportAs(freshIp());
+  assert.equal((await fetch(`${base}/api/guestbook/pages/${body.id}`)).status, 404, 'hidden after three people');
+});
+
+test('the admin routes are shut without a Cloudflare Access login', async () => {
+  assert.equal((await fetch(`${base}/api/guestbook/admin/pages`)).status, 401);
+  assert.equal((await fetch(`${base}/api/guestbook/admin/pages`, { headers: { 'cf-access-authenticated-user-email': 'officialhassansmail@gmail.com', 'cf-access-jwt-assertion': 'a.b.c' } })).status, 401, 'headers alone are not a login');
+});
