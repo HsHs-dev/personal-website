@@ -260,6 +260,7 @@ test('the library is searched with Ctrl K, in English or Arabic, and the book fo
 test('the garden filters its notes, searches them with Ctrl K, and each note shows its stage, growth and links', async ({ page }) => {
   await page.goto('/garden');
   const rows = page.locator('.garden-list li');
+  await expect(rows.first()).toBeVisible();
   const all = await rows.count();
   expect(all).toBeGreaterThan(1);
   // Only evergreens, then a kind with none: an empty bed says so.

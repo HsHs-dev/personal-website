@@ -2,18 +2,9 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { books, entries, garden, projects } from './content/house';
 import { metadata } from './content/metadata';
 import { HouseCorner, RoomExit, RoomLightChain } from './site/HouseCorner';
-import { AboutJourney } from './site/about/AboutJourney';
-import { Contact } from './site/Postcard';
-import { Book, Library, Project, Work } from './site/Rooms';
-import { GardenIndex } from './site/garden/GardenIndex';
-import { GardenNote } from './site/garden/GardenNote';
-import { GardenFollow } from './site/garden/GardenFollow';
-import { Accessibility, Colophon } from './site/Utilities';
-import { Lost } from './site/lost/Lost';
 import { useRoute } from './site/useRoute';
+import { AboutJourney, Accessibility, Book, Colophon, Contact, GardenFollow, GardenIndex, GardenNote, GuestBook, HomeRoom, Library, Lost, preloadRoute, Project, Work } from './site/pages';
 import { installSoundListeners } from './site/sound';
-import { HomeRoom } from './site/home/HomeRoom';
-import { GuestBook } from './site/guestbook/GuestBook';
 
 // The guest book's drawing desk and its admin page load only when visited (they carry the drawing tools).
 const GuestEditor = lazy(() => import('./site/guestbook/Editor'));
@@ -28,7 +19,7 @@ function roomOf(path: string) {
 }
 
 export default function App({ initialPath }: { initialPath?: string } = {}) {
-  const place = useRoute(initialPath);
+  const place = useRoute(initialPath, preloadRoute);
   const [path] = place.url.split('?');
   const main = useRef<HTMLElement>(null);
   const homeMain = useRef<HTMLElement>(null);

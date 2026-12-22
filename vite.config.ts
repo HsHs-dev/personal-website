@@ -44,6 +44,8 @@ export default defineConfig({
   // The guest book’s API runs in Cloudflare’s local runtime alongside (docs/guestbook-setup.md)
   server: { proxy: { '/api': { target: 'http://127.0.0.1:8788', changeOrigin: false } } },
   build: {
+    // Read by scripts/render-routes.mjs: each prerendered page links its own page's CSS and code.
+    manifest: true,
     rollupOptions: {
       input: fileURLToPath(new URL('./index.html', import.meta.url)),
     },

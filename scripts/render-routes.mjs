@@ -12,6 +12,23 @@ function escape(text) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 }
+// Pages load their own CSS and code (src/site/pages.ts). A prerendered page links them from its HTML,
+// so it shows styled at once and its code arrives with the main bundle, not after it.
+const manifest = JSON.parse(await readFile(join(dist, '.vite', 'manifest.json'), 'utf8'));
+let routeSources = () => [];
+function pageAssets(path) {
+  const css = new Set(), js = new Set(), seen = new Set();
+  const walk = (key) => {
+    const entry = manifest[key];
+    if (!entry || seen.has(key) || entry.isEntry) return;
+    seen.add(key);
+    js.add('/' + entry.file);
+    for (const file of entry.css ?? []) css.add('/' + file);
+    for (const next of entry.imports ?? []) walk(next);
+  };
+  for (const source of routeSources(path)) walk(source);
+  return [...[...css].map((href) => '<link rel="stylesheet" href="' + href + '">'), ...[...js].map((href) => '<link rel="modulepreload" crossorigin href="' + href + '">')];
+}
 async function render(App, metadata, path, file) {
   const previewOrigin =
     process.env.CF_PAGES_BRANCH !== 'main'
@@ -43,7 +60,7 @@ async function render(App, metadata, path, file) {
       /<title>.*?<\/title>/s,
       () => '<title>' + escape(meta.title) + '</title>',
     )
-    .replace('</head>', () => tags.join('\n') + '</head>')
+    .replace('</head>', () => [...pageAssets(path), ...tags].join('\n') + '</head>')
     .replace(
       '<div id="root"></div>',
       () => '<div id="root">' + markup + '</div>',
@@ -57,6 +74,10 @@ const server = await createServer({
 });
 try {
   const { default: App } = await server.ssrLoadModule('/src/App.tsx');
+  // Pages load lazily in the browser; renderToString can't wait, so every page's code is in first.
+  const pages = await server.ssrLoadModule('/src/site/pages.ts');
+  await pages.preloadAllRoutes();
+  routeSources = pages.routeSources;
   const { entries } = await server.ssrLoadModule('/src/content/house.ts');
   const { metadata, origin } = await server.ssrLoadModule(
     '/src/content/metadata.ts',

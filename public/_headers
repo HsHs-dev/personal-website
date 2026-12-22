@@ -1,0 +1,33 @@
+# Cloudflare Pages response headers. Without this file every file is served "max-age=0, must-revalidate",
+# so each page view asks the server again about every script, style, font and picture.
+
+# Every page: basic hardening. Framing only by the site itself; no camera, microphone or location.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: frame-ancestors 'self'
+
+# Built files carry a hash of their contents in their names, so they never change: keep them for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Files without a hash in their names (covers, pictures, sounds): a day, then refreshed in the background.
+/covers/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/project-images/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/audio/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/eggs/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/brand/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/share/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/favicon*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/icon-*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/apple-touch-icon.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

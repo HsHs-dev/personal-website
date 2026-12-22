@@ -27,6 +27,8 @@ import { toggleTheme, useTheme } from '../theme';
 import { usePullChain } from '../pullChain';
 import type { ClockRect } from './ClockView';
 import './home.css';
+import './home-first-paint.css';
+import { preloadRoute } from '../pages';
 
 // The clock, taken down to look at: its own little 3D view, loaded only when someone clicks the clock.
 // (Loaded by hand rather than with React.lazy: Suspense holds new content back for up to 300 ms,
@@ -228,7 +230,8 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
           exitFrom={exitFrom}
           maxPixelRatio={1.5}
           hrefForDoor={(door) => '/' + door}
-          onEnterStart={(door) => play(`door:${door}`)}
+          // The room's code loads during the walk through its door, so it is there when the doorway fills.
+          onEnterStart={(door) => { play(`door:${door}`); void preloadRoute('/' + door).catch(() => undefined); }}
           onEnter={(door) => navigate('/' + door)}
           onFloorLight={setFloorLight}
           onHallLayout={followLayout}

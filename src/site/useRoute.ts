@@ -11,13 +11,19 @@ export function navigate(href: string) {
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
-export function useRoute(initialPath?: string) {
+/** `prepare` loads a page's code before the page changes, so a page never shows blank while it loads. */
+export function useRoute(initialPath?: string, prepare?: (path: string) => Promise<unknown>) {
   const [place, setPlace] = useState<Place>(() => ({ url: initialPath ?? current(), scroll: 0 }));
   useEffect(() => {
     const previous = history.scrollRestoration;
     history.scrollRestoration = 'manual';
+    let latest = 0;
     function update() {
-      setPlace({url: current(), scroll: history.state?.scroll || 0, door: history.state?.door});
+      const next = {url: current(), scroll: history.state?.scroll || 0, door: history.state?.door};
+      const ticket = ++latest;
+      // The newest move wins: an earlier page whose code arrives late never replaces it.
+      const go = () => { if (ticket === latest) setPlace(next); };
+      if (prepare) prepare(next.url).then(go, go); else go();
     }
     function click(event: MouseEvent) {
       if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -28,13 +34,22 @@ export function useRoute(initialPath?: string) {
       event.preventDefault();
       navigate(anchor.href);
     }
+    // A pointer resting on a link (or focus landing on one) starts loading that page's code.
+    function warm(event: Event) {
+      const anchor = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href]');
+      if (prepare && anchor && anchor.origin === location.origin && !anchor.target && !/\.[a-z0-9]{2,5}$/i.test(anchor.pathname)) void prepare(anchor.pathname).catch(() => undefined);
+    }
     window.addEventListener('popstate', update);
     document.addEventListener('click', click);
+    document.addEventListener('pointerover', warm, { passive: true });
+    document.addEventListener('focusin', warm);
     return () => {
       history.scrollRestoration = previous;
       window.removeEventListener('popstate', update);
       document.removeEventListener('click', click);
+      document.removeEventListener('pointerover', warm);
+      document.removeEventListener('focusin', warm);
     };
-  }, []);
+  }, [prepare]);
   return place;
 }
