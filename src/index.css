@@ -35,7 +35,6 @@ body { margin: 0; background: var(--page); color: var(--ink); font-size: 16px; l
 button, input { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 a { color: var(--accent); text-underline-offset: .18em; text-decoration-thickness: .08em; }
-a:hover { text-decoration-thickness: .14em; }
 button { color: inherit; }
 img, svg { max-width: 100%; }
 /* The house's highlighter: what you select, and what the search finds, is marked in one colour per
@@ -52,7 +51,7 @@ mark { background: var(--select); color: var(--select-ink); }
 .site[data-room="contact"] { --select: #bcd9f5; --select-ink: #142338; }    /* contact: sky blue, for a note */
 .site[data-room="colophon"] { --select: #ffb39a; --select-ink: #2b120a; }   /* the poster wall: a poster's coral */
 
-.site { position: relative; min-height: 100vh; background: var(--page); color: var(--ink); }
+.site { position: relative; min-height: 100vh; min-height: 100svh; background: var(--page); color: var(--ink); }
 /* Home: the hall fills the whole screen. */
 .site[data-room="home"] { background: #b9774f; display: flex; flex-direction: column; height: 100svh; min-height: 0; }
 .site[data-room="home"] > main { flex: 1; min-height: 0; width: 100%; }
@@ -214,7 +213,6 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 .lead, .intro-copy { max-width: 60ch; margin: 0; color: var(--muted); font-size: 1.15rem; line-height: 1.65; }
 .meta { color: var(--muted); font-size: .9rem; }
 .title-link { color: var(--ink); font-weight: 600; text-decoration: none; }
-.title-link:hover { text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; }
 
 /* Desk illustration */
 
@@ -240,7 +238,6 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 @media (hover: hover) and (pointer: fine) { .book-link:hover img, .book-link:hover .book-placeholder { transform: translateY(-3px); } }
 .book-link strong { font-size: .95rem; font-weight: 600; line-height: 1.35; }
 .book-link small { color: var(--muted); font-size: .85rem; }
-.book-link:hover strong { text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; }
 
 /* Reading pages */
 .prose > p, .prose section > p { max-width: 66ch; }
@@ -263,7 +260,6 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 .social-list { border-top: 1px solid var(--line); }
 .social-list a { display: flex; min-height: 52px; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .social-list a span:last-child { color: var(--muted); }
-.social-list a:hover span:first-child { text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; }
 
 @media (max-width: 760px) {
   /* Room for the little door and the light chain fixed at the top right, so the title never runs under them. */
@@ -282,4 +278,12 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* Hover only on devices that hover, so a tap never leaves a stuck hover state. */
+@media (hover: hover) {
+  a:hover { text-decoration-thickness: .14em; }
+  .title-link:hover { text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; }
+  .book-link:hover strong { text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; }
+  .social-list a:hover span:first-child { text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; }
 }

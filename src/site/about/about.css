@@ -85,7 +85,7 @@
 .journey-tabs button:nth-child(5n + 3) { --tab: #fcd6e4; }
 .journey-tabs button:nth-child(5n + 4) { --tab: #d7e5ff; }
 .journey-tabs button:nth-child(5n + 5) { --tab: #d5f2dd; }
-.journey-tabs button:hover, .journey-tabs button:focus-visible, .journey-tabs button[aria-current] { translate: 0 0; }
+.journey-tabs button:focus-visible, .journey-tabs button[aria-current] { translate: 0 0; }
 .journey-tabs button[aria-current] { box-shadow: -2px 2px 0 rgb(37 48 122 / 0.12), inset 4px 0 0 var(--ink); }
 .journey-tabs button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (max-width: 759px) {
@@ -132,3 +132,8 @@
 }
 :root[data-theme="dark"] .journey-hint { background: rgb(14 17 32 / 0.85); color: #e8dfc7; }
 :root[data-theme="dark"] .journey-tabs button { filter: brightness(0.85); }
+
+/* Hover only on devices that hover, so a tap never leaves a stuck hover state. */
+@media (hover: hover) {
+  .journey-tabs button:hover { translate: 0 0; }
+}
