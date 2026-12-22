@@ -83,11 +83,14 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   // of it (made by the scene, lit as the hall is) stands on the floor under the doors.
   const [lecternPicture, setLecternPicture] = useState<string | null>(null);
   // Coming near the lectern rustles its pages (not again until the pointer has been away a moment).
+  // Only on arriving: the focus a click brings (pointer already there) is not a second arrival.
   const rustled = useRef(0);
+  const near = useRef(false);
   const nearLectern = (on: boolean) => {
     gallery.current?.hoverLectern(on);
-    if (on && performance.now() - rustled.current > 700) pageTurn();
-    if (!on) rustled.current = performance.now();
+    if (on && !near.current && performance.now() - rustled.current > 700) pageTurn();
+    if (!on && near.current) rustled.current = performance.now();
+    near.current = on;
   };
   const stacked = !!report?.grid;
   useEffect(() => {
