@@ -8,7 +8,7 @@ import '@fontsource-variable/fraunces';
 import { config, signPage } from '../../guestbook/api';
 import { cleanName, fonts, LIMIT, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_NAME, MAX_TEXT, papers, shapes as shapeKinds, stickers, VERSION } from '../../guestbook/doc';
 import type { Doc, Font, Frame, ImageItem, Item, Paper, Pen, ShapeKind, Sticker, Stroke } from '../../guestbook/doc';
-import { bounds, drawFitted, drawItems, drawPaper, drawPortraitFrame, fontFamily, forgetStroke, paperLook, PORTRAIT } from '../../guestbook/render';
+import { bounds, drawFitted, drawItems, drawPaper, drawPortraitFrame, fontFamily, forgetStroke, PORTRAIT } from '../../guestbook/render';
 import type { Pictures } from '../../guestbook/render';
 import { stickerArt, stickerNames, STICKER_SIZE } from '../../guestbook/stickers';
 import { navigate } from '../useRoute';
@@ -517,7 +517,6 @@ export default function Editor() {
   };
 
   const cursor = tool === 'hand' ? 'grab' : tool === 'select' ? 'default' : tool === 'text' ? 'text' : 'crosshair';
-  const inkOnPaper = paperLook[paper].ink;
 
   return (
     <div className="gbe" data-paper={paper}>
@@ -640,13 +639,13 @@ export default function Editor() {
       )}
 
       <nav className="gbe-tools" aria-label="Drawing tools">
-        <ToolButton label="Pencil (P)" on={tool === 'pencil'} onClick={() => pickTool('pencil', 'colour')}><path d="M4 20l1-5L16 4l4 4L9 19z M14 6l4 4" /></ToolButton>
-        <ToolButton label="Pen (N)" on={tool === 'pen'} onClick={() => pickTool('pen', 'colour')}><path d="M5 19c3-1 5-3 6-5l6-9 2 2-9 6c-2 1-4 3-5 6z M3 21h4" /></ToolButton>
-        <ToolButton label="Brush (B)" on={tool === 'brush'} onClick={() => pickTool('brush', 'colour')}><path d="M18 3l3 3-8 8-3-3z M10 11c-3 0-5 2-5 5 0 1-1 3-3 3 3 2 9 1 10-3" /></ToolButton>
-        <ToolButton label="Marker (M)" on={tool === 'marker'} onClick={() => pickTool('marker', 'colour')}><path d="M14 4l6 6-9 9H5v-6z M4 21h8" /></ToolButton>
+        <ToolButton label="Pencil (P)" ink={{ color, size: sizes.pencil, pen: 'pencil' }} on={tool === 'pencil'} onClick={() => pickTool('pencil', 'colour')}><path d="M4 20l1-5L16 4l4 4L9 19z M14 6l4 4" /></ToolButton>
+        <ToolButton label="Pen (N)" ink={{ color, size: sizes.pen, pen: 'pen' }} on={tool === 'pen'} onClick={() => pickTool('pen', 'colour')}><path d="M5 19c3-1 5-3 6-5l6-9 2 2-9 6c-2 1-4 3-5 6z M3 21h4" /></ToolButton>
+        <ToolButton label="Brush (B)" ink={{ color, size: sizes.brush, pen: 'brush' }} on={tool === 'brush'} onClick={() => pickTool('brush', 'colour')}><path d="M18 3l3 3-8 8-3-3z M10 11c-3 0-5 2-5 5 0 1-1 3-3 3 3 2 9 1 10-3" /></ToolButton>
+        <ToolButton label="Marker (M)" ink={{ color, size: sizes.marker, pen: 'marker' }} on={tool === 'marker'} onClick={() => pickTool('marker', 'colour')}><path d="M14 4l6 6-9 9H5v-6z M4 21h8" /></ToolButton>
         <ToolButton label="Eraser (E)" on={tool === 'eraser'} onClick={() => pickTool('eraser', 'colour')}><path d="M9 20l-5-5 10-10 6 6-9 9z M20 20H9 M7 11l6 6" /></ToolButton>
         <span className="gbe-rule" aria-hidden="true" />
-        <button type="button" data-press="hi75-soft" className="gbe-tool gbe-colour" aria-label={`Colour and size (now ${color})`} aria-expanded={panel === 'colour'} onClick={() => setPanel((p) => (p === 'colour' ? null : 'colour'))}><span style={{ background: color, boxShadow: `0 0 0 2px ${inkOnPaper === '#f4efe4' ? '#555' : '#fff'}` }} /></button>
+        <button type="button" data-press="hi75-soft" className="gbe-tool gbe-colour" aria-label={`Colour and size (now ${color})`} aria-expanded={panel === 'colour'} onClick={() => setPanel((p) => (p === 'colour' ? null : 'colour'))}><span style={{ background: color, boxShadow: '0 0 0 2px #f3e6cc, 0 0 0 3px rgb(30 12 4 / 0.4)' }} /></button>
         <ToolButton label="Shapes (S)" on={tool === 'shape'} onClick={() => pickTool('shape', 'shape')}><path d="M4 4h7v7H4z M17.5 7.5m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0 M4 20l7-6 M14 20h7l-3.5-6z" /></ToolButton>
         <ToolButton label="Text (T)" on={tool === 'text'} onClick={() => pickTool('text', 'text')}><path d="M5 6V4h14v2 M12 4v16 M9 20h6" /></ToolButton>
         <ToolButton label="Stickers (K)" on={tool === 'sticker'} onClick={() => pickTool('sticker', 'sticker')}><path d="M4 4h16v10l-6 6H4z M14 20v-6h6" /></ToolButton>
@@ -672,10 +671,11 @@ export default function Editor() {
   );
 }
 
-function ToolButton({ label, on, onClick, disabled, children, press = 'hi75-soft' }: { label: string; on: boolean; onClick: () => void; disabled?: boolean; children: ReactNode; press?: 'hi75-soft' | 'low-thumps' }) {
+function ToolButton({ label, on, onClick, disabled, children, press = 'hi75-soft', ink }: { label: string; on: boolean; onClick: () => void; disabled?: boolean; children: ReactNode; press?: 'hi75-soft' | 'low-thumps'; ink?: { color: string; size: number; pen: Pen } }) {
   return (
     <button type="button" data-press={press} className="gbe-tool" aria-label={label} title={label} aria-pressed={on} onClick={onClick} disabled={disabled}>
       <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>
+      {ink && <span className={`gbe-ink gbe-ink--${ink.pen}`} style={{ '--ink': ink.color, height: Math.max(2, Math.min(6, Math.round(ink.size / 5) + 1)) } as CSSProperties} aria-hidden="true" />}
     </button>
   );
 }
