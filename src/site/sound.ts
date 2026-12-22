@@ -10,7 +10,9 @@
  * - Keys and switches: Josh Comeau's Button Sounds (MIT), multisampled recordings of real keyboards,
  *   game controllers and switches, played on press and on release. https://buttons.joshwcomeau.com
  * - Door handles, hinges and creaks, and the rug: Kenney's RPG Audio pack (CC0).
- * - Breeze and the whoosh: "Wind in the Trees" by Joseph Sardin, BigSoundBank (CC0).
+ * - Breeze: "Wind in the Trees" by Joseph Sardin, BigSoundBank (CC0).
+ * - The contact page (air, paper, brass, bells, the pen): SFX Kit by Wyzowl (CC0), cut together by
+ *   scripts/letterbox-sounds.py.
  * - The bird phrases: iNaturalist observations released as CC0.
  * - The faraway chorus: Bryce Canyon National Park, NPS Sound Gallery (public domain).
  * - The About room's pen: "Pencil #1" and "Pencil #4" by Joseph Sardin, BigSoundBank (CC0); its
@@ -19,10 +21,11 @@
  * - The hall clock's tick: "Tic tac mechanical alarm clock #4" by Joseph Sardin, BigSoundBank (CC0).
  */
 import type { Howl as HowlType } from 'howler';
+import letterboxSprite from './contact/letterbox-sprite.json';
 
 type HowlerModule = typeof import('howler');
 type Door = 'about' | 'work' | 'library' | 'garden';
-export type Cue = 'whoosh' | 'rug' | `door:${Door}` | 'page:1' | 'page:2' | 'page:3' | 'book:open';
+export type Cue = 'rug' | `door:${Door}` | 'page:1' | 'page:2' | 'page:3' | 'book:open';
 /** Physical sounds from Button Sounds, self-hosted under /audio/buttons. */
 export type Press = 'hi75-soft' | 'guitar-toggle-on' | 'guitar-toggle-off' | 'ps5-snappy' | 'ps5-clicky' | 'tonal-on' | 'led-blacklight' | 'low-thumps';
 const pressVolume: Record<Press, number> = {
@@ -51,10 +54,10 @@ let ambienceWanted: Ambience | null = null;
 let ambience: { room: Ambience; stop(): void } | null = null;
 const cues = new Map<string, HowlType>();
 const pending = new Set<Cue>();
+const waitingForSound = new Set<() => unknown>();
 
 // One gain per cue, so the mix stays low and even. Door sounds sit a little forward.
 const cueFiles: Record<Cue, [file: string, volume: number]> = {
-  whoosh: ['whoosh', 0.4],
   rug: ['rug', 0.4],
   // The guest book's pages and cover: paper noise shaped by hand for this site (scripts in the commit).
   'page:1': ['page-turn-1', 0.35],
@@ -123,6 +126,8 @@ function start(): Promise<HowlerModule | null> {
     if (ambienceWanted) ambience ??= startAmbience(ambienceWanted);
     pending.forEach(cue);
     pending.clear();
+    waitingForSound.forEach((load) => load());
+    waitingForSound.clear();
     return module;
   }).catch(() => null);
   return loading;
@@ -278,6 +283,46 @@ export function clockTick() {
 export function preloadTick() {
   if (lib && !muted) tickHowl ??= new lib.Howl({ src: sources('clock-tick'), sprite: tickSprite });
 }
+
+/**
+ * The contact page: what is written, folded, stamped and posted there, and the bells beside the door.
+ * One file of recordings, each at a volume that sits with the rest of the house.
+ */
+export type Foley = Exclude<keyof typeof letterboxSprite, 'write' | 'write2'>;
+const foleyVolume: Record<Foley, number> = {
+  air: 0.8, puff: 0.5, slide: 1, paper: 0.65, wax: 0.5, postmark: 0.55, latch: 0.45, clack: 0.6, mat: 0.45, knock: 0.5,
+  lift: 1, set: 0.4, close: 0.6, bell1: 0.6, bell2: 0.6, bell3: 0.6, bell4: 0.55,
+};
+// The pen's two long takes, cut into single strokes: a letter or two each.
+const STROKE = 120;
+const strokes = (['write', 'write2'] as const).flatMap((take) => { const [at, length] = letterboxSprite[take]; return Array.from({ length: Math.floor(length / STROKE) - 1 }, (_, i): [string, [number, number]] => [`${take}-${i}`, [at + i * STROKE, STROKE + 30]]); });
+let letterbox: HowlType | null = null;
+const letterboxSounds = () => (letterbox ??= new lib!.Howl({ src: sources('letterbox'), sprite: { ...(letterboxSprite as unknown as Record<string, [number, number]>), ...Object.fromEntries(strokes) } }));
+
+/** Play one, now or `after` some milliseconds; `volume` is a share of its usual one. */
+export function foley(name: Foley, { after = 0, volume = 1 }: { after?: number; volume?: number } = {}) {
+  if (muted) return;
+  if (after) { window.setTimeout(() => foley(name, { volume }), after); return; }
+  void start().then((module) => {
+    if (!module || muted) return;
+    const howl = letterboxSounds(), id = howl.play(name);
+    howl.volume(foleyVolume[name] * volume, id);
+    // Bells keep their note; everything else is a little different each time.
+    if (!name.startsWith('bell')) howl.rate(0.96 + Math.random() * 0.08, id);
+  });
+}
+/** One stroke of the pen, as a letter is typed. However fast the typing, no more than a hand could write. */
+let lastStroke = 0;
+export function penStroke() {
+  const now = performance.now();
+  if (muted || !lib || now - lastStroke < 85) return;
+  lastStroke = now;
+  const howl = letterboxSounds(), id = howl.play(strokes[Math.floor(Math.random() * strokes.length)][0]), volume = 0.26 + Math.random() * 0.14;
+  howl.volume(volume, id); howl.rate(0.92 + Math.random() * 0.2, id);
+  window.setTimeout(() => howl.fade(volume, 0, 60, id), 60);
+}
+/** Fetch them as soon as sound is allowed, so the first is not late. */
+export function preloadLetterbox() { if (!muted) { if (lib) letterboxSounds(); else waitingForSound.add(letterboxSounds); } }
 
 /** Press or release a physical sound (a random take each time, as the library does). */
 export function pressSound(name: Press, variant: 'press' | 'release' = 'press') {

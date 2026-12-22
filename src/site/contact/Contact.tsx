@@ -4,22 +4,14 @@ import '@fontsource-variable/caveat';
 import '@fontsource-variable/fraunces';
 import '@fontsource/aref-ruqaa/arabic-400.css';
 import { config } from '../../guestbook/api';
-import { pageTurn } from '../guestbook/pageSound';
-import { CopyButton } from '../shared';
-import { play, pressSound } from '../sound';
+import { foley, penStroke, preloadLetterbox } from '../sound';
 import { loadTurnstile } from '../turnstile';
 import { checkCard, MAX_EMAIL, MAX_MESSAGE, MAX_NAME, type Card } from './card';
+import { Elsewhere } from './Elsewhere';
 import { StampView } from './StampView';
 import { countryName, findStamp, FIRST, largePicture, smallPicture, stampsOf, type StampInfo } from './stamps';
 import './contact.css';
 
-const email = 'officialhassansmail@gmail.com';
-const profiles = [
-  ['GitHub', 'HsHs-dev', 'https://github.com/HsHs-dev'],
-  ['LinkedIn', 'hshsdev', 'https://linkedin.com/in/hshsdev/'],
-  ['X', 'Hshs_dev', 'https://x.com/Hshs_dev'],
-  ['Instagram', 'hs.2k3', 'https://www.instagram.com/hs.2k3/'],
-];
 
 /** What is being written survives a reload or a wrong turn (in this browser only, until it is posted). */
 const DRAFT = 'hds-letter';
@@ -68,8 +60,11 @@ export function Contact() {
   const thanks = useRef<HTMLHeadingElement>(null);
   const widget = useRef<HTMLDivElement>(null);
 
+  useEffect(() => preloadLetterbox(), []);
+
   const change = <K extends keyof Card>(key: K, value: Card[K]) => {
     const next = { ...card, [key]: value };
+    if (key !== 'stamp') penStroke();
     setCard(next);
     if (problems[key]) setProblems({ ...problems, [key]: undefined });
     try { sessionStorage.setItem(DRAFT, JSON.stringify(next)); } catch { /* private window: it lives as long as the page */ }
@@ -133,25 +128,35 @@ export function Contact() {
     // The envelope and the letterbox both in view first: on a phone the letter fills the screen.
     const box = slot.current.closest('button')!, foot = box.getBoundingClientRect().bottom, head = envelope.current.getBoundingClientRect().top;
     if (foot > innerHeight - 16 || head < 180) { box.scrollIntoView({ block: 'end' }); await wait(520); }
-    setState('open'); pageTurn();
+    // It turns over, and its flap comes up.
+    setState('open'); foley('puff', { after: 60 }); foley('paper', { after: 380 });
     await wait(760);
     const env = envelope.current.getBoundingClientRect(), paper = letter.current.getBoundingClientRect();
-    await into(letter.current, { x: env.left + env.width / 2, y: env.top + 3 }, Math.min((env.width * 0.88) / paper.width, (env.height * 0.9) / paper.height), pageTurn, [560, 380]);
-    setState('sealed');
-    await wait(400); pressSound('low-thumps');
-    await wait(220);
-    setState('ready');
+    await into(letter.current, { x: env.left + env.width / 2, y: env.top + 3 }, Math.min((env.width * 0.88) / paper.width, (env.height * 0.9) / paper.height), () => foley('slide'), [560, 380]);
+    // The flap comes down, then the wax is pressed on it.
+    setState('sealed'); foley('paper', { after: 220, volume: 0.8 }); foley('wax', { after: 430 });
+    await wait(620);
+    setState('ready'); foley('puff', { after: 80 });
     await wait(620);
   }
   /** Stamped, and through the slot. */
   async function drop() {
     if (still() || !envelope.current || !slot.current) return;
-    setState('marked'); pressSound('low-thumps');
-    await wait(480);
+    setState('marked'); foley('postmark', { after: 90 }); foley('latch', { after: 330 });
+    await wait(520);
     setState('dropping');
+    // The air is loudest as it flies fastest, a little over halfway to the slot.
+    foley('air', { after: 60 });
     const to = slot.current.getBoundingClientRect(), from = envelope.current.getBoundingClientRect();
-    await into(envelope.current, { x: to.left + to.width / 2, y: to.top + to.height / 2 }, Math.min(0.62, (to.width - 16) / from.width), () => play('whoosh'), [460, 380]);
-    pressSound('low-thumps', 'release');
+    await into(envelope.current, { x: to.left + to.width / 2, y: to.top + to.height / 2 }, Math.min(0.62, (to.width - 16) / from.width), () => foley('slide', { volume: 0.7 }), [460, 380]);
+    // The flap claps shut behind it, and it lands on the mat indoors.
+    foley('clack', { after: 60 }); foley('mat', { after: 330 });
+  }
+
+  /** Not yet: the letterbox knocks twice and stays shut. */
+  function refuse() {
+    foley('knock');
+    if (!still()) slot.current?.closest('button')?.animate([{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'none' }], { duration: 300 });
   }
 
   async function submit(event: FormEvent) {
@@ -160,7 +165,7 @@ export function Contact() {
     const checked = checkCard(card);
     setProblems(checked.problems); setError(null);
     const wrong = (['message', 'name', 'email'] as const).find((key) => checked.problems[key]);
-    if (wrong) { form.current?.querySelector<HTMLElement>(`[name="${wrong}"]`)?.focus(); return; }
+    if (wrong) { refuse(); form.current?.querySelector<HTMLElement>(`[name="${wrong}"]`)?.focus(); return; }
     setState('sending');
     try {
       const turnstile = await token();
@@ -176,7 +181,7 @@ export function Contact() {
       // Out of the envelope again.
       for (const el of [letter.current, envelope.current]) el?.getAnimations().forEach((a) => a.cancel());
       setError(e instanceof TypeError ? 'You seem to be offline. Your letter is kept here: post it when you’re back.' : (e as Error).message);
-      setState('writing');
+      setState('writing'); refuse();
       // A check is good for one try only.
       if (check.current?.id) { check.current.token = null; window.turnstile?.reset(check.current.id); }
     }
@@ -237,7 +242,7 @@ export function Contact() {
                   </div>
                   <div className="envelope-stamp">
                     {stamp && (
-                      <button type="button" ref={stuck} key={stamp.id} data-held={looking || undefined} data-press="hi75-soft" aria-label={`Look at the stamp: ${stamp.name}, ${countryName(stamp.country)}, ${stamp.year}`} onPointerEnter={() => { new Image().src = largePicture(stamp.id); }} onClick={() => setLooking(true)}>
+                      <button type="button" ref={stuck} key={stamp.id} data-held={looking || undefined} aria-label={`Look at the stamp: ${stamp.name}, ${countryName(stamp.country)}, ${stamp.year}`} onPointerEnter={() => { new Image().src = largePicture(stamp.id); }} onClick={() => { foley('lift'); setLooking(true); }}>
                         <img src={smallPicture(stamp.id)} alt="" />
                       </button>
                     )}
@@ -252,7 +257,7 @@ export function Contact() {
               </div>
             </div>
           )}
-          <button type="submit" className="letterbox" data-press="low-thumps" aria-disabled={state !== 'writing' || undefined} data-shut={state === 'posted' || undefined}>
+          <button type="submit" className="letterbox" aria-disabled={state !== 'writing' || undefined} data-shut={state === 'posted' || undefined}>
             <span className="letterbox-mouth" ref={slot}><span className="letterbox-flap" /></span>
             <span className="letterbox-word">{busy ? 'Posting…' : state === 'posted' ? 'Posted' : 'Post it'}</span>
           </button>
@@ -262,16 +267,7 @@ export function Contact() {
       </form>
       {looking && stamp && <StampView stamp={stamp} from={() => stuck.current?.querySelector('img')?.getBoundingClientRect()} onPick={(next: StampInfo) => change('stamp', next.id)} onClose={() => { setLooking(false); stuck.current?.focus({ preventScroll: true }); }} />}
 
-      <section className="contact-else">
-        <h2>Elsewhere</h2>
-        <div className="contact-email">
-          <a href={'mailto:' + email} data-sound="whoosh">{email}</a>
-          <CopyButton text={email} label="Copy email" />
-        </div>
-        <ul className="social-list">
-          {profiles.map(([name, handle, url]) => <li key={name}><a href={url}><span>{name}</span><span>@{handle}</span></a></li>)}
-        </ul>
-      </section>
+      <Elsewhere />
     </article>
   );
 }

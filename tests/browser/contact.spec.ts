@@ -61,6 +61,8 @@ test('the stamp opens to be looked at, can be changed, and gives the focus back'
   const album = page.getByRole('dialog', { name: 'The stamp album' });
   await expect(album.getByRole('button', { name: 'The Camel Post, 1898' })).toBeFocused();
   expect((await new AxeBuilder({ page }).include('.stamp-view').analyze()).violations.map((v) => v.id)).toEqual([]);
+  // Only the album scrolls: not the page, nor what lies around the album.
+  expect(await page.evaluate(() => [document.documentElement, document.querySelector('.stamp-view')!].map((el) => getComputedStyle(el).overflowY))).toEqual(['hidden', 'hidden']);
   // Escape goes back one step only: to the stamp, not to the letter.
   await page.keyboard.press('Escape');
   await expect(view.getByRole('button', { name: 'Open the album' })).toBeFocused();
@@ -76,4 +78,16 @@ test('the stamp opens to be looked at, can be changed, and gives the focus back'
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Look at the stamp: The Penny Black, Great Britain, 1840/ })).toBeFocused();
+});
+
+test('the calling card copies the address, and each bell leads to the right door', async ({ page, context, browserName }) => {
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page);
+  const doors = await page.locator('.bells a').evaluateAll((links) => links.map((a) => [(a as HTMLAnchorElement).href, (a as HTMLAnchorElement).target]));
+  expect(doors.map(([href]) => new URL(href).host)).toEqual(['github.com', 'linkedin.com', 'x.com', 'www.instagram.com']);
+  expect(doors.every(([, target]) => target === '_blank')).toBe(true);
+  expect((await new AxeBuilder({ page }).include('.contact').analyze()).violations.map((v) => v.id)).toEqual([]);
+  test.skip(browserName !== 'chromium', 'only Chromium lets a test read the clipboard');
+  await page.getByRole('button', { name: 'Copy the address' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('officialhassansmail@gmail.com');
 });

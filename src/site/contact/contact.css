@@ -109,6 +109,8 @@
   background: rgb(12 24 42 / 0.5); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); color: #fdf8ec; transition: opacity 240ms ease;
 }
 .stamp-view[open] { display: grid; animation: look 260ms ease; }
+/* With the album open, only the album scrolls. */
+.stamp-view:has(.album) { overflow: hidden; }
 .stamp-view[data-leaving] { opacity: 0; }
 .stamp-view::backdrop { background: none; }
 @keyframes look { from { opacity: 0; } }
@@ -213,11 +215,48 @@
 .contact-again { min-height: 44px; padding: 0 20px; border: 1px solid var(--ink); border-radius: 999px; background: none; color: inherit; cursor: pointer; }
 [data-state="posted"] .contact-side { justify-content: center; }
 
-.contact-else { margin-top: 72px; }
-.contact-else h2 { margin: 0; }
-.contact-else .contact-email { margin: 16px 0 24px; }
+/* ---------- elsewhere: a calling card pinned to the door, and a panel of bells ---------- */
+.contact-else { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 456px); gap: 24px 48px; align-items: center; margin-top: 88px; }
+.contact-else h2 { grid-column: 2; margin: 0; text-align: center; }
+.calling-card {
+  position: relative; grid-row: 1 / 3; justify-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: min(100%, 384px); aspect-ratio: 384 / 224; padding: 24px 20px 16px; border-radius: 3px; rotate: -2.5deg; color: #2c2a26; text-align: center;
+  background: radial-gradient(120% 90% at 12% 0, #fffdf6, transparent 60%), #f8f1e0; box-shadow: 0 1px 1px rgb(15 30 50 / 0.25), 0 14px 26px -12px rgb(15 30 50 / 0.55); transform-origin: 50% 12px;
+}
+/* Its brass tack. */
+.calling-card::before { content: ""; position: absolute; top: 12px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fdf0c4, #cfa550 48%, #8d6420); box-shadow: 0 3px 3px rgb(40 30 10 / 0.4); }
+.calling-card p { margin: 0; font: 600 1.7rem/1.2 'Fraunces Variable', Georgia, serif; }
+.calling-card a { display: flex; align-items: center; min-height: 44px; color: #23479a; font: 500 clamp(1rem, 4.4vw, 1.15rem)/1.2 'Fraunces Variable', Georgia, serif; text-decoration-thickness: 1px; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.calling-card button { min-height: 44px; padding: 0 16px; border: 0; background: none; color: #5d5343; font: 500 1rem/1 'Fraunces Variable', Georgia, serif; cursor: pointer; }
+.calling-card button:focus-visible, .calling-card a:focus-visible { outline: 2px solid #2f62c4; outline-offset: 2px; }
+.calling-card-mark { position: absolute; right: 20px; bottom: 24px; padding: 4px 12px; border: 3px solid currentColor; border-radius: 6px; rotate: -11deg; color: #b3372a; font: 700 1.25rem/1.2 'Fraunces Variable', Georgia, serif; opacity: 0; pointer-events: none; transition: opacity 400ms; }
+.calling-card[data-copied] .calling-card-mark { opacity: 0.85; transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .calling-card[data-copied] .calling-card-mark { animation: thump 130ms cubic-bezier(.6, 0, 1, .7); }
+  .calling-card { transition: rotate 420ms var(--spring); }
+}
+@media (hover: hover) { .calling-card:hover { rotate: -1deg; } .calling-card button:hover { color: #23479a; text-decoration: underline; text-underline-offset: 4px; } }
+
+.bells {
+  position: relative; grid-column: 2; display: grid; gap: 8px; margin: 0; padding: 28px 20px; border-radius: 12px; list-style: none; background: linear-gradient(168deg, #f3dc9b 0, #d4ae5a 30%, #b98d3a 66%, #dcb969 100%);
+  box-shadow: inset 0 1px 0 rgb(255 250 225 / 0.85), inset 0 -2px 2px rgb(96 62 12 / 0.45), 0 1px 0 rgb(60 40 10 / 0.6), 0 5px 10px rgb(15 35 60 / 0.4);
+}
+.bells::before, .bells::after { content: ""; position: absolute; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: linear-gradient(48deg, transparent 43%, #6f4d14 43% 57%, transparent 57%), radial-gradient(circle at 35% 30%, #f8e6b2, #a57c2e); box-shadow: 0 1px 1px rgb(70 44 8 / 0.6); }
+.bells::before { top: 8px; } .bells::after { bottom: 8px; rotate: 70deg; }
+.bells a { display: flex; align-items: center; gap: 16px; border-radius: 6px; color: #2c2a26; text-decoration: none; }
+.bells a:focus-visible { outline: 3px solid #15304a; outline-offset: 3px; }
+/* A name written on a slip of paper, behind its little window. */
+.bell-slip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-radius: 4px; background: linear-gradient(180deg, rgb(255 255 255 / 0.65), transparent 42%), #f8f1e0; box-shadow: inset 0 2px 4px rgb(70 45 10 / 0.55), 0 1px 0 rgb(255 248 220 / 0.7); }
+.bell-slip svg { flex: none; width: 20px; height: 20px; fill: #4a3a22; }
+.bell-slip strong { font: 600 1.05rem/1 'Fraunces Variable', Georgia, serif; }
+.bell-slip span { flex: 1; min-width: 0; color: #1d3a78; font: 600 1.4rem/1 'Caveat Variable', cursive; text-align: right; padding: 4px 4px 4px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The push: a porcelain button in a brass ring. */
+.bell-push { flex: none; display: block; width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 40% 34%, rgb(255 255 255 / 0.95), transparent 26%), radial-gradient(circle, #f6efe1 38%, #d8ccb5 52%, #8f6c2c 54%, transparent 56%), linear-gradient(150deg, #fbe9b8, #a97f33 75%); box-shadow: 0 2px 3px rgb(60 38 8 / 0.6), inset 0 0 0 1px rgb(110 76 20 / 0.5); transition: scale 90ms ease, box-shadow 160ms ease; }
+.bells a:active .bell-push { scale: 0.93; box-shadow: 0 0 1px rgb(60 38 8 / 0.6), inset 0 0 0 1px rgb(110 76 20 / 0.5), inset 0 3px 6px rgb(60 38 8 / 0.45); }
+@media (hover: hover) { .bells a:hover .bell-push { box-shadow: 0 2px 3px rgb(60 38 8 / 0.6), inset 0 0 0 1px rgb(110 76 20 / 0.5), 0 0 16px 4px rgb(255 232 160 / 0.8); } }
 
 @media (max-width: 899px) {
+  .contact-else { grid-template-columns: minmax(0, 456px); justify-content: center; gap: 24px; margin-top: 72px; }
+  .contact-else h2 { grid-column: 1; order: 2; margin-top: 24px; } .calling-card { grid-row: auto; order: 1; } .bells { grid-column: 1; order: 3; }
   .contact-desk { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .contact-side { width: 100%; max-width: 456px; margin: 0 auto; }
   .letter textarea { min-height: 288px; }

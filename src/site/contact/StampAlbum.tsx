@@ -46,7 +46,7 @@ export function StampAlbum({ stamp, onPick }: { stamp: StampInfo; onPick: (stamp
               <h3>{name}</h3>
               <div>
                 {stamps.map((s) => (
-                  <button key={s.id} type="button" data-stamp={s.id} data-press="hi75-soft" aria-label={`${s.name}, ${s.year}`} aria-current={(s.id === stamp.id && code === stamp.country) || undefined} onClick={(e) => onPick(s, e.currentTarget.querySelector('img')?.getBoundingClientRect())}>
+                  <button key={s.id} type="button" data-stamp={s.id} aria-label={`${s.name}, ${s.year}`} aria-current={(s.id === stamp.id && code === stamp.country) || undefined} onClick={(e) => onPick(s, e.currentTarget.querySelector('img')?.getBoundingClientRect())}>
                     <img src={smallPicture(s.id)} alt="" loading="lazy" decoding="async" />
                   </button>
                 ))}
