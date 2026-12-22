@@ -41,6 +41,7 @@ async function loadFonts(cache) {
     faces[key] = [];
     for (const part of parts) {
       const ttf = join(cache, part.split('/').pop() + '.ttf');
+      // (The static @fontsource packages are read from disk here, not imported: keep them in package.json.)
       if (!existsSync(ttf)) await writeFile(ttf, Buffer.from(await decompress(await readFile('node_modules/@fontsource/' + part + '.woff2'))));
       files.push(ttf);
       faces[key].push(fontkit.create(await readFile(ttf)));
