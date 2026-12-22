@@ -21,6 +21,7 @@ const typefaces: [name: string, where: string, style: CSSProperties][] = [
   ['Bricolage Grotesque', 'the hall’s sign', { fontFamily: "'Bricolage Grotesque Variable', sans-serif", fontWeight: 800 }],
   ['Lilita One', 'the About door', { fontFamily: "'Lilita One', sans-serif" }],
   ['Barlow Condensed', 'the Work door', { fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 600, textTransform: 'uppercase' }],
+  ['Inter', 'the Work room', { fontFamily: "'Inter Variable', sans-serif", fontWeight: 700, letterSpacing: '-0.045em' }],
   ['Cormorant Garamond', 'the Library', { fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontWeight: 600 }],
   ['Fraunces', 'the Garden, the letterbox', { fontFamily: "'Fraunces Variable', serif", fontWeight: 600 }],
   ['Sriracha', 'chalk on the floor', { fontFamily: "'Sriracha', cursive" }],

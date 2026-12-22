@@ -1,11 +1,13 @@
 {
-  "title": "Frontend Mentor Challenges Gallery",
+  "title": "Frontend Mentor gallery",
   "description": "A collection of responsive web interfaces built from real-world design challenges.",
   "live": "https://hshs-dev.github.io/frontend-mentors-challenges-gallery/",
-  "source": "",
+  "source": "https://github.com/HsHs-dev/frontend-mentors-challenges-gallery",
   "kind": "Published application",
   "tech": [
-    "Web interface"
+    "HTML",
+    "CSS",
+    "JavaScript"
   ],
   "challenge": "",
   "visual": "",

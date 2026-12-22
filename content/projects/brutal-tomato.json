@@ -2,14 +2,15 @@
   "title": "Brutal Tomato",
   "description": "A Pomodoro timer with adjustable focus sessions and breaks.",
   "live": "https://brutal-tomato.netlify.app/",
-  "source": "",
+  "source": "https://github.com/HsHs-dev/brutal-tomato",
   "kind": "Published application",
   "tech": [
-    "Web interface"
+    "React",
+    "Tailwind CSS"
   ],
   "challenge": "",
   "visual": "",
-  "order": 5,
+  "order": 2,
   "detail": {
     "heading": "One timer, three sessions",
     "explanation": "Choose a focus session, a short break, or a long break and press Start. Settings lets you adjust the durations. The large countdown keeps the remaining time visible at a glance.",

@@ -11,6 +11,8 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 5175
 ```
 
+The Work room (`src/site/work`) shows each project as a product. Its photographs are rendered in Blender by `scripts/work-shots.py` and cut by `scripts/work-shots-pack.py`; its numbers and wording are in `src/site/work/facts.ts`.
+
 Rooms use ordinary paths such as `/work/gitlet` and `/library/deep-work`. The production build renders each published route to its own HTML file and supplies a 404 document.
 
 ## Where things live

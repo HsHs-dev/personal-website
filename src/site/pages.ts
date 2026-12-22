@@ -18,8 +18,8 @@ function page<P extends object>(source: string, load: () => Promise<ComponentTyp
 
 export const HomeRoom = page('src/site/home/HomeRoom.tsx', () => import('./home/HomeRoom').then((m) => m.HomeRoom));
 export const AboutJourney = page('src/site/about/AboutJourney.tsx', () => import('./about/AboutJourney').then((m) => m.AboutJourney));
-export const Work = page('src/site/Rooms.tsx', () => import('./Rooms').then((m) => m.Work));
-export const Project = page('src/site/Rooms.tsx', () => import('./Rooms').then((m) => m.Project));
+export const Work = page('src/site/work/Work.tsx', () => import('./work/Work').then((m) => m.Work));
+export const Project = page('src/site/work/Project.tsx', () => import('./work/Project').then((m) => m.Project));
 export const Library = page('src/site/Rooms.tsx', () => import('./Rooms').then((m) => m.Library));
 export const Book = page('src/site/Rooms.tsx', () => import('./Rooms').then((m) => m.Book));
 export const GardenIndex = page('src/site/garden/GardenIndex.tsx', () => import('./garden/GardenIndex').then((m) => m.GardenIndex));
@@ -40,7 +40,8 @@ function pagesFor(path: string): { preload: () => Promise<void>; source: string 
     switch (first) {
       case '': return [HomeRoom];
       case 'about': return [AboutJourney];
-      case 'work': case 'library': return [Work, Project, Library, Book];
+      case 'work': return second ? [Project] : [Work];
+      case 'library': return [Library, Book];
       case 'garden': return second === 'follow' ? [GardenFollow] : second && second !== 'topics' ? [GardenNote] : [GardenIndex];
       case 'contact': return [Contact];
       case 'accessibility': case 'colophon': return [Accessibility, Colophon];

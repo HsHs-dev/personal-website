@@ -99,7 +99,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
         </main>
       )}
       {path && (
-        <main ref={main} key={place.url} id="content" className={lost || path === '/about' || path === '/library' || path === '/colophon' || path.startsWith('/guestbook') || path === '/admin' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
+        <main ref={main} key={place.url} id="content" className={lost || path === '/about' || path === '/library' || path === '/colophon' || path.startsWith('/work') || path.startsWith('/guestbook') || path === '/admin' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
           {page()}
         </main>
       )}

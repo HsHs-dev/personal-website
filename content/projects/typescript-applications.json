@@ -1,20 +1,20 @@
 {
-  "title": "Full Stack Open: TypeScript applications",
+  "title": "TypeScript coursework",
   "kind": "Developing coursework",
   "category": "Applications",
   "tech": [
     "TypeScript",
-    "APIs",
-    "Testing"
+    "Express",
+    "APIs"
   ],
-  "description": "Application studies connecting typed interfaces, backend boundaries, and automated checks.",
+  "description": "My way through Full Stack Open’s TypeScript part, one checked app at a time.",
   "challenge": "Making invalid states and failure paths as explicit as the successful ones.",
   "source": "https://github.com/HsHs-dev/Typescript-Full-Stack-Open",
   "live": "",
   "visual": "types",
-  "order": 4,
+  "order": 5,
   "detail": {
-    "heading": "Applications beside their tests",
-    "explanation": "The coursework repository contains Flight Diaries, Health App, and Patientor. Separate directories hold tests for the health application, Patientor, and its API."
+    "heading": "Trust nothing from outside",
+    "explanation": "The Health App is a small API for body mass index and exercise targets. It checks everything that arrives, answers bad input with a clear error, and passes the course’s own tests. Patientor, a patient record with a React front end, comes next."
   }
 }

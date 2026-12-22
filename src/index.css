@@ -219,16 +219,7 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 
 /* Room index pages */
 .page-heading { margin-bottom: 40px; }
-.project-list, .index-list, .note-list, .shelf { margin: 0; padding: 0; list-style: none; }
-.project-item { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 24px; align-items: start; padding: 24px 0; border-top: 1px solid var(--line); }
-.project-item:last-child { border-bottom: 1px solid var(--line); }
-.project-item h2 { margin: 0 0 8px; font-size: 1.2rem; }
-.project-item p { margin: 0 0 8px; color: var(--muted); }
-.project-item .meta { margin-top: 8px; }
-.project-image { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
-.index-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; margin-bottom: 24px; }
-.index-list li { display: flex; flex-direction: column; gap: 2px; }
-.index-list span { color: var(--muted); font-size: .92rem; line-height: 1.5; }
+.note-list, .shelf { margin: 0; padding: 0; list-style: none; }
 .note-list li { padding: 20px 0; border-top: 1px solid var(--line); }
 .note-list li:last-child { border-bottom: 1px solid var(--line); }
 .note-list p { margin: 8px 0 0; color: var(--muted); }
@@ -248,9 +239,6 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 .prose .meta { margin-block: 0 8px; }
 .back-link { margin-top: 48px; }
 .inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-block: 24px; }
-.project-detail-image { margin: 24px 0 0; }
-.project-detail-image img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
-.project-detail-image figcaption { margin-top: 8px; color: var(--muted); font-size: .9rem; }
 .book-detail { display: grid; grid-template-columns: 180px 1fr; gap: 40px; align-items: start; }
 .book-detail [dir="auto"], .book-link [dir="auto"] { text-align: left; }
 .book-detail-cover { position: sticky; top: 96px; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 2px #0000001f, 0 10px 24px -10px #00000059; }
@@ -260,13 +248,9 @@ h2 { margin: 0 0 12px; font-size: 1.3rem; line-height: 1.35; letter-spacing: -.0
 @media (max-width: 760px) {
   /* Room for the little door and the light chain fixed at the top right, so the title never runs under them. */
   :root { --page-top: var(--space-28); --page-x: var(--space-5); --page-bottom: var(--space-20); }
-  .project-item { grid-template-columns: minmax(0, 1fr) 140px; gap: 16px; }
 }
 @media (max-width: 480px) {
   :root { --page-x: var(--space-4); }
-  .project-item { grid-template-columns: 1fr; }
-  .project-image { order: -1; }
-  .index-list { grid-template-columns: 1fr; }
   .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .book-detail { grid-template-columns: 1fr; gap: 24px; }
   .book-detail-cover { position: static; max-width: 160px; }

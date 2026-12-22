@@ -28,27 +28,8 @@
 :root[data-theme="dark"] .site[data-room="contact"] { --select: #ffd27a; --select-ink: #101630; }    /* starlight */
 :root[data-theme="dark"] .site[data-room="colophon"] { --select: #ff9f80; --select-ink: #1a0f0b; }
 :root[data-theme="dark"] .site:not([data-room="home"]) > main { position: relative; z-index: 1; }
-:root[data-theme="dark"] .project-image, :root[data-theme="dark"] .project-detail-image img { border-color: var(--line); }
 :root[data-theme="dark"] .book-link img, :root[data-theme="dark"] .book-detail-cover { box-shadow: 0 1px 2px #0006, 0 10px 24px -10px #000c; }
 :root[data-theme="dark"] .button-link, :root[data-theme="dark"] .copy-control button { box-shadow: 0 3px 0 rgb(0 0 0 / 0.5); }
-
-/* Work: the study by candlelight. The flame sits top left; its light breathes now and then. */
-:root[data-theme="dark"] .site[data-room="work"] {
-  --page: #1c100e; --surface: #26160f; --ink: #f3e3c4; --muted: #cdb48d; --line: #3c2419; --accent: #eaaa5c; --honey: #eaaa5c; --soft-accent: #2a1812;
-  background: #1c100e;
-}
-:root[data-theme="dark"] .site[data-room="work"]::before {
-  content: '';
-  position: fixed;
-  z-index: 0;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(circle 70vmax at 12% 0%, rgb(255 170 80 / 0.2), rgb(255 140 60 / 0.07) 45%, transparent 70%),
-    radial-gradient(circle 40vmax at 100% 100%, rgb(120 30 20 / 0.25), transparent 70%);
-  animation: candle 5.2s ease-in-out infinite;
-}
-@keyframes candle { 0%, 100% { opacity: 1; } 22% { opacity: 0.86; } 26% { opacity: 0.97; } 61% { opacity: 0.9; } 64% { opacity: 1; } }
 
 /* Library: the reading room at night. A banker's lamp hangs its green glass over the top of the page. */
 :root[data-theme="dark"] .site[data-room="library"] {
@@ -109,7 +90,6 @@
 @keyframes blink { 0%, 100% { opacity: 0.9; } 45% { opacity: 0.25; } 60% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="dark"] .site[data-room="work"]::before,
   :root[data-theme="dark"] .site[data-room="garden"]::before,
   :root[data-theme="dark"] .site[data-room="garden"]::after { animation: none; }
 }
