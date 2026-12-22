@@ -18,7 +18,7 @@ export default defineConfig({
         name: 'firefox',
         // A headless Linux runner has no GPU, and Firefox refuses WebGL there unless told to use its
         // software path, so the 3D hall would never be tested in Firefox.
-        use: { browserName: 'firefox', launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false, 'webgl.enable-webgl2': true, 'layers.acceleration.disabled': true } } },
+        use: { browserName: 'firefox', headless: !process.env.HEADED_FIREFOX, launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false, 'webgl.enable-webgl2': true, 'layers.acceleration.disabled': true } } },
       }, { name: 'webkit', use: { browserName: 'webkit' } }]
     : undefined,
   webServer: { command: 'npm run dev -- --host 127.0.0.1 --port 5176 --strictPort', url: 'http://127.0.0.1:5176', reuseExistingServer: false },

@@ -42,7 +42,10 @@
 .journey-title { position: relative; z-index: 1; padding: 44px 24px 0 max(calc(var(--margin-x, 40px) + 28px), calc((100% - 1060px) / 2)); }
 .journey-title h1 { margin: 0; font: 400 clamp(2.4rem, 5vw, 3.6rem)/1 'Lilita One', 'Caveat Variable', cursive; color: #e2725b; letter-spacing: 0.01em; text-shadow: 2px 2px 0 #ffd9a8; outline: none; }
 .journey-title p { margin: 8px 0 0; font-size: clamp(1.45rem, 2.4vw, 1.8rem); font-weight: 600; color: var(--ink-soft); }
-@media (max-width: 759px) { .journey-title { padding: 24px 16px 0 88px; } }
+/* Clear of the corner's door (the last 74px) and lamp chain (90 to 134px from the right edge): beside them
+   from 600px, below them on phones, where there is no room beside them. */
+@media (max-width: 759px) { .journey-title { padding: 24px 148px 0 88px; } }
+@media (max-width: 599px) { .journey-title { padding: 112px 16px 0 88px; } }
 
 .journey-ink { position: absolute; inset: 0 auto auto 0; overflow: visible; pointer-events: none; }
 .journey-ink path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }

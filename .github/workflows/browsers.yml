@@ -25,10 +25,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.engine }}
-      - run: npx playwright test --project=${{ matrix.engine }}
+      # Firefox finds no OpenGL driver when headless on a GPU-less runner, so its 3D hall never starts:
+      # Mesa's software OpenGL and a virtual display, and Firefox runs in a window there (HEADED_FIREFOX).
+      - if: matrix.engine == 'firefox'
+        run: sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libegl1 libglx-mesa0
+      - run: ${{ matrix.engine == 'firefox' && 'xvfb-run -a -s "-screen 0 1920x1080x24"' || '' }} npx playwright test --project=${{ matrix.engine }}
         env:
           ENGINES: '1'
           MATRIX: '1'
+          HEADED_FIREFOX: ${{ matrix.engine == 'firefox' && '1' || '' }}
+          LIBGL_ALWAYS_SOFTWARE: '1'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
