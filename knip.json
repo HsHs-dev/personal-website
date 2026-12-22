@@ -1,0 +1,7 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": ["src/main.tsx", "functions/**/*.ts", "scripts/*.mjs", "tests/**/*.{mjs,ts}", "docs/design/*.mjs"],
+  "project": ["src/**/*.{ts,tsx}", "functions/**/*.ts", "server/**/*.ts", "scripts/*.mjs", "tests/**/*.{mjs,ts}"],
+  "ignore": [".claude/**"],
+  "ignoreDependencies": ["@fontsource/bricolage-grotesque", "@fontsource/fraunces", "@cloudflare/workers-types"]
+}
