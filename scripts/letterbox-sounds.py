@@ -4,7 +4,7 @@ Recordings: SFX Kit by Wyzowl (CC0), as packed losslessly in the npm package @fa
   npm pack @fastmotion/sfx && tar xzf fastmotion-sfx-*.tgz
   python3 scripts/letterbox-sounds.py package/sounds
 """
-import json, pathlib, subprocess, sys, tempfile
+import hashlib, json, pathlib, subprocess, sys, tempfile
 import numpy as np
 
 RATE, GAP = 48000, 0.12
@@ -66,4 +66,6 @@ with tempfile.NamedTemporaryFile(suffix='.f32') as f:
     mix.astype(np.float32).tofile(f.name)
     for out, codec in (('webm', ['-c:a', 'libopus', '-b:a', '64k']), ('m4a', ['-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart'])):
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', f.name, *codec, str(root / f'public/audio/letterbox.{out}')], check=True)
-(root / 'src/site/contact/letterbox-sprite.json').write_text(json.dumps(sprite) + '\n')
+# (The version goes into the file's address: a browser that kept the last one must not play it by this map.)
+version = hashlib.md5(mix.tobytes()).hexdigest()[:8]
+(root / 'src/site/contact/letterbox-sprite.json').write_text(json.dumps({'version': version, 'sprite': sprite}) + '\n')

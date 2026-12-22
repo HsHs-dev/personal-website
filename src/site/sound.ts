@@ -21,7 +21,7 @@
  * - The hall clock's tick: "Tic tac mechanical alarm clock #4" by Joseph Sardin, BigSoundBank (CC0).
  */
 import type { Howl as HowlType } from 'howler';
-import letterboxSprite from './contact/letterbox-sprite.json';
+import letterboxMap from './contact/letterbox-sprite.json';
 
 type HowlerModule = typeof import('howler');
 type Door = 'about' | 'work' | 'library' | 'garden';
@@ -43,6 +43,7 @@ function buttonSounds() {
   return buttons;
 }
 
+const { sprite: letterboxSprite, version: letterboxVersion } = letterboxMap;
 const muteKey = 'hds-muted';
 const listeners = new Set<(muted: boolean) => void>();
 let muted = readMuted();
@@ -294,7 +295,7 @@ const foleyVolume: Record<Foley, number> = {
   lift: 1, set: 0.4, close: 0.6, bell1: 0.6, bell2: 0.6, bell3: 0.6, bell4: 0.55,
 };
 let letterbox: HowlType | null = null;
-const letterboxSounds = () => (letterbox ??= new lib!.Howl({ src: sources('letterbox'), sprite: { ...(letterboxSprite as unknown as Record<string, [number, number]>), write: [...(letterboxSprite.write as [number, number]), true] } }));
+const letterboxSounds = () => (letterbox ??= new lib!.Howl({ src: sources('letterbox').map((file) => file + '?v=' + letterboxVersion), sprite: { ...(letterboxSprite as unknown as Record<string, [number, number]>), write: [...(letterboxSprite.write as [number, number]), true] } }));
 
 /** Play one, now or `after` some milliseconds; `volume` is a share of its usual one. */
 export function foley(name: Foley, { after = 0, volume = 1 }: { after?: number; volume?: number } = {}) {
