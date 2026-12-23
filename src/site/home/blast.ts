@@ -31,7 +31,7 @@ export function blast(room: HTMLElement, x: number, y: number, calm: boolean, go
     Array.from({ length: 19 }, (_, i) => { const left = (1 - i / 18) ** 1.4 * 16; return { transform: i === 18 ? 'none' : `translate(${(Math.sin(i * 2.4) * left).toFixed(1)}px, ${(Math.cos(i * 3.1) * left * 0.8).toFixed(1)}px) rotate(${(Math.sin(i * 1.9) * left * 0.05).toFixed(2)}deg)` }; }),
     { duration: 1100 },
   );
-  for (const thing of room.querySelectorAll<HTMLElement>('.hds-label, .hall-sign > *, .home-rug-egg, .home-contact, .hall-guestbook-label, .home-plaque-floor, .hall-guestbook-floor, .hall-screen-floor')) {
+  for (const thing of room.querySelectorAll<HTMLElement>('.hds-label, .hall-sign > *, .home-rug-egg, .home-contact, .hall-guestbook-label, .home-plaque-floor, .hall-guestbook-floor, .hall-screen-floor, .hall-nuke-floor')) {
     const box = thing.getBoundingClientRect();
     if (!box.width) continue;
     const dx = box.left + box.width / 2 - x, dy = box.top + box.height / 2 - y, far = Math.hypot(dx, dy) || 1;

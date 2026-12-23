@@ -9,8 +9,8 @@ export const SIGN_ON_FLOOR = 1200;
  * strip of the stage the right-hand wall takes, and (on narrower screens) a band at the top for the sign.
  */
 export const HALL: HallSpace = {
-  // Stacked, the floor also carries the guest book's lectern (a picture of it, about 190 px).
-  floorSpace: (_width: number, grid: boolean) => (grid ? 520 : 330),
+  // Stacked, the floor also carries the guest book's lectern (a picture of it, about 190 px) and the red button (about 110).
+  floorSpace: (_width: number, grid: boolean) => (grid ? 632 : 330),
   side: (width: number, grid: boolean) => Math.round(grid ? Math.max(58, width * 0.15) : Math.min(260, Math.max(150, width * 0.14))),
   top: (width: number, grid: boolean) => (!grid && width >= SIGN_ON_FLOOR ? 0 : grid ? 104 : 92),
 };

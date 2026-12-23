@@ -38,7 +38,7 @@ export function planHall(width: number, height: number, count: number, hall: Hal
   // The doors as large as they can be: a row of four, or two by two when that gives bigger doors (phones,
   // tablets standing up). The floor keeps a fixed band for names, rug and chalk; any height left over is
   // shared between a little more wall and a little more floor, never a void.
-  const floorFor = (stacked: boolean) => Math.min(typeof hall.floorSpace === 'function' ? hall.floorSpace(width, stacked) : hall.floorSpace, height * (stacked ? 0.46 : 0.42));
+  const floorFor = (stacked: boolean) => Math.min(typeof hall.floorSpace === 'function' ? hall.floorSpace(width, stacked) : hall.floorSpace, height * (stacked ? 0.5 : 0.42));
   const rowSide = hall.side?.(width, false) ?? 0, gridSide = hall.side?.(width, true) ?? 0;
   const rowTop = hall.top?.(width, false) ?? 0, gridTop = hall.top?.(width, true) ?? 0;
   const rowWidth = count * 3.35 + (width - rowSide < 1250 ? 3.4 : 4.4);

@@ -335,7 +335,7 @@
    or the blurred light (that repainting is what made the way back out stutter). */
 .home-floor { transform-origin: 50% 0; will-change: transform; }
 .home-front, .home-floor-light, .hall-sign, .home-plaque-floor, .hall-controls { will-change: opacity; }
-.home-room[data-entering] .home-front, .home-room[data-entering] .hall-nuke, .home-room[data-entering] .hall-sign, .home-room[data-entering] .hall-controls, .home-room[data-entering] .home-plaque-floor { pointer-events: none; }
+.home-room[data-entering] .home-front, .home-room[data-entering] .hall-sign, .home-room[data-entering] .hall-controls, .home-room[data-entering] .home-plaque-floor { pointer-events: none; }
 
 /* The retro pad for touch screens. */
 .konami { position: fixed; inset: 0; z-index: 900; display: grid; grid-template-columns: minmax(0, 420px); justify-content: center; align-content: end; padding: 0 12px max(24px, env(safe-area-inset-bottom)); }
@@ -430,10 +430,10 @@
 .home-room[data-layout='stacked'] .home-rug-egg { width: min(86%, 420px); }
 /* Stacked in a wide but short window: tall enough for two rows of doors and the floor (the page scrolls),
    never doors squeezed to nothing with the lectern over their labels. */
-@media (min-width: 600px) { .home-room[data-layout='stacked'] { min-height: 1000px; } }
+@media (min-width: 600px) { .home-room[data-layout='stacked'] { min-height: 1110px; } }
 /* Phones: the hall may run a little taller than the screen, so the doors can use the full width. */
 @media (max-width: 599px) {
-  .home-room { height: auto; min-height: max(100svh - 122px, 100vw * 1.86 + 520px); }
+  .home-room { height: auto; min-height: max(100svh - 122px, 100vw * 1.86 + 632px); }
 }
 @media (max-width: 560px) {
   /* Clear of the corner keys (home and sound) in the bottom left. */
@@ -587,12 +587,14 @@
 .hall-nuke-label b { display: block; font-size: 1.5em; line-height: 1; }
 .hall-nuke:focus-visible .hall-nuke-label, .hall-nuke[data-counting] .hall-nuke-label { opacity: 1; }
 /* (On the sunlit wall it is pencilled, not chalked.) */
-:root:not([data-theme="dark"]) .hall-nuke:not(.hall-nuke-floor) { color: #3b1a0a; }
-.hall-nuke-floor { z-index: 3; left: 62%; bottom: 26px; width: 46px; translate: -50% 0; }
-.hall-nuke-floor img { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 5px rgb(40 12 2 / 0.4)); transition: transform 120ms ease-out; }
-.hall-nuke-floor:active img, .hall-nuke-floor[data-counting] img { transform: scale(0.94); }
-.hall-nuke-floor .hall-nuke-label { top: calc(100% + 4px); font-size: 0.85rem; line-height: 1; width: max-content; }
-.hall-nuke-floor .hall-nuke-label b { display: inline; font-size: 1.1em; }
+:root:not([data-theme="dark"]) .hall-controls .hall-nuke { color: #3b1a0a; }
+/* Stacked, it has a row of the floor to itself, with its words beside it. */
+.home-room:not([data-layout='stacked'], [data-scene='none']) .hall-nuke-floor { display: none; }
+.hall-nuke-floor { margin-top: 28px; }
+.hall-nuke-floor .hall-nuke { position: static; display: flex; align-items: center; gap: 16px; padding: 4px 8px; }
+.hall-nuke-floor img { display: block; width: 76px; height: auto; filter: drop-shadow(0 8px 6px rgb(40 12 2 / 0.4)); transition: transform 120ms ease-out; }
+.hall-nuke-floor .hall-nuke:active img, .hall-nuke-floor [data-counting] img { transform: scale(0.94); }
+.hall-nuke-floor .hall-nuke-label { position: static; translate: none; min-width: 6.2em; width: auto; font-size: 1.15rem; text-align: left; }
 /* The blast (blast.ts): it covers everything, and ends as plain paper, which is what the simple site is written on. */
 .hall-blast { --paper: #fff; position: fixed; z-index: 2000; inset: 0; overflow: hidden; background: var(--paper); }
 :root[data-theme="dark"] .hall-blast { --paper: #121212; }
