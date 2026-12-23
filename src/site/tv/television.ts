@@ -7,6 +7,8 @@ export const SIZE = 128;
 export interface Channel {
   /** What is on, in a few words, for whoever cannot see it. It may change by itself (the time of day). */
   name: () => string;
+  /** Quick enough that it needs every picture the screen can show, not half of them. */
+  smooth?: boolean;
   /** Paints the picture `t` seconds after the set was turned on, `dt` after the last one. */
   draw: (c: CanvasRenderingContext2D, t: number, dt: number) => void;
 }
@@ -58,7 +60,7 @@ function createTelevision() {
     /** Brings the next picture when it is time for one; whether there is one. `calm`: one picture, that holds still. */
     tick(now: number, calm: boolean, every = PICTURES) {
       load();
-      if (now - last < every - 4) return false;
+      if (now - last < (channels?.[on].smooth && every === PICTURES ? every / 2 : every) - 4) return false;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       if (!channels) { this.snow = calm ? 0 : 1; return !calm; }

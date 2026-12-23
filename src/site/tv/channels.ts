@@ -134,7 +134,7 @@ function fire(): Channel {
   return {
     name: () => 'a fire that never goes out',
     draw(c, _, dt) {
-      for (due += dt * 32; due >= 1; due--) for (let y = 1; y < N; y++) for (let x = 0; x < N; x++) {
+      for (due += dt * 14; due >= 1; due--) for (let y = 1; y < N; y++) for (let x = 0; x < N; x++) {
         const from = y * N + x, luck = Math.floor(Math.random() * 4), to = from - N + 1 - luck;
         if (to >= 0) heat[to] = Math.max(0, heat[from] - (Math.random() < 0.54 ? 1 : 0));
       }
@@ -151,6 +151,7 @@ const numbered = (make: Make, number: number) => (book: () => 'below' | 'left'):
   let last = -9, since = 0;
   return {
     name: channel.name,
+    smooth: channel.smooth,
     draw(c, t, dt) {
       if (t - last > dt + 0.2) since = t;
       last = t;
