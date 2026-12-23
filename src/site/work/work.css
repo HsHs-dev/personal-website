@@ -9,6 +9,9 @@
   --page: #000000; --surface: #161618; --stage: #0b0b0d; --quiet-bar: #2a2b30; --ink: #f5f5f7; --muted: #98989f; --line: #26262a; --accent: #f5f5f7; --honey: #f5f5f7; --soft-accent: #161618; --focus: #7db4ff;
   background: #000000;
 }
+/* The page behind the room, and its scrollbar, are white (or black) too. */
+html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { background: #ffffff; scrollbar-color: #c4c4ca #ffffff; }
+:root[data-theme="dark"]:has(.site[data-room="work"]), :root[data-theme="dark"]:has(.site[data-room="work"]) body { background: #000000; scrollbar-color: #48484d #000000; }
 .work { font-family: 'Inter Variable', system-ui, sans-serif; font-optical-sizing: auto; font-size: 17px; line-height: 1.5; letter-spacing: -0.011em; padding-bottom: 96px; overflow-x: clip; }
 .work :is(h1, h2, h3) { margin: 0; font-weight: 700; line-height: 1.04; letter-spacing: -0.045em; }
 .work :is(p, ul, ol, dl, dd, figure) { margin: 0; padding: 0; list-style: none; }
