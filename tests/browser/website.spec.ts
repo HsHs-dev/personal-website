@@ -161,9 +161,9 @@ test('primary links have usable touch target sizes', async ({ page }) => {
 
 test('work, books, and garden remain browsable as ordinary links', async ({ page }) => {
   await page.goto('/work');
-  await page.getByRole('heading', { name: 'Brutal Tomato' }).getByRole('link').click();
+  await page.locator('.apps').getByRole('link', { name: 'Brutal Tomato', exact: true }).click();
   await expect(page.locator('main:not([hidden]) h1')).toHaveText('Brutal Tomato');
-  await expect(page.getByRole('link', { name: 'Open the timer' })).toHaveAttribute('href', 'https://brutal-tomato.netlify.app/');
+  await expect(page.getByRole('link', { name: 'Open', exact: true })).toHaveAttribute('href', 'https://brutal-tomato.netlify.app/');
 
   await page.goto('/library');
   await page.getByRole('button', { name: /Index/ }).click();

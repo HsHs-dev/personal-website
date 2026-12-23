@@ -1,0 +1,46 @@
+# Brings the Work room up to date with GitHub: Actions → "Update the projects" → Run workflow. It reads the
+# profile README and every project's README, checks that the whole site still builds and its tests pass,
+# and only then commits to main, which publishes the site.
+name: Update the projects
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: add-book
+  cancel-in-progress: false
+
+jobs:
+  projects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run projects
+
+      - name: Check the site still builds and its tests pass
+        run: |
+          npm run build
+          npm test
+
+      - name: Publish
+        run: |
+          git add -A content/work.json content/projects public/work
+          if git diff --cached --quiet; then
+            echo "### Nothing new on GitHub." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "hshs-dev"
+          git config user.email "officialhassansmail@gmail.com"
+          git commit -m "Work: the projects, brought up to date from GitHub"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "### The Work room is up to date." >> "$GITHUB_STEP_SUMMARY"

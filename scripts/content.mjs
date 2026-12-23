@@ -15,7 +15,6 @@ import { createInterface } from 'node:readline/promises';
 
 const folders = {
   book: 'books',
-  project: 'projects',
 };
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const nonempty = (value) =>
@@ -73,35 +72,6 @@ async function validate(kind, slug, data) {
         'spine must be a colour such as #7b5d2c',
       );
   }
-  if (kind === 'project') {
-    requireField(
-      nonempty(data.description) && (data.live || data.source),
-      'description and a live or source URL required',
-    );
-    for (const url of [data.live, data.source].filter(Boolean)) {
-      requireField(
-        ['https:', 'http:'].includes(new URL(url).protocol),
-        'expected an HTTP(S) URL',
-      );
-    }
-    if (data.tech)
-      requireField(
-        Array.isArray(data.tech) && data.tech.every(nonempty),
-        'tech must be a list of names',
-      );
-    if (data.detail) {
-      requireField(
-        nonempty(data.detail.heading) && nonempty(data.detail.explanation),
-        'project detail needs a heading and explanation',
-      );
-      if (data.detail.screenshot)
-        requireField(
-          (await stat('public/project-images/' + slug + '.webp')).isFile(),
-          'screenshot missing',
-        );
-    }
-  }
-
 }
 
 /**
@@ -275,6 +245,9 @@ async function run() {
   if (operation === 'post' || operation === 'category') {
     throw new Error('Garden notes are Markdown files now: npm run plant -- "Title" [essay|note|log|trail]. See content/README.md.');
   }
+  if (operation === 'project') {
+    throw new Error('Projects come from GitHub now: add a row to the profile README, then npm run projects. See content/README.md.');
+  }
   const terminal = process.stdin.isTTY
     ? createInterface({ input: process.stdin, output: process.stdout })
     : undefined;
@@ -291,22 +264,17 @@ async function run() {
       return answer.trim() || fallback;
     }
     const kind =
-      operation || (await field('Add book or project'));
+      operation || 'book';
     if (!Object.hasOwn(folders, kind))
       throw new Error(
-        'Choose book or project (garden notes: npm run plant). See content/README.md.',
+        'Use npm run add for a book (garden notes: npm run plant; projects: npm run projects). See content/README.md.',
       );
     let title = await field(
       kind === 'book'
         ? 'Title or ISBN'
-        : kind === 'project'
-          ? 'Title or GitHub repository URL'
-          : 'Title',
+        : 'Title',
     );
     const isbn = title.replace(/[- ]/g, '');
-    const repository = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/?$/.exec(
-      title,
-    );
     let coverUrls = [];
     let imported;
     if (kind === 'book' && /^(?:\d{9}[\dX]|\d{13})$/i.test(isbn)) {
@@ -332,29 +300,6 @@ async function run() {
         ...(book.pages ? { pages: book.pages } : {}),
       };
       coverUrls = book.covers;
-    } else if (kind === 'project' && repository) {
-      const response = await fetch(
-        'https://api.github.com/repos/' + repository[1] + '/' + repository[2],
-        { signal: AbortSignal.timeout(15000) },
-      );
-      if (!response.ok)
-        throw new Error(
-          'GitHub lookup failed (' +
-            response.status +
-            '). Add the project by title, description, and URL.',
-        );
-      const repo = await response.json();
-      title = repo.name;
-      imported = {
-        source: repo.html_url,
-        description:
-          args.shift() ||
-          repo.description ||
-          (await field('One-sentence description')),
-      };
-      if (repo.language) imported.tech = [repo.language];
-      if (/^https?:\/\//.test(repo.homepage || ''))
-        imported.live = repo.homepage;
     }
     // A book's address is its main title (the subtitle would make it long).
     const named = kind === 'book' ? title.split(/\s*[:«(]|\s+[-–—]\s+/)[0].replace(/[.…\s]+$/, '').trim() || title : title;
@@ -384,11 +329,6 @@ async function run() {
         coverUrls = found.covers;
         if (found.pages) data.pages = found.pages;
       }
-    }
-    if (kind === 'project' && !imported) {
-      data.description = await field('One-sentence description');
-      const url = await field('Project or repository URL');
-      data[new URL(url).hostname === 'github.com' ? 'source' : 'live'] = url;
     }
     if (args.length)
       throw new Error(

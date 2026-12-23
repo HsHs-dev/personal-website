@@ -24,19 +24,18 @@ Covers are saved as WebP up to 900 px tall; anything under 600 px is flagged as 
 
 Then commit the new file in `content/books` and its cover in `public/covers`, and push.
 
-Run `npm run add` in the repository root. Pick a book or project (Garden notes: see *The Garden* below). The command prints the new file. With `npm run dev` running, the entry appears immediately. The filename determines its permanent URL.
+Run `npm run add` in the repository root. It asks about the book (Garden notes: see *The Garden* below; projects: *The Work room*). The command prints the new file. With `npm run dev` running, the entry appears immediately. The filename determines its permanent URL.
 
-## Import from an ISBN or GitHub
+## Import from an ISBN
 
 `npm run add -- book 9780735211292` looks up the title and author and saves an available edition cover locally. Add a quoted shelf group after the ISBN to choose its category, and then `read`, `reading` or `want` to choose its shelf in the Library.
 
-`npm run add -- project https://github.com/HsHs-dev/gitlet` imports the repository name, description, language and available homepage. Append a quoted sentence to supply your own description. If a lookup fails, the manual forms below work offline.
+If a lookup fails, the manual form below works offline.
 
-## Manual examples
+## By hand
 
 ```sh
 npm run add -- book "A Wizard of Earthsea" "Ursula K. Le Guin" "Fiction"
-npm run add -- project "Example project" "What someone can do with it." "https://example.com"
 ```
 
 Books need a title and author. Press Enter to use the General shelf. Each book is on one of the Library's three shelves (the Read, Reading and Might read buttons on the Library page), set by `status` in its record: `"read"`, `"reading"` or `"want"` (might read; new books start there). Move a book by changing that one word. Optional: `pages` (a number) sets how thick its spine is, and `spine` (a colour such as `"#7b5d2c"`) its colour; without one, a colour is picked from the title. To add a cover, place an image in `public/covers` and set `cover` in the book record to a path such as `/covers/earthsea.webp`. Add a one-line note to the optional `notes` field (it shows on the shelf beside the book, and on its page).
@@ -47,9 +46,28 @@ Your reflections on a book go in a Markdown file beside its record, with the sam
 
 It is written in the same Markdown as the Garden's notes (below): `content/books/deep-work.md` shows it, and `[[links]]` to notes work here too.
 
-Projects need a title, description and URL. A GitHub URL becomes the source link. A live URL opens the app. Edit the same JSON to add a second URL, technologies (`tech`), or a longer `detail` with a heading and explanation. Add a screenshot at `public/project-images/<slug>.webp` and set `detail.screenshot` to its alt text.
-
 Entries without an order appear alphabetically before numbered entries. Set a numeric `order` field to curate a list.
+
+## The Work room
+
+The Work room is my GitHub profile, brought home. To add a project:
+
+1. Write its README on GitHub, as always.
+2. Add a row for it to the profile README (`HsHs-dev/HsHs-dev`), in the section it belongs to. The sections, their order, each project's name, line, technologies and link all come from there.
+3. On GitHub: **Actions → Update the projects → Run workflow**. On a computer: `npm run projects`, then commit.
+
+It appears in its section with an icon (its section's colour and its first letter), and gets a page made from its README. Installing, building and licence sections stay on GitHub, tables become lists, and pictures and GIFs come along. A README with too little to say gets a row that leads to GitHub.
+
+**Writing a page yourself.** Each page is `content/projects/<name>.md`. While its header says `readme: true` it is rewritten from the README every time. Take that line out and it is yours. In the header:
+
+- `featured: 1` puts it among the cards at the top (1 is first), and `card: notes` names the drawing on its card.
+- `page: false` means no page, only the row.
+
+The first paragraph is set large. A picture from the README is `![What it shows](readme:triangle.gif)`; run `npm run projects` once and it is fetched and fitted.
+
+**Drawings** go on a line of their own, with a caption or without: `![Press them.](figure:notes)`. There are `notes`, `keypad`, `moods`, `triangle`, `projection`, `digits`, `serial`, `instruction`, `history`, `request`, `files`, `challenges`, and `live` (the project itself, running in the page). They live in `src/site/work/figures` and share one set of colours.
+
+**An icon of its own** is a few shapes in `src/site/work/AppIcon.tsx`.
 
 ## The Garden
 

@@ -1,0 +1,555 @@
+{
+  "groups": [
+    {
+      "name": "Frontend",
+      "line": "Interfaces people can touch.",
+      "projects": [
+        "hassans-digital-space",
+        "memory-sequence",
+        "brutal-tomato",
+        "frontend-mentor-gallery",
+        "arrows-combat-docs",
+        "javascript-projects"
+      ],
+      "courses": [
+        {
+          "name": "UW-Madison CS571",
+          "href": "https://github.com/HsHs-dev/UW-Madison-CS571"
+        },
+        {
+          "name": "JavaScript30",
+          "href": "https://github.com/HsHs-dev/javascript30"
+        },
+        {
+          "name": "Eloquent JavaScript",
+          "href": "https://eloquentjavascript.net/"
+        }
+      ]
+    },
+    {
+      "name": "Graphics and games",
+      "line": "Drawing with math, one pixel at a time.",
+      "projects": [
+        "3d-projection",
+        "pytri",
+        "shader-studies",
+        "dvd-bounce"
+      ],
+      "courses": [
+        {
+          "name": "Harvard's CS50 2D Game Development",
+          "href": "https://github.com/HsHs-dev/cs50-games"
+        }
+      ]
+    },
+    {
+      "name": "Full stack",
+      "line": "From the browser to the database and back.",
+      "projects": [
+        "phonebook"
+      ],
+      "courses": [
+        {
+          "name": "Full Stack Open",
+          "href": "https://github.com/HsHs-dev/fullstack-open"
+        },
+        {
+          "name": "Full Stack Open: TypeScript",
+          "href": "https://github.com/HsHs-dev/Typescript-Full-Stack-Open"
+        }
+      ]
+    },
+    {
+      "name": "Algorithms",
+      "line": "Data structures, and the design decisions around them.",
+      "projects": [
+        "gitlet",
+        "hangman",
+        "problem-solving",
+        "advent-of-code-2025",
+        "advent-of-code-2023"
+      ],
+      "courses": [
+        {
+          "name": "Berkeley CS61A",
+          "href": "https://github.com/HsHs-dev/CS61A"
+        },
+        {
+          "name": "Berkeley CS61B",
+          "href": "https://github.com/HsHs-dev/UCB-CS61B"
+        },
+        {
+          "name": "Princeton Algorithms",
+          "href": "https://github.com/HsHs-dev/Algorithms"
+        },
+        {
+          "name": "MIT 6.031",
+          "href": "https://github.com/HsHs-dev/MIT-Software-Construction-6.031"
+        },
+        {
+          "name": "Exercism",
+          "href": "https://github.com/HsHs-dev/exercism-solutions"
+        }
+      ]
+    },
+    {
+      "name": "Systems",
+      "line": "Close to the kernel, far from the framework.",
+      "projects": [
+        "assembly-server",
+        "risc-v-digit-classifier",
+        "uart-terminal"
+      ],
+      "courses": [
+        {
+          "name": "CMU 15-213 / CS:APP",
+          "href": "https://github.com/HsHs-dev/ICS-15-213-2015"
+        },
+        {
+          "name": "C Programming: A Modern Approach",
+          "href": "https://github.com/HsHs-dev/C-Programming-A-Modern-Approach"
+        },
+        {
+          "name": "Stanford CS106L",
+          "href": "https://github.com/HsHs-dev/Stanford-CS106L"
+        }
+      ]
+    },
+    {
+      "name": "Linux and security",
+      "line": "Living in the shell, and learning how things break.",
+      "projects": [
+        "pwn-college",
+        "bash-phonebook"
+      ],
+      "courses": [
+        {
+          "name": "Berkeley Sysadmin DeCal",
+          "href": "https://github.com/HsHs-dev/SysadminDeCal"
+        },
+        {
+          "name": "OverTheWire Bandit",
+          "href": "https://github.com/HsHs-dev/overthewire-bandit"
+        }
+      ]
+    },
+    {
+      "name": "Architecture",
+      "line": "What the software finally stands on.",
+      "projects": [
+        "risc-v-processor",
+        "hack-assembler-and-vm-translator"
+      ],
+      "courses": [
+        {
+          "name": "Berkeley CS61C",
+          "href": "https://github.com/HsHs-dev/UCB-CS61C"
+        },
+        {
+          "name": "Nand to Tetris",
+          "href": "https://github.com/HsHs-dev/From-Nand-to-Tetris"
+        }
+      ]
+    },
+    {
+      "name": "Tools",
+      "line": "What I use to build everything above.",
+      "projects": [
+        "pomocode",
+        "neovim-configuration",
+        "bro"
+      ],
+      "courses": []
+    }
+  ],
+  "building": "Figmouse, a cross-platform desktop app exploring the features of yt‑dlp (early prototype).",
+  "projects": {
+    "hassans-digital-space": {
+      "name": "Hassan's Digital Space",
+      "line": "My website, with four rooms behind Three.js doors.",
+      "tech": [
+        "React",
+        "TypeScript",
+        "Three.js"
+      ],
+      "source": "https://github.com/HsHs-dev/personal-website",
+      "live": "https://hshsdev.pages.dev/",
+      "open": "Visit",
+      "commits": 186,
+      "first": "2026-11-11",
+      "last": "2026-12-23",
+      "page": true
+    },
+    "memory-sequence": {
+      "name": "Memory Sequence",
+      "line": "A small game about paying attention, one illuminated square at a time.",
+      "tech": [
+        "React",
+        "Motion",
+        "Web Audio"
+      ],
+      "source": "https://github.com/HsHs-dev/react-memory-game",
+      "live": "https://hshs-dev.github.io/react-memory-game/",
+      "open": "Play",
+      "commits": 55,
+      "first": "2026-08-30",
+      "last": "2026-10-14",
+      "page": true
+    },
+    "brutal-tomato": {
+      "name": "Brutal Tomato",
+      "line": "A neo-brutalist Pomodoro timer with adjustable sessions and breaks.",
+      "tech": [
+        "React",
+        "Tailwind CSS"
+      ],
+      "source": "https://github.com/HsHs-dev/brutal-tomato",
+      "live": "https://brutal-tomato.netlify.app/",
+      "open": "Open",
+      "commits": 34,
+      "first": "2026-10-11",
+      "last": "2026-11-12",
+      "page": true
+    },
+    "frontend-mentor-gallery": {
+      "name": "Frontend Mentor gallery",
+      "line": "Responsive web interfaces built from real-world design challenges.",
+      "tech": [
+        "HTML",
+        "CSS",
+        "JavaScript"
+      ],
+      "source": "https://github.com/HsHs-dev/frontend-mentors-challenges-gallery",
+      "live": "https://hshs-dev.github.io/frontend-mentors-challenges-gallery/",
+      "open": "Open",
+      "commits": 36,
+      "first": "2026-06-26",
+      "last": "2026-11-01",
+      "page": true
+    },
+    "arrows-combat-docs": {
+      "name": "Arrows Combat docs",
+      "line": "A documentation site for an Unreal Engine plugin.",
+      "tech": [
+        "Astro",
+        "Starlight"
+      ],
+      "source": "https://github.com/HsHs-dev/arrows-combat-docs",
+      "commits": 1,
+      "first": "2026-12-19",
+      "last": "2026-12-19",
+      "page": true
+    },
+    "javascript-projects": {
+      "name": "JavaScript projects",
+      "line": "A bunch of projects I attempted.",
+      "tech": [
+        "JavaScript"
+      ],
+      "source": "https://github.com/HsHs-dev/JS-Projects",
+      "commits": 5,
+      "first": "2025-09-28",
+      "last": "2025-10-12",
+      "page": false
+    },
+    "3d-projection": {
+      "name": "3D projection",
+      "line": "A rotating wireframe cube on a two-dimensional screen.",
+      "tech": [
+        "Lua",
+        "LÖVE2D"
+      ],
+      "source": "https://github.com/HsHs-dev/tsoding-formula",
+      "commits": 3,
+      "first": "2026-05-29",
+      "last": "2026-05-29",
+      "page": true
+    },
+    "pytri": {
+      "name": "Pytri",
+      "line": "A rotating RGB triangle rasterized pixel by pixel.",
+      "tech": [
+        "Python",
+        "Pygame"
+      ],
+      "source": "https://github.com/HsHs-dev/pytri",
+      "commits": 3,
+      "first": "2026-12-13",
+      "last": "2026-12-22",
+      "page": true
+    },
+    "shader-studies": {
+      "name": "Shader studies",
+      "line": "Small experiments from The Book of Shaders.",
+      "tech": [
+        "GLSL",
+        "Lua"
+      ],
+      "source": "https://github.com/HsHs-dev/shaders",
+      "commits": 2,
+      "first": "2026-10-23",
+      "last": "2026-10-23",
+      "page": false
+    },
+    "dvd-bounce": {
+      "name": "DVD bounce",
+      "line": "The familiar bouncing logo.",
+      "tech": [
+        "Lua",
+        "LÖVE2D"
+      ],
+      "source": "https://github.com/HsHs-dev/dvd-bouncing-logo",
+      "commits": 11,
+      "first": "2026-06-23",
+      "last": "2026-06-23",
+      "page": true
+    },
+    "phonebook": {
+      "name": "Phonebook",
+      "line": "A REST API and MongoDB-backed address book served alongside its frontend.",
+      "tech": [
+        "Node.js",
+        "Express",
+        "MongoDB"
+      ],
+      "source": "https://github.com/HsHs-dev/phonebook-app",
+      "live": "https://phonebook-app-05ao.onrender.com/",
+      "open": "Demo",
+      "commits": 17,
+      "first": "2025-10-18",
+      "last": "2026-11-14",
+      "page": true
+    },
+    "gitlet": {
+      "name": "Gitlet",
+      "line": "A Git-like version-control system with snapshots, branches and merging.",
+      "tech": [
+        "Java",
+        "CS61B"
+      ],
+      "source": "https://github.com/HsHs-dev/gitlet",
+      "commits": 13,
+      "first": "2026-03-20",
+      "last": "2026-03-27",
+      "page": true
+    },
+    "hangman": {
+      "name": "Hangman",
+      "line": "A simple game from my early programming days.",
+      "tech": [
+        "Java"
+      ],
+      "source": "https://github.com/HsHs-dev/java-hangman",
+      "commits": 4,
+      "first": "2025-11-16",
+      "last": "2025-11-16",
+      "page": false
+    },
+    "problem-solving": {
+      "name": "Problem solving",
+      "line": "My NeetCode solutions.",
+      "tech": [
+        "Java"
+      ],
+      "source": "https://github.com/HsHs-dev/DSA-ProblemSolving",
+      "commits": 10,
+      "first": "2025-08-06",
+      "last": "2026-01-13",
+      "page": false
+    },
+    "advent-of-code-2025": {
+      "name": "Advent of Code 2025",
+      "line": "My 2025 solutions, in two languages.",
+      "tech": [
+        "C",
+        "JavaScript"
+      ],
+      "source": "https://github.com/HsHs-dev/aoc-2025",
+      "commits": 10,
+      "first": "2025-12-11",
+      "last": "2025-12-20",
+      "page": false
+    },
+    "advent-of-code-2023": {
+      "name": "Advent of Code 2023",
+      "line": "My 2023 solutions.",
+      "tech": [
+        "Java"
+      ],
+      "source": "https://github.com/HsHs-dev/Advent-Of-Code-2023-Solutions",
+      "commits": 3,
+      "first": "2024-08-01",
+      "last": "2024-08-02",
+      "page": false
+    },
+    "assembly-server": {
+      "name": "x86-64 HTTP server",
+      "line": "A concurrent web server written in assembly, using Linux system calls directly, with no libc.",
+      "tech": [
+        "Assembly",
+        "Linux"
+      ],
+      "source": "https://github.com/HsHs-dev/x86-64-webserver",
+      "commits": 24,
+      "first": "2026-04-11",
+      "last": "2026-06-09",
+      "page": true
+    },
+    "risc-v-digit-classifier": {
+      "name": "RISC-V digit classifier",
+      "line": "Matrix multiplication, ReLU and argmax classify handwritten digits using pretrained weights.",
+      "tech": [
+        "RISC-V assembly",
+        "CS61C"
+      ],
+      "source": "https://github.com/HsHs-dev/RISCV-ANN",
+      "commits": 10,
+      "first": "2025-11-20",
+      "last": "2026-04-05",
+      "page": true
+    },
+    "uart-terminal": {
+      "name": "UART terminal",
+      "line": "Serial communication with termios, exercised through a virtual terminal.",
+      "tech": [
+        "C",
+        "Linux"
+      ],
+      "source": "https://github.com/HsHs-dev/riscv-uart-termios",
+      "commits": 15,
+      "first": "2026-04-19",
+      "last": "2026-05-10",
+      "page": true
+    },
+    "pwn-college": {
+      "name": "pwn.college",
+      "line": "My hacker profile, where I learn security by doing.",
+      "tech": [
+        "Linux",
+        "security"
+      ],
+      "source": "https://pwn.college/hacker/hshs-dev",
+      "page": false
+    },
+    "bash-phonebook": {
+      "name": "Bash phonebook",
+      "line": "A simple phonebook script.",
+      "tech": [
+        "Bash"
+      ],
+      "source": "https://github.com/HsHs-dev/bash-phonebook",
+      "commits": 3,
+      "first": "2026-06-04",
+      "last": "2026-06-04",
+      "page": true
+    },
+    "risc-v-processor": {
+      "name": "RISC-V processor",
+      "line": "A two-stage pipelined CPU with an ALU, register file, immediate generation and control logic.",
+      "tech": [
+        "Logisim",
+        "CS61C"
+      ],
+      "source": "https://github.com/HsHs-dev/UCB-CS61C/tree/main/Project/proj3",
+      "commits": 15,
+      "first": "2025-02-26",
+      "last": "2026-03-02",
+      "page": true
+    },
+    "hack-assembler-and-vm-translator": {
+      "name": "Hack assembler and VM translator",
+      "line": "Follow a stack instruction through translation into machine code.",
+      "tech": [
+        "Java",
+        "Nand to Tetris"
+      ],
+      "source": "https://github.com/HsHs-dev/From-Nand-to-Tetris",
+      "commits": 1,
+      "first": "2025-11-26",
+      "last": "2025-11-26",
+      "page": true
+    },
+    "pomocode": {
+      "name": "Pomocode",
+      "line": "A focus timer inside the editor, with status-bar controls and break reminders.",
+      "tech": [
+        "JavaScript",
+        "VS Code API"
+      ],
+      "source": "https://github.com/HsHs-dev/pomocode",
+      "commits": 12,
+      "first": "2025-11-22",
+      "last": "2025-12-20",
+      "page": true
+    },
+    "neovim-configuration": {
+      "name": "Neovim configuration",
+      "line": "Language servers, debugging and the editor setup behind the work.",
+      "tech": [
+        "Lua"
+      ],
+      "source": "https://github.com/HsHs-dev/nvim-config",
+      "commits": 10,
+      "first": "2026-05-16",
+      "last": "2026-12-05",
+      "page": true
+    },
+    "bro": {
+      "name": "bro",
+      "line": "My merged pull request, which gave this CLI its colors and progress spinner.",
+      "tech": [
+        "JavaScript",
+        "open source"
+      ],
+      "source": "https://github.com/oovaa/bro/pull/12",
+      "page": false
+    }
+  },
+  "pictures": {
+    "/work/3d-projection/penger.webp": {
+      "src": "/work/3d-projection/penger.webp",
+      "width": 800,
+      "height": 450,
+      "moving": true
+    },
+    "/work/pytri/triangle.webp": {
+      "src": "/work/pytri/triangle.webp",
+      "width": 800,
+      "height": 450,
+      "moving": true
+    },
+    "/work/dvd-bounce/dvd.webp": {
+      "src": "/work/dvd-bounce/dvd.webp",
+      "width": 800,
+      "height": 450,
+      "moving": true
+    },
+    "/work/pomocode/statusbartomato.webp": {
+      "src": "/work/pomocode/statusbartomato.webp",
+      "width": 543,
+      "height": 206,
+      "moving": true
+    },
+    "/work/pomocode/shortbreakprompt.webp": {
+      "src": "/work/pomocode/shortbreakprompt.webp",
+      "width": 1183,
+      "height": 509,
+      "moving": true
+    },
+    "/work/neovim-configuration/workspace.webp": {
+      "src": "/work/neovim-configuration/workspace.webp",
+      "width": 972,
+      "height": 828
+    },
+    "/work/neovim-configuration/finder.webp": {
+      "src": "/work/neovim-configuration/finder.webp",
+      "width": 972,
+      "height": 828
+    },
+    "/work/neovim-configuration/zen.webp": {
+      "src": "/work/neovim-configuration/zen.webp",
+      "width": 972,
+      "height": 828
+    }
+  }
+}

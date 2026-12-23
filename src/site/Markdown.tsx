@@ -42,7 +42,10 @@ export function Pieces({ pieces, links }: { pieces: Inline[]; links?: Links }) {
 
 const lines = (rows: Inline[][], links?: Links) => rows.map((row, i) => <span key={i}>{i > 0 && <br />}<Pieces pieces={row} links={links} /></span>);
 
-function BlockView({ block, links }: { block: Block; links?: Links }): ReactNode {
+/** A page may show its pictures its own way (the Work room's figures); returning undefined leaves it to the usual one. */
+export type Picture = (block: Extract<Block, { kind: 'image' }>) => ReactNode | undefined;
+
+function BlockView({ block, links, picture }: { block: Block; links?: Links; picture?: Picture }): ReactNode {
   switch (block.kind) {
     case 'rule': return <hr />;
     case 'heading': {
@@ -64,7 +67,7 @@ function BlockView({ block, links }: { block: Block; links?: Links }): ReactNode
     case 'code':
       return <pre className="md-code" data-lang={block.lang || undefined} dir="ltr" tabIndex={0}><code>{block.text}</code></pre>;
     case 'image':
-      return (
+      return picture?.(block) ?? (
         <figure className="md-picture">
           <img src={pictureSrc(block.src)} alt={block.alt} loading="lazy" decoding="async" />
           {block.caption && <figcaption dir="auto">{block.caption}</figcaption>}
@@ -74,6 +77,6 @@ function BlockView({ block, links }: { block: Block; links?: Links }): ReactNode
 }
 
 /** Markdown blocks, as the page shows them. */
-export function Markdown({ blocks, links, className }: { blocks: Block[]; links?: Links; className?: string }) {
-  return <div className={'md' + (className ? ' ' + className : '')}>{blocks.map((block, i) => <BlockView key={i} block={block} links={links} />)}</div>;
+export function Markdown({ blocks, links, className, picture }: { blocks: Block[]; links?: Links; className?: string; picture?: Picture }) {
+  return <div className={'md' + (className ? ' ' + className : '')}>{blocks.map((block, i) => <BlockView key={i} block={block} links={links} picture={picture} />)}</div>;
 }

@@ -1,6 +1,7 @@
 import gardenFiles from 'virtual:garden-files';
 import { buildGarden, parseNow } from './gardenModel';
 import { rooms } from './catalog';
+import work from '../../content/work.json';
 export { rooms };
 type RecordBase = { title: string; order?: number };
 /** Which of the Library's three shelves a book is on (the filters on the Library page). */
@@ -19,15 +20,12 @@ type Book = RecordBase & {
   /** The cover's width for its height (most books about 0.66; square ones 1). */
   aspect?: number;
 };
-type Project = RecordBase & {
-  description: string;
-  live?: string;
-  source?: string;
-  kind?: string;
-  detail?: { heading: string; explanation: string; screenshot?: string };
-  tech?: string[];
-  challenge?: string;
-  visual?: string;
+/** A project, from content/work.json (written by `npm run projects` from my GitHub profile). */
+export type Project = {
+  slug: string; title: string; description: string; group: string; tech: string[]; source: string;
+  live?: string; open?: string; commits?: number; first?: string; last?: string;
+  /** It has a page here (content/projects/<slug>.md). Without one, its name leads to GitHub. */
+  page: boolean;
 };
 
 function records<T extends RecordBase>(files: Record<string, T>) {
@@ -52,12 +50,16 @@ export const books = records(
     import: 'default',
   }),
 ).map((book) => ({ ...book, reflection: reflections['../../content/books/' + book.slug + '.md'] as string | undefined }));
-export const projects = records(
-  import.meta.glob<Project>('../../content/projects/*.json', {
-    eager: true,
-    import: 'default',
-  }),
-);
+type Listed = Omit<Project, 'slug' | 'title' | 'description' | 'group'> & { name: string; line: string };
+const listed = work.projects as Record<string, Listed>;
+/** The Work room's sections, in my profile's order, with their projects. */
+export const workGroups = work.groups.map((group) => ({
+  ...group,
+  projects: group.projects.map((slug): Project => { const { name, line, ...rest } = listed[slug]; return { slug, title: name, description: line, group: group.name, ...rest }; }),
+}));
+export const workBuilding = work.building;
+/** Every project with a page of its own. */
+export const projects = workGroups.flatMap((group) => group.projects).filter((project) => project.page);
 // The Garden: content/garden/*.md (see gardenModel.ts for what a note's header holds).
 const gardenSources = import.meta.glob<string>('../../content/garden/*.md', { eager: true, query: '?raw', import: 'default' });
 export const garden = buildGarden(

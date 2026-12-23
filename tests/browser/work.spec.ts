@@ -1,9 +1,41 @@
 import { expect, test } from '@playwright/test';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+
+const work = JSON.parse(readFileSync('content/work.json', 'utf8')) as { groups: { name: string; projects: string[] }[]; projects: Record<string, { name: string; page: boolean; source: string }> };
+
+test('every project from the profile is in the Work room, with a page or a way to GitHub', async ({ page }) => {
+  await page.goto('/work');
+  for (const group of work.groups) {
+    const section = page.locator('.group', { has: page.getByRole('heading', { level: 2, name: group.name, exact: true }) });
+    await expect(section.locator('.apps li')).toHaveCount(group.projects.length);
+    for (const slug of group.projects) {
+      const { name, page: own, source } = work.projects[slug];
+      await expect(section.getByRole('heading', { name, exact: true }).getByRole('link')).toHaveAttribute('href', own ? '/work/' + slug : source);
+    }
+  }
+  // The bar leads to a section and marks it.
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Systems' }).click();
+  await expect(page.getByRole('navigation', { name: 'Sections' }).locator('[aria-current]')).toHaveText('Systems');
+});
+
+test('every project page opens cleanly, with all its pictures and no sideways scroll', async ({ page }) => {
+  test.setTimeout(120_000);
+  const wrong: string[] = [];
+  page.on('response', (response) => { if (response.url().includes('/work/') && response.status() >= 400) wrong.push(response.url()); });
+  page.on('pageerror', (error) => wrong.push(error.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [slug, project] of Object.entries(work.projects)) if (project.page) {
+    await page.goto('/work/' + slug);
+    await expect(page.locator('main:not([hidden]) h1')).toHaveText(project.name);
+    expect(await page.locator('.product-text > *').count(), slug).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), slug).toBeLessThanOrEqual(0);
+  }
+  expect(wrong).toEqual([]);
+});
 
 test('Memory Sequence can be played on its own photograph', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/work');
+  await page.goto('/work/memory-sequence');
   const pad = page.locator('.keypad');
   await pad.scrollIntoViewIfNeeded();
   await expect(page.locator('.keypad-lit')).toHaveCount(9);
@@ -26,43 +58,47 @@ test('Memory Sequence can be played on its own photograph', async ({ page }) => 
   await expect(pad).toHaveAttribute('data-phase', 'inputting', { timeout: 10_000 });
   await page.locator('.keypad-key').nth((sequence[0] + 1) % 9).click();
   await expect(page.locator('.keypad-line')).toHaveText('You remembered 3.');
-  await expect(pad.getByRole('button', { name: 'Play again' })).toBeVisible();
 });
 
-test('every object on the table leads to its project, and every project has its photographs', async ({ page }) => {
-  await page.goto('/work');
-  for (const link of await page.locator('.lineup a').all()) {
-    const target = await link.getAttribute('href');
-    await expect(page.locator(target!)).toBeAttached();
+test('the drawings answer: a digit is read, a letter is sent, a line is assembled, a branch is merged', async ({ page }) => {
+  await page.goto('/work/risc-v-digit-classifier');
+  await page.locator('.digits').scrollIntoViewIfNeeded();
+  for (const digit of [2, 4, 6, 7, 9]) {
+    await page.getByRole('button', { name: `Use a handwritten ${digit}` }).click();
+    await expect(page.locator('.digits-says')).toHaveText(`It reads ${digit}.`);
   }
-  const broken: string[] = [];
-  page.on('response', (response) => { if (response.url().includes('/work/') && response.status() >= 400) broken.push(response.url()); });
-  for (const theme of ['light', 'dark']) {
-    await page.addInitScript((value) => localStorage.setItem('hds-theme', value), theme);
-    for (const file of readdirSync('content/projects')) {
-      await page.goto('/work/' + file.slice(0, -5));
-      const photo = page.locator('.product-hero .shot:visible');
-      await expect(photo).toHaveCount(1);
-      await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(400);
-    }
-  }
-  expect(broken).toEqual([]);
-  for (const name of Object.keys(JSON.parse(readFileSync('src/site/work/shots.json', 'utf8')))) expect(existsSync(`public/work/${name}.webp`) || existsSync(`public/work/${name}-day.webp`), name).toBe(true);
-});
 
-test('a request can be followed through the web server, and an app runs only when asked', async ({ page }) => {
+  await page.goto('/work/uart-terminal');
+  await page.getByLabel('Send').fill('A');
+  await expect(page.locator('.ladder--wire')).toHaveText('start10000010stop');
+
+  await page.goto('/work/hack-assembler-and-vm-translator');
+  await page.getByLabel('Assemble').fill('@5');
+  await expect(page.locator('.bits p')).toHaveText(['0', '000000000000101']);
+  await page.getByLabel('Assemble').fill('MD=M-1;JNE');
+  await expect(page.locator('.bits p')).toHaveText(['111', '1110010', '011', '101']);
+
+  await page.goto('/work/gitlet');
+  const history = page.locator('.history');
+  await history.getByRole('button', { name: 'commit' }).click();
+  await history.getByRole('button', { name: 'merge feature' }).click();
+  await expect(history.locator('circle')).toHaveCount(6);
+  await expect(history).toContainText('You are on main.');
+
   await page.goto('/work/assembly-server');
-  const trace = page.locator('.trace');
-  await trace.getByRole('button', { name: 'fork', exact: true }).click();
-  await expect(trace.locator('pre')).toContainText('SYS_FORK');
-  await trace.getByRole('button', { name: 'write', exact: true }).click();
-  await trace.getByRole('button', { name: 'Send a request' }).click();
-  await expect(trace.locator('button[aria-current]')).toHaveText('exit', { timeout: 5000 });
-  await expect(trace.getByRole('button', { name: 'Send another' })).toBeVisible({ timeout: 5000 });
+  await page.locator('.trace').getByRole('button', { name: 'fork', exact: true }).click();
+  await expect(page.locator('.trace pre')).toContainText('SYS_FORK');
+});
 
+test('an app runs inside the page only when asked, and a recording can be stopped', async ({ page }) => {
   await page.route('https://brutal-tomato.netlify.app/**', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>25:00</h1>' }));
   await page.goto('/work/brutal-tomato');
   await expect(page.locator('.live iframe')).toHaveCount(0);
   await page.getByRole('button', { name: 'Run it here' }).click();
   await expect(page.frameLocator('.live iframe').getByRole('heading')).toHaveText('25:00');
+
+  await page.goto('/work/pytri');
+  await expect(page.locator('.moving img')).toHaveAttribute('src', /-moving\.webp$/);
+  await page.locator('.moving').getByRole('button', { name: 'Pause' }).click();
+  await expect(page.locator('.moving img')).not.toHaveAttribute('src', /-moving/);
 });

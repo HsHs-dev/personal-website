@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 
-test('authoring books, projects and garden notes uses independent files', async (t) => {
+test('authoring books and garden notes uses independent files', async (t) => {
   const cwd = await mkdtemp(join(tmpdir(), 'hds-content-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   for (const type of ['books', 'projects', 'garden'])
@@ -15,12 +15,6 @@ test('authoring books, projects and garden notes uses independent files', async 
     spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8', env: { ...process.env, BOOK_OFFLINE: '1' } });
   for (const args of [
     ['book', 'A Test Book', 'An Author', 'Fiction'],
-    [
-      'project',
-      'A Test Project',
-      'A useful tool.',
-      'https://github.com/example/tool',
-    ],
     ['plant', 'Debugging is a differential diagnosis: notes', 'essay', 'budding', 'Medicine, Systems'],
     ['check'],
   ]) {
@@ -31,12 +25,6 @@ test('authoring books, projects and garden notes uses independent files', async 
   const planted = await readFile(join(cwd, 'content/garden/debugging-is-a-differential-diagnosis.md'), 'utf8');
   assert.match(planted, /^---\ntitle: Debugging is a differential diagnosis: notes\nkind: essay\nstage: budding\ntopics: \[Medicine, Systems\]\nplanted: \d{4}-\d{2}-\d{2}\n/);
   assert.notEqual(run('plant', 'Debugging is a differential diagnosis').status, 0, 'the same note twice is refused');
-  assert.equal(
-    JSON.parse(
-      await readFile(join(cwd, 'content/projects/a-test-project.json'), 'utf8'),
-    ).source,
-    'https://github.com/example/tool',
-  );
   assert.notEqual(
     run('book', 'A Test Book', 'Other Author', 'Fiction').status,
     0,
@@ -55,6 +43,7 @@ test('authoring books, projects and garden notes uses independent files', async 
   assert.match(broken.stderr, /broken\.md: planted needs a date/);
   // The old kinds point to the new way.
   assert.match(run('post', 'Old', 'x').stderr, /npm run plant/);
+  assert.match(run('project', 'Old', 'x').stderr, /npm run projects/);
 });
 
 test('a book added by ISBN gets its title, author, pages, shelf, the sharpest cover and a spine colour', async (t) => {
