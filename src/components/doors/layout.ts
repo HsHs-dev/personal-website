@@ -58,6 +58,16 @@ export function planHall(width: number, height: number, count: number, hall: Hal
     doors: Array.from({ length: count }, (_, i) => [grid ? (i % 2 ? gridX : -gridX) : (i - (count - 1) / 2) * 3.35 - LEFT, grid && i < 2 ? UPPER : 0]),
   };
 }
+/** The farthest right of the last door that the guest book ever stands. The hall's kept picture has it there. */
+export const BOOK_FAR = 3.05;
+/**
+ * How far right of the last door the guest book stands (and the screen over it): midway between the Garden
+ * door's vine and the corner, but never into the corner (the inkpot's arm reaches about 0.85 past its post).
+ */
+export function bookBeside(plan: HallPlan) {
+  const room = plan.centre / plan.unit - Math.max(...plan.doors.map(([x]) => x));
+  return Math.max(1.8, Math.min(BOOK_FAR, (1.34 + room) / 2 - 0.05, room - 0.95));
+}
 /** Half a name: stacked, each of the two takes at most half the back wall (less 8 px, as the page sets them). */
 export const nameHalf = (width: number, side: number, grid: boolean) => (grid ? Math.min(((width - side) / 2 - 8) / 2, 100) : Math.min((width - side) * 0.25, 100));
 

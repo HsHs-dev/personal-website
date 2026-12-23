@@ -6,7 +6,7 @@ import { createSideWall } from './art/sidewall';
 import { createOcclusion } from './art/occlusion';
 import { createLectern } from './art/lectern';
 import { createWallScreen } from './art/screen';
-import { nameHalf, planHall, UPPER, type HallSpace } from './layout';
+import { bookBeside, nameHalf, planHall, UPPER, type HallSpace } from './layout';
 import { createPlates } from './plates';
 import { DOOR_IDS, PAUSED } from './catalog';
 import { entryFrame, ENTER_DURATION, REDUCED_ENTER_DURATION } from './transition';
@@ -535,10 +535,8 @@ export async function createDoorScene(options: SceneOptions) {
       lectern.group.visible = !grid;
       hallParts.television?.setShown(!grid);
       if (!grid) {
-        // Well clear of the Garden door, so it reads as its own thing, not part of the garden; but
-        // never into the corner (the inkpot's arm reaches about 0.85 to the right of its post).
         const last = Math.max(...xs);
-        lectern.group.position.set(Math.max(last + 1.8, Math.min(last + 2.45, edge - 0.95)), 0, -0.8);
+        lectern.group.position.set(last + bookBeside(plan!), 0, -0.8);
         lectern.setWall(hallParts.wall.position.z);
         lectern.group.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(lectern.group);

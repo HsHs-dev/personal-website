@@ -217,7 +217,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
       </svg>
 
       {/* The hall as it will look, there at once; the 3D scene fades in over it when it is ready. */}
-      <div className="hall-picture" aria-hidden="true"><div className="hall-picture-back" /><div className="hall-picture-side" /></div>
+      <div className="hall-picture" aria-hidden="true"><div className="hall-picture-back" /><div className="hall-picture-book" /><div className="hall-picture-side" /></div>
 
       {/* Door sounds come from the doors themselves, so the shared click tap stays out of it. */}
       <div data-sound="none">
