@@ -173,7 +173,7 @@ export function mascot(): Channel {
     const v = view(48, 78);
     clear(c, '#10202a');
     // Code going past far too quickly, on the wall behind.
-    on(c, v, [-70, 100, -30], [1, 0, 0], [0, -1, 0], () => { for (let i = 0; i < 18; i++) { const n = floor(t * 14) + i, long = 20 + ((n * 37) % 56), y = i * 9 - ((t * 14) % 1) * 9; box(c, 6 + ((n * 13) % 3) * 8, y, long, 3, ['#1d4a4e', '#3a3560', '#1f4a34', '#54402a'][n % 4], 1); box(c, 96 + ((n * 7) % 3) * 7, y + 4, 14 + ((n * 23) % 40), 3, ['#3a3560', '#1f4a34', '#1d4a4e'][n % 3], 1); } });
+    on(c, v, [-70, 100, -30], [1, 0, 0], [0, -1, 0], () => { for (let i = 0; i < 18; i++) { const n = floor(t * 5) + i, long = 20 + ((n * 37) % 56), y = i * 9 - ((t * 5) % 1) * 9; box(c, 6 + ((n * 13) % 3) * 8, y, long, 3, ['#1d4a4e', '#3a3560', '#1f4a34', '#54402a'][n % 4], 1); box(c, 96 + ((n * 7) % 3) * 7, y + 4, 14 + ((n * 23) % 40), 3, ['#3a3560', '#1f4a34', '#1d4a4e'][n % 3], 1); } });
     const round = t % 6.4, coffee = round > 4.1, gulp = coffee ? min(1, (round - 4.1) / 0.22) * min(1, (6.4 - round) / 0.22) : 0;
     const mug = (x: number, y: number, turn = 0) => at(c, x, y, 1, turn, () => { oval(c, 7, 0, 4, 4, EDGE); oval(c, 7, 0, 3, 3, '#e8e2d4'); oval(c, 7, 0, 1.6, 1.6, '#6d4227'); box(c, -6, -7, 12, 15, EDGE, 3); box(c, -5, -5, 10, 12, '#f4efe2', 2.5); box(c, -5, -1, 10, 3, '#d8472f'); oval(c, 0, -5.4, 5.4, 2.4, EDGE); oval(c, 0, -5.4, 4.2, 1.5, '#5a3018'); });
     at(c, 47 + sin(t * 47) * 0.9, 42 + abs(sin(t * 23)) * 1.8 - gulp * 2, 0.86, sin(t * 19) * 0.025 - gulp * 0.16, () => {
@@ -186,7 +186,7 @@ export function mascot(): Channel {
     for (let i = 0; i < drunk; i++) { const [x, y] = v(-56 + (i % 2) * 5, 0, 34 + (i % 2) * 22); mug(x, y - 5 - floor(i / 2) * 13); }
     // The laptop: its keys towards me, the back of its lid towards you.
     block(c, v, [-30, 0, 20], [60, 3, 38], '#aab3bb', '#7c868f', '#8b959e');
-    const beat = floor(t * 17);
+    const beat = floor(t * 9);
     on(c, v, [-30, 3, 20], [1, 0, 0], [0, 0, 1], () => { box(c, 20, 1.5, 20, 9, '#939da6', 1.5); for (let row = 0; row < 4; row++) for (let k = 0; k < 11; k++) { const lit = (!coffee || k < 5) && (beat * 7 + row * 5) % 11 === k; box(c, 2.6 + k * 5, 13 + row * 5.4, 4.2, 4.4, lit ? '#7dffb0' : '#2a3138', 0.8); } });
     const lid = [[-30, 3, 57], [30, 3, 57], [30, 23, 70], [-30, 23, 70]].map(([x, y, z]) => v(x, y, z));
     // Two fists, taking turns; one of them stops for coffee.

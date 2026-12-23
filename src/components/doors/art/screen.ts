@@ -79,8 +79,7 @@ export function createWallScreen(source: HallTelevision) {
       picture.needsUpdate = true;
       uniforms.time.value = still ? 0.4 : (now / 1000) % 100;
       uniforms.snow.value = source.snow;
-      const strength = 0.1 + 0.34 * night;
-      const [r, g, b] = source.glow.map((v) => (v * (1 - source.snow) + source.snow * 0.45) * strength);
+      const strength = 0.12 + 0.24 * night, [r, g, b] = source.glow.map((v) => v * strength);
       light.color.setRGB(r, g, b);
     },
   };

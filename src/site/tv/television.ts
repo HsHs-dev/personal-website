@@ -34,10 +34,12 @@ function createTelevision() {
     c.restore();
     const now = channels[on].name();
     if (now !== name) { name = now; listeners.forEach((tell) => tell()); }
-    // The light it throws on the wall: the whole picture as one colour.
+    // The light it throws on the wall: the colour of the whole picture, at much the same strength whatever is
+    // on, and seconds behind it. It must never flash: a wall is a lot of light to blink at somebody.
     one.drawImage(canvas, 0, 0, 1, 1);
     const [r, g, b] = one.getImageData(0, 0, 1, 1).data;
-    glow[0] = r / 255; glow[1] = g / 255; glow[2] = b / 255;
+    const most = Math.max(r, g, b, 1), level = 0.34 + 0.16 * (most / 255), soon = still ? 1 : 1 - Math.exp(-dt / 1.8);
+    [r, g, b].forEach((v, i) => { glow[i] += ((0.35 + 0.65 * (v / most)) * level - glow[i]) * soon; });
   }
   const load = () => {
     if (asked) return;

@@ -1,8 +1,8 @@
 import { SIZE, type Channel } from './television';
 import { width, write } from './letters';
-import { fireflies } from './fireflies';
 import { mandelbrot } from './mandelbrot';
 import { mascot } from './mascot';
+import { orbs } from './orbs';
 import { clear, plate, rgb } from './plate';
 
 /**
@@ -32,7 +32,7 @@ function life(): Channel {
   return {
     name: () => 'Conway’s Game of Life, a glider gun firing',
     draw(c, _, dt) {
-      for (due += dt * 15; due >= 1; due--) step();
+      for (due += dt * 5; due >= 1; due--) step();
       for (let y = 0; y < V; y++) for (let x = 0; x < V; x++) {
         const k = at(x, y), a = age[k] / 255, dot = cells[k] ? rgb(150, 255, 170) : rgb(8 + 20 * a, 20 + 120 * a, 14 + 60 * a), gap = cells[k] ? rgb(40, 130, 70) : dot;
         for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) screen.data[(y * 3 + j) * V * 3 + x * 3 + i] = i === 2 || j === 2 ? gap : dot;
@@ -79,15 +79,16 @@ function sign(book: () => 'below' | 'left'): Channel {
     name: () => 'a red arrow pointing at the guest book: have you signed it?!',
     draw(c, t) {
       clear(c, '#0a0306');
-      const loud = t % 0.9 < 0.62;
-      c.fillStyle = loud ? '#ffe9dc' : '#ff4b3e';
+      // The words breathe from one colour to another; nothing on this screen blinks.
+      const f = 0.5 - 0.5 * Math.cos(t * 1.6), mix = (from: number[], to: number[]) => `rgb(${from.map((v, i) => Math.round(v + (to[i] - v) * f)).join(' ')})`;
+      c.fillStyle = '#ffe9dc';
       write(c, 'HAVE YOU', 64, 8, 2, true);
       write(c, 'SIGNED THE', 64, 25, 2, true);
-      c.fillStyle = loud ? '#ffd94a' : '#ffe9dc';
+      c.fillStyle = mix([255, 217, 74], [255, 150, 60]);
       write(c, 'GUESTBOOK', 64, 42, 2, true);
       const left = book() === 'left';
       if (left) write(c, '?!', 103, 100, 2); else { write(c, '?', 14, 66, 3); write(c, '!', 100, 66, 3); }
-      const y = 62 + Math.round(Math.abs(Math.sin(t * 4.2)) * 9);
+      const y = 62 + Math.round(Math.abs(Math.sin(t * 2)) * 8);
       // (The same arrow lies on its side to point left.)
       if (left) { c.translate(58, 91); c.rotate(Math.PI / 2); c.scale(0.78, 0.78); c.translate(-64, -92); }
       const arrow = (grow: number, colour: string) => {
@@ -101,28 +102,20 @@ function sign(book: () => 'below' | 'left'): Channel {
   };
 }
 
-/** One triangle turning, filled in dot by dot, as in my pytri: three weights say whether a dot is inside, and its colour. */
+/** One triangle spinning flat, like a wheel, filled in dot by dot, as in my pytri: three weights say whether a dot is inside, and its colour. */
 function triangle(): Channel {
   const N = 96, screen = plate(N);
-  const corners = [0, 1, 2].map((i) => { const a = -Math.PI / 2 + (i * Math.PI * 2) / 3; return [Math.cos(a), Math.sin(a) + 0.12] as const; });
   return {
-    name: () => 'a red, green and blue triangle, turning',
+    name: () => 'a red, green and blue triangle, spinning',
     draw(c, t) {
       screen.data.fill(rgb(6, 6, 10));
-      const turn = t * 1.5, roll = t * 0.35;
-      const p = corners.map(([x, y]) => {
-        const a = x * Math.cos(roll) - y * Math.sin(roll), b = x * Math.sin(roll) + y * Math.cos(roll);
-        const near = 3 / (3 + a * Math.sin(turn));
-        return { x: N / 2 + a * Math.cos(turn) * near * 40, y: N / 2 + b * near * 40, near };
-      });
+      const p = [0, 1, 2].map((i) => { const a = -Math.PI / 2 - (i * Math.PI * 2) / 3 + t * 1.1; return { x: N / 2 + Math.cos(a) * 42, y: N / 2 + Math.sin(a) * 42 }; });
       const area = (p[1].y - p[2].y) * (p[0].x - p[2].x) + (p[2].x - p[1].x) * (p[0].y - p[2].y);
-      if (Math.abs(area) > 1) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
         const u = ((p[1].y - p[2].y) * (x - p[2].x) + (p[2].x - p[1].x) * (y - p[2].y)) / area;
         const v = ((p[2].y - p[0].y) * (x - p[2].x) + (p[0].x - p[2].x) * (y - p[2].y)) / area, w = 1 - u - v;
         if (u < 0 || v < 0 || w < 0) continue;
-        // (Farther corners count for less, or the colours would swim as it turns.)
-        const a = u * p[0].near, b = v * p[1].near, d = w * p[2].near, k = 255 / (a + b + d);
-        screen.data[y * N + x] = rgb(a * k, b * k, d * k);
+        screen.data[y * N + x] = rgb(u * 255, v * 255, w * 255);
       }
       screen.lay(c);
     },
@@ -169,5 +162,5 @@ const numbered = (make: Make, number: number) => (book: () => 'below' | 'left'):
     },
   };
 };
-const all: Make[] = [sign, mascot, life, bouncing, mandelbrot, triangle, fire, fireflies];
+const all: Make[] = [sign, mascot, life, bouncing, mandelbrot, triangle, fire, orbs];
 export const channels = all.map((make, i) => (make === sign ? make : numbered(make, i + 1)));

@@ -29,6 +29,8 @@ export interface HallPlan {
 const TILT = Math.hypot(2.3, 26), COS = 26 / TILT, SIN = 2.3 / TILT;
 /** The stacked top row stands on a landing, with room under it for the lower row's names. */
 export const UPPER = 7.8;
+/** A row of doors stands this much left of the middle: the wall right of it also has the guest book and the screen. */
+const LEFT = 0.8;
 /** Doors with their crowns (arch, transom, pediment, arbor) stand about this tall. */
 const TALL = 5.3;
 
@@ -53,7 +55,7 @@ export function planHall(width: number, height: number, count: number, hall: Hal
   const gridX = Math.max(1.3, Math.min(Math.max(2.6, (half + 8) / unit), ((width - side) / 2 - half - 4) / unit));
   return {
     grid, side, unit, floor: top + content + spare * 0.3, centre: (width - side) / 2,
-    doors: Array.from({ length: count }, (_, i) => [grid ? (i % 2 ? gridX : -gridX) : (i - (count - 1) / 2) * 3.35, grid && i < 2 ? UPPER : 0]),
+    doors: Array.from({ length: count }, (_, i) => [grid ? (i % 2 ? gridX : -gridX) : (i - (count - 1) / 2) * 3.35 - LEFT, grid && i < 2 ? UPPER : 0]),
   };
 }
 /** Half a name: stacked, each of the two takes at most half the back wall (less 8 px, as the page sets them). */
