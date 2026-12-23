@@ -42,20 +42,64 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 
 /* The bar: a pill of glass at the top of every page in this room. */
 .work-bar { position: fixed; z-index: 30; top: 16px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 20px; padding: 8px 20px; border-radius: 999px; }
-.work-bar[data-past], .work-bar--sections {
-  background: color-mix(in srgb, var(--page) 72%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), 0 8px 28px rgb(0 0 0 / 0.1);
-  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+.work-bar--glass { --tall: 52px; --quiet: color-mix(in srgb, var(--ink) 78%, transparent); background: color-mix(in srgb, var(--page) 94%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent), 0 8px 28px rgb(0 0 0 / 0.1); }
+.work-bar > :not(.glass, .glass-edge) { position: relative; }
+.glass, .glass-edge { display: none; pointer-events: none; }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  .work-bar--glass { background: none; box-shadow: 0 0 0 5px color-mix(in srgb, var(--ink) 7%, transparent), 0 8px 28px rgb(0 0 0 / 0.1); }
+  .glass, .glass-edge { display: block; position: absolute; }
+  /* Three blurs' worth on each side; above there are only the 16px to the top of the screen, past which
+     nothing is blurred. What leaves there would make the glass blink, so it is a little thicker at the top. */
+  .glass {
+    --reach: 44px; --above: 16px;
+    inset: calc(-1 * var(--above)) calc(-1 * var(--reach)) calc(-1 * var(--reach));
+    /* Cut with a mask: clip-path or overflow would also hide what is near from the blur. A pill is a disc at each end and a block between. */
+    --end: calc(var(--tall) / 2); --disc: #000 calc(var(--end) - 0.5px), transparent calc(var(--end) + 0.5px);
+    --pill:
+      radial-gradient(circle at calc(var(--reach) + var(--end)) calc(var(--above) + var(--end)), var(--disc)),
+      radial-gradient(circle at calc(100% - var(--reach) - var(--end)) calc(var(--above) + var(--end)), var(--disc)),
+      linear-gradient(#000 0 0) calc(var(--reach) + var(--end)) var(--above) / calc(100% - 2 * var(--reach) - var(--tall)) var(--tall) no-repeat;
+    -webkit-mask: var(--pill); mask: var(--pill);
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--page) 78%, transparent) var(--above), color-mix(in srgb, var(--page) var(--tint, 54%), transparent) calc(100% - var(--reach)));
+    -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
+  }
+  /* The edge: a thin ring outside the pill, clearer and brighter, as light gathers in the rim of real glass. */
+  .glass-edge {
+    inset: -4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, #ffffff var(--rim, 34%), transparent);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    -webkit-backdrop-filter: blur(5px) saturate(150%) brightness(1.06); backdrop-filter: blur(5px) saturate(150%) brightness(1.06);
+  }
+  :root[data-theme="dark"] .glass { --tint: 66%; }
+  :root[data-theme="dark"] .glass-edge { --rim: 9%; -webkit-backdrop-filter: blur(5px) saturate(150%) brightness(1.35); backdrop-filter: blur(5px) saturate(150%) brightness(1.35); }
 }
-.work-bar[data-past] { padding: 8px 8px 8px 24px; animation: bar-in 320ms var(--ease-out); }
-@keyframes bar-in { from { opacity: 0; transform: translateY(-12px); } }
-.work-bar > a:not(.pill) { display: inline-flex; align-items: center; min-height: 44px; margin: -4px 0; color: var(--muted); text-decoration: none; white-space: nowrap; }
-.work-bar > a:not(.pill):hover { color: var(--ink); }
+@media (prefers-reduced-transparency: reduce) { .work-bar--glass { background: var(--page); } .glass, .glass-edge { display: none; } }
+/* It slides in whole. Fading the bar itself would switch the glass off while it fades. */
+.work-bar--named { padding: 8px 8px 8px 24px; animation: bar-in 320ms var(--ease-out); }
+@keyframes bar-in { from { transform: translateY(-76px); } }
+.work-bar a:not(.pill) { display: inline-flex; align-items: center; min-height: 44px; margin: -4px 0; color: var(--quiet, var(--muted)); text-decoration: none; white-space: nowrap; }
+.work-bar a:not(.pill):hover { color: var(--ink); }
 .work-bar > span { font-weight: 650; white-space: nowrap; }
 .work-bar .pill { min-height: 36px; padding: 4px 16px; }
-.work-bar--sections { gap: 0; padding: 4px; max-width: calc(100vw - 320px); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
-.work-bar--sections > a:not(.pill) { min-height: 40px; margin: 0; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 550; transition: background-color 200ms ease, color 200ms ease; }
-.work-bar--sections > a[aria-current] { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); }
-@media (prefers-reduced-transparency: reduce) { .work-bar[data-past], .work-bar--sections { background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.work-bar--sections { --tall: 48px; padding: 0; max-width: calc(100vw - 320px); }
+.work-bar-strip { min-width: 0; padding: 4px; border-radius: 999px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.work-bar-strip a:not(.pill) { min-height: 40px; margin: 0; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 550; transition: background-color 200ms ease, color 200ms ease; }
+.work-bar-strip a[aria-current] { color: var(--ink); }
+.work-bar-strip a:not(.pill):active { transform: scale(0.96); }
+.work-bar-row { position: relative; display: flex; width: max-content; }
+.work-bar-row a { position: relative; }
+/* The section you are in lies under a drop of clearer glass. It flows to the next one: the side in front
+   sets off first and the side behind catches up, so it stretches on the way and settles as it lands. */
+.work-bar-drop {
+  position: absolute; inset-block: 0; border-radius: 999px; opacity: 0; transform: scale(0.8); pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, #ffffff var(--shine, 46%), transparent), color-mix(in srgb, var(--ink) 7%, transparent) 70%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff var(--lip, 90%), transparent), inset 0 0 0 1px color-mix(in srgb, #ffffff var(--ring, 36%), transparent), 0 0 0 0.5px color-mix(in srgb, var(--ink) 14%, transparent), 0 2px 8px rgb(0 0 0 / 0.12);
+  -webkit-backdrop-filter: saturate(170%) brightness(1.04); backdrop-filter: saturate(170%) brightness(1.04);
+  transition: left var(--left, 0ms) var(--flow), right var(--right, 0ms) var(--flow), opacity 200ms ease, transform 320ms var(--ease-out); --flow: cubic-bezier(0.3, 1.18, 0.4, 1);
+}
+:root[data-theme="dark"] .work-bar-drop { --shine: 16%; --lip: 34%; --ring: 9%; -webkit-backdrop-filter: saturate(170%) brightness(1.5); backdrop-filter: saturate(170%) brightness(1.5); }
+.work-bar-drop[data-on] { opacity: 1; transform: none; }
+.work-bar-drop[data-going="right"] { --left: 520ms; --right: 300ms; }
+.work-bar-drop[data-going="left"] { --left: 300ms; --right: 520ms; }
 
 .work-top, .cards, .group { max-width: 1160px; margin: 0 auto; padding-inline: 24px; }
 .work-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 40px; flex-wrap: wrap; padding-top: 128px; }
@@ -226,7 +270,9 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 .keypad-states li[aria-current] { color: var(--ink); }
 
 
-@media (max-width: 1080px) { .work-bar--sections { left: 16px; translate: none; max-width: calc(100vw - 176px); } }
+@media (max-width: 1080px) { .work-bar--sections { left: 16px; translate: none; max-width: calc(100vw - 176px); }
+  /* More sections than fit: they fade out at the ends of the glass. */
+  .work-bar-strip { -webkit-mask-image: linear-gradient(to right, transparent, #000 16px calc(100% - 16px), transparent); mask-image: linear-gradient(to right, transparent, #000 16px calc(100% - 16px), transparent); } }
 @media (max-width: 900px) {
   .apps { grid-template-columns: 1fr; }
   .cards { grid-template-columns: 1fr; }
@@ -238,7 +284,7 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 }
 @media (max-width: 734px) {
   .work-bar { left: 0; translate: none; }
-  .work-bar[data-past] { left: 12px; gap: 12px; padding-left: 16px; }
+  .work-bar--named { left: 12px; gap: 12px; padding-left: 16px; }
   .work-bar > span { display: none; }
   .work-bar--sections { left: 12px; max-width: calc(100vw - 156px); }
   .work-top { padding-top: 136px; }
@@ -273,4 +319,4 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
   .trace figcaption { padding-inline: 20px; }
   .live-screen { aspect-ratio: 10 / 16; }
 }
-@media (prefers-reduced-motion: reduce) { .pill, .keypad-lit, .moods, .ladder > *, .eleven img, .work-bar, .chips button { transition: none; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pill, .keypad-lit, .moods, .ladder > *, .eleven img, .work-bar, .work-bar-drop, .chips button { transition: none; animation: none; } }

@@ -102,3 +102,29 @@ test('an app runs inside the page only when asked, and a recording can be stoppe
   await page.locator('.moving').getByRole('button', { name: 'Pause' }).click();
   await expect(page.locator('.moving img')).not.toHaveAttribute('src', /-moving/);
 });
+
+test('tapping a section moves the glass there in one go, and it stays', async ({ page }) => {
+  await page.goto('/work');
+  const bar = page.getByRole('navigation', { name: 'Sections' });
+  const drop = page.locator('.work-bar-drop');
+  await expect(drop).toHaveCSS('opacity', '0');
+  for (const name of ['Architecture', 'Frontend', 'Tools', 'Full stack']) {
+    await page.evaluate(() => {
+      const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
+      new MutationObserver(() => { const now = document.querySelector('.work-bar-row [aria-current]')?.textContent; if (now && now !== seen.at(-1)) seen.push(now); }).observe(document.querySelector('.work-bar-row')!, { subtree: true, attributes: true, attributeFilter: ['aria-current'] });
+    });
+    const link = bar.getByRole('link', { name, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute('aria-current', 'true');
+    // Under its link, once it has settled and the page has stopped.
+    await page.waitForTimeout(1500);
+    const [glass, under] = [await drop.boundingBox(), await link.boundingBox()];
+    expect(Math.abs(glass!.x - under!.x)).toBeLessThan(1);
+    expect(Math.abs(glass!.width - under!.width)).toBeLessThan(1);
+    expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen.filter((n, i, all) => all.indexOf(n) === i))).toEqual([name]);
+    await expect(page.locator('#' + name.toLowerCase().replaceAll(' ', '-'))).toBeInViewport();
+  }
+  // By hand, it follows the page; at the top there is no section, and no glass.
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(drop).toHaveCSS('opacity', '0');
+});

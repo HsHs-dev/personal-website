@@ -4,6 +4,7 @@ import { workGroups, type Project as Item } from '../../content/house';
 import { Markdown } from '../Markdown';
 import { AppIcon } from './AppIcon';
 import { Figure } from './Figure';
+import { Glass } from './Glass';
 import { anchorOf, pages, span } from './pages';
 import { Rows } from './Rows';
 import './work.css';
@@ -18,7 +19,8 @@ function ProductBar({ project, heading }: { project: Item; heading: React.RefObj
     return () => seen.disconnect();
   }, [heading]);
   return (
-    <div className="work-bar" data-past={past || undefined}>
+    <div className={'work-bar' + (past ? ' work-bar--glass work-bar--named' : '')}>
+      {past && <Glass />}
       <a href="/work">All work</a>
       {past && <span aria-hidden="true">{project.title}</span>}
       {past && <a className="pill" data-press="hi75-soft" href={project.live ?? project.source} aria-label={`${project.live ? project.open ?? 'Open' : 'Source of'} ${project.title}`}>{project.live ? project.open ?? 'Open' : 'Source'}</a>}
