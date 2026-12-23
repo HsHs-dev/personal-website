@@ -4,7 +4,7 @@ import '@fontsource-variable/caveat';
 import '@fontsource-variable/fraunces';
 import '@fontsource/aref-ruqaa/arabic-400.css';
 import { config } from '../../guestbook/api';
-import { foley, preloadLetterbox, writing } from '../sound';
+import { foley, preloadLetterbox } from '../sound';
 import { loadTurnstile } from '../turnstile';
 import { checkCard, MAX_EMAIL, MAX_MESSAGE, MAX_NAME, type Card } from './card';
 import { Elsewhere } from './Elsewhere';
@@ -64,7 +64,6 @@ export function Contact() {
 
   const change = <K extends keyof Card>(key: K, value: Card[K]) => {
     const next = { ...card, [key]: value };
-    if (key !== 'stamp') writing();
     setCard(next);
     if (problems[key]) setProblems({ ...problems, [key]: undefined });
     try { sessionStorage.setItem(DRAFT, JSON.stringify(next)); } catch { /* private window: it lives as long as the page */ }

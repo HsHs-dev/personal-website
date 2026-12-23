@@ -35,31 +35,6 @@ for name, (file, speed) in sounds.items():
     start = sum(map(len, track)) / RATE
     sprite[name] = [round(start * 1000), round(len(x) / RATE * 1000) + 20]
     track += [x, np.zeros(int(RATE * GAP), np.float32)]
-# The pen: one long take of a hand writing, made of the recording's own words. They come in another order and
-# at slightly another speed each time, with the small lifts between them, so it never sounds like a loop.
-rng = np.random.default_rng(7)
-def word(speed):
-    x = read(files['writing-pen-write'], speed)
-    level = np.array([np.sqrt((x[i:i + 480] ** 2).mean()) for i in range(0, len(x) - 480, 480)])
-    loud, words, start = level > level.max() * 0.1, [], None
-    for i, on in enumerate([*loud, False]):
-        if on and start is None: start = i
-        if not on and start is not None:
-            if i - start >= 6: words.append(x[max(0, start - 1) * 480:(i + 1) * 480].copy())
-            start = None
-    return words
-hand, last = [], None
-while sum(map(len, hand)) < RATE * 9:
-    words = word(float(rng.uniform(0.84, 0.96)))
-    pick = int(rng.integers(len(words)))
-    if pick == last: continue
-    last, w = pick, words[pick]
-    edge = 240; w[:edge] *= np.linspace(0, 1, edge); w[-edge:] *= np.linspace(1, 0, edge)
-    # No stroke much louder than the next: it is a background, not an event.
-    hand += [w * (0.05 / np.sqrt((w ** 2).mean())) * float(rng.uniform(0.8, 1)), np.zeros(int(RATE * rng.uniform(0.01, 0.06)), np.float32)]
-take = np.concatenate(hand).astype(np.float32)
-sprite['write'] = [round(sum(map(len, track)) / RATE * 1000), round(len(take) / RATE * 1000)]
-track += [take, np.zeros(int(RATE * GAP), np.float32)]
 mix = np.concatenate(track)
 print(f'{len(mix) / RATE:.1f}s, peak {np.abs(mix).max():.2f}')
 with tempfile.NamedTemporaryFile(suffix='.f32') as f:

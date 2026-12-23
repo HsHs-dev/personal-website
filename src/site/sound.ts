@@ -11,7 +11,7 @@
  *   game controllers and switches, played on press and on release. https://buttons.joshwcomeau.com
  * - Door handles, hinges and creaks, and the rug: Kenney's RPG Audio pack (CC0).
  * - Breeze: "Wind in the Trees" by Joseph Sardin, BigSoundBank (CC0).
- * - The contact page (air, paper, brass, bells, the pen): SFX Kit by Wyzowl (CC0), cut together by
+ * - The contact page (air, paper, brass, bells): SFX Kit by Wyzowl (CC0), cut together by
  *   scripts/letterbox-sounds.py.
  * - The bird phrases: iNaturalist observations released as CC0.
  * - The faraway chorus: Bryce Canyon National Park, NPS Sound Gallery (public domain).
@@ -286,16 +286,16 @@ export function preloadTick() {
 }
 
 /**
- * The contact page: what is written, folded, stamped and posted there, and the bells beside the door.
+ * The contact page: what is folded, stamped and posted there, and the bells beside the door.
  * One file of recordings, each at a volume that sits with the rest of the house.
  */
-export type Foley = Exclude<keyof typeof letterboxSprite, 'write'>;
+export type Foley = keyof typeof letterboxSprite;
 const foleyVolume: Record<Foley, number> = {
   air: 0.8, puff: 0.5, slide: 1, postmark: 0.55, clack: 0.6, knock: 0.5,
   lift: 1, set: 0.4, close: 0.6, bell1: 0.6, bell2: 0.6, bell3: 0.6, bell4: 0.55,
 };
 let letterbox: HowlType | null = null;
-const letterboxSounds = () => (letterbox ??= new lib!.Howl({ src: sources('letterbox').map((file) => file + '?v=' + letterboxVersion), sprite: { ...(letterboxSprite as unknown as Record<string, [number, number]>), write: [...(letterboxSprite.write as [number, number]), true] } }));
+const letterboxSounds = () => (letterbox ??= new lib!.Howl({ src: sources('letterbox').map((file) => file + '?v=' + letterboxVersion), sprite: letterboxSprite as unknown as Record<string, [number, number]> }));
 
 /** Play one, now or `after` some milliseconds; `volume` is a share of its usual one. */
 export function foley(name: Foley, { after = 0, volume = 1 }: { after?: number; volume?: number } = {}) {
@@ -308,29 +308,6 @@ export function foley(name: Foley, { after = 0, volume = 1 }: { after?: number; 
     // Bells keep their note; everything else is a little different each time.
     if (!name.startsWith('bell')) howl.rate(0.96 + Math.random() * 0.08, id);
   });
-}
-/**
- * The pen on the letter: it writes for as long as somebody types, and lifts a moment after they stop. One
- * long take, picked up where it was left, so it is a hand writing and not a sound for every key.
- */
-const PEN = 0.3;
-let penId: number | null = null, penDown = false, penLift = 0;
-export function writing() {
-  if (muted || !lib) return;
-  const howl = letterboxSounds();
-  if (howl.state() !== 'loaded') return;
-  window.clearTimeout(penLift);
-  if (!penDown) {
-    penDown = true;
-    if (penId === null) { penId = howl.play('write'); howl.volume(0, penId); }
-    else if (!howl.playing(penId)) howl.play(penId);
-    howl.fade(howl.volume(penId) as number, PEN, 50, penId);
-  }
-  penLift = window.setTimeout(() => {
-    penDown = false;
-    howl.fade(howl.volume(penId!) as number, 0, 180, penId!);
-    penLift = window.setTimeout(() => { howl.pause(penId!); }, 200);
-  }, 300);
 }
 /** Fetch them as soon as sound is allowed, so the first is not late. */
 export function preloadLetterbox() { if (!muted) { if (lib) letterboxSounds(); else waitingForSound.add(letterboxSounds); } }
