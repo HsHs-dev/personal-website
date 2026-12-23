@@ -1,8 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react';
 import tokens from '../../../docs/design/tokens.json';
-import { garden } from '../../content/house';
+import { garden, workGroups } from '../../content/house';
 import { longDate } from '../../content/gardenModel';
 import { countries, smallPicture, stampsOf } from '../contact/stamps';
+import pictures from '../home/hall-pictures.json';
+import { picture } from '../home/placeHall';
+import { AppIcon } from '../work/AppIcon';
 import './colophon.css';
 
 const link = (href: string, text: ReactNode) => <a href={href}>{text}</a>;
@@ -22,6 +25,7 @@ const typefaces: [name: string, where: string, style: CSSProperties][] = [
   ['Lilita One', 'the About door', { fontFamily: "'Lilita One', sans-serif" }],
   ['Barlow Condensed', 'the Work door', { fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 600, textTransform: 'uppercase' }],
   ['Inter', 'the Work room', { fontFamily: "'Inter Variable', sans-serif", fontWeight: 700, letterSpacing: '-0.045em' }],
+  ['TeX Gyre Heros', 'the CV', { fontFamily: "'CV Heros', Helvetica, Arial, sans-serif", fontWeight: 700 }],
   ['Cormorant Garamond', 'the Library', { fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontWeight: 600 }],
   ['Fraunces', 'the Garden, the letterbox', { fontFamily: "'Fraunces Variable', serif", fontWeight: 600 }],
   ['Sriracha', 'chalk on the floor', { fontFamily: "'Sriracha', cursive" }],
@@ -32,11 +36,13 @@ const typefaces: [name: string, where: string, style: CSSProperties][] = [
 // One leaf out of the stamp album, each country's best-known one.
 const leaf = ['SA', 'GB', 'KE', 'US', 'CH', 'ZA', 'MY', 'AF', 'BR'].map((country) => stampsOf(country)[0]);
 const collection = countries.flatMap(stampsOf);
+const made = workGroups.flatMap((group) => group.projects);
+const shown = ['memory-sequence', 'brutal-tomato', 'pytri', 'gitlet', 'risc-v-digit-classifier', 'assembly-server', '3d-projection', 'hassans-digital-space'].flatMap((slug) => made.find((p) => p.slug === slug) ?? []);
 
 /**
  * The colophon, as a wall in the house: the hall's plaster, in its afternoon light (or by the lamp at
  * night), with a poster pinned up for each room in that room's own typeface and colours, saying what it
- * is made of; paint chips for the palette, a gig flyer for the sounds, a card of the typefaces, and a
+ * is made of; the plans of the house, a teletext page for the screen, paint chips for the palette, a gig flyer for the sounds, a card of the typefaces, and a
  * polaroid of the architect.
  */
 export function Colophon() {
@@ -53,7 +59,7 @@ export function Colophon() {
         <Poster kind="hall" tilt={-1.5} label="The hall">
           <p className="poster-kicker">Now showing</p>
           <h2>The Hall</h2>
-          <p className="poster-sub">four doors, a clock, a lamp and a rug</p>
+          <p className="poster-sub">four doors, a clock, a lamp, a rug, a screen and a red button</p>
           <ul>
             <li>Doors, wall and afternoon light in {link('https://threejs.org/', 'Three.js')}: real wood and glass, the sun from a window you never see, the moon at night</li>
             <li>A schoolhouse clock on Riyadh time; take it down and it ticks</li>
@@ -67,6 +73,24 @@ export function Colophon() {
           <img src="/brand/hall-face-384.webp" alt="My pixel-art portrait" width="192" height="192" loading="lazy" />
           <figcaption>the architect<br /><span>Hassan Siddig Mahmoud, Riyadh</span></figcaption>
         </figure>
+
+        <Poster kind="plan" tilt={1.6} hold="tape" label="The plans">
+          <svg viewBox="0 0 270 132" role="img" aria-label="A floor plan: four rooms in a row, and the hall in front of them">
+            <path d="M5 5h260v122H5zM5 72h16M39 72h47M104 72h47M169 72h47M234 72h31M70 5v67M135 5v67M200 5v67" />
+            <path className="swing" d="M21 72a18 18 0 0 1 18-18v18M86 72a18 18 0 0 1 18-18v18M151 72a18 18 0 0 1 18-18v18M216 72a18 18 0 0 1 18-18v18" />
+            {['About', 'Work', 'Library', 'Garden'].map((name, i) => <text key={name} x={37.5 + i * 65} y="34" textAnchor="middle">{name}</text>)}
+            <text x="135" y="106" textAnchor="middle">Hall</text>
+          </svg>
+          <h2>The Plans</h2>
+          <dl>
+            <div><dt>Frame</dt><dd>{link('https://react.dev/', 'React')} &amp; {link('https://www.typescriptlang.org/', 'TypeScript')}</dd></div>
+            <div><dt>Builder</dt><dd>{link('https://vite.dev/', 'Vite')}</dd></div>
+            <div><dt>Ground</dt><dd>{link('https://pages.cloudflare.com/', 'Cloudflare Pages')}</dd></div>
+            <div><dt>Inspectors</dt><dd>{link('https://playwright.dev/', 'Playwright')} &amp; {link('https://github.com/dequelabs/axe-core', 'axe')}, on every push</dd></div>
+            <div><dt>Drawings</dt><dd>{link('https://github.com/HsHs-dev/personal-website', 'on GitHub')}</dd></div>
+          </dl>
+          <p className="poster-small">Every page is written out as plain HTML first, then comes alive.</p>
+        </Poster>
 
         <Poster kind="about" tilt={2.5} label="The About room">
           <h2>About</h2>
@@ -98,16 +122,30 @@ export function Colophon() {
 
         </div>
         <div className="colophon-column">
-        <Poster kind="work" tilt={-2} hold="tape" label="The Work room">
-          <p className="poster-plate">Work</p>
-          <h2>Things I’ve put into the world</h2>
-          <dl>
-            <div><dt>Engine</dt><dd>React &amp; TypeScript</dd></div>
-            <div><dt>Built with</dt><dd>{link('https://vite.dev/', 'Vite')}</dd></div>
-            <div><dt>Hosted on</dt><dd>{link('https://pages.cloudflare.com/', 'Cloudflare Pages')}</dd></div>
-            <div><dt>Tested with</dt><dd>{link('https://playwright.dev/', 'Playwright')}</dd></div>
-            <div><dt>Source</dt><dd>{link('https://github.com/HsHs-dev/personal-website', 'on GitHub')}</dd></div>
-          </dl>
+        <Poster kind="text" tilt={1.2} hold="tape" label="The screen in the hall">
+          <p className="text-top"><span>P108</span><span>HDS-TEXT</span></p>
+          <h2>The Screen</h2>
+          <p className="poster-sub">Eight channels, one button: the glass</p>
+          <ol>
+            <li>Have you signed the guest book?!</li>
+            <li>Hassan, live, by the clock in Riyadh</li>
+            <li>Conway’s Game of Life: {link('https://conwaylife.com/wiki/Gosper_glider_gun', 'Gosper’s glider gun')}</li>
+            <li>DVD</li>
+            <li>The Mandelbrot set, for ever closer</li>
+            <li>The triangle from {link('/work/pytri', 'Pytri')}</li>
+            <li>DOOM’s fire, as {link('https://fabiensanglard.net/doom_fire_psx/', 'Fabien Sanglard')} explains it</li>
+            <li>Blue orbs, after the PlayStation 2 and {link('https://www.imsaud.me/', 'imsaud.me')}</li>
+          </ol>
+          <p>Each is painted on 128 by 128 dots, then put behind the glass by a shader: the bulge, the lines, the three beams that never quite meet.</p>
+          <p className="text-keys"><a href="/">Go and watch</a></p>
+        </Poster>
+
+        <Poster kind="work" tilt={-1.2} hold="tape" label="The Work room">
+          <h2>Work</h2>
+          <p className="poster-sub">From the pixels down to the system calls.</p>
+          <div className="work-icons">{shown.map((p) => <AppIcon key={p.slug} slug={p.slug} title={p.title} group={p.group} size={56} />)}</div>
+          <p>All {made.length} projects on my GitHub profile, brought over by a script: an icon each, drawn in SVG, and a page made from its README for {made.filter((p) => p.page).length} of them. Some can be used right there.</p>
+          <p>The bar is glass that takes its colour from what is near it, after {link('https://www.joshwcomeau.com/css/backdrop-filter/', 'Josh W. Comeau')}. {link('/cv', 'My CV')} is a PDF, and the same sheet awake.</p>
         </Poster>
 
         <Poster kind="library" tilt={1.2} label="The Library">
@@ -127,6 +165,7 @@ export function Colophon() {
             <li><strong>The birds</strong> of {link('https://www.inaturalist.org/', 'iNaturalist')}: radoslawpuchalka, kpmcfarland, lindanorbury</li>
             <li><strong>Dawn chorus</strong>, {link('https://www.nps.gov/subjects/sound/sounds-dawnchorus_bryce.htm', 'Bryce Canyon, NPS')}</li>
             <li><strong>The eraser</strong>, damsur on {link('https://freesound.org/s/443241/', 'Freesound')}</li>
+            <li><strong>This house</strong>: the screen’s static, the countdown and the boom, shaped out of noise in Python</li>
           </ul>
           <p className="poster-small">Played through {link('https://howlerjs.com/', 'Howler')}. Free recordings (CC0, MIT, public domain), trimmed and mixed for this house.</p>
           <ul className="poster-tabs" aria-label="Take one">
@@ -147,6 +186,14 @@ export function Colophon() {
 
         </div>
         <div className="colophon-column">
+        <Poster kind="nuke" tilt={-1.6} label="The red button">
+          <img src={picture('nuke-day')} alt="A big red button with a radiation sign, on a box in hazard stripes" width={pictures.nuke.width} height={pictures.nuke.height} loading="lazy" />
+          <h2>The Red Button</h2>
+          <p className="poster-sub">In case of too much website, press</p>
+          <p>Three seconds to change your mind, then it all goes. What is left is the same site at the same addresses, as plain text: no 3D, no sounds, no fonts. One click builds it back.</p>
+          <p><a href="/">It is left of the doors</a></p>
+        </Poster>
+
         <Poster kind="garden" tilt={2} hold="tape" label="The Garden">
           <p className="packet-brand"><span>Hassan’s Seed Co.</span><span>No. 04</span></p>
           <h2>The Garden</h2>
@@ -186,7 +233,7 @@ export function Colophon() {
               <li key={name}><span style={style} dir="auto">{name}</span><small>{where}</small></li>
             ))}
           </ul>
-          <p className="poster-small">All open source (SIL Open Font License), served from this site.</p>
+          <p className="poster-small">All free and open source, served from this site.</p>
         </Poster>
 
         <Poster kind="chips" tilt={0.8} hold="tape" label="Colours">
@@ -206,7 +253,7 @@ export function Colophon() {
 
         <Poster kind="note" tilt={-4} hold="tape" label="Thanks">
           <h2>Thank you</h2>
-          <p>{link('https://www.joshwcomeau.com/', 'Josh W. Comeau')}, for the care in every click · {link('https://momen.codes/', 'Momen Abdelwadoud')}, for the walk through a life · {link('https://a24.raviklaassens.com/', 'Ravi Klaassens')}, for one book at a time · {link('https://teachyourselfcs.com/', 'Teach Yourself CS')}</p>
+          <p>{link('https://www.joshwcomeau.com/', 'Josh W. Comeau')}, for the care in every click · {link('https://momen.codes/', 'Momen Abdelwadoud')}, for the walk through a life · {link('https://a24.raviklaassens.com/', 'Ravi Klaassens')}, for one book at a time · {link('https://www.imsaud.me/', 'imsaud.me')}, for the dancing orbs · {link('https://teachyourselfcs.com/', 'Teach Yourself CS')}</p>
           <p className="poster-small">Also: {link('https://gsap.com/', 'GSAP')}, {link('https://simpleicons.org/', 'Simple Icons')} and {link('https://github.com/microsoft/fluentui-emoji', 'Fluent Emoji')}’s trophy.</p>
         </Poster>
         </div>

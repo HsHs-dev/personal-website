@@ -3,6 +3,9 @@
 @import '@fontsource-variable/caveat';
 @import '@fontsource-variable/inter/opsz.css';
 
+/* (The CV's own, for its name on the typeface card.) */
+@font-face { font-family: 'CV Heros'; src: url('../cv/fonts/heros-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
 /* The colophon: the hall's plaster wall, with posters pinned to it. Each room's poster wears that room's
    own typeface and colours. The wall is in afternoon light by day and lit by the lamp at night. */
 
@@ -83,14 +86,44 @@
 .poster-hand { margin: 4px 0 16px !important; font: 600 1.6rem/1 'Caveat Variable', cursive; color: #2c5fb3; }
 .poster-about p:last-of-type { line-height: 1.55; }
 
-/* ——— Work: the study's grey-blue paper and its navy plate ——— */
-.poster-work { color: #23282e; background: #e4e5da; }
-.poster-plate { display: inline-block; margin-bottom: 12px !important; padding: 8px 16px; border-radius: 3px; background: #2b3542; color: #e4e5da; font: 600 1.4rem/1 'Barlow Condensed', sans-serif; letter-spacing: 0.32em; text-transform: uppercase; box-shadow: inset 0 0 0 2px #4a5a6e; }
-.poster-work h2 { margin-bottom: 16px; font: 600 0.95rem/1.2 'Barlow Condensed', sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: #5b6470; }
-.poster-work dl { margin: 0; }
-.poster-work dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px dashed #9aa1a8; }
-.poster-work dt { font: 600 0.8rem/1.5 'Barlow Condensed', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #5b6470; }
-.poster-work dd { margin: 0; font-weight: 600; text-align: right; }
+/* ——— Work: the white room, with its icons ——— */
+.poster-work { padding: 36px 24px 28px; border-radius: 24px; color: #000000; background: #ffffff; font: 400 0.94rem/1.5 'Inter Variable', sans-serif; letter-spacing: -0.011em; }
+.poster-work h2 { font: 700 clamp(3.6rem, 7.4vw, 5.6rem)/0.9 'Inter Variable', sans-serif; letter-spacing: -0.07em; }
+.poster-work .poster-sub { margin: 12px 0 20px; font-size: 1.2rem; font-weight: 650; line-height: 1.2; letter-spacing: -0.03em; }
+.poster-work p + p { margin-top: 12px; }
+.work-icons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 20px; }
+.work-icons svg { width: 100%; max-width: 64px; height: auto; filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.16)); }
+
+/* ——— The plans: a blueprint, with its title block ——— */
+.poster-plan { padding: 36px 20px 20px; color: #eaf2ff; background: linear-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px) 0 0 / 100% 16px, linear-gradient(90deg, rgb(255 255 255 / 0.09) 1px, transparent 1px) 0 0 / 16px 100%, #1f4b86; }
+.poster-plan svg { display: block; width: 100%; height: auto; }
+.poster-plan svg path { fill: none; stroke: #eaf2ff; stroke-width: 2.4; } .poster-plan svg .swing { stroke-width: 1; stroke-dasharray: 3 2.5; }
+.poster-plan svg text { fill: #eaf2ff; font: 600 11px 'Barlow Condensed', sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
+.poster-plan h2 { margin: 16px 0 8px; font: 600 1.9rem/1 'Barlow Condensed', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; }
+.poster-plan dl { margin: 0 0 12px; border: 1.5px solid #eaf2ff; }
+.poster-plan dl > div { display: grid; grid-template-columns: 6em minmax(0, 1fr); align-items: baseline; }
+.poster-plan dl > div + div { border-top: 1px solid rgb(234 242 255 / 0.55); }
+.poster-plan dt { padding: 8px; font: 600 0.8rem/1.3 'Barlow Condensed', sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+.poster-plan dd { margin: 0; padding: 8px; border-left: 1px solid rgb(234 242 255 / 0.55); font-size: 0.9rem; line-height: 1.4; }
+
+/* ——— The screen: a page of teletext, on a set that is a little out of tune ——— */
+.poster-text { padding: 28px 20px 20px; border: 8px solid #241d1b; border-radius: 16px; color: #ffffff; background: #050507; font: 700 0.86rem/1.45 ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; }
+.poster-text::after { content: ''; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; background: repeating-linear-gradient(180deg, transparent 0 2px, rgb(0 0 0 / 0.22) 2px 4px), radial-gradient(120% 100% at 50% 50%, transparent 62%, rgb(0 0 0 / 0.4)); }
+.text-top { display: flex; justify-content: space-between; color: #ffffff; }
+.poster-text h2 { margin: 8px -20px 0; padding: 12px 20px; color: #ffff3c; background: #1a22d8; font: inherit; font-size: clamp(1.6rem, 2.7vw, 2rem); line-height: 1; letter-spacing: -0.03em; text-transform: uppercase; }
+.poster-text .poster-sub { margin: 12px 0; color: #45ff52; }
+.poster-text ol { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; counter-reset: channel; }
+.poster-text li { position: relative; padding-left: 3em; counter-increment: channel; }
+.poster-text li::before { content: 'CH' counter(channel); position: absolute; left: 0; color: #45f4ff; }
+.poster-text ol a { color: #ffff3c; }
+.text-keys { margin-top: 16px !important; } .text-keys a { display: block; padding: 8px 12px; color: #ffffff; background: #c4161c; text-align: center; text-decoration: none; }
+
+/* ——— The red button: a warning sign ——— */
+.poster-nuke { padding: 40px 28px 32px; color: #1c1a18; background: linear-gradient(#ffcf1f, #ffcf1f) content-box, linear-gradient(#ffcf1f, #ffcf1f) 50% / calc(100% - 28px) calc(100% - 28px) no-repeat, repeating-linear-gradient(-45deg, #1c1a18 0 16px, #ffcf1f 16px 32px); text-align: center; }
+.poster-nuke img { display: block; width: 62%; height: auto; margin: 0 auto 16px; filter: drop-shadow(0 10px 10px rgb(60 30 0 / 0.4)); }
+.poster-nuke h2 { font: 600 clamp(2.2rem, 4.4vw, 3rem)/0.95 'Barlow Condensed', sans-serif; text-transform: uppercase; }
+.poster-nuke .poster-sub { margin: 8px 0 12px; font: 600 1.05rem/1.2 'Barlow Condensed', sans-serif; letter-spacing: 0.04em; text-transform: uppercase; color: #8f0f0c; }
+.poster-nuke p { font-size: 0.94rem; line-height: 1.5; } .poster-nuke p + p { margin-top: 12px; }
 
 /* ——— Library: walnut, a banker's lamp green, Cormorant ——— */
 .poster-library { color: #f3e6cc; background: linear-gradient(180deg, #1e6b47 0 10px, #0f3b2a 10px 14px, transparent 14px), #2c1a10; }
