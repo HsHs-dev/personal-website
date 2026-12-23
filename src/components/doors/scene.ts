@@ -572,9 +572,9 @@ export async function createDoorScene(options: SceneOptions) {
   function placeMovers() {
     if (!hallParts) return;
     const W = canvas.width, H = canvas.height, corner = new THREE.Vector3();
-    const area = (object: THREE.Object3D, left: number, right: number, up: number, down: number) => {
-      object.updateWorldMatrix(true, true);
-      const box = new THREE.Box3().setFromObject(object);
+    const area = (what: THREE.Object3D | THREE.Object3D[], left: number, right: number, up: number, down: number) => {
+      const box = new THREE.Box3();
+      for (const object of [what].flat()) { object.updateWorldMatrix(true, true); box.expandByObject(object); }
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       for (let n = 0; n < 8; n++) {
         corner.set(n & 1 ? box.max.x + right : box.min.x - left, n & 2 ? box.max.y + up : box.min.y - down, n & 4 ? box.max.z : box.min.z).project(camera);

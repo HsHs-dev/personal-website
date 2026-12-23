@@ -266,9 +266,11 @@ export function buildClock(detail: 'wall' | 'close' = 'wall') {
 
   // The pendulum: a brass rod and a big polished bob, hung from behind the dial.
   const pendulum = new THREE.Group();
-  pendulum.position.set(0, -R * 0.75, -0.08);
+  // (On the wall it is seen from the side: close behind the glass, and a touch over, or it would hang behind
+  // the window's edge. Its rod is thicker there too: a truer one is thinner than a pixel.)
+  pendulum.position.set(close ? 0 : -0.045, -R * 0.75, -0.046);
   const rodLength = R * 1.0;
-  const rod = new THREE.Mesh(new THREE.BoxGeometry(0.018, rodLength, 0.006), brass);
+  const rod = new THREE.Mesh(new THREE.BoxGeometry(close ? 0.02 : 0.03, rodLength, 0.008), brass);
   rod.position.y = -rodLength / 2;
   const bob = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.17, R * 0.17, 0.025, 40), new THREE.MeshStandardMaterial({ color: '#d9ad55', metalness: 1, roughness: 0.18, envMapIntensity: 2 }));
   bob.rotation.x = Math.PI / 2; bob.position.y = -rodLength;
@@ -347,8 +349,8 @@ export function buildClock(detail: 'wall' | 'close' = 'wall') {
   };
   return {
     group, contact,
-    /** The part with everything that moves in it: the dial and the case with the pendulum. */
-    moving: frame,
+    /** What everything that moves is inside of: the head with its hands, and the window with the pendulum. */
+    moving: [frame, bead] as THREE.Object3D[],
     hands: [hour, minute, second],
     /** Returns true when the hands moved (once a second). */
     tick() {

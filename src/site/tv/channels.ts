@@ -42,13 +42,13 @@ function life(): Channel {
   };
 }
 
-/** My initials, wandering from edge to edge. Now and then they land exactly in a corner. */
+/** Three letters, in this screen's own dots, wandering from edge to edge. Now and then they land exactly in a corner. */
 function bouncing(): Channel {
   const colours = ['#ff5d5d', '#ffb13d', '#ffe95c', '#6df07a', '#58d6ff', '#8f8bff', '#ff78d2'];
-  const w = 50, h = 26;
+  const w = width('DVD', 3), h = 21;
   let x = 12, y = 30, vx = 1, vy = 1, colour = 3, party = 0;
   return {
-    name: () => 'a logo bouncing from edge to edge',
+    name: () => 'the letters DVD, bouncing from edge to edge',
     draw(c, t, dt) {
       const go = 34 * dt;
       x += vx * go; y += vy * go * 0.94;
@@ -66,9 +66,7 @@ function bouncing(): Channel {
       }
       const at = { x: Math.round(x), y: Math.round(y) };
       c.fillStyle = colours[colour];
-      c.beginPath(); c.roundRect(at.x, at.y, w, h, 7); c.fill();
-      c.fillStyle = '#000'; write(c, 'HDS', at.x + w / 2 + 1, at.y + 3, 2, true);
-      c.fillRect(at.x + 7, at.y + 20, w - 14, 2);
+      write(c, 'DVD', at.x, at.y, 3);
     },
   };
 }
