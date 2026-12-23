@@ -24,8 +24,9 @@ function pageAssets(path) {
     if (!entry || seen.has(key) || entry.isEntry) return;
     seen.add(key);
     js.add('/' + entry.file);
-    for (const file of entry.css ?? []) css.add('/' + file);
+    // A page's own styles come after those it borrows, as they do in development, so they win.
     for (const next of entry.imports ?? []) walk(next);
+    for (const file of entry.css ?? []) css.add('/' + file);
   };
   for (const source of routeSources(path)) walk(source);
   return [...[...css].map((href) => '<link rel="stylesheet" href="' + href + '">'), ...[...js].map((href) => '<link rel="modulepreload" crossorigin href="' + href + '">')];
