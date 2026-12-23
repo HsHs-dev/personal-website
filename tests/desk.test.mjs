@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
 // The back office's words and its Gmail links (src/site/admin/desk.ts).
-const { ago, gmailLink, greeting, told } = await import('data:text/javascript;base64,' + Buffer.from((await build({ entryPoints: ['src/site/admin/desk.ts'], bundle: true, format: 'esm', platform: 'neutral', write: false, logLevel: 'silent' })).outputFiles[0].contents).toString('base64'));
+const { ago, gmailLink, greeting, merge, readDesk, told } = await import('data:text/javascript;base64,' + Buffer.from((await build({ entryPoints: ['src/site/admin/desk.ts'], bundle: true, format: 'esm', platform: 'neutral', write: false, logLevel: 'silent' })).outputFiles[0].contents).toString('base64'));
 const letter = { name: 'Leila Osman', email: 'leila+site@example.com', message: 'One line.\nAnother & more?', created: Date.UTC(2026, 11, 20, 12) };
 
 test('the Gmail link carries the address, the answer and what they wrote', () => {
@@ -27,4 +27,26 @@ test('the history is told in words', () => {
   assert.equal(say({ action: 'reply', detail: 'Thanks!' }), 'You left a note on Sam’s page: “Thanks!”');
   assert.equal(say({ action: 'letter:delete', name: null, detail: 'Omar' }), 'You deleted Omar’s letter');
   assert.equal(ago(1000, 31_000), 'just now'); assert.equal(ago(0, 86_400_000), 'yesterday');
+});
+
+/** The desk as it is read with these answers from the server. */
+async function read(t, answers) {
+  t.mock.method(globalThis, 'fetch', async (url) => { const [status, body] = answers[url.split('/').pop()]; return new Response(JSON.stringify(body), { status }); });
+  return readDesk();
+}
+const good = { messages: [200, { messages: [{ id: 'a' }], canSend: true }], pages: [200, { pages: [{ id: 'p' }], reports: [{ page: 'p' }] }], log: [200, { log: [{ id: 1 }] }] };
+test('one part of the desk that cannot be read is named, and never passed off as empty', async (t) => {
+  const desk = await read(t, { ...good, pages: [500, { error: 'No' }] });
+  assert.equal(desk.pages, null); assert.deepEqual(desk.unread, ['The guest book']);
+  assert.equal(desk.letters.length, 1); assert.equal(desk.log.length, 1);
+});
+test('signed out, or nothing readable at all, is an error and not a desk', async (t) => {
+  await assert.rejects(read(t, { ...good, log: [401, { error: 'Sign in first' }] }), { status: 401 });
+  await assert.rejects(read(t, { messages: [500, {}], pages: [500, {}], log: [500, {}] }), { status: 500 });
+});
+test('a part that could not be read again stays as it was, and what was read is new', async (t) => {
+  const was = await read(t, good), now = await read(t, { ...good, messages: [500, {}], pages: [500, {}], log: [200, { log: [] }] });
+  const desk = merge(was, now);
+  assert.deepEqual([desk.letters, desk.canSend, desk.pages, desk.reports, desk.log], [was.letters, true, was.pages, was.reports, []]);
+  assert.equal(merge(null, now).pages, null);
 });

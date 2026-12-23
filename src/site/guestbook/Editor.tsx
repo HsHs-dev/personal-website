@@ -44,10 +44,10 @@ const clamp = (v: number) => Math.max(-LIMIT, Math.min(LIMIT, v));
 const round = (v: number) => Math.round(v * 10) / 10;
 const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, 'x');
 
-/** A picture made small enough to keep: WebP (JPEG where the browser cannot), at most 1600 px. */
-async function shrink(file: Blob): Promise<{ blob: Blob; bitmap: ImageBitmap } | null> {
+/** A picture made small enough to keep: WebP (JPEG where the browser cannot), at most 1600 px. Or what is wrong with it. */
+async function shrink(file: Blob): Promise<{ blob: Blob; bitmap: ImageBitmap } | 'unreadable' | 'too big'> {
   let bitmap: ImageBitmap;
-  try { bitmap = await createImageBitmap(file); } catch { return null; }
+  try { bitmap = await createImageBitmap(file); } catch { return 'unreadable'; }
   for (const [side, quality] of [[1600, 0.82], [1280, 0.75], [1024, 0.7], [800, 0.65], [640, 0.6]] as const) {
     const k = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
@@ -58,7 +58,7 @@ async function shrink(file: Blob): Promise<{ blob: Blob; bitmap: ImageBitmap } |
     const fallback = blob && blob.type === 'image/webp' ? blob : await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', quality));
     if (fallback && fallback.size <= MAX_IMAGE_BYTES) return { blob: fallback, bitmap: await createImageBitmap(fallback) };
   }
-  return null;
+  return 'too big';
 }
 
 /** The box an item covers (before its rotation), its centre and rotation: for picking and handles. */
@@ -109,7 +109,8 @@ const rotated = (it: Item, degrees: number): Item => {
   return it.type === 'sticker' || it.type === 'image' || it.type === 'text' ? { ...it, rotate: Math.round(r) } : it;
 };
 
-type Draft = { name: string; doc: Doc };
+/** `pictures`: how many there were (they themselves are not kept). */
+type Draft = { name: string; doc: Doc; pictures?: number };
 function loadDraft(): Draft | null {
   try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? 'null') as Draft | null; return d?.doc?.v === VERSION ? d : null; } catch { return null; }
 }
@@ -120,7 +121,13 @@ export default function Editor() {
   const [paper, setPaper] = useState<Paper>(draft?.doc.paper ?? 'lined');
   const [frame, setFrame] = useState(draft?.doc.frame ?? false);
   // Pictures do not survive a reload (only their places would): drop them from an old draft.
-  const [items, setItems] = useState<Item[]>(() => (draft?.doc.items ?? []).filter((it) => it.type !== 'image'));
+  const [items, showItems] = useState<Item[]>(() => (draft?.doc.items ?? []).filter((it) => it.type !== 'image'));
+  // What is on the page this very moment, for what happens before it is drawn again.
+  const onPage = useRef(items);
+  const setItems = useCallback((next: Item[] | ((old: Item[]) => Item[])) => {
+    onPage.current = typeof next === 'function' ? next(onPage.current) : next;
+    showItems(onPage.current);
+  }, []);
   const [past, setPast] = useState<Item[][]>([]);
   const [future, setFuture] = useState<Item[][]>([]);
   const [tool, setTool] = useState<Tool>('pen');
@@ -134,9 +141,9 @@ export default function Editor() {
   const [selected, setSelected] = useState<number | null>(null);
   const [writing, setWriting] = useState<{ x: number; y: number; index: number | null; text: string } | null>(null);
   const [signing, setSigning] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  // A notice can offer to undo what was just done (clearing the page).
-  const [noticeUndo, setNoticeUndo] = useState(false);
+  // A notice can offer to undo what was just done (clearing the page), until something else is.
+  const [notice, setNotice] = useState<{ words: string; undo?: boolean } | null>(() => (draft?.pictures ? { words: 'Your page is as you left it, but not its pictures: a draft can’t keep them. Add them again before you sign.' } : null));
+  const tell = useCallback((words: string) => setNotice({ words }), []);
   const [view, setViewState] = useState<View>({ scale: 1, x: 0, y: 0 });
   const viewRef = useRef(view);
   const pictures = useRef<Pictures>(new Map());
@@ -161,8 +168,11 @@ export default function Editor() {
   };
   // Holding Space shows the open hand; moving the page closes it, as on any canvas app.
   const [spaceHeld, setSpaceHeld] = useState(false);
+  const byMouse = useRef(false);
   const [panning, setPanning] = useState(false);
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pointers = useRef(new Map<number, { x: number; y: number; type: string }>());
+  // The page as it was before the finger that is down now did anything to it: a second finger means it was not meant to.
+  const before = useRef<{ items: Item[]; past: Item[][]; future: Item[][] } | null>(null);
   const pinch = useRef<{ d: number; mx: number; my: number; view: View } | null>(null);
   const measure = useMemo(() => document.createElement('canvas').getContext('2d')!, []);
   const now = useCallback(() => {
@@ -175,22 +185,28 @@ export default function Editor() {
   const doc: Doc = useMemo(() => ({ v: VERSION, paper, frame, items }), [paper, frame, items]);
 
   // ---------- history ----------
+  // The picture whose caption is being written: that is one step to undo, not one for each letter.
+  const captioned = useRef<string | null>(null);
   const commit = useCallback((next: Item[] | ((old: Item[]) => Item[])) => {
-    setItems((old) => {
-      const value = typeof next === 'function' ? next(old) : next;
-      if (value === old) return old;
-      setPast((p) => [...p.slice(-80), old]);
-      setFuture([]);
-      return value;
-    });
-  }, []);
-  const undo = () => { if (!past.length) return; setFuture((f) => [items, ...f]); setItems(past[past.length - 1]); setPast((p) => p.slice(0, -1)); setSelected(null); };
-  const redo = () => { if (!future.length) return; setPast((p) => [...p, items]); setItems(future[0]); setFuture((f) => f.slice(1)); setSelected(null); };
+    const old = onPage.current, value = typeof next === 'function' ? next(old) : next;
+    // Nothing is different: no step to undo, and what was undone can still be done again.
+    if (value.length === old.length && value.every((it, i) => it === old[i] || JSON.stringify(it) === JSON.stringify(old[i]))) return;
+    setItems(value);
+    setPast((p) => [...p.slice(-80), old]);
+    setFuture([]);
+    setNotice((n) => (n?.undo ? null : n));
+    captioned.current = null;
+  }, [setItems]);
+  // While something is being drawn, moved or turned, nothing else may change what is on the page.
+  const busy = () => !!drag.current && drag.current.kind !== 'pan';
+  const remove = () => { if (busy()) return; commit((old) => old.filter((_, i) => i !== selected)); setSelected(null); };
+  const undo = () => { if (!past.length || busy()) return; setNotice((n) => (n?.undo ? null : n)); setFuture((f) => [items, ...f]); setItems(past[past.length - 1]); setPast((p) => p.slice(0, -1)); setSelected(null); };
+  const redo = () => { if (!future.length || busy()) return; setPast((p) => [...p, items]); setItems(future[0]); setFuture((f) => f.slice(1)); setSelected(null); };
 
   // Keep the draft (without pictures) as the guest works.
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      try { localStorage.setItem(DRAFT, JSON.stringify({ name, doc: { ...doc, items: doc.items.filter((it) => it.type !== 'image') } })); } catch { /* full or private: no draft */ }
+      try { localStorage.setItem(DRAFT, JSON.stringify({ name, doc: { ...doc, items: doc.items.filter((it) => it.type !== 'image') }, pictures: doc.items.filter((it) => it.type === 'image').length } satisfies Draft)); } catch { /* full or private: no draft */ }
     }, 400);
     return () => clearTimeout(timer);
   }, [name, doc]);
@@ -304,22 +320,36 @@ export default function Editor() {
     if (tool === 'sticker') setTool('select');
   };
 
+  /** Takes back whatever the finger that is down has begun. */
+  const takeBack = () => {
+    live.current = null;
+    drag.current = null;
+    setPanning(false);
+    if (before.current) { setItems(before.current.items); setPast(before.current.past); setFuture(before.current.future); setWriting(null); }
+    before.current = null;
+    draw();
+  };
+  /** The first two fingers that are down hold the page from here on. */
+  const startPinch = () => {
+    const r = stage.current!.getBoundingClientRect(), [a, b] = [...pointers.current.values()];
+    pinch.current = b ? { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top, view: viewRef.current } : null;
+  };
+
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (writing) return;
+    // (The right button has a menu to open. A text box that is open is for typing, unless this is a second finger.)
+    if (event.button === 2 || (writing && !(before.current && pointers.current.size === 1))) return;
     // No focus change and no text selection from pressing on the page (a new text box keeps its focus).
     event.preventDefault();
     const target = event.target as HTMLElement;
-    const r = stage.current!.getBoundingClientRect();
-    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    // A hand that rests on the page while its pen writes is no finger: it does nothing, whichever comes first.
+    if (event.pointerType === 'touch' && [...pointers.current.values()].some((p) => p.type === 'pen')) return;
+    if (event.pointerType === 'pen' && pointers.current.size) { takeBack(); pointers.current.clear(); pinch.current = null; }
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY, type: event.pointerType });
     stage.current!.setPointerCapture(event.pointerId);
     setPanel(null);
-    // Two fingers: pinch and move, whatever the tool.
-    if (pointers.current.size === 2) {
-      if (drag.current?.kind === 'draw') { live.current = null; drag.current = null; }
-      const [a, b] = [...pointers.current.values()];
-      pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top, view: viewRef.current };
-      return;
-    }
+    // Two fingers (or more): pinch and move, whatever the tool.
+    if (pointers.current.size > 1) { takeBack(); startPinch(); return; }
+    before.current = { items: onPage.current, past, future };
     const p = toPage(event.clientX, event.clientY);
     const handle = target.dataset.handle;
     if (handle && selected !== null) {
@@ -354,7 +384,8 @@ export default function Editor() {
     }
     if (tool === 'shape') {
       const it: Item = { type: 'shape', t: now(), shape, color, size, fill, x1: round(clamp(p.x)), y1: round(clamp(p.y)), x2: round(clamp(p.x)), y2: round(clamp(p.y)) };
-      setItems((old) => { setPast((pp) => [...pp.slice(-80), old]); setFuture([]); drag.current = { kind: 'shape', index: old.length }; return [...old, it]; });
+      drag.current = { kind: 'shape', index: onPage.current.length };
+      commit((old) => [...old, it]);
       return;
     }
     // A pen.
@@ -368,8 +399,8 @@ export default function Editor() {
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (tool === 'eraser' && event.pointerType !== 'touch') placeRing(event.clientX, event.clientY);
     if (!pointers.current.has(event.pointerId)) return;
-    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (pinch.current && pointers.current.size === 2) {
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY, type: event.pointerType });
+    if (pinch.current) {
       const r = stage.current!.getBoundingClientRect();
       const [a, b] = [...pointers.current.values()];
       const start = pinch.current;
@@ -416,8 +447,10 @@ export default function Editor() {
   };
 
   const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-    pointers.current.delete(event.pointerId);
-    if (pointers.current.size < 2) pinch.current = null;
+    // (A hand that was no finger, above, is none now either.)
+    if (!pointers.current.delete(event.pointerId)) return;
+    if (pinch.current) startPinch();
+    before.current = null;
     const d = drag.current;
     drag.current = null;
     setPanning(false);
@@ -438,9 +471,10 @@ export default function Editor() {
       return;
     }
     if (d.kind === 'move' || d.kind === 'scale' || d.kind === 'rotate') {
-      // One undo step for the whole drag.
-      setPast((p) => [...p.slice(-80), items.map((it, i) => (i === d.index ? d.item : it))]);
-      setFuture([]);
+      // One undo step for the whole drag; none if it is where it was.
+      const moved = onPage.current;
+      setItems(moved.map((it, i) => (i === d.index ? d.item : it)));
+      commit(moved);
     }
   };
 
@@ -464,24 +498,29 @@ export default function Editor() {
 
   // ---------- pictures ----------
   const addPicture = useCallback(async (file: Blob, at?: { x: number; y: number }) => {
-    if (items.filter((it) => it.type === 'image').length >= MAX_IMAGES) { setNoticeUndo(false); setNotice(`A page can hold ${MAX_IMAGES} pictures.`); return; }
-    if (!file.type.startsWith('image/')) { setNoticeUndo(false); setNotice('That isn’t a picture I can use (PNG, JPEG, WebP or GIF).'); return; }
-    setNoticeUndo(false);
-    setNotice('Pasting the picture…');
+    if (items.filter((it) => it.type === 'image').length >= MAX_IMAGES) { tell(`A page can hold ${MAX_IMAGES} pictures.`); return; }
+    if (!file.type.startsWith('image/')) { tell('That isn’t a picture I can use (PNG, JPEG, WebP or GIF).'); return; }
+    tell('Pasting the picture…');
     const out = await shrink(file);
-    if (!out) { setNotice('That picture is too big to keep, even made smaller.'); return; }
+    if (out === 'unreadable') { tell('That picture can’t be read: the file is damaged, or not what it says it is.'); return; }
+    if (out === 'too big') { tell('That picture is too big to keep, even made smaller.'); return; }
     const id = newId();
+    // (The desk may have been left meanwhile.)
+    const box = stage.current;
+    if (!box) return;
     pictures.current.set(id, out.bitmap);
     blobs.current.set(id, out.blob);
-    const box = stage.current!;
     const v = viewRef.current;
     const centre = at ?? { x: (box.clientWidth / 2 - v.x) / v.scale, y: (box.clientHeight / 2 - v.y) / v.scale };
     const w = Math.min(380 / v.scale, 380), h = (w * out.bitmap.height) / out.bitmap.width;
     const it: ImageItem = { type: 'image', t: now(), image: id, x: round(clamp(centre.x - w / 2)), y: round(clamp(centre.y - h / 2)), w: round(w), h: round(h), rotate: Math.round((Math.random() - 0.5) * 8), frame: 'polaroid', caption: '' };
-    commit((old) => { setSelected(old.length); return [...old, it]; });
+    commit((old) => [...old, it]);
+    // (A finger that is down now cannot take this back with its own mark.)
+    before.current = null;
+    setSelected(onPage.current.length - 1);
     setTool('select');
-    setNotice(null);
-  }, [items, commit, now]);
+    tell('Pictures aren’t kept if you leave: sign before you go.');
+  }, [items, commit, now, tell]);
   useEffect(() => {
     const paste = (event: ClipboardEvent) => {
       if ((event.target as HTMLElement)?.closest('input, textarea')) return;
@@ -505,6 +544,8 @@ export default function Editor() {
     if (!w) return;
     const text = w.text.slice(0, MAX_TEXT);
     if (w.index !== null) {
+      const was = onPage.current[w.index];
+      if (was?.type === 'text' && was.text === text) return;
       commit((old) => (text.trim() ? old.map((it, i) => (i === w.index && it.type === 'text' ? { ...it, text } : it)) : old.filter((_, i) => i !== w.index)));
       return;
     }
@@ -516,17 +557,26 @@ export default function Editor() {
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       const typing = (event.target as HTMLElement)?.closest('input, textarea, select');
+      // Space presses the button that has the keyboard. A tool that was clicked has it too, but whoever is at
+      // work with the mouse holds Space to move the page. (Not in the sheet over it: nothing moves there.)
+      if (event.key === 'Tab') byMouse.current = false;
+      const button = (event.target as Element | null)?.closest?.('button, a[href]');
+      if (event.key === ' ' && button && (!byMouse.current || button.closest('dialog'))) return;
       if (event.key === ' ' && !typing) { spaceDown.current = true; if (!event.repeat) setSpaceHeld(true); event.preventDefault(); }
       if (typing) return;
-      const mod = event.ctrlKey || event.metaKey;
+      // (AltGr, with which some keyboards type [ and ], counts as Ctrl and Alt on Windows.)
+      const mod = (event.ctrlKey || event.metaKey) && !event.getModifierState('AltGraph');
+      if (busy()) { if (mod) event.preventDefault(); return; }
       if (mod && event.key.toLowerCase() === 'z') { event.preventDefault(); if (event.shiftKey) redo(); else undo(); return; }
       if (mod && event.key.toLowerCase() === 'y') { event.preventDefault(); redo(); return; }
-      if ((event.key === 'Delete' || event.key === 'Backspace') && selected !== null) { event.preventDefault(); commit((old) => old.filter((_, i) => i !== selected)); setSelected(null); return; }
+      if ((event.key === 'Delete' || event.key === 'Backspace') && selected !== null) { event.preventDefault(); remove(); return; }
       if (event.key === 'Escape') { setSelected(null); setPanel(null); return; }
       if (mod) return;
       // Arrow keys: move what is selected (Shift: further), or else move around the page.
       const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
       if (arrows[event.key]) {
+        // (Alt and an arrow are the browser's: Back and Forward.)
+        if (event.altKey) return;
         event.preventDefault();
         const [dx, dy] = arrows[event.key];
         const step = (event.shiftKey ? 48 : 8) / viewRef.current.scale;
@@ -547,10 +597,12 @@ export default function Editor() {
     const up = (event: KeyboardEvent) => { if (event.key === ' ') { spaceDown.current = false; setSpaceHeld(false); } };
     // Leaving the window with Space held down never gets its key-up.
     const away = () => { spaceDown.current = false; setSpaceHeld(false); };
+    const press = () => { byMouse.current = true; };
+    window.addEventListener('pointerdown', press, { capture: true });
     window.addEventListener('blur', away);
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', away); };
+    return () => { window.removeEventListener('pointerdown', press, { capture: true }); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', away); };
   });
 
   // ---------- the selection's handles, on screen ----------
@@ -563,11 +615,10 @@ export default function Editor() {
 
   // Clearing needs no question first: it can be undone, right there in the notice.
   const clearAll = () => {
-    if (!items.length) return;
+    if (!items.length || busy()) return;
     commit([]);
     setSelected(null);
-    setNotice('Page cleared.');
-    setNoticeUndo(true);
+    setNotice({ words: 'Page cleared.', undo: true });
   };
 
   const pickTool = (next: Tool, opens?: typeof panel) => {
@@ -590,11 +641,11 @@ export default function Editor() {
           <span className="gbe-was" aria-hidden="true">was here</span>
         </label>
         <button type="button" className="gbe-sign" data-press="low-thumps" onClick={() => {
-          if (!cleanName(name)) { setNoticeUndo(false); setNotice('Write your name first, up top.'); return; }
-          if (!items.length) { setNoticeUndo(false); setNotice('The page is empty: draw something first.'); return; }
+          if (!cleanName(name)) { tell('Write your name first, up top.'); return; }
+          if (!items.length) { tell('The page is empty: draw something first.'); return; }
           // The book's own limits, checked here rather than after the person check and a trip to the server.
           const problem = validate(doc) ?? (JSON.stringify(doc).length > MAX_DOC_BYTES ? 'too much on the page' : null);
-          if (problem) { setNoticeUndo(false); setNotice(`This page is too full to keep (${problem}). Erase a little, then sign.`); return; }
+          if (problem) { tell(`This page is too full to keep (${problem}). Erase a little, then sign.`); return; }
           setSelected(null); setSigning(true);
         }}>Sign</button>
       </header>
@@ -611,7 +662,7 @@ export default function Editor() {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={(event) => { if (event.pointerType === 'touch' && before.current && pointers.current.has(event.pointerId)) takeBack(); onPointerUp(event); }}
         onWheel={onWheel}
         onDragOver={(e) => e.preventDefault()}
         onDrop={onDrop}
@@ -660,17 +711,17 @@ export default function Editor() {
       {sel?.type === 'image' && (
         <div className="gbe-picture-bar" role="group" aria-label="This picture">
           {(['polaroid', 'tape', 'plain'] as Frame[]).map((f) => (
-            <button key={f} type="button" data-press="hi75-soft" aria-pressed={sel.frame === f} onClick={() => commit((old) => old.map((it, i) => (i === selected && it.type === 'image' ? { ...it, frame: f } : it)))}>{f === 'polaroid' ? 'Polaroid' : f === 'tape' ? 'Taped' : 'Plain'}</button>
+            <button key={f} type="button" data-press="hi75-soft" aria-pressed={sel.frame === f} onClick={() => !busy() && commit((old) => old.map((it, i) => (i === selected && it.type === 'image' ? { ...it, frame: f } : it)))}>{f === 'polaroid' ? 'Polaroid' : f === 'tape' ? 'Taped' : 'Plain'}</button>
           ))}
-          <input placeholder="Caption" maxLength={80} value={sel.caption} onChange={(e) => { const caption = e.target.value; setItems((old) => old.map((it, i) => (i === selected && it.type === 'image' ? { ...it, caption } : it))); }} aria-label="Caption" dir="auto" />
-          <button type="button" data-press="hi75-soft" onClick={() => { commit((old) => old.filter((_, i) => i !== selected)); setSelected(null); }}>Remove</button>
+          <input placeholder="Caption" maxLength={80} value={sel.caption} onFocus={() => { captioned.current = null; }} onChange={(e) => { const caption = e.target.value; (captioned.current === sel.image ? setItems : commit)((old) => old.map((it, i) => (i === selected && it.type === 'image' ? { ...it, caption } : it))); captioned.current = sel.image; }} aria-label="Caption" dir="auto" />
+          <button type="button" data-press="hi75-soft" onClick={remove}>Remove</button>
         </div>
       )}
       {sel && sel.type !== 'image' && (
         <div className="gbe-picture-bar" role="group" aria-label="This thing">
           <span className="gbe-hint">Drag to move · corner to resize{sel.type !== 'shape' ? ' · top to turn' : ''}</span>
-          <button type="button" data-press="hi75-soft" onClick={() => { commit((old) => [...old.filter((_, i) => i !== selected), old[selected!]]); setSelected(items.length - 1); }}>To the front</button>
-          <button type="button" data-press="hi75-soft" onClick={() => { commit((old) => old.filter((_, i) => i !== selected)); setSelected(null); }}>Remove</button>
+          <button type="button" data-press="hi75-soft" onClick={() => { if (busy()) return; commit((old) => [...old.filter((_, i) => i !== selected), old[selected!]]); setSelected(items.length - 1); }}>To the front</button>
+          <button type="button" data-press="hi75-soft" onClick={remove}>Remove</button>
         </div>
       )}
 
@@ -678,9 +729,9 @@ export default function Editor() {
       <div className="gbe-notice" role="status" data-shown={notice ? '' : undefined}>
         {notice && (
           <>
-            <span>{notice}</span>
-            {noticeUndo && <button type="button" data-press="hi75-soft" onClick={() => { undo(); setNotice(null); setNoticeUndo(false); }}>Undo</button>}
-            <button type="button" className="gbe-notice-close" data-press="hi75-soft" aria-label="Dismiss the message" onClick={() => { setNotice(null); setNoticeUndo(false); }}>✕</button>
+            <span>{notice.words}</span>
+            {notice.undo && <button type="button" data-press="hi75-soft" onClick={undo}>Undo</button>}
+            <button type="button" className="gbe-notice-close" data-press="hi75-soft" aria-label="Dismiss the message" onClick={() => setNotice(null)}>✕</button>
           </>
         )}
       </div>
@@ -776,22 +827,24 @@ function SignSheet({ name, doc, pictures, blobs, onClose, onSigned }: { name: st
   const preview = useRef<HTMLCanvasElement>(null);
   const widget = useRef<HTMLDivElement>(null);
   const [token, setToken] = useState<string | null>(null);
+  const check = useRef('');
   const [postmark, setPostmark] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const kept = doc.items.some((it) => it.type === 'image') ? 'Your draft is kept, but not its pictures' : 'Your draft is kept';
 
   useEffect(() => { if (preview.current) drawFitted(preview.current, doc, pictures.current); }, [doc, pictures]);
   useEffect(() => {
     let id = '';
     let alive = true;
     config().then(async ({ sitekey }) => {
-      if (!sitekey) { setError('The guest book isn’t open for signing yet. Your draft is kept: come back soon.'); return; }
+      if (!sitekey) { setError(`The guest book isn’t open for signing yet. ${kept}: come back soon.`); return; }
       await loadTurnstile();
       if (!alive || !widget.current || !window.turnstile) return;
-      id = window.turnstile.render(widget.current, { sitekey, theme: 'light', callback: (t: string) => setToken(t), 'expired-callback': () => setToken(null), 'error-callback': () => setError('The check didn’t work. Try again in a moment.') });
-    }).catch(() => alive && setError('The guest book isn’t answering right now. Your draft is kept.'));
-    return () => { alive = false; if (id) window.turnstile?.remove(id); };
-  }, []);
+      check.current = id = window.turnstile.render(widget.current, { sitekey, theme: 'light', callback: (t: string) => setToken(t), 'expired-callback': () => setToken(null), 'error-callback': () => setError('The check didn’t work. Try again in a moment.') });
+    }).catch(() => alive && setError(`The guest book isn’t answering right now. ${kept}.`));
+    return () => { alive = false; check.current = ''; if (id) window.turnstile?.remove(id); };
+  }, [kept]);
 
   const sign = async () => {
     if (!token) return;
@@ -819,6 +872,9 @@ function SignSheet({ name, doc, pictures, blobs, onClose, onSigned }: { name: st
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
+      // A check is good for one try only.
+      setToken(null);
+      if (check.current) window.turnstile?.reset(check.current);
     }
   };
 

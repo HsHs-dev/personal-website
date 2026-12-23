@@ -37,9 +37,23 @@ export async function hash(text: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+/**
+ * What tells one visitor from another in an address: all of an IPv4 one, the first half (the /64) of an
+ * IPv6 one. A home is given at least a whole /64, and could otherwise be a new person with every request.
+ */
+export function network(ip: string) {
+  if (!ip.includes(':')) return ip;
+  // An IPv4 address at the end (::ffff:203.0.113.9) is two groups like the others.
+  const hex = ip.toLowerCase().replace(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/, (_, a, b, c, d) => (a * 256 + +b).toString(16) + ':' + (c * 256 + +d).toString(16));
+  // "::" stands for as many zero groups as are missing.
+  const [head, tail] = hex.split('::').map((half) => (half ? half.split(':') : []));
+  const groups = (tail ? [...head, ...Array<string>(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail] : head).map((group) => group.replace(/^0+(?=.)/, ''));
+  if (groups.length === 8 && groups.slice(0, 6).join(':') === '0:0:0:0:0:ffff') return groups.slice(6).map((group) => parseInt(group, 16)).map((n) => (n >> 8) + '.' + (n & 255)).join('.');
+  return groups.slice(0, 4).join(':') + '::/64';
+}
 // The salt must be secret, or every IPv4 address could be hashed and matched in minutes: IP_SALT, else
 // the Turnstile secret (always set where signing is open), and a fixed one only in local development.
-export const guest = (request: Request, env: Env) => hash((env.IP_SALT ?? env.TURNSTILE_SECRET ?? 'hds-guestbook-dev') + '|' + (request.headers.get('cf-connecting-ip') ?? 'local'));
+export const guest = (request: Request, env: Env) => hash((env.IP_SALT ?? env.TURNSTILE_SECRET ?? 'hds-guestbook-dev') + '|' + network(request.headers.get('cf-connecting-ip') || 'local'));
 
 // ---------- Turnstile ----------
 export function sitekey(env: Env) {
@@ -57,13 +71,19 @@ export async function human(token: unknown, request: Request, env: Env): Promise
   const ip = request.headers.get('cf-connecting-ip');
   if (ip) form.append('remoteip', ip);
   try {
-    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
-    const out = (await res.json()) as { success?: boolean; hostname?: string };
-    if (!out.success) return false;
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form, signal: AbortSignal.timeout(10_000) });
+    const out = (await res.json()) as { success?: boolean; hostname?: string; 'error-codes'?: string[] };
+    if (!out.success) {
+      // A stale or made-up token is the visitor's; anything else (a wrong secret, say) is this site's to put right.
+      const ours = (out['error-codes'] ?? []).filter((code) => code !== 'timeout-or-duplicate' && code !== 'invalid-input-response');
+      if (ours.length) console.error('turnstile', ours.join(', '));
+      return false;
+    }
     // The token must have been made on this site, not lifted from another.
     if (secret !== TEST_SECRET && out.hostname !== new URL(request.url).hostname) return false;
     return true;
-  } catch {
+  } catch (error) {
+    console.error('turnstile', error);
     return false;
   }
 }

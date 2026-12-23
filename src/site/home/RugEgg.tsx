@@ -12,7 +12,7 @@ import { KONAMI, keyToStep } from './konami';
  * is a hint: "Konami code". Entering it (with the keyboard, or with the big pad that appears on
  * touch screens) wins the Nothing Trophy.
  */
-export function RugEgg() {
+export function RugEgg({ active }: { active: boolean }) {
   const scope = useRef<HTMLDivElement>(null);
   // The fold's progress, tweened by GSAP: 0 is flat, 1 is the corner fully turned back.
   const [lift] = useState(() => ({ t: 0 }));
@@ -20,6 +20,8 @@ export function RugEgg() {
   const [padOpen, setPadOpen] = useState(false);
   const [won, setWon] = useState(false);
   const progress = useRef(0);
+  // The hall stays built behind the other rooms: what lies over the page is put away with it.
+  if (!active && (padOpen || won)) { setPadOpen(false); setWon(false); }
 
   // Fold the corner along a diagonal: the rug is clipped, and the flap shows the rug's woven back.
   function apply() {
@@ -59,9 +61,9 @@ export function RugEgg() {
     setWon(true);
   }, []);
 
-  // Keyboard: the code works anywhere on the home page. Once the corner is up, arrows stop scrolling.
+  // Keyboard: the code works anywhere in the hall, and only there. Once the corner is up, arrows stop scrolling.
   useEffect(() => {
-    if (won) return;
+    if (won || !active) { progress.current = 0; return; }
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if ((event.target as Element | null)?.closest('input, textarea, [contenteditable]')) return;
@@ -74,7 +76,7 @@ export function RugEgg() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lifted, won, win]);
+  }, [active, lifted, won, win]);
 
   return (
     <div className="home-rug-egg" ref={scope} data-lifted={lifted}>

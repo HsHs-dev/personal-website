@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 /** The contact page without its helpers: a made-up person check, stamp picture and server. */
 async function open(page: Page, answer = { status: 201, json: { ok: true } as object }) {
   const posted: Record<string, string>[] = [];
-  await page.route('**/turnstile/v0/api.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.turnstile={render:(e,o)=>{setTimeout(()=>o.callback("token"),50);return "w"},remove(){},reset(){}};' }));
+  await page.route('**/turnstile/v0/api.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: 'let give;window.turnstile={render:(e,o)=>{give=()=>setTimeout(()=>o.callback("token"),50);give();return "w"},remove(){},reset(){give()}};' }));
   await page.route('**/api/guestbook/config', (r) => r.fulfill({ json: { sitekey: 'x' } }));
   await page.route('**/stamps/*.webp', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><rect width="200" height="240" fill="#a33"/></svg>' }));
   await page.route('**/api/contact', (r) => {
@@ -51,6 +51,24 @@ test('what is missing is asked for, and a letter that was not taken comes back o
   expect(await page.locator('.letter').evaluate((el) => el.getAnimations().length)).toBe(0);
 });
 
+test('a letter that meets a dropped connection comes back out, and can be posted again', async ({ page }) => {
+  const posted = await open(page);
+  await page.route('**/api/contact', (r) => r.request().method() === 'POST' ? r.abort('connectionreset') : r.fallback());
+  await write(page);
+  await page.getByRole('button', { name: 'Post it' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'You seem to be offline' })).toBeVisible({ timeout: 20_000 });
+  // Longer than the envelope takes to be packed: nothing still running may shut the letter away again.
+  await page.waitForTimeout(4500);
+  await expect(page.locator('.contact-desk')).toHaveAttribute('data-state', 'writing');
+  await expect(page.getByLabel('Your letter')).toHaveValue('Hello from a test');
+  await expect(page.getByLabel('Your letter')).toBeEditable();
+  await page.unroute('**/api/contact');
+  await page.route('**/api/contact', (r) => { posted.push(r.request().postDataJSON() as Record<string, string>); return r.fulfill({ status: 201, json: { ok: true } }); });
+  await page.getByRole('button', { name: 'Post it' }).click();
+  await expect(page.getByRole('heading', { name: 'It’s through the letterbox.' })).toBeVisible({ timeout: 20_000 });
+  expect(posted).toHaveLength(1);
+});
+
 test('the stamp opens to be looked at, can be changed, and gives the focus back', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: /Look at the stamp/ }).click();
@@ -90,4 +108,85 @@ test('the calling card copies the address, and each bell leads to the right door
   test.skip(browserName !== 'chromium', 'only Chromium lets a test read the clipboard');
   await page.getByRole('button', { name: 'Copy the address' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('officialhassansmail@gmail.com');
+});
+
+test('a check or a letterbox that never answers is not waited for all day, and the letter is kept', async ({ page }) => {
+  const says = page.locator('.contact-error');
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  // First the person check says nothing at all.
+  await page.route('**/turnstile/v0/api.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.turnstile={render:(e,o)=>{window.pass=()=>o.callback("token");return "w"},remove(){},reset(){}}' }));
+  await write(page);
+  await page.getByRole('button', { name: 'Post it' }).click();
+  await expect(page.getByRole('button', { name: 'Posting…' })).toBeVisible();
+  await page.waitForFunction(() => 'pass' in window);
+  await page.clock.fastForward(40_000);
+  await expect(says).toContainText('The letterbox isn’t answering right now. Your letter is kept here');
+  await expect(page.getByLabel('Your letter')).toHaveValue('Hello from a test');
+  // Then it does, but the letterbox does not.
+  await page.route('**/api/contact', () => undefined);
+  const asked = page.waitForRequest((r) => r.url().endsWith('/api/contact') && r.method() === 'POST');
+  await page.getByRole('button', { name: 'Post it' }).click();
+  await page.evaluate(() => (window as unknown as { pass: () => void }).pass());
+  await asked;
+  await page.clock.fastForward(60_000);
+  await expect(says).toContainText('kept here');
+  await expect(page.getByRole('button', { name: 'Post it' })).toBeVisible();
+  await expect(page.getByLabel('Your letter')).toHaveValue('Hello from a test');
+});
+
+test('a visitor who is taking their time over the person check is waited for', async ({ page }) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const posted = await open(page);
+  await page.route('**/turnstile/v0/api.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.turnstile={render:(e,o)=>{o["before-interactive-callback"]?.();window.pass=()=>{o["after-interactive-callback"]?.();o.callback("token")};return "w"},remove(){},reset(){}}' }));
+  await write(page);
+  await page.getByRole('button', { name: 'Post it' }).click();
+  await page.waitForFunction(() => 'pass' in window);
+  await page.clock.fastForward(120_000);
+  await expect(page.getByRole('button', { name: 'Posting…' })).toBeVisible();
+  await page.evaluate(() => (window as unknown as { pass: () => void }).pass());
+  await expect(page.getByRole('heading', { name: 'It’s through the letterbox.' })).toBeVisible();
+  expect(posted).toHaveLength(1);
+});
+
+test('a check that asked for something, broke, and then says nothing is not waited for all day', async ({ page }) => {
+  const says = page.locator('.contact-error');
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  await page.route('**/turnstile/v0/api.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.turnstile={render:(e,o)=>{o["before-interactive-callback"]?.();window.breaks=()=>o["error-callback"]?.();return "w"},remove(){},reset(){}}' }));
+  await write(page);
+  await page.getByRole('button', { name: 'Post it' }).click();
+  await page.waitForFunction(() => 'breaks' in window);
+  await page.evaluate(() => (window as unknown as { breaks: () => void }).breaks());
+  await expect(says).toBeVisible();
+  await page.getByRole('button', { name: 'Post it' }).click();
+  await expect(page.getByRole('button', { name: 'Posting…' })).toBeVisible();
+  await page.clock.fastForward(40_000);
+  await expect(says).toContainText('isn’t answering right now');
+});
+
+test('a check that says nothing after its box was ticked is not waited for all day', async ({ page }) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  await page.route('**/turnstile/v0/api.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.turnstile={render:(e,o)=>{o["before-interactive-callback"]?.();window.tick=()=>o["after-interactive-callback"]?.();return "w"},remove(){},reset(){}}' }));
+  await write(page);
+  await page.getByRole('button', { name: 'Post it' }).click();
+  await page.waitForFunction(() => 'tick' in window);
+  await page.clock.fastForward(60_000);
+  await page.evaluate(() => (window as unknown as { tick: () => void }).tick());
+  await page.clock.fastForward(20_000);
+  await expect(page.getByRole('button', { name: 'Posting…' })).toBeVisible();
+  await page.clock.fastForward(20_000);
+  await expect(page.locator('.contact-error')).toContainText('isn’t answering right now');
+});
+
+test('the narrowest phone needs no sideways scrolling, even before the page’s own letters have arrived', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.route(/\.woff2?($|\?)/, (r) => r.abort());
+  await open(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

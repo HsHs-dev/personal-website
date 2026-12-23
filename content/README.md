@@ -2,9 +2,9 @@
 
 ## Add a book (the quick way)
 
-From anywhere, no computer needed: on GitHub, open the repository's **Actions** tab, choose **Add a book**, press **Run workflow**, type the ISBN and pick the shelf. It looks the book up, takes the sharpest cover the catalogues have (or the link you give in **cover**), gives it its spine colour, checks that the whole site builds and passes its tests, and only then publishes. If anything is wrong (an unknown ISBN, a book already on the shelves, a picture that is not a cover) it stops and nothing changes; the run's page says why.
+From anywhere, no computer needed: on GitHub, open the repository's **Actions** tab, choose **Add a book**, press **Run workflow**, type the ISBN and pick the shelf (a book with no ISBN: its title, and the author too). It looks the book up, takes the sharpest cover the catalogues have (or the link you give in **cover**), gives it its spine colour, checks that the whole site builds and passes its tests, and only then publishes. If anything is wrong (an unknown ISBN, a book already on the shelves, a picture that is not a cover) it stops and nothing changes; the run's page says why.
 
-To add many books at once, list them in `content/books-to-add.txt`, one per line (`Title — Author`, and optionally `| Group | shelf`), and commit the file (on GitHub: open it, the pencil, **Commit changes**). The **Add books** action looks each one up by title for its cover and page count (an Arabic title only takes an Arabic edition's cover), skips books already on the shelves, publishes, and empties the list. Books with no cover anywhere get a cloth cover with their title stamped on it; the run's page lists them, so you can give each a picture with **Change a book's cover**. On a computer: `npm run books -- content/books-to-add.txt`.
+To add many books at once, list them in `content/books-to-add.txt`, one per line (`Title — Author`, and optionally `| Group | shelf`), and commit the file (on GitHub: open it, the pencil, **Commit changes**). The **Add books** action looks each one up by title for its cover and page count (an Arabic title only takes an Arabic edition's cover), skips books already on the shelves (the run's page says which, in case one was another book by the same title), publishes, and empties the list. Books with no cover anywhere get a cloth cover with their title stamped on it; the run's page lists them, so you can give each a picture with **Change a book's cover**. On a computer: `npm run books -- content/books-to-add.txt`.
 
 To give many books their covers at once, list them in `content/covers-to-set.txt` (`book | link`, the book's file name in `content/books`) and commit it: the same action sets each one.
 
@@ -16,6 +16,7 @@ From a terminal in the repository:
 npm run book -- 9780134092669 want          # by ISBN: want, reading or read
 npm run book -- 9780134092669 reading "CS"  # and a group, in any order
 npm run book -- "النظرات" "مصطفى لطفي المنفلوطي" read --cover photo.jpg   # no ISBN: title, author, your own cover
+npm run book -- "A Title" --author "Its Author" --shelf read --group "CS"   # the same, each thing by its name
 npm run cover -- deep-work cover.jpg        # a new cover from a file or a link
 npm run cover -- deep-work                  # or the sharpest the catalogues have, if sharper than now
 ```
@@ -71,7 +72,7 @@ The first paragraph is set large. A picture from the README is `![What it shows]
 
 ## The CV
 
-`public/cv.pdf` is the only source. To update it, replace that file (same name) and push. The site reads the text, places and links out of it, and `/cv` draws the same sheet again: `/cv` is the interactive one, `/cv?view=pdf` the file itself. To look at it first, run `npm run cv`, then `npm run dev`.
+`public/cv.pdf` is the only source. To update it, replace that file (same name), run `npm run cv`, and commit both it and `src/site/cv/cv.json`. (With only the PDF replaced the site is still right, but the Checks on GitHub will say that `cv.json` is old.) The site reads the text, places and links out of it, and `/cv` draws the same sheet again: `/cv` is the interactive one, `/cv?view=pdf` the file itself. To look at it first, run `npm run dev`.
 
 - The PDF is served exactly as it is, **phone number included**. The page leaves the number out.
 - A skill gets a line under it only when a project in the Work room uses it. It is matched by name with the technologies listed there.
@@ -135,4 +136,4 @@ Arabic paragraphs and headings read right to left by themselves.
 
 Run `npm run build` and then `npm run preview` to inspect the static release. The build validates entries and generates room listings, individual pages, social metadata and the sitemap. Commit the records and images together. Push a topic branch for a Cloudflare preview. Merging into `main` publishes to hshsdev.pages.dev.
 
-ISBN lookup checks Open Library and then Google Books for an exact edition. In an interactive terminal, you can fill in missing details during the same command. Titles written entirely in Arabic use the ISBN for the URL and keep their original lettering on the shelf.
+ISBN lookup checks Open Library and then Google Books for an exact edition. In an interactive terminal, you can fill in missing details during the same command. A title in Arabic keeps its own lettering on the shelf, and its address is the same letters in Latin ones (`كتاب تجريبي` is `/library/ktab-tjryby`; one of the first has its ISBN instead). A second book by the same main title gets its whole title as its address, with its author's family name if need be.

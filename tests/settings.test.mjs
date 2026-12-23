@@ -1,0 +1,32 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+// The settings that no other test would miss: how long things are kept, and which Node everything runs on.
+
+test('every picture, sound and drawing in public/ has a rule for how long it is kept', () => {
+  const rules = [];
+  let path = '';
+  for (const line of readFileSync('public/_headers', 'utf8').split(/\r?\n/)) {
+    if (line.startsWith('/')) path = line.trim();
+    if (/^\s+Cache-Control:/.test(line)) rules.push(new RegExp('^' + path.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$'));
+  }
+  const files = readdirSync('public', { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && /\.(webp|png|jpe?g|svg|gif|avif|ico|mp3|pdf)$/.test(entry.name))
+    .map((entry) => (entry.parentPath + '/' + entry.name).replaceAll('\\', '/').replace(/^public/, ''));
+  assert.ok(files.length > 500);
+  // (A note's drawings and pictures go in folders that are still empty.)
+  assert.deepEqual([...files, '/garden/covers/a-note.png', '/garden/images/a-drawing.png', '/garden/previews/a-note.png'].filter((file) => !rules.some((rule) => rule.test(file))), []);
+});
+
+test('one version of Node, said once: the workflows read it, the guide names it, and older ones are warned', () => {
+  const version = readFileSync('.nvmrc', 'utf8').trim();
+  assert.match(version, /^\d+$/);
+  assert.ok(readFileSync('README.md', 'utf8').includes('Node ' + version));
+  for (const name of readdirSync('.github/workflows')) {
+    const text = readFileSync('.github/workflows/' + name, 'utf8');
+    assert.equal(text.match(/node-version-file: \.nvmrc/g)?.length, text.match(/actions\/setup-node@/g)?.length, name);
+    assert.doesNotMatch(text, /node-version:/, name);
+  }
+  const { engines } = JSON.parse(readFileSync('package.json', 'utf8'));
+  assert.equal(engines?.node, '>=22.19');
+  assert.deepEqual(JSON.parse(readFileSync('package-lock.json', 'utf8')).packages[''].engines, engines);
+});

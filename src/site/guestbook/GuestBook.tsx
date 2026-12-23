@@ -7,6 +7,7 @@ import '@fontsource-variable/fraunces/soft.css';
 import { countryName, getPage, guestNumber, listPages, longDay, myStamps, rememberStamp, reportPage, stampPage, thumbUrl } from '../../guestbook/api';
 import type { PageSummary, Stamp } from '../../guestbook/api';
 import { wasHere } from '../../guestbook/doc';
+import { personCheck } from '../turnstile';
 import { opening, rules } from './copy';
 import { bookOpen, pageTurn, preloadPageTurn } from './pageSound';
 import './guestbook.css';
@@ -21,7 +22,7 @@ const Viewer = lazy(() => import('./Viewer'));
  * newest first. Pages turn like paper (a leaf lifts and falls over the spine); on a phone the book
  * shows one page at a time.
  */
-type Leaf = { kind: 'directions' } | { kind: 'rules' } | { kind: 'guest'; page: PageSummary } | { kind: 'end' } | { kind: 'loading' };
+type Leaf = { kind: 'directions' } | { kind: 'rules' } | { kind: 'guest'; page: PageSummary } | { kind: 'end' } | { kind: 'loading' } | { kind: 'blank' };
 type Turn = { dir: 1 | -1; from: number; to: number };
 const TURN_MS = 700;
 const OPEN_MS = 950;
@@ -44,7 +45,14 @@ export function GuestBook({ open: openId }: { open?: string }) {
   const [pages, setPages] = useState<PageSummary[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [done, setDone] = useState(false);
+  // Reading more pages in failed: said where they would be, until asked to try again.
   const [error, setError] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  // What became of the page a link asked for, when it is not in the book.
+  const [gone, setGone] = useState<string | null>(null);
+  // Kept here and not on the pages: a page is a new one each time it is turned to.
+  const [reported, setReported] = useState<string[]>([]);
+  const [stamped, setStamped] = useState(myStamps);
   const [opened, setOpened] = useState(!!openId);
   const [opening_, setOpening] = useState(false);
   // Which page is on the left (spread) or shown (single): an index into the leaves. Until the reader
@@ -60,20 +68,21 @@ export function GuestBook({ open: openId }: { open?: string }) {
     const list: Leaf[] = [{ kind: 'directions' }, { kind: 'rules' }, ...pages.map((page) => ({ kind: 'guest' as const, page }))];
     list.push(done ? { kind: 'end' } : { kind: 'loading' });
     // A spread always has a right-hand page.
-    if (!single && list.length % 2) list.push({ kind: 'end' });
+    if (!single && list.length % 2) list.push({ kind: done ? 'end' : 'blank' });
     return list;
   }, [pages, done, single]);
 
   const step = single ? 1 : 2;
   // Opened by a link to one page: the book opens there once that page has been read in.
   const soughtIndex = openId ? leaves.findIndex((leaf) => leaf.kind === 'guest' && leaf.page.id === openId) : -1;
-  const start = at ?? Math.max(0, soughtIndex);
+  // (Or, if it could not be looked for, where the book says so.)
+  const start = at ?? Math.max(0, soughtIndex < 0 && openId && (error || retrying) ? leaves.findIndex((leaf) => leaf.kind === 'loading') : soughtIndex);
   // Keep the open page aligned to a spread when the layout changes.
   const shown = single ? start : start - (start % 2);
   const last = leaves.length - step;
 
   // Read more pages in before the reader reaches the end (or while looking for a linked page).
-  const wantMore = !done && (shown + step * 3 >= leaves.length || (!!openId && at === null && soughtIndex < 0));
+  const wantMore = !done && !error && (shown + step * 3 >= leaves.length || (!!openId && at === null && soughtIndex < 0));
   useEffect(() => {
     if (!wantMore || loading.current) return;
     loading.current = true;
@@ -84,9 +93,9 @@ export function GuestBook({ open: openId }: { open?: string }) {
         setPages((old) => [...old, ...list.pages.filter((p) => !old.some((o) => o.id === p.id))]);
         setTotal(list.total);
         if (list.pages.length < 12) setDone(true);
-        setError(null);
+        setRetrying(false);
       })
-      .catch((e) => { if (alive) { setError((e as Error).message); setDone(true); } })
+      .catch((e) => { if (alive) setError((e as Error).message); })
       .finally(() => { loading.current = false; });
     return () => { alive = false; loading.current = false; };
   }, [wantMore, pages]);
@@ -96,7 +105,7 @@ export function GuestBook({ open: openId }: { open?: string }) {
   useEffect(() => {
     if (!missing || !openId) return;
     let alive = true;
-    getPage(openId).then(() => alive && setViewing({ id: openId, replay: false })).catch(() => alive && setError('That page is not in the book any more.'));
+    getPage(openId).then(() => alive && setViewing({ id: openId, replay: false })).catch((e) => alive && setGone((e as { status?: number }).status === 404 ? 'That page is not in the book any more.' : (e as Error).message));
     return () => { alive = false; };
   }, [missing, openId]);
 
@@ -113,6 +122,8 @@ export function GuestBook({ open: openId }: { open?: string }) {
   useEffect(() => {
     if (!opened || viewing) return;
     const key = (event: KeyboardEvent) => {
+      // (With another key held it is the browser's: Alt and Left is Back.)
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if ((event.target as HTMLElement)?.closest('input, textarea, select, [contenteditable]')) return;
       if (event.key === 'ArrowRight') { event.preventDefault(); go(1); }
       if (event.key === 'ArrowLeft') { event.preventDefault(); go(-1); }
@@ -152,9 +163,21 @@ export function GuestBook({ open: openId }: { open?: string }) {
     switch (l.kind) {
       case 'directions': return <Directions />;
       case 'rules': return <Rules total={total} />;
-      case 'guest': return <GuestPage page={l.page} onView={view} />;
+      case 'guest': return (
+        <GuestPage key={l.page.id} page={l.page} onView={view} reported={reported.includes(l.page.id)} onReported={() => setReported((all) => [...all, l.page.id])}
+          mine={stamped[l.page.id] ?? []} onMine={(kind, on) => setStamped((all) => ({ ...all, [l.page.id]: [...(all[l.page.id] ?? []).filter((other) => other !== kind), ...(on ? [kind] : [])] }))}
+          onCount={(kind, count) => setPages((all) => all.map((p) => (p.id === l.page.id ? { ...p, stamps: { ...p.stamps, [kind]: Math.max(0, count(p.stamps[kind] ?? 0)) } } : p)))} />
+      );
       case 'end': return <EndPage />;
-      case 'loading': return <div className="gb-page gb-page--blank"><p className="gb-loading">{error ?? 'Turning to the next pages…'}</p></div>;
+      case 'loading': return (
+        <div className="gb-page gb-page--blank">
+          <div className="gb-loading">
+            <p role="status">{error ?? 'Turning to the next pages…'}</p>
+            {(error || retrying) && <button type="button" aria-disabled={!error} onClick={() => { setError(null); setRetrying(true); }}>Try again</button>}
+          </div>
+        </div>
+      );
+      case 'blank': return <div className="gb-page gb-page--blank" />;
     }
   };
 
@@ -233,6 +256,7 @@ export function GuestBook({ open: openId }: { open?: string }) {
         </div>
       </div>
 
+      <p className="gb-gone" role="status">{gone}</p>
       {opened && (
         <nav className="gb-turns" aria-label="Turn the pages">
           <button type="button" onClick={() => go(-1)} disabled={shown === 0 || !!turn} aria-keyshortcuts="ArrowLeft">← <span>Back</span></button>
@@ -298,18 +322,38 @@ const STAMPS: { kind: Stamp; label: string; mark: string }[] = [
   { kind: 'plus', label: 'Plus one', mark: '+1' },
 ];
 
-function GuestPage({ page, onView }: { page: PageSummary; onView: (id: string, replay: boolean) => void }) {
-  const [stamps, setStamps] = useState(page.stamps);
-  const [mine, setMine] = useState<Stamp[]>(() => myStamps()[page.id] ?? []);
+function GuestPage({ page, onView, mine, onMine, onCount, reported, onReported }: {
+  page: PageSummary; onView: (id: string, replay: boolean) => void;
+  mine: Stamp[]; onMine: (kind: Stamp, on: boolean) => void; onCount: (kind: Stamp, count: (now: number) => number) => void;
+  reported: boolean; onReported: () => void;
+}) {
+  const { stamps } = page;
   const [reporting, setReporting] = useState(false);
-  const [reported, setReported] = useState(false);
   const [noPicture, setNoPicture] = useState(false);
+  // What came of the last thing done here, in a few words.
+  const [said, setSaid] = useState('');
+  const quiet = useRef(0);
+  useEffect(() => () => window.clearTimeout(quiet.current), []);
+  const say = (words: string) => { window.clearTimeout(quiet.current); setSaid(words); quiet.current = window.setTimeout(() => setSaid(''), 6000); };
   const press = async (kind: Stamp) => {
     if (mine.includes(kind)) return;
-    setMine((m) => [...m, kind]);
-    setStamps((s) => ({ ...s, [kind]: (s[kind] ?? 0) + 1 }));
-    rememberStamp(page.id, kind);
-    try { const out = await stampPage(page.id, kind); setStamps(out.stamps); } catch { /* keep the optimistic count */ }
+    setSaid('');
+    // Counted at once, and taken off again if it does not arrive.
+    onMine(kind, true);
+    onCount(kind, (now) => now + 1);
+    try {
+      // (Of this kind only: another may be on its way still.)
+      const { stamps: told } = await stampPage(page.id, kind);
+      onCount(kind, () => told[kind] ?? 0);
+      rememberStamp(page.id, kind);
+    } catch (e) {
+      onMine(kind, false);
+      onCount(kind, (now) => now - 1);
+      say((e as Error).message);
+    }
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(`${location.origin}/guestbook/${page.id}`); say('Link copied'); } catch { say('Copying isn’t allowed here: the address is in the bar above once you open the page'); }
   };
   return (
     <article className={`gb-page gb-page--guest gb-paper--${page.paper}`}>
@@ -338,17 +382,51 @@ function GuestPage({ page, onView }: { page: PageSummary; onView: (id: string, r
         </div>
         <div className="gb-actions">
           <button type="button" onClick={() => onView(page.id, true)}>▶ Replay</button>
-          <button type="button" onClick={() => void navigator.clipboard?.writeText(`${location.origin}/guestbook/${page.id}`)}>Copy link</button>
+          <button type="button" onClick={() => void copy()}>Copy link</button>
           {reported ? <span className="gb-reported">Reported. Thank you.</span> : <button type="button" className="gb-report" onClick={() => setReporting(true)}>Report</button>}
         </div>
+        <p className="gb-said" role="status">{said}</p>
       </footer>
-      {reporting && (
-        <div className="gb-report-form" role="group" aria-label="What’s wrong with this page?">
-          <p>What’s wrong with this page?</p>
-          {reasons.map(([reason, words]) => <button key={reason} type="button" onClick={() => void reportPage(page.id, reason).finally(() => { setReported(true); setReporting(false); })}>{words}</button>)}
-          <button type="button" className="gb-never" onClick={() => setReporting(false)}>Never mind</button>
-        </div>
-      )}
+      {reporting && <ReportForm id={page.id} onClose={() => setReporting(false)} onReported={() => { onReported(); setReporting(false); }} />}
     </article>
+  );
+}
+
+/** On a small phone the form has to scroll. */
+const bringIntoSight = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
+
+/** Why a page is reported. The person check with it stays out of sight unless it has something to ask. */
+function ReportForm({ id, onClose, onReported }: { id: string; onClose: () => void; onReported: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const check = useRef<ReturnType<typeof personCheck> | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const mine = check.current = personCheck(() => box.current, { shut: 'Reports can’t be taken right now.', failed: 'The person check didn’t work. Try again in a moment.', silent: 'The guest book is not answering right now' }, box.current!.parentElement!.clientWidth < 324);
+    mine.start();
+    // The check takes no room until it has something to ask.
+    const asks = new ResizeObserver(() => { if (box.current?.offsetHeight) bringIntoSight(box.current); });
+    asks.observe(box.current!);
+    return () => { mine.remove(); asks.disconnect(); };
+  }, []);
+  const send = async (reason: string) => {
+    if (sending) return;
+    setSending(true); setError(null);
+    try {
+      await reportPage(id, reason, await check.current!.token());
+      onReported();
+    } catch (e) {
+      setError((e as Error).message); setSending(false);
+      check.current?.again();
+    }
+  };
+  return (
+    <div className="gb-report-form" role="group" aria-label="What’s wrong with this page?" aria-busy={sending}>
+      <p>What’s wrong with this page?</p>
+      {reasons.map(([reason, words]) => <button key={reason} type="button" aria-disabled={sending} onClick={() => void send(reason)}>{words}</button>)}
+      <button type="button" className="gb-never" onClick={onClose}>Never mind</button>
+      <div ref={box} className="gb-report-check" />
+      {error && <p ref={bringIntoSight} className="gb-report-error" role="alert">{error}</p>}
+    </div>
   );
 }

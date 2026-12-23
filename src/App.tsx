@@ -5,6 +5,7 @@ import { HouseCorner, RoomExit, RoomLightChain } from './site/HouseCorner';
 import { useRoute } from './site/useRoute';
 import { AboutJourney, Accessibility, Book, Colophon, Contact, Cv, GardenFollow, GardenIndex, GardenNote, GuestBook, HomeRoom, Library, Lost, preloadRoute, Project, Work } from './site/pages';
 import { installSoundListeners } from './site/sound';
+import { PageBoundary } from './site/NotLoaded';
 
 // The guest book's drawing desk and its admin page load only when visited (they carry the drawing tools).
 const GuestEditor = lazy(() => import('./site/guestbook/Editor'));
@@ -25,7 +26,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   const [path] = place.url.split('?');
   const main = useRef<HTMLElement>(null);
   const homeMain = useRef<HTMLElement>(null);
-  const last = useRef(place.url);
+  const last = useRef(place);
   // Once the hall has been built it stays: hidden and paused while a room is open, shown again
   // instantly on the way back, with no second loading.
   const [hallBuilt, setHallBuilt] = useState(!path);
@@ -64,9 +65,12 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
       document.head.append(script);
     }
 
-    if (last.current === place.url) return;
-    last.current = place.url;
-    window.scrollTo(0, place.scroll);
+    if (last.current === place) return;
+    const samePage = last.current.url === place.url;
+    last.current = place;
+    // Back from a link within the page: to where it was followed. (Going there is the browser's own work.)
+    if (samePage) { if (place.scroll !== undefined) window.scrollTo({ top: place.scroll, behavior: 'instant' }); return; }
+    window.scrollTo(0, place.scroll ?? 0);
     (path ? main : homeMain).current?.querySelector('h1')?.focus({ preventScroll: true });
   }, [place, path]);
 
@@ -105,12 +109,12 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
       <a className="skip-link" href="#content">Skip to content</a>
       {hallBuilt && (
         <main ref={homeMain} id={path ? undefined : 'content'} className="page-shell page-shell--room" tabIndex={-1} hidden={!!path} style={path ? { display: 'none' } : undefined}>
-          <HomeRoom active={!path} exitFrom={exitFrom} />
+          <PageBoundary><HomeRoom active={!path} exitFrom={exitFrom} /></PageBoundary>
         </main>
       )}
       {path && (
         <main ref={main} key={place.url} id="content" className={lost || path === '/about' || path === '/library' || path === '/colophon' || path.startsWith('/work') || path === '/cv' || path.startsWith('/guestbook') || path === '/admin' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
-          {page()}
+          <PageBoundary>{page()}</PageBoundary>
         </main>
       )}
       {/* The guest book's drawing desk takes the whole screen and has its own way back. */}

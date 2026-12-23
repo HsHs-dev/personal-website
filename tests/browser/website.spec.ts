@@ -1,8 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const paths = ['/', '/about', '/work', '/library', '/garden', '/contact', '/accessibility', '/colophon'];
-for (const file of readdirSync('content/projects')) if (file.endsWith('.json')) paths.push('/work/' + file.slice(0, -5));
+// Every project that has a page of its own.
+const { projects } = JSON.parse(readFileSync('content/work.json', 'utf8')) as { projects: Record<string, { page: boolean }> };
+for (const [slug, project] of Object.entries(projects)) if (project.page) paths.push('/work/' + slug);
 // Every garden note, and each topic once.
 const topics = new Set<string>();
 for (const file of readdirSync('content/garden').filter((name) => name.endsWith('.md'))) {
@@ -398,4 +400,120 @@ test('the hall is there at once, before any script file has loaded, and nothing 
     await expect(page.locator('.hall-picture')).toBeHidden();
     await context.close();
   }
+});
+
+test('an address that cannot be read still gets the 404 door', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/colophon');
+  await page.evaluate(() => { history.pushState({}, '', '/%FF'); dispatchEvent(new PopStateEvent('popstate')); });
+  await expect(page.getByRole('heading', { name: 'This door was never built' })).toBeVisible();
+  await expect(page.locator('.lost-lead code')).toHaveText('/%FF');
+  expect(errors).toEqual([]);
+});
+
+/** Scrolls there once the page's letters have arrived (they move what is under them), and waits until the place is kept. */
+async function scrollThere(page: Page, y: number) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(150);
+  await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y);
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => Math.round(scrollY))).toBe(y);
+}
+test('a page is found where it was left: by Back, by Forward, after a link within it, and after a reload', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // (no gliding, so a place is a place)
+  const place = () => page.evaluate(() => Math.round(scrollY)), to = (y: number) => scrollThere(page, y);
+  await page.goto('/colophon');
+  await expect(page.locator('main h1')).toBeVisible();
+  await to(900);
+  await page.evaluate(() => { const link = document.createElement('a'); link.href = '/accessibility'; link.textContent = 'On'; document.body.append(link); link.click(); });
+  await expect(page).toHaveURL(/\/accessibility$/);
+  await expect.poll(place).toBe(0);
+  await to(300);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/colophon$/);
+  await expect.poll(place).toBe(900);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/accessibility$/);
+  await expect.poll(place).toBe(300);
+  // A link within the page, and back.
+  await page.evaluate(() => { const link = document.createElement('a'); link.href = '#content'; document.body.append(link); link.click(); });
+  await expect(page).toHaveURL(/#content$/);
+  await expect.poll(place).not.toBe(300);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/accessibility$/);
+  await expect.poll(place).toBe(300);
+  await page.reload();
+  await expect(page.locator('main h1')).toBeVisible();
+  await expect.poll(place).toBe(300);
+  // A link within the page followed at once after scrolling.
+  await page.evaluate(() => { scrollTo(0, 420); const link = document.createElement('a'); link.href = '#content'; document.body.append(link); link.click(); });
+  await expect(page).toHaveURL(/#content$/);
+  await page.waitForTimeout(300);
+  await page.goBack();
+  await expect.poll(place).toBe(420);
+});
+
+test('a page that was never seen has no place to be found at', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // The Work room is slow to come, and the visitor goes on somewhere else (scrolling meanwhile).
+  let come = () => {};
+  const held = new Promise<void>((done) => { come = done; });
+  await page.route('**/src/site/work/Work.tsx*', async (r) => { await held; await r.continue(); });
+  await page.goto('/colophon');
+  await expect(page.locator('main h1')).toBeVisible();
+  await scrollThere(page, 900);
+  const follow = (href: string) => page.evaluate((to) => { const link = document.createElement('a'); link.href = to; document.body.append(link); link.click(); }, href);
+  await follow('/work');
+  await page.evaluate(() => scrollBy(0, 40));
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL(/\/work$/);
+  expect(await page.evaluate(() => Math.round(scrollY))).toBe(940);
+  await follow('/accessibility');
+  await expect(page.getByRole('heading', { level: 1, name: /access/i })).toBeVisible();
+  await page.goBack();
+  come();
+  await expect(page.getByRole('heading', { name: 'Work', exact: true })).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('the Work room is found where it was left, also after going to one of its sections', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const place = () => page.evaluate(() => Math.round(scrollY)), to = (y: number) => scrollThere(page, y);
+  await page.goto('/work');
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link').last().click();
+  await expect(page).toHaveURL(/#/);
+  await expect.poll(place).toBeGreaterThan(300);
+  await page.waitForTimeout(400);
+  const section = await place();
+  await to(section - 250);
+  await page.locator('.work a[href="/work/gitlet"]').first().evaluate((link) => (link as HTMLElement).click());
+  await expect(page).toHaveURL(/\/work\/gitlet$/);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Work', exact: true })).toBeVisible();
+  await expect.poll(place).toBe(section - 250);
+  // Back at the top, and reloaded: the top.
+  await to(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Work', exact: true })).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await place()).toBe(0);
+  // From elsewhere, its address with a section still opens at the section.
+  await page.goto('/accessibility');
+  await page.goto('/work#systems');
+  await expect.poll(place).toBeGreaterThan(300);
+});
+
+test('the CV is found where it was left after changing its view', async ({ page }) => {
+  const place = () => page.evaluate(() => Math.round(scrollY));
+  await page.goto('/cv?view=pdf');
+  await page.getByRole('button', { name: 'Interactive' }).click();
+  await expect(page).toHaveURL(/\/cv$/);
+  await page.waitForTimeout(300);
+  await scrollThere(page, 300);
+  await page.reload();
+  await expect(page.locator('main h1')).toBeAttached();
+  // (Give or take the half pixels.)
+  await expect.poll(async () => Math.abs((await place()) - 300)).toBeLessThan(3);
 });

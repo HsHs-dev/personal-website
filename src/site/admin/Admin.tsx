@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ask, readDesk, type Desk } from './desk';
+import { ask, merge, PAGES, readDesk, type Desk } from './desk';
 import { GuestPages } from './GuestPages';
 import { History } from './History';
 import { Letters } from './Letters';
@@ -21,6 +21,7 @@ export default function Admin() {
   const [tab, setTab] = useState<Tab>(() => (typeof location !== 'undefined' && (location.hash === '#guestbook' || location.hash === '#history') ? (location.hash.slice(1) as Tab) : 'letters'));
   const [note, setNote] = useState<{ words: string; undo?: () => void } | null>(null);
   const noteTimer = useRef(0);
+  const pagesRead = useRef(PAGES);
 
   const say = useCallback<Say>((words, undo) => {
     window.clearTimeout(noteTimer.current);
@@ -28,7 +29,11 @@ export default function Admin() {
     noteTimer.current = window.setTimeout(() => setNote(null), undo ? 8000 : 4000);
   }, []);
   const refresh = useCallback(async () => {
-    try { setDesk(await readDesk()); setSignedOut(false); setError(null); }
+    try {
+      const now = await readDesk(pagesRead.current);
+      setDesk((was) => merge(was, now));
+      setSignedOut(false); setError(now.unread.length ? now.unread.map((name) => name + ' didn’t load.').join(' ') : null);
+    }
     catch (e) { if ((e as { status?: number }).status === 401) { setSignedOut(true); setDesk(null); } else setError((e as Error).message); }
   }, []);
   // Read when it opens, and again whenever he comes back to it.
@@ -46,11 +51,12 @@ export default function Admin() {
     catch (e) { if ((e as { status?: number }).status === 401) { setSignedOut(true); setDesk(null); } else say((e as Error).message); return false; }
   }, [refresh, say]);
 
-  const unread = desk?.letters.filter((l) => !l.seen).length ?? 0;
-  const waiting = desk?.pages.filter((p) => p.reports > 0 && !p.deleted).length ?? 0;
+  const unread = desk?.letters?.filter((l) => !l.seen).length ?? 0;
+  const waiting = desk?.pages?.filter((p) => p.reports > 0 && !p.deleted).length ?? 0;
   useEffect(() => { document.title = (unread ? `(${unread}) ` : '') + 'Back office · Hassan’s Digital Space'; }, [unread]);
 
-  if (signedOut) return <SignIn onIn={refresh} />;
+  // Once the password is right he is in, whether or not the desk can be read: it says so itself.
+  if (signedOut) return <SignIn onIn={() => { setSignedOut(false); setError(null); void refresh(); }} />;
   const tabs: [Tab, string, number][] = [['letters', 'Letters', unread], ['guestbook', 'Guest book', waiting], ['history', 'History', 0]];
   const open = (to: Tab) => { setTab(to); history.replaceState(history.state, '', to === 'letters' ? location.pathname : '#' + to); };
   return (
@@ -66,22 +72,22 @@ export default function Admin() {
       </header>
       {error && <p className="desk-error" role="alert">{error} <button type="button" onClick={() => void refresh()}>Try again</button></p>}
       {!desk ? !error && <p className="desk-wait">Fetching the post…</p>
-        : tab === 'letters' ? <Letters letters={desk.letters} canSend={desk.canSend} act={act} say={say} />
-        : tab === 'guestbook' ? <GuestPages pages={desk.pages} reports={desk.reports} act={act} say={say} />
-        : <History log={desk.log} />}
+        : tab === 'letters' ? desk.letters && <Letters letters={desk.letters} canSend={desk.canSend} act={act} say={say} />
+        : tab === 'guestbook' ? desk.pages && <GuestPages pages={desk.pages} total={desk.total} more={() => { pagesRead.current += PAGES; void refresh(); }} reports={desk.reports} act={act} say={say} />
+        : desk.log && <History log={desk.log} />}
       <div className="desk-note" role="status">{note && <p>{note.words}{note.undo && <button type="button" onClick={() => { note.undo!(); setNote(null); }}>Undo</button>}</p>}</div>
     </div>
   );
 }
 
-function SignIn({ onIn }: { onIn: () => Promise<void> }) {
+function SignIn({ onIn }: { onIn: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const password = String(new FormData(event.currentTarget).get('password') ?? '');
     setBusy(true); setError(null);
-    try { await ask('login', { password }); await onIn(); } catch (e) { setError((e as Error).message); setBusy(false); }
+    try { await ask('login', { password }); onIn(); } catch (e) { setError((e as Error).message); setBusy(false); }
   };
   return (
     <form className="desk-door" onSubmit={(event) => void submit(event)}>

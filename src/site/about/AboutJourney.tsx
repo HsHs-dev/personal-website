@@ -315,7 +315,10 @@ export function AboutJourney() {
     let lastWheel = 0;
     let lastAbs = 0;
     let lastFire = 0;
+    // Zooming is the browser's, and so is moving around a page that is zoomed in.
+    const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
     const wheel = (event: WheelEvent) => {
+      if (event.ctrlKey || zoomed()) return;
       if ((event.target as Element).closest?.('.house-corner, .room-exit, .room-chain, dialog')) return;
       event.preventDefault();
       const d = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
@@ -332,7 +335,7 @@ export function AboutJourney() {
     let touchY: number | null = null;
     let touchX = 0;
     const touchStart = (event: TouchEvent) => {
-      touchY = (event.target as Element).closest?.('.house-corner, .room-exit, .room-chain, .journey-tabs, dialog') ? null : event.touches[0].clientY;
+      touchY = event.touches.length > 1 || zoomed() || (event.target as Element).closest?.('.house-corner, .room-exit, .room-chain, .journey-tabs, dialog') ? null : event.touches[0].clientY;
       touchX = event.touches[0].clientX;
     };
     const touchMove = (event: TouchEvent) => {

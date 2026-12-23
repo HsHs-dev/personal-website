@@ -3,9 +3,8 @@ import type { FormEvent } from 'react';
 import '@fontsource-variable/caveat';
 import '@fontsource-variable/fraunces';
 import '@fontsource/aref-ruqaa/arabic-400.css';
-import { config } from '../../guestbook/api';
 import { foley, preloadLetterbox } from '../sound';
-import { loadTurnstile } from '../turnstile';
+import { personCheck } from '../turnstile';
 import { checkCard, MAX_EMAIL, MAX_MESSAGE, MAX_NAME, type Card } from './card';
 import { Elsewhere } from './Elsewhere';
 import { StampView } from './StampView';
@@ -38,6 +37,8 @@ function Postmark() {
   );
 }
 
+/** How long the letterbox may take over a letter: longer than the server gives itself (server/contact.ts). */
+const PATIENCE = 45_000;
 const wait = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
 
 /**
@@ -82,31 +83,13 @@ export function Contact() {
 
   // The person check gets ready when somebody starts on the card, not for everyone who opens the page.
   // Posting waits for it if it is not done yet.
-  const check = useRef<{ id: string; token: string | null; waiting: ((token: string) => void)[]; failed: ((error: Error) => void)[] } | null>(null);
-  const getReady = () => {
-    if (check.current) return;
-    const mine = { id: '', token: null as string | null, waiting: [] as ((token: string) => void)[], failed: [] as ((error: Error) => void)[] };
-    check.current = mine;
-    const fail = (message: string) => { mine.failed.splice(0).forEach((tell) => tell(new Error(message))); mine.waiting = []; if (check.current === mine && !mine.id) check.current = null; };
-    void config().then(async ({ sitekey }) => {
-      if (!sitekey) return fail('The letterbox is shut for now. Email me instead.');
-      await loadTurnstile();
-      if (!widget.current || !window.turnstile) return;
-      mine.id = window.turnstile.render(widget.current, {
-        sitekey, theme: 'light', appearance: 'interaction-only',
-        callback: (token: string) => { mine.token = token; mine.failed = []; mine.waiting.splice(0).forEach((give) => give(token)); },
-        'expired-callback': () => { mine.token = null; },
-        'error-callback': () => fail('The person check didn’t work. Try again in a moment.'),
-      });
-    }).catch(() => fail('The letterbox isn’t answering right now. Your letter is kept here: try again in a minute, or email me.'));
-  };
-  const token = () => new Promise<string>((resolve, reject) => {
-    getReady();
-    const now = check.current!;
-    if (now.token) return resolve(now.token);
-    now.waiting.push(resolve); now.failed.push(reject);
-  });
-  useEffect(() => () => { const id = check.current?.id; if (id) window.turnstile?.remove(id); check.current = null; }, []);
+  const check = useRef<ReturnType<typeof personCheck> | null>(null);
+  const person = () => (check.current ??= personCheck(() => widget.current, {
+    shut: 'The letterbox is shut for now. Email me instead.',
+    failed: 'The person check didn’t work. Try again in a moment.',
+    silent: 'The letterbox isn’t answering right now. Your letter is kept here: try again in a minute, or email me.',
+  }));
+  useEffect(() => () => { check.current?.remove(); check.current = null; }, []);
 
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   /**
@@ -168,11 +151,17 @@ export function Contact() {
     const wrong = (['message', 'name', 'email'] as const).find((key) => checked.problems[key]);
     if (wrong) { refuse(); form.current?.querySelector<HTMLElement>(`[name="${wrong}"]`)?.focus(); return; }
     setState('sending');
+    const stop = new AbortController();
+    let timer = 0;
     try {
-      const turnstile = await token();
-      const sent = fetch('/api/contact', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...checked.card, turnstile }) });
+      const turnstile = await person().token();
+      timer = window.setTimeout(() => stop.abort(), PATIENCE);
+      const sent = fetch('/api/contact', { method: 'POST', signal: stop.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...checked.card, turnstile }) });
       // The envelope is packed while the letter is on its way; it is posted only when the letter has arrived.
-      const [res] = await Promise.all([sent, pack().catch(() => undefined)]);
+      // A dropped connection waits for the packing too, or the packing would shut the letter away again.
+      const [arrived] = await Promise.allSettled([sent, pack()]);
+      if (arrived.status === 'rejected') throw arrived.reason;
+      const res = arrived.value;
       if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? 'The letter couldn’t be posted just now. It’s kept here: try again in a minute, or email me.');
       try { sessionStorage.removeItem(DRAFT); } catch { /* nothing kept */ }
       try { localStorage.setItem(POSTED, String(posted() + 1)); } catch { /* the same stamp again, then */ }
@@ -181,16 +170,16 @@ export function Contact() {
     } catch (e) {
       // Out of the envelope again.
       for (const el of [letter.current, envelope.current]) el?.getAnimations().forEach((a) => a.cancel());
-      setError(e instanceof TypeError ? 'You seem to be offline. Your letter is kept here: post it when you’re back.' : (e as Error).message);
+      setError(stop.signal.aborted ? 'The letterbox is taking too long to answer. Your letter is kept here: try again in a minute, or email me.' : e instanceof TypeError ? 'You seem to be offline. Your letter is kept here: post it when you’re back.' : (e as Error).message);
       setState('writing'); refuse();
       // A check is good for one try only.
-      if (check.current?.id) { check.current.token = null; window.turnstile?.reset(check.current.id); }
-    }
+      check.current?.again();
+    } finally { window.clearTimeout(timer); }
   }
   useEffect(() => { if (state === 'posted') thanks.current?.focus({ preventScroll: true }); }, [state]);
 
   const again = () => {
-    if (check.current?.id) { check.current.token = null; window.turnstile?.reset(check.current.id); }
+    check.current?.again();
     setCard({ ...blank, name: card.name, email: card.email, stamp: stamp ? nextStamp(stamp.country).id : '' });
     setState('writing');
     requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[name="message"]')?.focus());
@@ -210,7 +199,7 @@ export function Contact() {
         <p className="lead">A question, an idea, or just a hello.</p>
       </header>
 
-      <form ref={form} className="contact-desk" data-state={state} noValidate onSubmit={(event) => void submit(event)} onFocus={getReady}>
+      <form ref={form} className="contact-desk" data-state={state} noValidate onSubmit={(event) => void submit(event)} onFocus={() => person().start()}>
         {state === 'posted' ? (
           <div className="contact-posted" key="posted">
             <h2 ref={thanks} tabIndex={-1}>It’s through the letterbox.</h2>

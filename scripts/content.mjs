@@ -12,6 +12,7 @@ import {
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline/promises';
+import { mainTitle, sameBook, surnameOf } from './book-lookup.mjs';
 
 const folders = {
   book: 'books',
@@ -85,7 +86,7 @@ async function saveCover(slug, data, { source, urls = [], onlyIfTallerThan = 0 }
     try {
       bytes = await readCoverSource(source);
     } catch (error) {
-      throw new Error('Your cover could not be read: ' + error.message);
+      throw new Error('Your cover could not be read: ' + error.message, { cause: error });
     }
   } else {
     const best = await bestCover(urls, { log: (line) => console.log(line) });
@@ -103,7 +104,7 @@ async function saveCover(slug, data, { source, urls = [], onlyIfTallerThan = 0 }
   try {
     cover = await processCover(bytes, { rtl: isRightToLeft(data.title), chosen: Boolean(source) });
   } catch (error) {
-    throw new Error('That picture cannot be a cover: ' + error.message);
+    throw new Error('That picture cannot be a cover: ' + error.message, { cause: error });
   }
   if (cover.height < 600) console.warn('The cover is only ' + cover.height + ' px tall, so it will look soft. A bigger one can be given with --cover.');
   await mkdir('public/covers', { recursive: true });
@@ -208,7 +209,7 @@ async function plant(args) {
   try {
     await writeFile(file, header + 'Start writing here. To link another note, put its title in double square brackets.\n', { flag: 'wx' });
   } catch (error) {
-    if (error.code === 'EEXIST') throw new Error(file + ' already exists. Edit it directly.');
+    if (error.code === 'EEXIST') throw new Error(file + ' already exists. Edit it directly.', { cause: error });
     throw error;
   }
   console.log('Planted ' + file + (kind === 'essay' ? '\nIts drawing, when you have one: public/garden/covers/' + slug + '.png (or .jpg, .webp, .svg)' : ''));
@@ -269,6 +270,16 @@ async function run() {
       throw new Error(
         'Use npm run add for a book (garden notes: npm run plant; projects: npm run projects). See content/README.md.',
       );
+    // A book's author, group and shelf can be given by name, in any order.
+    const named = {};
+    if (kind === 'book')
+      for (let at; (at = args.findIndex((arg) => arg.startsWith('--'))) >= 0; ) {
+        const [flag, value] = args.splice(at, 2);
+        if (!['--author', '--group', '--shelf'].includes(flag)) throw new Error('Unknown option ' + flag + '. There are --author, --group, --shelf and --cover.');
+        if (!value?.trim() || value.startsWith('--')) throw new Error(flag + ' needs a value after it.');
+        named[flag.slice(2)] = value.trim();
+      }
+    if (named.shelf && !shelfWords.includes(named.shelf)) throw new Error('The shelf is one of: ' + shelfWords.join(', ') + '.');
     let title = await field(
       kind === 'book'
         ? 'Title or ISBN'
@@ -279,12 +290,13 @@ async function run() {
     let imported;
     if (kind === 'book' && /^(?:\d{9}[\dX]|\d{13})$/i.test(isbn)) {
       // After the ISBN, in any order: the shelf (read, reading or want) and the group.
-      const status = args.find((arg) => shelfWords.includes(arg)) ?? 'want';
-      const group = args.find((arg) => !shelfWords.includes(arg)) || 'General';
+      const status = named.shelf ?? args.find((arg) => shelfWords.includes(arg)) ?? 'want';
+      const group = named.group ?? (args.find((arg) => !shelfWords.includes(arg)) || 'General');
       args.length = 0;
       const {lookupBook} = await import('./book-lookup.mjs');
       const book = await lookupBook(isbn);
-      if ((!book.title || !book.author) && !terminal)
+      const author = book.author || named.author;
+      if ((!book.title || !author) && !terminal)
         throw new Error(
           'No catalogue knows ISBN ' +
             isbn +
@@ -294,7 +306,7 @@ async function run() {
       title = book.title || (await field('Book title'));
       imported = {
         isbn,
-        author: book.author || (await field('Author')),
+        author: author || (await field('Author')),
         group,
         status,
         ...(book.pages ? { pages: book.pages } : {}),
@@ -302,24 +314,25 @@ async function run() {
       coverUrls = book.covers;
     }
     // A book's address is its main title (the subtitle would make it long).
-    const named = kind === 'book' ? title.split(/\s*[:«(]|\s+[-–—]\s+/)[0].replace(/[.…\s]+$/, '').trim() || title : title;
-    const generated = transliterate(named)
+    const address = (words) => transliterate(words)
       .normalize('NFKD')
       .replace(/\p{M}/gu, '')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
-    const slug =
-      generated ||
+    let slug =
+      address(kind === 'book' ? mainTitle(title) : title) ||
       (imported?.isbn && 'isbn-' + isbn) ||
       (await field('URL slug (Latin letters and numbers)'));
     let data = { title, ...imported };
     if (kind === 'book' && !imported) {
-      // A shelf word anywhere after the title is the shelf; the rest are author, then group.
+      // After the title: the author, then the group, with the shelf (one of its words) anywhere after the author.
       const given = args.findIndex((arg) => shelfWords.includes(arg));
-      const shelf = given >= 0 ? args.splice(given, 1)[0] : undefined;
-      data.author = await field('Author');
-      data.group = await field('Shelf group', 'General');
+      const shelf = named.shelf ?? (given >= 0 ? args.splice(given, 1)[0] : undefined);
+      // The shelf straight after the title means the author was left out: what follows is the group, not them.
+      if (!named.author && !terminal && (given === 0 || !args.length)) throw new Error('A book added by its title needs its author: npm run book -- "Title" --author "Their name"');
+      data.author = named.author ?? (given === 0 && terminal ? (await terminal.question('Author: ')).trim() : await field('Author'));
+      data.group = named.group ?? (await field('Shelf group', 'General'));
       const status = shelf ?? (await field('Shelf: read, reading or want', 'want'));
       data.status = shelfWords.includes(status) ? status : 'want';
       // No ISBN: the catalogues are searched by title and author for its cover and page count.
@@ -334,6 +347,18 @@ async function run() {
       throw new Error(
         'Unexpected extra arguments. Quote text containing spaces.',
       );
+    // If another book already stands at that address, this one's is its whole title, or that and its author.
+    if (kind === 'book')
+      for (const name of new Set([slug, address(title), address(title + ' ' + surnameOf(data.author))].filter(Boolean))) {
+        slug = name;
+        const there = await readFile(join(base, folders.book, slug + '.json'), 'utf8').then(JSON.parse, () => undefined);
+        if (!there) break;
+        if (sameBook(there, data))
+          throw new Error(
+            `${join(base, folders.book, slug + '.json')} already exists: “${there.title}” by ${there.author}. Edit it directly. ` +
+              `(If this is another book, put what tells them apart in its title, such as “${mainTitle(title)}: ${data.author}”.)`,
+          );
+      }
     await validate(kind, slug, data);
     const file = join(
       base,
@@ -361,7 +386,7 @@ async function run() {
       await link(temp, file);
     } catch (error) {
       if (error.code === 'EEXIST')
-        throw new Error(file + ' already exists. Edit it directly.');
+        throw new Error(file + ' already exists. Edit it directly.', { cause: error });
       throw error;
     } finally {
       await unlink(temp);

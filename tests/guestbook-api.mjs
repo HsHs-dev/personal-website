@@ -1,6 +1,4 @@
-// The guest book's API against a local server:
-//   npx wrangler@4 pages dev dist --d1 GUESTBOOK --port 8788   (with GUESTBOOK_DEV=1 in .dev.vars)
-//   node --test tests/guestbook-api.mjs
+// The guest book's API in Cloudflare's local runtime: npm run test:api starts it, with a new database.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateSync } from 'node:zlib';
@@ -96,7 +94,7 @@ test('stamps count once per guest, and three reports hide a page', async () => {
   assert.equal(twice.stamps.heart, 1);
   assert.equal((await stampAs(freshIp())).stamps.heart, 2);
 
-  const reportAs = (ip) => fetch(`${base}/api/guestbook/pages/${body.id}/report`, { method: 'POST', body: JSON.stringify({ reason: 'test' }), headers: { origin, 'content-type': 'application/json', 'cf-connecting-ip': ip } });
+  const reportAs = (ip) => fetch(`${base}/api/guestbook/pages/${body.id}/report`, { method: 'POST', body: JSON.stringify({ reason: 'test', turnstile: TOKEN }), headers: { origin, 'content-type': 'application/json', 'cf-connecting-ip': ip } });
   const same = freshIp();
   await reportAs(same); await reportAs(same);
   assert.equal((await fetch(`${base}/api/guestbook/pages/${body.id}`)).status, 200, 'one person reporting twice counts once');
@@ -105,7 +103,7 @@ test('stamps count once per guest, and three reports hide a page', async () => {
 });
 
 test('the back office needs the password, and stops listening after five wrong guesses', async () => {
-  // (.dev.vars sets ADMIN_PASSWORD=local-test-password-123 for this.)
+  // (scripts/test-api.mjs sets this password.)
   assert.equal((await fetch(`${base}/api/guestbook/admin/pages`)).status, 401);
   const ip = freshIp();
   const login = (password) => fetch(`${base}/api/guestbook/admin/login`, { method: 'POST', body: JSON.stringify({ password }), headers: { origin, 'content-type': 'application/json', 'cf-connecting-ip': ip } });
@@ -117,4 +115,24 @@ test('the back office needs the password, and stops listening after five wrong g
   assert.equal(pages.status, 200);
   for (let i = 0; i < 5; i++) assert.equal((await login('wrong')).status, 401);
   assert.equal((await login('local-test-password-123')).status, 429, 'even the right one, for a while');
+});
+
+test('the back office still opens with more than a hundred pages in the book', async () => {
+  // D1 takes at most 100 bound values in one query.
+  await Promise.all(Array.from({ length: 101 }, () => sign())).then((all) => assert.ok(all.every((one) => one.status === 201)));
+  const login = await fetch(`${base}/api/guestbook/admin/login`, { method: 'POST', body: JSON.stringify({ password: 'local-test-password-123' }), headers: { origin, 'content-type': 'application/json', 'cf-connecting-ip': freshIp() } });
+  const res = await fetch(`${base}/api/guestbook/admin/pages`, { headers: { cookie: login.headers.get('set-cookie').split(';')[0] } });
+  assert.equal(res.status, 200);
+  assert.ok((await res.json()).pages.length > 100);
+});
+
+test('a report needs the person check, and one network counts as one person', async () => {
+  const { body } = await sign();
+  const report = (ip, turnstile = TOKEN) => fetch(`${base}/api/guestbook/pages/${body.id}/report`, { method: 'POST', body: JSON.stringify({ reason: 'test', turnstile }), headers: { origin, 'content-type': 'application/json', 'cf-connecting-ip': ip } });
+  assert.equal((await report(freshIp(), 'nope')).status, 403);
+  for (const end of ['1', '2', '3', 'ffff:1:2:3']) assert.equal((await report('2001:db8:77:1::' + end)).status, 200);
+  assert.equal((await fetch(`${base}/api/guestbook/pages/${body.id}`)).status, 200, 'still in the book');
+});
+test('a nonsense page size is answered, not a crash', async () => {
+  for (const query of ['limit=1.5', 'limit=abc', 'before=2.5', 'before=-1', 'limit=1e99']) assert.equal((await fetch(`${base}/api/guestbook/pages?${query}`)).status, 200, query);
 });

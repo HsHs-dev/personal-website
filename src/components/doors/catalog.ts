@@ -1,6 +1,8 @@
 import type { DoorId } from './types';
 
 export const DOOR_IDS = ['about', 'work', 'library', 'garden'] as const;
+/** Said when the browser takes the drawing of the hall away. */
+export const PAUSED = 'The 3D scene paused. You can still enter using the door labels.';
 export const DOOR_DETAILS: Record<DoorId, { name: string; description: string; invitation: string; glimpse: string }> = {
   about: { name: 'About', description: 'The person behind the door', invitation: 'Come say hello', glimpse: 'Childhood treasures and a desk full of ideas.' },
   work: { name: 'Work', description: 'Things I’ve put into the world', invitation: 'Take a look', glimpse: 'A quiet desk and room to make something meaningful.' },

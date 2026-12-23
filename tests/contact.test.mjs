@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { build } from 'esbuild';
+import { get, read } from '../scripts/stamps.mjs';
 
 // The letterbox (server/contact.ts, src/site/contact/card.ts): what a card may hold, and the email it becomes.
 const load = async (entry) => import('data:text/javascript;base64,' + Buffer.from((await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'neutral', write: false, logLevel: 'silent' })).outputFiles[0].contents).toString('base64'));
@@ -54,4 +58,51 @@ test('every stamp has a country, a year and words of its own, and the email show
   }
   const mail = letter(good, 'SD');
   assert.ok(mail.text.includes('The Camel Post, Sudan, 1898') && mail.html.includes(`/stamps/${STAMP}-s.webp`));
+});
+
+test('every stamp has both its pictures in the project, so no build depends on Wikimedia', () => {
+  const stamps = read(readFileSync('src/site/contact/stamps.txt', 'utf8'));
+  assert.ok(stamps.length > 200);
+  const needed = new Set(stamps.flatMap(({ id }) => [`${id}.webp`, `${id}-s.webp`])), there = new Set(readdirSync('public/stamps'));
+  assert.deepEqual([...needed].filter((file) => !there.has(file)), [], 'run npm run stamps, and commit what it brings');
+  assert.deepEqual([...there].filter((file) => !needed.has(file)), [], 'pictures of no stamp: a changed line in stamps.txt left them behind');
+  const list = JSON.parse(readFileSync('src/site/contact/stamps.json', 'utf8'));
+  assert.deepEqual(Object.values(list).flat().map(([id]) => id).sort(), stamps.map(({ id }) => id).sort(), 'stamps.json is up to date');
+});
+test('when Wikimedia asks to be left alone for a while, it is', async (t) => {
+  let asked = 0;
+  t.mock.method(globalThis, 'fetch', async () => { asked++; return new Response('', { status: 429, headers: { 'retry-after': '600' } }); });
+  await assert.rejects(get('https://commons.wikimedia.org/one'), (error) => error.wait === 600);
+  assert.equal(asked, 1);
+  // Some servers give the time instead of the seconds.
+  t.mock.method(globalThis, 'fetch', async () => { asked++; return new Response('', { status: 429, headers: { 'retry-after': new Date(Date.now() + 3_600_000).toUTCString() } }); });
+  await assert.rejects(get('https://commons.wikimedia.org/when'), (error) => error.wait > 3000);
+  assert.equal(asked, 2); asked = 0;
+  // A short wait is waited for.
+  t.mock.method(globalThis, 'fetch', async () => (++asked < 3 ? new Response('', { status: 429, headers: { 'retry-after': '1' } }) : new Response('a picture')));
+  assert.equal(await (await get('https://commons.wikimedia.org/two')).text(), 'a picture');
+});
+test('a build stops at a stamp without its picture; fetching them stops when Wikimedia says so', () => {
+  const here = mkdtempSync(join(tmpdir(), 'stamps-'));
+  try {
+    for (const folder of ['scripts', 'src/site/contact', 'public/stamps', 'node_modules/sharp']) mkdirSync(join(here, folder), { recursive: true });
+    for (const file of ['stamps.mjs', 'stamp-cut.mjs']) copyFileSync('scripts/' + file, join(here, 'scripts', file));
+    // (No picture ever arrives here, so none is cut.)
+    writeFileSync(join(here, 'package.json'), '{ "type": "module" }'); writeFileSync(join(here, 'node_modules/sharp/index.js'), 'module.exports = null;');
+    const files = Array.from({ length: 12 }, (_, i) => `One ${i}.jpg`), list = join(here, 'src/site/contact/stamps.txt');
+    writeFileSync(list, files.map((file) => `SD | ${file} | 1898 | Stamp ${file}`).join('\n'));
+    writeFileSync(join(here, 'busy.mjs'), `let asked = 0; process.on('exit', () => console.log('asked ' + asked));
+      globalThis.fetch = async (url) => { asked++; return new URL(url).pathname === '/w/api.php'
+        ? Response.json({ query: { pages: ${JSON.stringify(files)}.map((f) => ({ title: 'File:' + f, imageinfo: [{ width: 1, url: 'https://upload.wikimedia.org/x' }] })) } })
+        : new Response('', { status: 429, headers: { 'retry-after': '600' } }); };`);
+    const run = (...args) => spawnSync(process.execPath, ['--import', './busy.mjs', 'scripts/stamps.mjs', ...args], { cwd: here, encoding: 'utf8', timeout: 20_000 });
+    const build = run('--check');
+    assert.equal(build.status, 1); assert.match(build.stderr, /without a picture in public\/stamps: 12/); assert.match(build.stdout, /asked 0/);
+    const fetching = run();
+    assert.equal(fetching.status, 1); assert.match(fetching.stdout, /12 missing\.[\s\S]*asked 4/); assert.match(fetching.stderr, /again later/);
+    for (const { id } of read(readFileSync(list, 'utf8'))) for (const end of ['.webp', '-s.webp']) writeFileSync(join(here, 'public/stamps', id + end), 'a picture');
+    assert.equal(run('--check').status, 0);
+    rmSync(join(here, 'public/stamps', read(readFileSync(list, 'utf8'))[3].id + '-s.webp'));
+    assert.equal(run('--check').status, 1, 'the small picture counts too');
+  } finally { rmSync(here, { recursive: true, force: true, maxRetries: 5 }); }
 });

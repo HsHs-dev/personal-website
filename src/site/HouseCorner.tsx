@@ -1,5 +1,5 @@
 import { useRef, useSyncExternalStore } from 'react';
-import { clickSound, isMuted, onMuteChange, setMuted } from './sound';
+import { clickSound, isMuted, onMuteChange, setMuted, warmPress } from './sound';
 import { toggleTheme, useTheme } from './theme';
 import { usePullChain } from './pullChain';
 import { doorArt as art, type Door } from './doorArt';
@@ -87,10 +87,13 @@ function SoundToggle() {
       type="button"
       aria-pressed={muted}
       aria-label={muted ? 'Turn sound on' : 'Mute sound'}
+      onPointerEnter={() => warmPress('guitar-toggle-off')}
+      onPointerDown={() => warmPress('guitar-toggle-off')}
+      onFocus={() => warmPress('guitar-toggle-off')}
       onClick={() => {
         // A real footswitch: heard going off before the sound fades, and going on once it is back.
-        if (muted) { setMuted(false); clickSound('guitar-toggle-on'); }
-        else { clickSound('guitar-toggle-off'); window.setTimeout(() => setMuted(true), 140); }
+        if (muted) { setMuted(false); clickSound('guitar-toggle-on'); warmPress('guitar-toggle-off'); }
+        else { clickSound('guitar-toggle-off'); warmPress('guitar-toggle-on'); window.setTimeout(() => setMuted(true), 140); }
       }}
     >
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

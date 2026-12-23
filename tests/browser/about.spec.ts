@@ -58,3 +58,30 @@ test('with reduced motion, the About path is a finished page to scroll', async (
   await expect(page.getByText('I don’t know, but let’s find out!')).toBeInViewport({ timeout: 5_000 });
   await context.close();
 });
+
+test('zooming the About page is left to the browser: Ctrl and the wheel, two fingers, and moving around once zoomed in', async ({ browser }) => {
+  test.skip(browser.browserType().name() !== 'chromium', 'only Chromium lets a test zoom a page as fingers do');
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto('/about');
+  await expect(page.locator('.journey[data-ready]')).toBeAttached();
+  const here = page.locator('.journey-tabs [aria-current="step"]');
+  const start = await here.count() ? await here.getAttribute('aria-label') : null;
+  const swipe = (fingers: number) => page.evaluate((n) => {
+    const at = (y: number) => Array.from({ length: n }, (_, i) => new Touch({ identifier: i, target: document.body, clientX: 120 + i * 100, clientY: y }));
+    const send = (type: string, touches: Touch[], y: number) => { const e = new TouchEvent(type, { touches, changedTouches: at(y), bubbles: true, cancelable: true }); document.body.dispatchEvent(e); return e.defaultPrevented; };
+    send('touchstart', at(600).slice(0, 1), 600);
+    if (n > 1) send('touchstart', at(600), 600);
+    const taken = send('touchmove', at(480), 480);
+    send('touchend', [], 380);
+    return taken;
+  }, fingers);
+  expect(await page.evaluate(() => { const e = new WheelEvent('wheel', { deltaY: 120, ctrlKey: true, bubbles: true, cancelable: true }); document.body.dispatchEvent(e); return e.defaultPrevented; })).toBe(false);
+  expect(await swipe(2)).toBe(false);
+  await (await context.newCDPSession(page)).send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 });
+  await expect.poll(() => page.evaluate(() => visualViewport!.scale)).toBeGreaterThan(1.5);
+  expect(await swipe(1)).toBe(false);
+  await page.waitForTimeout(1200);
+  expect(await here.count() ? await here.getAttribute('aria-label') : null).toBe(start);
+  await context.close();
+});

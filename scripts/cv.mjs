@@ -1,7 +1,7 @@
 /**
  * npm run cv (and every build): reads my CV, public/cv.pdf, into src/site/cv/cv.json, so the page at /cv
  * is the same sheet: every line where it is on paper, with its words, its bold and its links. To change
- * the CV, replace public/cv.pdf. Nothing else.
+ * the CV, replace public/cv.pdf, run this, and commit both.
  *
  * It expects what a one-column CV has: a large name, section headings larger than the text, entries that
  * begin in bold (their dates at the right), and "•" lists. My phone number stays in the PDF: it is not

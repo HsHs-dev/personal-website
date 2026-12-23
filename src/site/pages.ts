@@ -55,8 +55,11 @@ function pagesFor(path: string): { preload: () => Promise<void>; source: string 
   return pages;
 }
 
-/** Loads the code a path needs. */
-export const preloadRoute = (path: string): Promise<unknown> => Promise.all(pagesFor(path).map((p) => p.preload()));
+/**
+ * Loads the code a path needs. The 404 only comes along in case: without it the page itself still opens
+ * (and an address that does turn out to be the 404 says that it didn't load).
+ */
+export const preloadRoute = (path: string): Promise<unknown> => Promise.all(pagesFor(path).map((p) => (p.source === Lost.source ? p.preload().catch(() => undefined) : p.preload())));
 
 /** The source files a path needs: the prerender links their built CSS and code from the page's HTML. */
 export const routeSources = (path: string) => [...new Set(pagesFor(path).map((p) => p.source))];

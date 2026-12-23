@@ -143,7 +143,10 @@
 .gb-counter-digits span { display: inline-grid; place-items: center; width: 1.4em; height: 1.9em; border-radius: 3px; background: linear-gradient(#2b2b2b, #111 48%, #1c1c1c 52%, #2b2b2b); color: #f7f1df; font: 600 0.95rem/1 ui-monospace, 'SFMono-Regular', Menlo, monospace; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12); }
 .gb-page--end { justify-content: center; }
 .gb-page--blank { background: transparent; }
-.gb-loading { margin: auto; color: #8a7a60; font-style: italic; }
+.gb-loading { margin: auto; padding: 0 24px; text-align: center; color: #75664d; font-style: italic; }
+.gb-loading p { margin: 0; }
+.gb-loading [aria-disabled='true'] { opacity: 0.55; }
+.gb-loading button { min-height: 44px; margin-top: 12px; padding: 0 16px; border: 1px solid rgb(120 90 60 / 0.4); border-radius: 999px; background: none; color: #4a3a2a; font: inherit; cursor: pointer; }
 
 /* A guest's page. */
 .gb-guest-head { display: flex; flex-direction: column; gap: 2px; }
@@ -171,10 +174,20 @@
 .gb-actions button { min-height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: #5b4a33; font: inherit; font-size: 0.86em; cursor: pointer; }
 .gb-report { color: #8a7a68 !important; }
 .gb-reported { font-size: 0.86em; color: #6a7a5a; align-self: center; }
-.gb-report-form { position: absolute; left: 16px; right: 16px; bottom: 16px; padding: 16px; border-radius: 10px; background: #fffaf0; box-shadow: 0 10px 30px -10px rgb(40 20 5 / 0.5); display: flex; flex-wrap: wrap; gap: 8px; }
+/* What came of a stamp or a copied link: a line of its own, taking room only when there is something to say
+   (but always there, or a screen reader might miss it). */
+.gb-said { flex-basis: 100%; margin: 0; font-size: 0.86em; color: #5b4a33; }
+.gb-said:empty { position: absolute; }
+.gb-paper--black .gb-said { color: #f4efe4; }
+.gb-report-form { position: absolute; left: 16px; right: 16px; bottom: 16px; box-sizing: border-box; max-height: calc(100% - 32px); overflow-y: auto; padding: 16px; border-radius: 10px; background: #fffaf0; box-shadow: 0 10px 30px -10px rgb(40 20 5 / 0.5); display: flex; flex-wrap: wrap; gap: 8px; }
 .gb-report-form p { width: 100%; margin: 0; font-weight: 600; }
 .gb-report-form button { min-height: 40px; padding: 0 16px; border: 1px solid rgb(120 90 60 / 0.4); border-radius: 999px; background: #fff; color: #4a3a2a; font: inherit; cursor: pointer; }
+.gb-report-form .gb-report-check { width: 100%; }
+.gb-report-form .gb-report-check:empty { display: none; }
+.gb-report-form [aria-disabled='true'] { opacity: 0.55; cursor: default; }
+.gb-report-form .gb-report-error { color: #9a2f1f; font-weight: 400; }
 .gb-report-form .gb-never { border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 480px) { .gb-report-form { left: 4px; right: 4px; bottom: 4px; max-height: calc(100% - 8px); padding: 12px; } }
 @media (hover: hover) { .gb-report-form button:hover { background: #f6e8cf; } }
 
 /* Paper looks on the book's pages behind each guest's drawing. */
@@ -183,7 +196,10 @@
 .gb-paper--black .gb-hand, .gb-paper--black .gb-guest-meta, .gb-paper--black .gb-actions button { color: #f4efe4; }
 
 /* Turning controls under the book. */
+.gb-gone { margin: 48px 0 0; text-align: center; color: #fff0d2; }
+.gb-gone:empty { margin: 0; }
 .gb-turns { display: flex; align-items: center; gap: 16px; margin-top: 48px; }
+.gb-gone:not(:empty) + .gb-turns { margin-top: 16px; }
 .gb-turns button { min-width: 44px; min-height: 44px; padding: 0 16px; border: 1.5px solid rgb(255 236 200 / 0.35); border-radius: 999px; background: rgb(0 0 0 / 0.12); color: #fff0d2; font: inherit; cursor: pointer; }
 .gb-turns button:disabled { opacity: 0.35; cursor: default; }
 .gb-folio { min-width: 120px; text-align: center; color: rgb(255 240 215 / 0.8); font: italic 1rem/1 'Cormorant Garamond', Georgia, serif; }
@@ -197,6 +213,7 @@
 .gb-viewer { position: fixed; inset: 0; z-index: 60; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; box-sizing: border-box; overscroll-behavior: contain; display: grid; grid-template-rows: auto 1fr auto; color: var(--gb-ink); }
 .gb-viewer:not([open]) { display: none; }
 .gb-viewer::backdrop { background: none; }
+.gb-viewer:focus { outline: none; }
 .gb-viewer[data-dark] { color: #f4efe4; }
 .gb-viewer-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px 20px 8px; background: linear-gradient(rgb(255 250 240 / 0.92), rgb(255 250 240 / 0)); z-index: 1; }
 .gb-viewer[data-dark] .gb-viewer-bar { background: linear-gradient(rgb(20 18 22 / 0.9), transparent); }

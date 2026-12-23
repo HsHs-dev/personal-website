@@ -19,4 +19,19 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  // The scripts and the node tests (not the tools in .claude, which are not this project's).
+  {
+    files: ['*.js', '{scripts,tests,docs}/**/*.mjs'],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  // These also hold code that they run in a browser.
+  {
+    files: ['scripts/hall-*.mjs', 'docs/design/export-brand.mjs'],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
 ])

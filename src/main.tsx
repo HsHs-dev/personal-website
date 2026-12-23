@@ -4,14 +4,24 @@ import "./index.css";
 import "./site/night.css";
 import App from "./App.tsx";
 import { HomeRoom, preloadAllRoutes, preloadRoute } from "./site/pages";
+import { NotLoaded } from "./site/NotLoaded";
 
 // The page on screen is prerendered HTML; its code comes first, so React replaces it with the same page.
-const start = () => createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root")!;
+const start = () => createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,
 );
-void preloadRoute(location.pathname).then(start, start);
+// Its code did not arrive: the prerendered page stays, to be read, with a notice that it is not all there.
+// Its forms have nothing behind them, and must not put what is written in them in the address.
+const keep = () => {
+  if (!root.hasChildNodes()) return start();
+  root.dataset.kept = "";
+  document.addEventListener("submit", (event) => event.preventDefault());
+  createRoot(document.body.appendChild(document.createElement("div"))).render(<NotLoaded notice />);
+};
+void preloadRoute(location.pathname).then(start, keep);
 // Elsewhere than the hall, its code (and then its 3D scene) comes once the browser is idle, so going back
 // is quick; never on a data saver.
 if (location.pathname !== "/" && !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {

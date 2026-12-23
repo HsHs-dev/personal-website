@@ -51,8 +51,11 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   const theme = useTheme();
   const [report, setReport] = useState<HallReport | null>(null);
   const [clockLook, setClockLook] = useState<ClockRect | null>(null);
+  const here = useRef(active);
+  useEffect(() => { here.current = active; }, [active]);
   const lookAtClock = useCallback((rect: ClockRect) => {
-    void loadClockView().then(() => { setClockLook(rect); gallery.current?.setClockAway(true); });
+    // (The visitor may have left the hall while it loaded: then it stays on its wall.)
+    void loadClockView().then(() => { if (here.current) { setClockLook(rect); gallery.current?.setClockAway(true); } });
   }, []);
   const clockBack = useCallback(() => {
     gallery.current?.setClockAway(false);
@@ -67,6 +70,8 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   const [floorLight, setFloorLight] = useState<[number, number][][]>([]);
   // The chalk door stays until the hall is ready, then plays its opening and removes itself.
   const [sceneReady, setSceneReady] = useState(false);
+  // No WebGL (old graphics drivers, iPhone Lockdown Mode): the hall becomes a plain page of door links.
+  const [noScene, setNoScene] = useState(false);
   const [loaderGone, setLoaderGone] = useState(false);
   const hideLoader = useCallback(() => setLoaderGone(true), []);
   // The guest book's lectern: in a row the scene draws it right of the Garden door; stacked, a picture
@@ -83,14 +88,14 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   };
   // The newest guests' names, written on the open book's right-hand page.
   useEffect(() => {
-    if (!sceneReady) return;
+    if (!sceneReady || noScene) return;
     const controller = new AbortController();
     fetch('/api/guestbook/pages?limit=7', { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { pages?: { name: string }[] } | null) => { if (data?.pages) gallery.current?.setGuests(data.pages.map((p) => p.name)); })
       .catch(() => undefined);
     return () => controller.abort();
-  }, [sceneReady]);
+  }, [sceneReady, noScene]);
 
   // Everything in its place before the 3D exists, under the hall's own picture (placeHall). Kept up with
   // the window and the day until the scene takes over.
@@ -105,9 +110,6 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
 
   // Stable handlers: the door scene never needs to hear about a re-render of this page.
   const markReady = useCallback(() => setSceneReady(true), []);
-  // No WebGL (old graphics drivers, iPhone Lockdown Mode): the hall becomes a plain page of door links.
-  const [noScene, setNoScene] = useState(false);
-  const markNoScene = useCallback(() => setNoScene(true), []);
   const followLayout = useCallback((next: HallReport) => {
     // The scene decides where the floor meets the wall; the page's floor, rug and chalk follow it.
     const node = room.current;
@@ -232,7 +234,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
           onHallLayout={followLayout}
           hideLoading
           onReady={markReady}
-          onError={markNoScene}
+          onFallback={setNoScene}
           onTravel={followTravel}
           style={{ background: 'transparent' }}
         />
@@ -278,7 +280,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
           <span className="hall-guestbook-picture"><img src={picture(theme === 'dark' ? 'lectern-night' : 'lectern-day')} alt="" width={pictures.lectern.width} height={pictures.lectern.height} loading="lazy" /></span>
           <span className="hall-guestbook-sign">Sign the guest book</span>
         </a>
-        <RugEgg />
+        <RugEgg active={active} />
         <p className="home-contact">
           <ChalkLink href="/contact">Have a question or an idea? Say hello</ChalkLink>
         </p>

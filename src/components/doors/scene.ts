@@ -7,7 +7,7 @@ import { createOcclusion } from './art/occlusion';
 import { createLectern } from './art/lectern';
 import { nameHalf, planHall, UPPER, type HallSpace } from './layout';
 import { createPlates } from './plates';
-import { DOOR_IDS } from './catalog';
+import { DOOR_IDS, PAUSED } from './catalog';
 import { entryFrame, ENTER_DURATION, REDUCED_ENTER_DURATION } from './transition';
 import type { DoorId, DoorMood, HallReport } from './types';
 
@@ -32,6 +32,8 @@ interface SceneOptions {
   onSelect: (id: DoorId) => void;
   onHover: (id: DoorId | null) => void;
   onError: (error: Error) => void;
+  /** Whether nobody waits for this hall any more. */
+  abandoned: () => boolean;
 }
 
 /** The colour each room's doorway fills the view with, going in and coming out. */
@@ -46,11 +48,14 @@ const EXIT_DURATION = 0.9;
  */
 let heldSince = 0;
 const channel = typeof MessageChannel === 'undefined' ? null : new MessageChannel();
+const waiting: (() => void)[] = [];
+if (channel) channel.port1.onmessage = () => waiting.shift()?.();
 const breathe = () => {
   if (performance.now() - heldSince < 10) return Promise.resolve();
   return new Promise<void>(resolve => {
     const go = () => { heldSince = performance.now(); resolve(); };
-    if (channel) { channel.port1.onmessage = go; channel.port2.postMessage(0); } else setTimeout(go, 0);
+    // (Two halls may be on their way at once, each waiting for its own turn.)
+    if (channel) { waiting.push(go); channel.port2.postMessage(0); } else setTimeout(go, 0);
   });
 };
 
@@ -66,6 +71,14 @@ export async function createDoorScene(options: SceneOptions) {
   const step = (name: string, from: number) => { try { performance.measure(`hall:${name}`, { start: from }); } catch { /* old browsers */ } return performance.now(); };
   let mark = performance.now();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  // A hall nobody waits for any more is put away at its next step: two would draw over each other.
+  let putAway = () => renderer.dispose();
+  const takeTurn = async () => {
+    await breathe();
+    if (!options.abandoned()) return;
+    putAway();
+    throw new DOMException('Door scene abandoned', 'AbortError');
+  };
   renderer.setClearColor(0x000000, 0);
   // Asking whether each shader compiled well makes the page wait for it: only while developing.
   renderer.debug.checkShaderErrors = import.meta.env.DEV;
@@ -150,7 +163,7 @@ export async function createDoorScene(options: SceneOptions) {
     scene.add(wall, skirting, landing, light, light.target);
     // The right-hand wall, its clock and its pull-chain lamp (off by day, a warm pool at night), built in
     // a task of its own.
-    await breathe();
+    await takeTurn();
     const side = createSideWall(scene);
     // The guest book's lectern, right of the Garden door (it brings its own soft shadows).
     const lectern = createLectern();
@@ -171,7 +184,7 @@ export async function createDoorScene(options: SceneOptions) {
   // Artwork resources are owned by this scene, never shared across mounts.
   const models: { id: DoorId; model: ReturnType<typeof createDoorModel> }[] = [];
   for (const id of ids) {
-    await breathe();
+    await takeTurn();
     const model = createDoorModel(DOOR_IDS.indexOf(id));
     scene.add(model.root);
     models.push({ id, model });
@@ -340,7 +353,8 @@ export async function createDoorScene(options: SceneOptions) {
       }
     });
     const after = moodColors.map(color => color.clone()), numbersAfter = moodNumbers();
-    if (moodInitialized && !reduced && !crossfade) {
+    // (Out of sight there is nothing to change slowly: it is lit for good at once.)
+    if (moodInitialized && !reduced && !crossfade && visible) {
       const apply = (t: number) => {
         moodColors.forEach((color, i) => color.copy(before[i]).lerp(after[i], t));
         applyNumbers(numbersBefore.map((value, i) => THREE.MathUtils.lerp(value, numbersAfter[i], t)));
@@ -575,25 +589,23 @@ export async function createDoorScene(options: SceneOptions) {
    * The shaders the scene's own materials don't bring: the shadow maps', the creases' shade, the kept
    * pictures. Left to the first frame they were compiled one after another inside it, and on a first
    * visit (Windows keeps them after that) froze the page for a second. Compiled for where they will draw,
-   * since a shader for the screen and one for a picture differ.
+   * since a shader for the screen and one for a picture differ. Gives back what puts its stand-ins away.
    */
-  function compileRest(): Promise<unknown>[] {
+  function compileRest() {
     const off = new THREE.WebGLRenderTarget(1, 1), shape = new THREE.PlaneGeometry(1, 1);
     const depths = [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide].map((side) => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side }));
-    const jobs: Promise<unknown>[] = [];
     renderer.setRenderTarget(off);
     const overScene = [occlusion?.shaders.scene, plates?.shaders.scene].filter((m) => !!m);
     const group = new THREE.Group();
     for (const material of [...depths, ...overScene]) group.add(new THREE.Mesh(shape, material));
     for (const material of overScene) group.add(new THREE.InstancedMesh(shape, material, 1));
-    jobs.push(renderer.compileAsync(group, camera, scene));
-    const fill = (material: THREE.Material) => jobs.push(renderer.compileAsync(new THREE.Mesh(shape, material), camera));
+    renderer.compile(group, camera, scene);
+    const fill = (material: THREE.Material) => { renderer.compile(new THREE.Mesh(shape, material), camera); };
     occlusion?.shaders.off.forEach(fill);
     renderer.setRenderTarget(null);
-    if (drifting.length) jobs.push(renderer.compileAsync(driftScene, camera));
+    if (drifting.length) renderer.compile(driftScene, camera);
     [...(occlusion?.shaders.screen ?? []), ...(plates?.shaders.screen ?? [])].forEach(fill);
-    void Promise.allSettled(jobs).then(() => setTimeout(() => { off.dispose(); shape.dispose(); depths.forEach((m) => m.dispose()); }, 5000));
-    return jobs;
+    return () => { off.dispose(); shape.dispose(); depths.forEach((m) => m.dispose()); };
   }
 
   // The fireflies are drawn on their own over the kept hall: a scene of just them, which leaves them where
@@ -823,14 +835,15 @@ export async function createDoorScene(options: SceneOptions) {
     if ((e.relatedTarget as Element | null)?.closest?.('.hds-label')) return;
     hover(null); options.onHover(null);
   }, { signal: events.signal });
-  canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; }, { signal: events.signal });
+  canvas.addEventListener('pointerdown', e => { down = e.button === 0 ? { x: e.clientX, y: e.clientY } : null; }, { signal: events.signal });
   canvas.addEventListener('pointerup', e => { if (!down || locked) return; const distance = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (distance <= 8) { const id = hit(e); if (id) options.onSelect(id); } }, { signal: events.signal });
   canvas.addEventListener('pointercancel', () => { down = null; }, { signal: events.signal });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const error = new Error('The 3D scene paused. You can still enter using the door labels.'); entry?.reject(error); entry = null; options.onError(error); }, { signal: events.signal });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const error = new Error(PAUSED); entry?.reject(error); entry = null; options.onError(error); }, { signal: events.signal });
   const resize = new ResizeObserver(fit);
   resize.observe(container);
   const visibility = new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? true; });
   visibility.observe(container);
+  putAway = dispose;
   if (hall) scene.traverse(object => {
     const material = (object as THREE.Mesh).material;
     for (const m of Array.isArray(material) ? material : material ? [material] : []) {
@@ -845,9 +858,17 @@ export async function createDoorScene(options: SceneOptions) {
   setMood(options.mood); fit();
   step('build-doors', mark);
   // Compile every shader up front without blocking (parallel compile where the browser supports it).
-  await breathe();
+  await takeTurn();
   mark = performance.now();
-  await Promise.all([renderer.compileAsync(scene, camera), ...compileRest()]).catch(() => undefined);
+  // (Not with compileAsync: when the browser takes the drawing away and gives it back meanwhile, the
+  // renderer starts a new list of shaders, and that would go on asking after the old ones.)
+  renderer.compile(scene, camera);
+  const tidy = compileRest();
+  while (renderer.info.programs?.some(program => !(program as unknown as { isReady: () => boolean }).isReady())) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+    if (options.abandoned()) break;
+  }
+  setTimeout(tidy, 5000);
   if (import.meta.env.DEV) Object.assign(window, { __hdsCompiled: renderer.info.programs?.length });
   mark = step('compile', mark);
   // Send the textures to the GPU one at a time, each in its own task, rather than all inside the
@@ -859,14 +880,14 @@ export async function createDoorScene(options: SceneOptions) {
       for (const value of Object.values(m)) if ((value as THREE.Texture)?.isTexture) textures.add(value as THREE.Texture);
     }
   });
-  for (const texture of textures) { await breathe(); if (disposed) break; renderer.initTexture(texture); }
+  for (const texture of textures) { await takeTurn(); if (disposed) break; renderer.initTexture(texture); }
   step('textures', mark);
 
   // The first frame, in a task of its own before the render loop starts (it uploads the geometry and
   // compiles the shadow maps' shaders, which compileAsync does not cover).
-  await breathe();
+  await takeTurn();
   mark = performance.now();
-  for (const _ of firstFrame()) { void _; heldSince = 0; await breathe(); if (disposed) break; }
+  for (const _ of firstFrame()) { void _; heldSince = 0; await takeTurn(); if (disposed) break; }
   step('first-frame', mark);
   dirty = true;
   last = performance.now();
@@ -887,7 +908,8 @@ export async function createDoorScene(options: SceneOptions) {
       moodTransition.elapsed += dt;
       const t = reduced ? 1 : Math.min(1, moodTransition.elapsed / .6);
       moodTransition.apply(t * t * (3 - 2 * t));
-      if (t === 1) moodTransition = null;
+      // Lit for good now: what was kept while the light was still changing is out of date.
+      if (t === 1) { moodTransition = null; relight(); }
     }
     let moved = false;
     for (const { model } of models) moved = model.update(dt, elapsed, reduced) || moved;
@@ -948,7 +970,7 @@ export async function createDoorScene(options: SceneOptions) {
       // Lit again once whatever was changing has held still for a moment, or once everything that was
       // out of place in the kept hall (a door ajar) is back where it belongs.
       const outOfDate = !plates.ready || movers.some((m, i) => m.kept && i !== models.length && !m.displaced());
-      if (outOfDate && now - relitAt > 140) bake();
+      if (outOfDate && !moodTransition && now - relitAt > 140) bake();
       else if (outOfDate) dirty = true;
       if (plates.ready) drawKept(); else drawLit();
     }

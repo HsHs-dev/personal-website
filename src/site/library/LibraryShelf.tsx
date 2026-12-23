@@ -432,7 +432,7 @@ export function LibraryShelf() {
                       aria-label={`${item.title}, by ${item.author}`}
                       onClick={(event) => { if (at !== out) { event.preventDefault(); if (k >= 0) go(k); } }}
                     >
-                      <Book3D book={item} />
+                      <Book3D book={item} near={k >= 0 && Math.abs(k - current) <= 2} />
                     </a>
                   </div>
                 </li>
@@ -453,7 +453,7 @@ export function LibraryShelf() {
             <ol>
               {order.map(({ book: item }, k) => (
                 <li key={item.slug}>
-                  <button type="button" data-press="hi75-soft" aria-current={k === current || undefined} onClick={() => { setIndexOpen(false); go(k); }}>
+                  <button type="button" data-press="hi75-soft" aria-current={k === current || undefined} onPointerEnter={() => { if (item.cover) new Image().src = item.cover; }} onClick={() => { setIndexOpen(false); go(k); }}>
                     <span className="library-index-n">{two(k + 1)}</span>
                     <span className="library-index-title" dir="auto" lang={langOf(item.title)}>{item.title}</span>
                     <span className="library-index-shelf">{shelfLabel(item)}</span>

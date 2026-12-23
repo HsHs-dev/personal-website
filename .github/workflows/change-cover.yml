@@ -24,19 +24,22 @@ jobs:
   cover:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      # Optional: a free Google Books API key, as a repository secret, so Google always answers.
-      GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # (Installed packages run code of their own. The key that can push is kept out of their way: only the last
+      # step has it.)
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
 
       - name: Find and fit the cover
         env:
+          # Optional: a free Google Books API key, as a repository secret, so Google always answers.
+          GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
           BOOK: ${{ inputs.book }}
           COVER: ${{ inputs.cover }}
         run: |
@@ -49,9 +52,10 @@ jobs:
 
       - name: Publish
         env:
+          TOKEN: ${{ github.token }}
           BOOK: ${{ inputs.book }}
         run: |
-          if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard public/covers)" ]; then
+          if git diff --quiet -- content/books public/covers && [ -z "$(git ls-files --others --exclude-standard public/covers)" ]; then
             echo "### Nothing to change: the cover it has is the sharpest available." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -59,7 +63,8 @@ jobs:
           git config user.email "officialhassansmail@gmail.com"
           git add -A content/books public/covers
           git commit -m "Library: a new cover for $BOOK"
-          git pull --rebase origin main
+          git remote set-url origin "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          git pull --rebase --autostash origin main
           git push origin HEAD:main
           {
             echo "### New cover for $BOOK"

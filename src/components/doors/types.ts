@@ -19,6 +19,8 @@ export interface DoorGalleryProps {
   /** A router can preload the destination here while the animation plays. */
   onEnterStart?: (door: DoorId) => void;
   onError?: (error: Error) => void;
+  /** Whether the doors are plain links just now, for want of 3D: none on this device, or its drawing was taken away. */
+  onFallback?: (plain: boolean) => void;
   /** Undefined follows the visitor's system setting. */
   reducedMotion?: boolean;
   /** Enables the optional host-provided environmental sound callback. No synthesized tones. */

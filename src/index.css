@@ -195,6 +195,17 @@ mark { background: var(--select); color: var(--select-ink); }
 .skip-link:focus { transform: none; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
+/* Said when a page's code did not arrive: a card in the page's place, or a notice along the bottom of it. */
+.not-loaded { box-sizing: border-box; width: min(420px, 100% - 32px); margin: 32vh auto 0; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-align: center; }
+.not-loaded :is(h1, p) { margin: 0 0 12px; }
+.not-loaded .not-loaded-out { margin: 16px 0 0; }
+.not-loaded h1 { font-size: 1.5rem; line-height: 1.2; }
+.not-loaded--notice { position: fixed; z-index: 1000; right: 0; bottom: 16px; left: 0; margin: 0 auto; box-shadow: 0 8px 32px rgb(0 0 0 / .25); }
+
+/* The hall kept as prerendered: its doors' names, not a loader that nothing will ever open. */
+#root[data-kept] .chalk-loader { display: none; }
+#root[data-kept] .hds-labels { visibility: visible; }
+
 /* Layout: every page shares one column and one left edge. */
 .page-shell { box-sizing: border-box; max-width: var(--content); margin: 0 auto; padding: var(--page-top) var(--page-x) var(--page-bottom); }
 .page-shell--room { max-width: none; padding: 0; }

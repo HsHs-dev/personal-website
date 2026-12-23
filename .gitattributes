@@ -1,0 +1,7 @@
+# What the scripts write and read again has the same line endings on every computer.
+content/**/*.md text eol=lf
+content/**/*.json text eol=lf
+content/**/*.txt text eol=lf
+src/site/cv/cv.json text eol=lf
+src/site/contact/stamps.json text eol=lf
+src/site/home/home-first-paint.css text eol=lf

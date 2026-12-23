@@ -26,22 +26,30 @@ const SLUGS = { 'x86-64-webserver': 'assembly-server' };
 const cache = '.tmp/repos';
 const from = process.argv.includes('--from') ? process.argv[process.argv.indexOf('--from') + 1] : null;
 
-const git = (repo, ...args) => execFileSync('git', ['-C', repo, ...args], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+process.once('uncaughtExceptionMonitor', () => console.error('It stopped before the end. Run it again: it starts over, and whatever is half done is put right.\n'));
+
+// (What git says when it fails becomes part of the error.)
+const git = (repo, ...args) => execFileSync('git', ['-C', repo, ...args], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
 /** The repository on this computer: its history, and its files only as they are asked for. */
 async function clone(name) {
   const local = join(from ?? cache, name);
   if (from && existsSync(local)) return local;
   const url = `https://github.com/${OWNER}/${name}.git`;
-  if (existsSync(local)) execFileSync('git', ['-C', local, 'fetch', '-q', 'origin', '+HEAD:refs/heads/latest'], { stdio: 'ignore' });
+  if (existsSync(local)) execFileSync('git', ['-C', local, 'fetch', '-q', 'origin', '+HEAD:refs/heads/latest'], { stdio: 'pipe' });
   else {
     await mkdir(cache, { recursive: true });
-    execFileSync('git', ['clone', '-q', '--filter=blob:none', '--no-checkout', url, local], { stdio: 'ignore', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
-    execFileSync('git', ['-C', local, 'branch', '-f', 'latest', 'HEAD'], { stdio: 'ignore' });
+    execFileSync('git', ['clone', '-q', '--filter=blob:none', '--no-checkout', url, local], { stdio: 'pipe', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+    execFileSync('git', ['-C', local, 'branch', '-f', 'latest', 'HEAD'], { stdio: 'pipe' });
   }
   return local;
 }
 const tip = (repo) => { try { git(repo, 'rev-parse', '--verify', 'latest'); return 'latest'; } catch { return 'HEAD'; } };
-const show = (repo, path) => { try { return git(repo, 'show', `${tip(repo)}:${path}`); } catch { return null; } };
+/**
+ * A file of the repository, or null when it has none there. Its list of files is on this computer, so that
+ * is known for certain; any other trouble (GitHub cannot be reached for the file itself) stops everything.
+ * (A picture from outside the repository is not there either.)
+ */
+const show = (repo, path) => (!path.startsWith('../') && git(repo, 'ls-tree', tip(repo), '--', path).length ? git(repo, 'show', `${tip(repo)}:${path}`) : null);
 
 /** README pictures: WebP, no wider than the page needs. A moving one keeps a still, for whoever asks for less motion. */
 async function savePicture(bytes, slug, name) {
@@ -66,22 +74,25 @@ for (const group of groups) {
   for (const row of group.projects) {
     const [, owner, name, path = ''] = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)(?:\/tree\/[\w.-]+\/(.+))?$/.exec(row.source) ?? [];
     const slug = SLUGS[name] ?? slugOf(row.name);
+    if (!slug) throw new Error(`“${row.name}” has no Latin letters or digits to make an address of: give it one in SLUGS`);
     slugs.push(slug);
     const project = work.projects[slug] = { ...row };
     const page = `content/projects/${slug}.md`;
-    const existing = existsSync(page) ? await readFile(page, 'utf8') : null;
+    const existing = existsSync(page) ? (await readFile(page, 'utf8')).replaceAll('\r\n', '\n') : null; // (as git may hand it out on Windows)
     const mine = existing !== null && !/^---\n[\s\S]*?^readme: true$[\s\S]*?^---$/m.test(existing);
     if (owner === OWNER) {
       const repo = await clone(name);
       const log = git(repo, 'log', '--format=%an\t%as', tip(repo), ...(path ? ['--', path] : [])).toString().trim().split('\n').filter((line) => line && !line.includes('[bot]')).map((line) => line.split('\t')[1]).sort();
       if (log.length) Object.assign(project, { commits: log.length, first: log[0], last: log.at(-1) });
       if (!mine) {
-        await rm(join('public/work', slug), { recursive: true, force: true });
         const readme = show(repo, posix.join(path, 'README.md'))?.toString() ?? '';
         const { body, images } = cleanReadme(readme, { title: row.name, base: `https://github.com/${OWNER}/${name}/blob/HEAD/${path ? path + '/' : ''}` });
+        // Everything is read before anything is taken away.
+        const files = new Map(images.map((image) => [image, show(repo, posix.join(path, decodeURI(image)))]));
+        await rm(join('public/work', slug), { recursive: true, force: true });
         let text = body;
         for (const image of images) {
-          const bytes = show(repo, posix.join(path, decodeURI(image)));
+          const bytes = files.get(image);
           const saved = bytes && !/\.svg$/i.test(image) ? await savePicture(bytes, slug, image).catch(() => null) : null;
           if (saved) { work.pictures[saved.src] = saved; text = text.replaceAll(`(picture:${image})`, `(${saved.src})`); }
           else text = text.replace(new RegExp(`!\\[[^\\]]*\\]\\(picture:${image.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)\\n*`, 'g'), '');

@@ -21,6 +21,8 @@ const reply = (body, type = 'application/json') => new Response(body instanceof 
 globalThis.fetch = async (input) => {
   const url = String(input);
   if (url.includes('openlibrary.org/api/books')) {
+    // (A book whose author nobody has written down.)
+    if (url.includes('9780000000026')) return reply({ 'ISBN:9780000000026': { title: 'A Book by Nobody' } });
     if (url.includes('9780000000002')) return reply({ 'ISBN:9780000000002': { title: 'A Catalogued Book', authors: [{ name: 'Ada Writer' }], cover: { large: 'https://covers.example/small.jpg' } } });
     return reply({});
   }

@@ -97,7 +97,31 @@ export function fold(text = '') {
 /** A book's main title: what comes before its subtitle. */
 export const mainTitle = (title) => title.split(/\s*[:«(]|\s+[-–—]\s+/)[0].replace(/[.…\s]+$/, '').trim() || title;
 /** The family name of a book's first author ("David Thomas and Andrew Hunt" → "thomas"). */
-const surnameOf = (author = '') => fold(author.split(/,|\band\b|&|\s\u0648\s/)[0]).split(' ').filter((word) => word.length > 1).pop() ?? '';
+export const surnameOf = (author = '') => fold(author.split(/,|\band\b|&|\s\u0648\s/)[0]).split(' ').filter((word) => word.length > 1).pop() ?? '';
+/**
+ * Whether two books are the same one: the same title (whoever is said to have written it: names are spelt in
+ * many ways), or the same but for a subtitle that only one of them gives, by the same person. "Dune" by Frank
+ * Herbert and "Dune: The Butlerian Jihad" by Brian Herbert are two, and so are the books on C and C++.
+ */
+export function sameBook(one, other) {
+  const words = (title) => fold(title.replaceAll('+', ' plus ').replaceAll('#', ' sharp '));
+  const [a, b] = [one, other].map(({ title }) => ({ whole: words(title), main: words(mainTitle(title)) }));
+  if (a.whole === b.whole) return true;
+  if (a.main !== b.main || (a.whole !== a.main && b.whole !== b.main)) return false;
+  // "F. Herbert" is Frank Herbert; Brian Herbert is not. (A family name alone, or nobody, could be either.)
+  const [mine, theirs] = [one, other].map(({ author }) => namesIn(author));
+  if (!mine.length || !theirs.length || [...mine, ...theirs].some(({ family }) => family === 'unknown')) return true;
+  return mine.some((me) => theirs.some((them) => me.family === them.family && (!me.first || !them.first || me.first === them.first)));
+}
+/** Everybody who wrote a book: the family name, and the first letter of the first name. */
+function namesIn(author = '') {
+  return author.split(/;|&|\band\b|\s\u0648\s/).flatMap((part) => {
+    const names = part.split(/[,\u060C]/).map(fold).filter(Boolean);
+    // "Herbert, Frank" is one person; "David Thomas, Andrew Hunt" are two.
+    if (names.length > 1 && !names[0].includes(' ')) return [{ family: names[0], first: names[1][0] }];
+    return names.map((name) => ({ family: name.split(' ').pop(), first: name.includes(' ') ? name[0] : '' }));
+  });
+}
 
 /**
  * A book with no ISBN, found by its title and author: every cover worth trying and its page count, from

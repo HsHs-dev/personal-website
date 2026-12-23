@@ -6,7 +6,8 @@
  *   - A guest may sign 3 pages an hour, 10 a day; stamps and reports are limited too.
  *   - Everything a guest sends is checked against the page format (src/guestbook/doc.ts); pictures
  *     must really be WebP, PNG or JPEG, and are served back with headers that stop them being run.
- *   - Three reports from different people hide a page until Hassan looks at it.
+ *   - Three reports from different people (each with a person check) hide a page until Hassan looks at it.
+ *     One he has put back stays: reports on it still reach him, but no longer hide it.
  *   - The admin routes only answer to Hassan's password (a signed, script-proof cookie once given; five
  *     wrong guesses and it stops listening), and every admin or automatic action is written to a log
  *     that can undo it.
@@ -49,6 +50,8 @@ const picture = (data: ArrayBuffer, type: string, cache: string) =>
 // with the password itself, so changing the password signs everyone out. Five wrong guesses from one
 // place in 15 minutes and it stops listening for a while.
 const COOKIE = 'hds_admin';
+/** A guess, a stamp or a report with its person check: the longest is the check itself, 2 KB. */
+const MAX_SMALL_BYTES = 4096;
 const WEEK = 7 * 24 * HOUR;
 const enc = new TextEncoder();
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -76,6 +79,23 @@ export async function admin(request: Request, env: Env): Promise<string | null> 
   return same(sig, await signature(exp, secret)) ? 'hassan' : null;
 }
 
+/** What a small request says (a guess, a stamp, a report). Null if that is nothing, or more than this site ever sends. */
+async function small<T>(request: Request): Promise<T | null> {
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  try {
+    const reader = request.body?.getReader();
+    while (reader) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > MAX_SMALL_BYTES) { await reader.cancel(); return null; }
+      parts.push(value);
+    }
+    return JSON.parse(await new Blob(parts).text()) as T;
+  } catch { return null; }
+}
+
 async function login(request: Request, env: Env) {
   const secret = password(env);
   if (!secret) return fail(503, env.ADMIN_PASSWORD ? 'The back office password is shorter than 11 characters' : 'The back office has no password yet');
@@ -83,16 +103,15 @@ async function login(request: Request, env: Env) {
   const ip = await guest(request, env);
   const now = Date.now();
   await db.prepare('DELETE FROM logins WHERE at < ?').bind(now - HOUR).run();
-  const tries = await db.prepare('SELECT COUNT(*) AS n FROM logins WHERE ip = ? AND at > ?').bind(ip, now - HOUR / 4).first<{ n: number }>();
-  if ((tries?.n ?? 0) >= 5) return fail(429, 'Too many tries. Wait a quarter of an hour');
-  const body = (await request.json().catch(() => null)) as { password?: string } | null;
+  // Counted and written down in one go, before the guess is looked at: guesses sent all at once don't get past.
+  const counted = await db.prepare('INSERT INTO logins (ip, at) SELECT ?, ? WHERE (SELECT COUNT(*) FROM logins WHERE ip = ? AND at > ?) < 5').bind(ip, now, ip, now - HOUR / 4).run();
+  if (!counted.meta.changes) return fail(429, 'Too many tries. Wait a quarter of an hour');
+  const body = await small<{ password?: string }>(request);
   const given = typeof body?.password === 'string' ? body.password : '';
   // Compared as digests, so both sides are the same length whatever was typed.
   const [a, b] = await Promise.all([given, secret].map(async (t) => hex(await crypto.subtle.digest('SHA-256', enc.encode(t)))));
-  if (!same(a, b)) {
-    await db.prepare('INSERT INTO logins (ip, at) VALUES (?, ?)').bind(ip, now).run();
-    return fail(401, 'That is not the password');
-  }
+  if (!same(a, b)) return fail(401, 'That is not the password');
+  await db.prepare('DELETE FROM logins WHERE ip = ?').bind(ip).run();
   const exp = String(now + WEEK);
   const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
   return new Response(JSON.stringify({ ok: true }), {
@@ -107,7 +126,8 @@ const fields = 'id, number, name, paper, country, created, reply, hidden, delete
 async function stampsFor(db: D1Database, ids: string[]) {
   const counts: Record<string, Record<string, number>> = {};
   if (!ids.length) return counts;
-  const { results } = await db.prepare(`SELECT page, kind, COUNT(*) AS n FROM stamps WHERE page IN (${ids.map(() => '?').join(',')}) GROUP BY page, kind`).bind(...ids).all<{ page: string; kind: string; n: number }>();
+  // The ids go as one JSON value: D1 takes at most 100 bound values in a query.
+  const { results } = await db.prepare('SELECT page, kind, COUNT(*) AS n FROM stamps WHERE page IN (SELECT value FROM json_each(?)) GROUP BY page, kind').bind(JSON.stringify(ids)).all<{ page: string; kind: string; n: number }>();
   for (const r of results) (counts[r.page] ??= {})[r.kind] = r.n;
   return counts;
 }
@@ -117,9 +137,12 @@ const summary = (r: Row, stamps: Record<string, Record<string, number>>, isAdmin
   ...(isAdmin ? { hidden: !!r.hidden, deleted: r.deleted, reports: r.reports } : {}),
 });
 
+/** A whole number from the address (SQLite refuses any other LIMIT). */
+const whole = (url: URL, name: string, otherwise: number) => { const n = Math.ceil(Number(url.searchParams.get(name))); return Number.isSafeInteger(n) && n > 0 ? n : otherwise; };
+
 async function list(url: URL, env: Env) {
-  const before = Number(url.searchParams.get('before')) || Number.MAX_SAFE_INTEGER;
-  const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 12, 1), 48);
+  const before = whole(url, 'before', Number.MAX_SAFE_INTEGER);
+  const limit = Math.min(whole(url, 'limit', 12), 48);
   const db = env.GUESTBOOK;
   const { results } = await db.prepare(`SELECT ${fields} FROM pages WHERE hidden = 0 AND deleted IS NULL AND number < ? ORDER BY number DESC LIMIT ?`).bind(before, limit).all<Row>();
   const total = await db.prepare('SELECT COUNT(*) AS n, COALESCE(MAX(number), 0) AS last FROM pages WHERE hidden = 0 AND deleted IS NULL').first<{ n: number; last: number }>();
@@ -216,7 +239,7 @@ async function sign(request: Request, env: Env) {
 }
 
 async function stamp(pageId: string, request: Request, env: Env) {
-  const body = (await request.json().catch(() => null)) as { kind?: string } | null;
+  const body = await small<{ kind?: string }>(request);
   const kind = body?.kind;
   if (!kind || !(STAMPS as readonly string[]).includes(kind)) return fail(400, 'Unknown stamp');
   const db = env.GUESTBOOK;
@@ -232,7 +255,8 @@ async function stamp(pageId: string, request: Request, env: Env) {
 }
 
 async function report(pageId: string, request: Request, env: Env) {
-  const body = (await request.json().catch(() => null)) as { reason?: string } | null;
+  const body = await small<{ reason?: string; turnstile?: string }>(request);
+  if (!(await human(body?.turnstile, request, env))) return fail(403, 'The person check didn’t pass. Try once more');
   const reason = typeof body?.reason === 'string' ? body.reason.slice(0, 200) : '';
   const db = env.GUESTBOOK;
   const page = await db.prepare('SELECT id FROM pages WHERE id = ? AND deleted IS NULL').bind(pageId).first();
@@ -241,22 +265,28 @@ async function report(pageId: string, request: Request, env: Env) {
   const now = Date.now();
   const recent = await db.prepare('SELECT COUNT(*) AS n FROM reports WHERE ip = ? AND created > ?').bind(ip, now - 24 * HOUR).first<{ n: number }>();
   if ((recent?.n ?? 0) >= 20) return fail(429, 'Thank you, that is plenty for today');
-  const added = await db.prepare('INSERT OR IGNORE INTO reports (page, ip, reason, created) VALUES (?, ?, ?, ?)').bind(pageId, ip, reason, now).run();
-  if (added.meta.changes) {
-    await db.prepare('UPDATE pages SET reports = reports + 1 WHERE id = ?').bind(pageId).run();
-    const hid = await db.prepare('UPDATE pages SET hidden = 1 WHERE id = ? AND hidden = 0 AND reports >= 3').bind(pageId).run();
-    if (hid.meta.changes) await db.prepare('INSERT INTO modlog (at, actor, action, page, detail) VALUES (?, ?, ?, ?, ?)').bind(now, 'reports', 'hide', pageId, 'Three people reported it').run();
-  }
+  // (A page Hassan has once put back, or called fine, is his decision: the log knows.)
+  const due = "id = ? AND hidden = 0 AND reports >= 3 AND NOT EXISTS (SELECT 1 FROM modlog WHERE page = pages.id AND action = 'show')";
+  // All of it or none; and the reports are counted, not added to, so a count that was ever wrong is put right.
+  // The log comes before the hiding: once hidden, the page is no longer due.
+  await db.batch([
+    db.prepare('INSERT OR IGNORE INTO reports (page, ip, reason, created) VALUES (?, ?, ?, ?)').bind(pageId, ip, reason, now),
+    db.prepare('UPDATE pages SET reports = (SELECT COUNT(*) FROM reports WHERE page = pages.id) WHERE id = ?').bind(pageId),
+    db.prepare(`INSERT INTO modlog (at, actor, action, page, detail) SELECT ?, 'reports', 'hide', id, 'Three people reported it' FROM pages WHERE ${due}`).bind(now, pageId),
+    db.prepare(`UPDATE pages SET hidden = 1 WHERE ${due}`).bind(pageId),
+  ]);
   return json({ ok: true });
 }
 
 // ---------- admin ----------
-async function adminList(env: Env) {
+/** The newest pages, those that wait for a decision first; the desk asks for more (`limit`) to see older ones. */
+async function adminList(url: URL, env: Env) {
   const db = env.GUESTBOOK;
-  const { results } = await db.prepare(`SELECT ${fields} FROM pages ORDER BY (hidden = 1 AND deleted IS NULL) DESC, number DESC LIMIT 200`).all<Row>();
+  const { results } = await db.prepare(`SELECT ${fields} FROM pages ORDER BY (deleted IS NULL AND (reports > 0 OR hidden = 1)) DESC, number DESC LIMIT ?`).bind(Math.min(whole(url, 'limit', 200), 5000)).all<Row>();
+  const total = await db.prepare('SELECT COUNT(*) AS n FROM pages').first<{ n: number }>();
   const stamps = await stampsFor(db, results.map((r) => r.id));
   const reasons = await db.prepare('SELECT page, reason, created FROM reports ORDER BY created DESC LIMIT 200').all<{ page: string; reason: string; created: number }>();
-  return json({ pages: results.map((r) => summary(r, stamps, true)), reports: reasons.results });
+  return json({ pages: results.map((r) => summary(r, stamps, true)), total: total?.n ?? 0, reports: reasons.results });
 }
 async function adminAct(pageId: string, request: Request, env: Env, actor: string) {
   const body = (await request.json().catch(() => null)) as { action?: string; reply?: string } | null;
@@ -271,10 +301,13 @@ async function adminAct(pageId: string, request: Request, env: Env, actor: strin
     reply: db.prepare('UPDATE pages SET reply = ? WHERE id = ?').bind(typeof body?.reply === 'string' && body.reply.trim() ? body.reply.trim().slice(0, 280) : null, pageId),
   };
   if (!action || !statements[action]) return fail(400, 'Unknown action');
-  const done = await statements[action].run();
-  if (!done.meta.changes) return fail(404, 'No such page');
-  if (action === 'show') await db.prepare('DELETE FROM reports WHERE page = ?').bind(pageId).run();
-  await db.prepare('INSERT INTO modlog (at, actor, action, page, detail) VALUES (?, ?, ?, ?, ?)').bind(now, actor, action, pageId, action === 'reply' ? (body?.reply ?? '').slice(0, 280) : null).run();
+  if (!(await db.prepare('SELECT id FROM pages WHERE id = ?').bind(pageId).first())) return fail(404, 'No such page');
+  // All of it or none: the log is not only read, it also keeps a page that was put back from being hidden again.
+  await db.batch([
+    statements[action],
+    ...(action === 'show' ? [db.prepare('DELETE FROM reports WHERE page = ?').bind(pageId)] : []),
+    db.prepare('INSERT INTO modlog (at, actor, action, page, detail) VALUES (?, ?, ?, ?, ?)').bind(now, actor, action, pageId, action === 'reply' ? (body?.reply ?? '').slice(0, 280) : null),
+  ]);
   return json({ ok: true });
 }
 async function adminLog(env: Env) {
@@ -294,32 +327,35 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
   try {
     await ensure(env.GUESTBOOK);
-    const [a, b, c, d] = parts;
-    if (method === 'GET' && a === 'config' && !b) return json({ sitekey: sitekey(env) }, 200, 'public, max-age=300');
-    if (method === 'GET' && a === 'pages' && !b) return list(url, env);
-    if (method === 'GET' && a === 'pages' && b && !c) return one(b, env);
-    if (method === 'GET' && a === 'pages' && b && c === 'thumb') return thumb(b, env);
-    if (method === 'GET' && a === 'images' && b) return image(b, env);
-    if (method === 'POST' && a === 'pages' && !b) return sign(request, env);
-    if (method === 'POST' && a === 'pages' && b && c === 'stamp') return stamp(b, request, env);
-    if (method === 'POST' && a === 'pages' && b && c === 'report') return report(b, request, env);
-    if (a === 'admin' && b === 'login' && method === 'POST') return login(request, env);
-    if (a === 'admin' && b === 'logout' && method === 'POST') return logout();
-    if (a === 'admin') {
-      const actor = await admin(request, env);
-      if (!actor) return fail(401, 'Sign in first');
-      if (method === 'GET' && b === 'pages' && c && d === 'thumb') return thumb(c, env, true);
-      if (method === 'GET' && b === 'pages') return adminList(env);
-      if (method === 'POST' && b === 'pages' && c) return adminAct(c, request, env, actor);
-      if (method === 'GET' && b === 'log') return adminLog(env);
-      if (method === 'GET' && b === 'messages') return listMessages(env);
-      if (method === 'POST' && b === 'messages' && c) {
-        return actOnMessage(c, request, env, (action, detail) => env.GUESTBOOK.prepare('INSERT INTO modlog (at, actor, action, page, detail) VALUES (?, ?, ?, ?, ?)').bind(Date.now(), actor, action, c, detail).run());
-      }
-    }
-    return fail(404, 'Nothing here');
+    // Awaited here, so that whatever goes wrong in any route is caught below.
+    return await route(request, env, url, parts, method);
   } catch (error) {
     console.error('guestbook', error);
     return fail(500, 'The guest book couldn’t do that just now. Try again in a minute');
   }
+}
+async function route(request: Request, env: Env, url: URL, [a, b, c, d]: string[], method: string): Promise<Response> {
+  if (method === 'GET' && a === 'config' && !b) return json({ sitekey: sitekey(env) }, 200, 'public, max-age=300');
+  if (method === 'GET' && a === 'pages' && !b) return list(url, env);
+  if (method === 'GET' && a === 'pages' && b && !c) return one(b, env);
+  if (method === 'GET' && a === 'pages' && b && c === 'thumb') return thumb(b, env);
+  if (method === 'GET' && a === 'images' && b) return image(b, env);
+  if (method === 'POST' && a === 'pages' && !b) return sign(request, env);
+  if (method === 'POST' && a === 'pages' && b && c === 'stamp') return stamp(b, request, env);
+  if (method === 'POST' && a === 'pages' && b && c === 'report') return report(b, request, env);
+  if (a === 'admin' && b === 'login' && method === 'POST') return login(request, env);
+  if (a === 'admin' && b === 'logout' && method === 'POST') return logout();
+  if (a === 'admin') {
+    const actor = await admin(request, env);
+    if (!actor) return fail(401, 'Sign in first');
+    if (method === 'GET' && b === 'pages' && c && d === 'thumb') return thumb(c, env, true);
+    if (method === 'GET' && b === 'pages') return adminList(url, env);
+    if (method === 'POST' && b === 'pages' && c) return adminAct(c, request, env, actor);
+    if (method === 'GET' && b === 'log') return adminLog(env);
+    if (method === 'GET' && b === 'messages') return listMessages(env);
+    if (method === 'POST' && b === 'messages' && c) {
+      return actOnMessage(c, request, env, (action, detail) => env.GUESTBOOK.prepare('INSERT INTO modlog (at, actor, action, page, detail) VALUES (?, ?, ?, ?, ?)').bind(Date.now(), actor, action, c, detail).run());
+    }
+  }
+  return fail(404, 'Nothing here');
 }

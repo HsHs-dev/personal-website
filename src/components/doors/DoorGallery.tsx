@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { DOOR_DETAILS, DOOR_IDS } from './catalog';
+import { DOOR_DETAILS, DOOR_IDS, PAUSED } from './catalog';
 import type { DoorScene } from './scene';
 import type { DoorGalleryHandle, DoorGalleryProps, DoorId } from './types';
 import { useSystemReducedMotion } from './useSystemReducedMotion';
@@ -25,7 +25,7 @@ export const DoorGallery = forwardRef<DoorGalleryHandle, DoorGalleryProps>(funct
   return <DoorGalleryScene key={JSON.stringify([idsKey, maxPixelRatio])} {...props} idsKey={idsKey} maxPixelRatio={maxPixelRatio} ref={ref} />;
 });
 
-const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, hrefForDoor, onEnterStart, onError, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, hall, onHoverChange, onFloorLight, onHallLayout, hideLoading = false, onReady, onStatusChange, resetKey, exitFrom, onTravel, className = '', style }, ref) {
+const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsKey: string }>(function DoorGalleryScene({ idsKey, mood = 'night', interaction, onEnter, hrefForDoor, onEnterStart, onError, onFallback, reducedMotion, sound = false, onDoorSound, maxPixelRatio = 1.8, hall, onHoverChange, onFloorLight, onHallLayout, hideLoading = false, onReady, onStatusChange, resetKey, exitFrom, onTravel, className = '', style }, ref) {
   const ids = useMemo(() => idsKey.split(',') as DoorId[], [idsKey]);
   const systemReduced = useSystemReducedMotion();
   const reduced = reducedMotion ?? systemReduced;
@@ -39,6 +39,7 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
   const [selected, setSelected] = useState<DoorId | null>(null);
   const [hovered, setHovered] = useState<DoorId | null>(null);
   const [sceneError, setSceneError] = useState('');
+  const [builds, setBuilds] = useState(0);
   const [navigationError, setNavigationError] = useState('');
   const descriptionId = useId();
   const busy = status === 'entering' || status === 'arrived' || status === 'exiting' || status === 'error';
@@ -92,6 +93,8 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
     let cancelled = false, local: DoorScene | null = null;
     if (veil.current) veil.current.style.opacity = '0';
     labels.current.forEach(label => { label.style.opacity = '1'; });
+    // Built again, perhaps in the middle of a walk: whoever was walking stands in the hall once more.
+    if (builds) { generation.current++; setSelected(null); latest.current.onTravel?.(0); }
     const timer = { id: 0 };
     // Wait only for the faces painted into the door art (canvas text cannot swap fonts later).
     const fonts = document.fonts ? Promise.allSettled([document.fonts.load('600 52px HDSCaveat'), document.fonts.load('600 20px HDSBody')]) : Promise.resolve();
@@ -104,18 +107,34 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
         onSelect: id => { void selectRef.current(id); },
         onHover: id => { if (mounted.current) setHovered(id); },
         onError: error => { if (mounted.current) { setSceneError(error.message); latest.current.onError?.(error); } },
+        abandoned: () => cancelled,
       });
       // The page may have moved on while the hall was being built.
       if (cancelled) { built.dispose(); return; }
       local = built;
       engine.current = local; setStatus('ready');
+      // (If the browser took the drawing away while it was being built, the plain hall stays until it is given back.)
+      if (!canvas.current?.getContext('webgl2')?.isContextLost()) setSceneError('');
+      // The light may have been changed meanwhile.
+      local.setMood(latest.current.mood); local.setReducedMotion(latest.current.reduced);
     }).catch(reason => {
       if (cancelled) return;
       const error = reason instanceof Error ? reason : new Error(String(reason));
       setSceneError('The 3D scene is unavailable. The door buttons still work.'); setStatus('ready'); latest.current.onError?.(error);
     });
     return () => { cancelled = true; mounted.current = false; busyRef.current = false; clearTimeout(timer.id); local?.dispose(); if (engine.current === local) engine.current = null; };
-  }, [ids, maxPixelRatio]);
+  }, [ids, maxPixelRatio, builds]);
+
+  // The browser may take the drawing away and give it back at any time (a phone does, from pages left in the
+  // background), also while the hall is being built: all it held is gone then, and the hall is built anew.
+  useEffect(() => {
+    const drawing = canvas.current!;
+    const lost = (event: Event) => { event.preventDefault(); setSceneError(PAUSED); };
+    const restored = () => setBuilds(count => count + 1);
+    drawing.addEventListener('webglcontextlost', lost);
+    drawing.addEventListener('webglcontextrestored', restored);
+    return () => { drawing.removeEventListener('webglcontextlost', lost); drawing.removeEventListener('webglcontextrestored', restored); };
+  }, []);
 
   const readyListener = useRef(onReady);
   useEffect(() => { readyListener.current = onReady; });
@@ -125,6 +144,10 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
   const statusListener = useRef(onStatusChange);
   useEffect(() => { statusListener.current = onStatusChange; });
   useEffect(() => { statusListener.current?.(status); }, [status]);
+
+  const fallbackListener = useRef(onFallback);
+  useEffect(() => { fallbackListener.current = onFallback; });
+  useEffect(() => { fallbackListener.current?.(!!sceneError); }, [sceneError]);
 
   const hoverListener = useRef(onHoverChange);
   useEffect(() => { hoverListener.current = onHoverChange; });
@@ -146,7 +169,10 @@ const DoorGalleryScene = forwardRef<DoorGalleryHandle, DoorGalleryProps & { idsK
       if (!mounted.current || token !== generation.current) return;
       busyRef.current = false;
       setStatus('ready');
-    }, () => undefined);
+    }, () => {
+      // The drawing was taken away on the way out: whoever was walking stands in the hall, and its doors open.
+      if (mounted.current && token === generation.current) reset();
+    });
   }, [resetKey, reset, exitFrom, sceneError]);
   function hover(id: DoorId | null) { if (!busy) { setHovered(id); engine.current?.hover(id); } }
   function close() { const id = selected; reset(); if (id) requestAnimationFrame(() => { if (mounted.current) labels.current.get(id)?.focus({ preventScroll: true }); }); }

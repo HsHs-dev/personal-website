@@ -1,0 +1,40 @@
+# Every push and pull request: lint, types (the server's too), the tests, the API in Cloudflare's local
+# runtime, and the whole build. The browser suite takes far longer and is started by hand ("Browsers").
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the run before it pointless.
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:api
+      - run: npm run build
+
+      # The build writes a few files that are kept in the project as well (the CV's sheet, the stamps' list,
+      # the hall's first paint). A difference means one was forgotten when its source changed.
+      - name: What the build writes is up to date
+        run: |
+          git diff --exit-code || { echo "::error::The build changed the files above. Run npm run build and commit them."; exit 1; }

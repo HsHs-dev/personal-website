@@ -28,35 +28,43 @@ jobs:
   add:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      # Optional: a free Google Books API key, as a repository secret, so Google always answers.
-      GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      # (Installed packages run code of their own. The key that can push is kept out of their way: only the last
+      # step has it.)
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Anything to add?
         id: list
         run: |
           if grep -qvE '^\s*(#|$)' content/books-to-add.txt 2>/dev/null || grep -qvE '^\s*(#|$)' content/covers-to-set.txt 2>/dev/null || [ "${{ inputs.covers }}" = "true" ]; then echo "books=yes" >> "$GITHUB_OUTPUT"; else echo "The list is empty: nothing to add." >> "$GITHUB_STEP_SUMMARY"; fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         if: steps.list.outputs.books == 'yes'
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - if: steps.list.outputs.books == 'yes'
         run: npm ci
 
       - name: Look the books up and shelve them
         if: steps.list.outputs.books == 'yes'
+        env:
+          # Optional: a free Google Books API key, as a repository secret, so Google always answers.
+          GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
         run: |
           if grep -qvE '^\s*(#|$)' content/books-to-add.txt; then npm run books -- content/books-to-add.txt; fi
 
       - name: Set the covers listed in content/covers-to-set.txt
         if: steps.list.outputs.books == 'yes'
+        env:
+          GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
         run: |
           if grep -qvE '^\s*(#|$)' content/covers-to-set.txt 2>/dev/null; then npm run books -- --set-covers content/covers-to-set.txt; fi
 
       - name: Look again for covers
         if: steps.list.outputs.books == 'yes' && inputs.covers
+        env:
+          GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
         run: npm run books -- --covers
 
       - name: Check the site still builds and its tests pass
@@ -67,6 +75,8 @@ jobs:
 
       - name: Publish
         if: steps.list.outputs.books == 'yes'
+        env:
+          TOKEN: ${{ github.token }}
         run: |
           added=$(git ls-files --others --exclude-standard content/books | wc -l)
           git config user.name "hshs-dev"
@@ -75,5 +85,6 @@ jobs:
           if git diff --cached --quiet; then echo "Nothing changed." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
           if [ "$added" -gt 0 ]; then message="Library: add $added books"; else message="Library: covers for books that had plain ones"; fi
           git commit -m "$message"
-          git pull --rebase origin main
+          git remote set-url origin "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          git pull --rebase --autostash origin main
           git push origin HEAD:main

@@ -8,19 +8,24 @@ const filters: [Filter, string, (p: AdminPage) => boolean][] = [['all', 'In the 
 const reasons: Record<string, string> = { unkind: 'hateful or unkind', sexual: 'sexual or violent', private: 'private details', spam: 'spam', other: 'something else' };
 
 /** The guest book's pages, as they are now, with everything that can be done to one under it. */
-export function GuestPages({ pages, reports, act, say }: { pages: AdminPage[]; reports: Report[]; act: (path: string, body: unknown) => Promise<boolean>; say: Say }) {
+export function GuestPages({ pages, total, more, reports, act, say }: { pages: AdminPage[]; total: number; more: () => void; reports: Report[]; act: (path: string, body: unknown) => Promise<boolean>; say: Say }) {
   const [filter, setFilter] = useState<Filter>(() => (pages.some(filters[1][2]) ? 'reported' : 'all'));
   const [noting, setNoting] = useState<string | null>(null);
   const shown = pages.filter(filters.find(([id]) => id === filter)![2]);
-  /** Every one of these can be taken back by its opposite. */
+  // (Those that wait for a decision are always among the pages read; of the others there may be more.)
+  const older = pages.length < total;
+  /**
+   * Every one of these can be taken back by its opposite; except calling a page fine that was never hidden, and
+   * hiding or showing one that was reported (showing it calls it fine, and its reports are gone).
+   */
   const change = async (p: AdminPage, action: string, words: string, back: string) => {
-    if (await act('pages/' + p.id, { action })) say(words, () => void act('pages/' + p.id, { action: back }));
+    if (await act('pages/' + p.id, { action })) say(words, (action === 'show' && !p.hidden) || (p.reports > 0 && ['show', 'hide'].includes(action)) ? undefined : () => void act('pages/' + p.id, { action: back }));
   };
   if (!pages.length) return <p className="desk-empty">Nobody has signed the guest book yet.</p>;
   return (
     <div className="book">
       <div className="desk-filters" role="group" aria-label="Which pages">
-        {filters.map(([id, name, keep]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{name} <span>{pages.filter(keep).length}</span></button>)}
+        {filters.map(([id, name, keep]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{name} <span>{pages.filter(keep).length}{older && (id === 'all' || id === 'deleted') && '+'}</span></button>)}
       </div>
       {!shown.length && <p className="desk-empty">{filter === 'reported' ? 'Nothing reported. All good.' : 'None here.'}</p>}
       <ul>
@@ -50,6 +55,7 @@ export function GuestPages({ pages, reports, act, say }: { pages: AdminPage[]; r
           </li>
         ))}
       </ul>
+      {older && <div className="book-do"><button type="button" onClick={more}>Show older pages</button></div>}
     </div>
   );
 }

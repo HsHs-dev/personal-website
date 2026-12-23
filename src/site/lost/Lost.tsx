@@ -20,13 +20,18 @@ function distance(a: string, b: string) {
   return row[b.length];
 }
 
+/** The address as it reads; one that is no proper text (a stray %) as it was typed. */
+function readable(path: string) {
+  try { return decodeURIComponent(path); } catch { return path; }
+}
+
 /**
  * The pages someone most likely meant: those whose address is a few letters away from the one they
  * typed (a slipped letter, an old name), the closest first; or, failing that, pages whose address
  * holds the last word they typed.
  */
 function suggestions(path: string) {
-  const asked = decodeURIComponent(path).toLowerCase().replace(/\/+$/, '');
+  const asked = readable(path).toLowerCase().replace(/\/+$/, '');
   if (!asked || asked === '/404') return [];
   const last = asked.split('/').pop() ?? '';
   const scored = entries
@@ -73,7 +78,7 @@ export function Lost() {
         <p className="lost-chalk">No room here.</p>
         <h1 tabIndex={-1}>This door was never built</h1>
         <p className="lost-lead">
-          {path && path !== '/404' ? <>You knocked on <code dir="ltr">{decodeURIComponent(path)}</code>, but nothing’s behind it. </> : 'Nothing’s behind this one. '}
+          {path && path !== '/404' ? <>You knocked on <code dir="ltr">{readable(path)}</code>, but nothing’s behind it. </> : 'Nothing’s behind this one. '}
           The link may be old, or a letter slipped.
         </p>
 

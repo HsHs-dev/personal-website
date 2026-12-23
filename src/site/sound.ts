@@ -8,7 +8,8 @@
  * Few sounds, each a real recording of something that makes sense for what was touched (after Josh
  * Comeau's approach: quiet, sparing, never the identical sample twice). Credited on the colophon page:
  * - Keys and switches: Josh Comeau's Button Sounds (MIT), multisampled recordings of real keyboards,
- *   game controllers and switches, played on press and on release. https://buttons.joshwcomeau.com
+ *   game controllers and switches, played on press and on release (saved smaller here, at a variable bit
+ *   rate: ffmpeg -c:a libmp3lame -q:a 2). https://buttons.joshwcomeau.com
  * - Door handles, hinges and creaks, and the rug: Kenney's RPG Audio pack (CC0).
  * - Breeze: "Wind in the Trees" by Joseph Sardin, BigSoundBank (CC0).
  * - The contact page (air, paper, brass, bells): SFX Kit by Wyzowl (CC0), cut together by
@@ -41,6 +42,13 @@ let buttons: Promise<Buttons> | null = null;
 function buttonSounds() {
   buttons ??= import('button-sounds').then((module) => { module.setPath('/audio/buttons/'); return module; });
   return buttons;
+}
+/** Whether the visitor has touched the page: before that, nothing is played or fetched. */
+let touched = false;
+/** Get physical sounds ready before they are played. Before the first touch, or while muted, nothing is fetched. */
+export function warmPress(...names: Press[]) {
+  if (muted || !touched) return;
+  void start().then(() => buttonSounds()).then((module) => { if (!muted) names.forEach((name) => module.load(name)); }).catch(() => undefined);
 }
 
 const { sprite: letterboxSprite, version: letterboxVersion } = letterboxMap;
@@ -99,10 +107,21 @@ export function setMuted(value: boolean) {
   muted = value;
   try { localStorage.setItem(muteKey, value ? '1' : '0'); } catch { /* The choice still holds for this visit. */ }
   listeners.forEach((listener) => listener(value));
-  if (!lib) { if (!value) void start(); return; }
+  if (!value) { void start(); warmPress('hi75-soft'); }
+  if (!lib) return;
   rampMaster(value ? 0 : 1);
   if (value) { ambience?.stop(); ambience = null; }
-  else if (ambienceWanted) ambience ??= startAmbience(ambienceWanted);
+  else begin();
+}
+
+/** What waited for sound begins: the room's ambience, and what it wanted ready. Not while muted. */
+function begin() {
+  if (muted || !lib) return;
+  if (ambienceWanted) ambience ??= startAmbience(ambienceWanted);
+  pending.forEach(cue);
+  pending.clear();
+  waitingForSound.forEach((load) => load());
+  waitingForSound.clear();
 }
 
 /** Load Howler and unlock audio. Safe to call repeatedly; only the first call does work. */
@@ -124,11 +143,8 @@ function start(): Promise<HowlerModule | null> {
       if (document.hidden) hush = window.setTimeout(() => { if (document.hidden) rampMaster(0, 0.2); }, 450);
       else rampMaster(1, 1.2);
     });
-    if (ambienceWanted) ambience ??= startAmbience(ambienceWanted);
-    pending.forEach(cue);
-    pending.clear();
-    waitingForSound.forEach((load) => load());
-    waitingForSound.clear();
+    // (Sound may have been turned off while this was on its way.)
+    begin();
     return module;
   }).catch(() => null);
   return loading;
@@ -176,16 +192,19 @@ function hallAmbience(night: boolean) {
   const later = (ms: number, fn: () => void) => { const t = window.setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
   const between = (a: number, b: number) => a + Math.random() * (b - a);
   let stopped = false;
+  // Everything that is playing now, each at its own volume.
+  const playing = new Map<number, HowlType>();
+  const sound = (howl: HowlType) => { const id = howl.play(); playing.set(id, howl); howl.once('end', () => playing.delete(id), id); return id; };
 
   // The breeze loops by crossfading two copies, so the seam never shows (and no codec gap can click).
   const breeze = new Howl({ src: sources('breeze'), volume: 0 });
   const BREEZE = night ? 0.05 : 0.07, XFADE = 7000;
   function layer() {
     if (stopped) return;
-    const id = breeze.play();
+    const id = sound(breeze);
     breeze.fade(0, BREEZE, XFADE, id);
     const length = (breeze.duration() || 90) * 1000;
-    later(length - XFADE - 1500, () => { breeze.fade(BREEZE, 0, XFADE, id); later(XFADE + 200, () => breeze.stop(id)); layer(); });
+    later(length - XFADE - 1500, () => { breeze.fade(BREEZE, 0, XFADE, id); later(XFADE + 200, () => { breeze.stop(id); playing.delete(id); }); layer(); });
   }
   if (breeze.state() === 'loaded') layer(); else breeze.once('load', layer);
 
@@ -198,7 +217,7 @@ function hallAmbience(night: boolean) {
     let pick = Math.floor(Math.random() * birds.length);
     if (pick === last) pick = (pick + 1) % birds.length;
     last = pick;
-    const id = birds[pick].play();
+    const id = sound(birds[pick]);
     // Birds are out past the window, which is on the left.
     birds[pick].stereo(between(-0.7, -0.15), id);
     birds[pick].rate(between(0.97, 1.03), id);
@@ -210,11 +229,9 @@ function hallAmbience(night: boolean) {
     stop() {
       stopped = true;
       timers.forEach((t) => clearTimeout(t));
-      for (const howl of [breeze, ...birds]) {
-        // Let everything fade out over a breath, then free it.
-        howl.fade(howl.volume() as number, 0, 900);
-        window.setTimeout(() => howl.unload(), 1000);
-      }
+      // Let everything fade out over a breath, from where it is, then free it.
+      playing.forEach((howl, id) => howl.fade(howl.volume(id) as number, 0, 900, id));
+      for (const howl of [breeze, ...birds]) window.setTimeout(() => howl.unload(), 1000);
     },
   };
 }
@@ -340,7 +357,7 @@ export function installSoundListeners() {
     const ctx = (lib ?? prewarmed)?.Howler.ctx;
     if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => undefined);
   };
-  const unlock = () => { wake(); void start(); };
+  const unlock = () => { touched = true; wake(); void start(); };
   const gestures = ['pointerdown', 'keydown', 'touchend', 'click'] as const;
   let held: { element: Element; name: Press } | null = null;
   const pressable = (target: EventTarget | null) => {
@@ -352,8 +369,12 @@ export function installSoundListeners() {
     if (event.button !== 0) return;
     held = pressable(event.target);
     if (held) pressSound(held.name, 'press');
+    // Nothing hovers over a touch screen, so there a touch gets the sounds of all the page's buttons ready.
+    if (event.pointerType === 'touch') warmPress(...[...document.querySelectorAll('[data-press]')].flatMap((element) => pressable(element)?.name ?? []));
   };
   const up = () => { if (held) { pressSound(held.name, 'release'); held = null; } };
+  // A control's own sound is fetched when the pointer or the keyboard reaches it, before it is pressed.
+  const reach = (event: Event) => { const found = pressable(event.target); if (found) warmPress(found.name); };
   const keyDown = (event: KeyboardEvent) => {
     if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
     held = pressable(event.target);
@@ -364,8 +385,8 @@ export function installSoundListeners() {
     const cue = (event.target as Element | null)?.closest('[data-sound]')?.getAttribute('data-sound');
     if (cue && cue in cueFiles) play(cue as Cue);
   };
-  // Warm the keys up front once audio is allowed, so the first press is never late.
-  const warm = () => { void start().then(() => buttonSounds()).then((m) => { m.load('hi75-soft'); m.load('low-thumps'); m.load('guitar-toggle-on'); m.load('guitar-toggle-off'); }).catch(() => undefined); };
+  // Nearly every button sounds like this key: ready as soon as audio is allowed, so the first press is never late.
+  const warm = () => { void start(); warmPress('hi75-soft'); };
   // Setting up the browser's audio engine can take a quarter of a second on some computers (Windows
   // especially), and doing it on the first click froze whatever that click started (a door opening, the
   // clock). So once the page is idle, Howler is fetched and the engine set up, still silent and suspended:
@@ -386,6 +407,8 @@ export function installSoundListeners() {
   // kind of gesture keeps waking it until it runs.
   gestures.forEach((type) => window.addEventListener(type, wake, { capture: true }));
   window.addEventListener('pointerdown', warm, { capture: true, once: true });
+  document.addEventListener('pointerover', reach, { capture: true });
+  document.addEventListener('focusin', reach, { capture: true });
   document.addEventListener('pointerdown', down, { capture: true });
   document.addEventListener('pointerup', up, { capture: true });
   document.addEventListener('pointercancel', up, { capture: true });
@@ -398,6 +421,8 @@ export function installSoundListeners() {
     window.removeEventListener('keydown', unlock, { capture: true });
     gestures.forEach((type) => window.removeEventListener(type, wake, { capture: true }));
     window.removeEventListener('pointerdown', warm, { capture: true });
+    document.removeEventListener('pointerover', reach, { capture: true });
+    document.removeEventListener('focusin', reach, { capture: true });
     document.removeEventListener('pointerdown', down, { capture: true });
     document.removeEventListener('pointerup', up, { capture: true });
     document.removeEventListener('pointercancel', up, { capture: true });

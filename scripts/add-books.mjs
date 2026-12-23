@@ -8,7 +8,7 @@
 //
 // The shelf on a line wins over the one given to the command (want, if neither). A line without an
 // author is shelved with "Unknown". Blank lines and lines starting with # are skipped. Books already on
-// the shelves (the same title, or the same line twice) are skipped. Each book is added exactly as
+// the shelves (the same title, or the same line twice) are skipped, and the summary says which. Each book is added exactly as
 // `npm run book` would add it by title: the catalogues are searched for its cover and page count, and a
 // book with no cover found stands on the shelf with a plain one. One book that fails does not stop the
 // others; the summary at the end says what happened to each, and the lines that failed are kept in the
@@ -17,7 +17,7 @@ import { spawn } from 'node:child_process';
 import { readFile, readdir, writeFile, appendFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fold, mainTitle } from './book-lookup.mjs';
+import { fold, mainTitle, sameBook } from './book-lookup.mjs';
 
 const shelfWords = ['read', 'reading', 'want'];
 const contentScript = fileURLToPath(new URL('./content.mjs', import.meta.url));
@@ -88,11 +88,11 @@ if (!listFile || !shelfWords.includes(defaultShelf)) {
 
 const text = await readFile(listFile, 'utf8');
 const lines = text.split(/\r?\n/);
-const known = new Set();
+const known = [];
 for (const name of await readdir('content/books')) {
   if (!name.endsWith('.json')) continue;
   const book = JSON.parse(await readFile(join('content/books', name), 'utf8'));
-  known.add(fold(mainTitle(book.title)));
+  known.push(book);
 }
 
 /** One line of the list, as a book (or nothing, for blank lines and comments). */
@@ -111,7 +111,7 @@ function parse(line) {
 /** Adds one book, as `npm run book` would, and says how it went. */
 function add({ title, author, group, shelf }) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [...process.execArgv, contentScript, 'book', title, author, shelf, group], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [...process.execArgv, contentScript, 'book', title, '--author', author, '--shelf', shelf, '--group', group], { stdio: ['ignore', 'pipe', 'pipe'] });
     let output = '';
     child.stdout.on('data', (chunk) => { output += chunk; });
     child.stderr.on('data', (chunk) => { output += chunk; });
@@ -126,28 +126,30 @@ function add({ title, author, group, shelf }) {
 
 const jobs = [];
 const kept = [];
+const skipped = [];
 for (const line of lines) {
   const book = parse(line);
   if (!book) {
     kept.push(line);
     continue;
   }
-  const key = fold(mainTitle(book.title));
-  if (known.has(key)) {
+  const there = known.find((other) => sameBook(other, book));
+  if (there) {
+    skipped.push({ book, there });
     console.log('Skipped (already on the shelves): ' + book.title);
     continue;
   }
-  known.add(key);
+  known.push(book);
   jobs.push({ line, book });
 }
 
-// A few at a time: the catalogues answer slowly, and politely.
+// A few at a time: the catalogues answer slowly, and politely. Books that share a main title go one after
+// the other, since the second takes its address from what the first left.
 const results = new Array(jobs.length);
-let next = 0;
+const rows = Map.groupBy(jobs.keys(), (at) => fold(mainTitle(jobs[at].book.title))).values();
 await Promise.all(
   Array.from({ length: Math.min(4, jobs.length) }, async () => {
-    while (next < jobs.length) {
-      const at = next++;
+    for (const row of rows) for (const at of row) {
       results[at] = await add(jobs[at].book);
       const { ok, output, plain } = results[at];
       console.log((ok ? 'Added: ' : 'FAILED: ') + jobs[at].book.title + (ok ? (plain ? ' (plain cover)' : '') : '\n  ' + output.split('\n').pop()));
@@ -172,6 +174,7 @@ await writeFile(listFile, [...kept, ...failed.map(({ line }) => line)].join('\n'
 const summary = [
   `Added ${added.length} book${added.length === 1 ? '' : 's'}` + (plain.length ? `, ${plain.length} with a plain cover (none found in the catalogues)` : '') + '.',
   ...(plain.length ? ['', 'Plain covers (give each a picture with "Change a book\'s cover"):', ...plain.map(({ book }) => '- ' + book.title)] : []),
+  ...(skipped.length ? ['', 'Skipped, as already on the shelves or twice in the list (if one is another book, list it again with what tells them apart in its title, such as "Selected Poems: Philip Larkin"):', ...skipped.map(({ book, there }) => `- ${book.title}: there is “${there.title}” by ${there.author}`)] : []),
   ...(failed.length ? ['', 'Not added (still in the list):', ...failed.map(({ book }, at) => '- ' + book.title + ': ' + results[jobs.indexOf(failed[at])].output.split('\n').pop())] : []),
 ].join('\n');
 console.log('\n' + summary);

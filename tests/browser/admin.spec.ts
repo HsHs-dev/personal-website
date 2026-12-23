@@ -1,15 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 
 /** The back office with a made-up server behind it, which remembers what it is told. */
-async function open(page: Page, { canSend = false, signedIn = true, hash = '' } = {}) {
+async function open(page: Page, { canSend = false, signedIn = true, hash = '', reports = 0, others = 0 } = {}) {
   const now = Date.now();
   let inside = signedIn;
   const letters = [
     { id: 'aaa', name: 'Leila Osman', email: 'leila@example.com', message: 'How did you make the light?', stamp: '', country: 'SD', created: now - 60_000, mailed: 1, seen: null as number | null, answered: null as number | null, answer: null as string | null },
     { id: 'bbb', name: 'Omar', email: null, message: 'No reply needed.', stamp: '', country: null, created: now - 86_400_000, mailed: 0, seen: now, answered: null, answer: null },
   ];
-  const pages = [{ id: 'page01', number: 7, name: 'Sam', created: now, reply: null, hidden: false, deleted: null as number | null, reports: 0, country: null }];
+  const pages = [{ id: 'page01', number: 7, name: 'Sam', created: now, reply: null, hidden: false, deleted: null as number | null, reports, country: null }];
+  const older: typeof pages = Array.from({ length: others }, (_, i) => ({ ...pages[0], id: 'old' + i, number: others - i, name: `Older guest ${others - i}`, reports: 0 }));
   const told: { path: string; body: Record<string, unknown> }[] = [];
   await page.route('**/api/guestbook/admin/**', async (r) => {
     const path = new URL(r.request().url()).pathname.replace('/api/guestbook/admin/', '');
@@ -17,17 +18,17 @@ async function open(page: Page, { canSend = false, signedIn = true, hash = '' } 
       const body = r.request().postDataJSON() as Record<string, unknown>;
       told.push({ path, body });
       if (path === 'login') { inside = body.password === 'right'; return r.fulfill(inside ? { json: { ok: true } } : { status: 403, json: { error: 'Wrong password' } }); }
-      const letter = letters.find((l) => path === 'messages/' + l.id), guest = pages.find((p) => path === 'pages/' + p.id);
+      const letter = letters.find((l) => path === 'messages/' + l.id), guest = [...pages, ...older].find((p) => path === 'pages/' + p.id);
       if (letter && body.action === 'seen') letter.seen = now;
       if (letter && body.action === 'answer') { letter.answered = now; letter.answer = body.text as string; }
       if (letter && body.action === 'delete') letters.splice(letters.indexOf(letter), 1);
       if (guest && body.action === 'hide') guest.hidden = true;
-      if (guest && body.action === 'show') guest.hidden = false;
+      if (guest && body.action === 'show') { guest.hidden = false; guest.reports = 0; }
       return r.fulfill({ json: { ok: true } });
     }
     if (!inside) return r.fulfill({ status: 401, json: { error: 'Sign in first' } });
     if (path === 'messages') return r.fulfill({ json: { messages: letters, canSend } });
-    if (path === 'pages') return r.fulfill({ json: { pages, reports: [] } });
+    if (path === 'pages') { const all = [...pages, ...older]; return r.fulfill({ json: { pages: all.slice(0, Number(new URL(r.request().url()).searchParams.get('limit') ?? 200)), total: all.length, reports: [] } }); }
     if (path === 'log') return r.fulfill({ json: { log: [{ id: 2, at: now, actor: 'reports', action: 'hide', page: 'x', detail: null, name: 'Mallory' }, { id: 1, at: now, actor: 'hassan', action: 'letter:answer', page: 'y', detail: 'Ada', name: null }] } });
     return r.fulfill({ status: 404, json: {} });
   });
@@ -93,4 +94,81 @@ test('a guest’s page is hidden, and the hiding undone; the history is told in 
   await page.getByRole('button', { name: 'History' }).click();
   await expect(page.getByText('Mallory’s page was hidden by itself: three people reported it')).toBeVisible();
   await expect(page.getByText('You answered Ada’s letter')).toBeVisible();
+});
+
+test('hiding a reported page offers no Undo, which would throw its reports away', async ({ page }) => {
+  await open(page, { hash: '#guestbook', reports: 2 });
+  await page.getByRole('button', { name: 'Hide', exact: true }).click();
+  await expect(page.getByText('Sam’s page is hidden')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+  // Nor does putting it back: its reports are gone, and hiding it again would not bring them.
+  await page.getByRole('button', { name: 'Put it back' }).click();
+  await expect(page.getByText('Sam’s page is in the book')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+});
+
+test('when the guest pages cannot be read, the letters and the history still can', async ({ page }) => {
+  await open(page);
+  await page.route('**/api/guestbook/admin/pages', (r) => r.fulfill({ status: 500, json: { error: 'No' } }));
+  await page.reload();
+  await expect(page.getByRole('button', { name: /Leila Osman/ })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('The guest book didn’t load');
+  // An unread book is not an empty one.
+  await page.getByRole('button', { name: 'Guest book' }).click();
+  await expect(page.locator('.desk-empty')).toHaveCount(0);
+  await page.getByRole('button', { name: 'History' }).click();
+  await expect(page.getByText('You answered Ada’s letter')).toBeVisible();
+  await page.unroute('**/api/guestbook/admin/pages');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Guest book' }).click();
+  await expect(page.getByRole('heading', { name: 'Sam' })).toBeVisible();
+});
+
+test('what was read before stays on the desk when it cannot be read again', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Guest book' }).click();
+  await expect(page.getByRole('heading', { name: 'Sam' })).toBeVisible();
+  await page.route('**/api/guestbook/admin/pages', (r) => r.fulfill({ status: 500, json: { error: 'No' } }));
+  // Opening a letter marks it as seen, and the desk is read again.
+  await page.getByRole('button', { name: 'Letters' }).click();
+  await page.getByRole('button', { name: /Leila Osman/ }).click();
+  await expect(page.getByRole('alert')).toContainText('The guest book didn’t load');
+  await page.getByRole('button', { name: 'Guest book' }).click();
+  await expect(page.getByRole('heading', { name: 'Sam' })).toBeVisible();
+});
+
+test('calling a reported page fine offers no Undo that would hide it', async ({ page }) => {
+  const told = await open(page, { hash: '#guestbook', reports: 1 });
+  await page.getByRole('button', { name: 'It’s fine' }).click();
+  await expect(page.getByText('Sam’s page is in the book')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+  expect(told.map((t) => t.body.action)).toEqual(['show']);
+});
+
+test('signed in, but nothing loads: it says so, and can be tried again', async ({ page }) => {
+  await open(page, { signedIn: false });
+  await expect(page.getByLabel('Password')).toBeVisible();
+  const down = (r: Route) => (r.request().method() === 'POST' ? r.fallback() : r.fulfill({ status: 500, json: { error: 'The post is stuck' } }));
+  await page.route('**/api/guestbook/admin/**', down);
+  await page.getByLabel('Password').fill('right');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('alert')).toContainText('The post is stuck');
+  await expect(page.getByRole('button', { name: 'Checking…' })).toHaveCount(0);
+  await page.unroute('**/api/guestbook/admin/**', down);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('button', { name: /Leila Osman/ })).toBeVisible();
+});
+
+test('a guest book longer than one reading is read further', async ({ page }) => {
+  await open(page, { hash: '#guestbook', others: 230 });
+  await expect(page.locator('.book li')).toHaveCount(200);
+  await expect(page.getByRole('button', { name: /^In the book/ })).toHaveText('In the book 200+');
+  await page.getByRole('button', { name: 'Show older pages' }).click();
+  await expect(page.locator('.book li')).toHaveCount(231);
+  await expect(page.getByRole('button', { name: 'Show older pages' })).toHaveCount(0);
+  // Still all there after something is done to one of them.
+  await page.getByRole('button', { name: 'Hide', exact: true }).last().click();
+  await expect(page.locator('.book li')).toHaveCount(230);
+  await expect(page.getByRole('button', { name: /^In the book/ })).toHaveText('In the book 230');
 });

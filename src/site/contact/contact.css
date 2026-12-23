@@ -237,7 +237,7 @@
 @media (hover: hover) { .calling-card:hover { rotate: -1deg; } .calling-card button:hover { color: #23479a; text-decoration: underline; text-underline-offset: 4px; } }
 
 .bells {
-  position: relative; grid-column: 2; display: grid; gap: 8px; margin: 0; padding: 28px 20px; border-radius: 12px; list-style: none; background: linear-gradient(168deg, #f3dc9b 0, #d4ae5a 30%, #b98d3a 66%, #dcb969 100%);
+  position: relative; grid-column: 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 28px 20px; border-radius: 12px; list-style: none; background: linear-gradient(168deg, #f3dc9b 0, #d4ae5a 30%, #b98d3a 66%, #dcb969 100%);
   box-shadow: inset 0 1px 0 rgb(255 250 225 / 0.85), inset 0 -2px 2px rgb(96 62 12 / 0.45), 0 1px 0 rgb(60 40 10 / 0.6), 0 5px 10px rgb(15 35 60 / 0.4);
 }
 .bells::before, .bells::after { content: ""; position: absolute; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: linear-gradient(48deg, transparent 43%, #6f4d14 43% 57%, transparent 57%), radial-gradient(circle at 35% 30%, #f8e6b2, #a57c2e); box-shadow: 0 1px 1px rgb(70 44 8 / 0.6); }

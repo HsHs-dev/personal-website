@@ -3,7 +3,10 @@ export type AdminPage = { id: string; number: number; name: string; created: num
 export type Report = { page: string; reason: string; created: number };
 export type Letter = { id: string; name: string; email: string | null; message: string; stamp: string; country: string | null; created: number; mailed: number; seen: number | null; answered: number | null; answer: string | null };
 export type LogEntry = { id: number; at: number; actor: string; action: string; page: string; detail: string | null; name: string | null };
-export type Desk = { letters: Letter[]; canSend: boolean; pages: AdminPage[]; reports: Report[]; log: LogEntry[] };
+/** What could not be read is null (not empty), and `unread` names it. */
+export type Desk = { letters: Letter[] | null; canSend: boolean; pages: AdminPage[] | null; total: number; reports: Report[]; log: LogEntry[] | null; unread: string[] };
+/** How many guest pages are read at a time. */
+export const PAGES = 200;
 
 export async function ask<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch('/api/guestbook/admin/' + path, body === undefined ? undefined : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -11,10 +14,26 @@ export async function ask<T>(path: string, body?: unknown): Promise<T> {
   if (!res.ok) throw Object.assign(new Error(answer.error ?? 'The back office isn’t answering right now'), { status: res.status });
   return answer as T;
 }
-export async function readDesk(): Promise<Desk> {
-  const [post, book, history] = await Promise.all([ask<{ messages: Letter[]; canSend: boolean }>('messages'), ask<{ pages: AdminPage[]; reports: Report[] }>('pages'), ask<{ log: LogEntry[] }>('log')]);
-  return { letters: post.messages, canSend: post.canSend, pages: book.pages, reports: book.reports, log: history.log };
+export async function readDesk(pages = PAGES): Promise<Desk> {
+  const all = await Promise.allSettled([ask<{ messages: Letter[]; canSend: boolean }>('messages'), ask<{ pages: AdminPage[]; total: number; reports: Report[] }>('pages' + (pages > PAGES ? '?limit=' + pages : '')), ask<{ log: LogEntry[] }>('log')]);
+  const failures = all.flatMap((part) => (part.status === 'rejected' ? [part.reason as Error & { status?: number }] : []));
+  // Signed out, or nothing at all: that is not a desk.
+  const signedOut = failures.find((e) => e.status === 401);
+  if (signedOut || failures.length === all.length) throw signedOut ?? failures[0];
+  const [post, book, history] = all.map((part) => (part.status === 'fulfilled' ? part.value : null)) as [{ messages: Letter[]; canSend: boolean } | null, { pages: AdminPage[]; total: number; reports: Report[] } | null, { log: LogEntry[] } | null];
+  return {
+    letters: post?.messages ?? null, canSend: post?.canSend ?? false, pages: book?.pages ?? null, total: book?.total ?? 0, reports: book?.reports ?? [], log: history?.log ?? null,
+    unread: [!post && 'The post', !book && 'The guest book', !history && 'The history'].filter((name) => name !== false),
+  };
 }
+
+/** The desk read again: a part that could not be read this time stays as it was last read. */
+export const merge = (was: Desk | null, now: Desk): Desk => ({
+  ...now,
+  ...(!now.letters && was && { letters: was.letters, canSend: was.canSend }),
+  ...(!now.pages && was && { pages: was.pages, total: was.total, reports: was.reports }),
+  ...(!now.log && was && { log: was.log }),
+});
 
 const relative = new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' });
 /** "5 minutes ago", "yesterday"; the date itself after a week. */

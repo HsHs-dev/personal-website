@@ -37,7 +37,6 @@ export default function Viewer({ id, replay: startReplay, onClose }: { id: strin
   const [time, setTime] = useState(startReplay ? 0 : Infinity);
   const [playing, setPlaying] = useState(startReplay);
   const [speed, setSpeed] = useState(1);
-  const closeButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let alive = true;
@@ -150,10 +149,10 @@ export default function Viewer({ id, replay: startReplay, onClose }: { id: strin
   const onPointerUp = (event: React.PointerEvent) => { pointers.current.delete(event.pointerId); if (pointers.current.size < 2) pinch.current = null; };
 
   useEffect(() => {
-    closeButton.current?.focus();
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
-      if (event.key === ' ' && replayed) { event.preventDefault(); if (time === Infinity) setTime(0); setPlaying((p) => !p); }
+      // Space is the replay's, but on a button it presses the button.
+      if (event.key === ' ' && replayed && !(event.target as Element | null)?.closest?.('button')) { event.preventDefault(); if (time === Infinity) setTime(0); setPlaying((p) => !p); }
       if (event.key === '+' || event.key === '=') { const r = box.current!.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); }
       if (event.key === '-') { const r = box.current!.getBoundingClientRect(); zoomAt(0.8, r.width / 2, r.height / 2); }
       if (event.key === '0') fit();
@@ -169,7 +168,8 @@ export default function Viewer({ id, replay: startReplay, onClose }: { id: strin
     const d = dialog.current!;
     const trigger = document.activeElement as HTMLElement | null;
     d.showModal();
-    closeButton.current?.focus();
+    // The page itself, not its first button (the close button), which Space would press.
+    d.focus();
     return () => { if (d.open) d.close(); trigger?.focus(); };
   }, []);
 
@@ -177,13 +177,13 @@ export default function Viewer({ id, replay: startReplay, onClose }: { id: strin
   const centre = () => { const r = box.current!.getBoundingClientRect(); return [r.width / 2, r.height / 2] as const; };
 
   return (
-    <dialog ref={dialog} className="gb-viewer" onCancel={(event) => event.preventDefault()} aria-label={page ? wasHere(page.name) : 'A page of the guest book'} data-dark={dark || undefined} style={{ background: page ? paperLook[page.doc.paper].background : undefined }}>
+    <dialog ref={dialog} tabIndex={-1} className="gb-viewer" onCancel={(event) => event.preventDefault()} aria-label={page ? wasHere(page.name) : 'A page of the guest book'} data-dark={dark || undefined} style={{ background: page ? paperLook[page.doc.paper].background : undefined }}>
       <header className="gb-viewer-bar">
         <div>
           <h2 className="gb-hand" dir="auto">{page ? wasHere(page.name) : error ?? 'Opening the page…'}</h2>
           {page && <p>Guest {guestNumber(page.number)} · {longDay(page.created)}</p>}
         </div>
-        <button ref={closeButton} type="button" className="gb-viewer-close" onClick={onClose} aria-label="Close the page">✕</button>
+        <button type="button" className="gb-viewer-close" onClick={onClose} aria-label="Close the page">✕</button>
       </header>
       <div className="gb-viewer-canvas" ref={box} onWheel={onWheel} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
         <canvas ref={paperCanvas} aria-hidden="true" />

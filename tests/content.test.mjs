@@ -4,6 +4,16 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { sameBook } from '../scripts/book-lookup.mjs';
+
+/** An empty project to add things to, gone after the test. */
+async function shelves(t) {
+  const cwd = await mkdtemp(join(tmpdir(), 'hds-content-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  for (const folder of ['content/books', 'content/garden', 'public/covers']) await mkdir(join(cwd, folder), { recursive: true });
+  return cwd;
+}
 
 test('authoring books and garden notes uses independent files', async (t) => {
   const cwd = await mkdtemp(join(tmpdir(), 'hds-content-'));
@@ -52,7 +62,7 @@ test('a book added by ISBN gets its title, author, pages, shelf, the sharpest co
   for (const type of ['books', 'projects', 'categories', 'posts'])
     await mkdir(join(cwd, 'content', type), { recursive: true });
   const run = (...args) =>
-    spawnSync(process.execPath, ['--import', resolve('tests/fixtures/fake-catalogue.mjs'), resolve('scripts/content.mjs'), ...args], { cwd, encoding: 'utf8' });
+    spawnSync(process.execPath, ['--import', pathToFileURL(resolve('tests/fixtures/fake-catalogue.mjs')).href, resolve('scripts/content.mjs'), ...args], { cwd, encoding: 'utf8' });
   const sharp = (await import('sharp')).default;
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
@@ -111,7 +121,7 @@ test('a book added by ISBN gets its title, author, pages, shelf, the sharpest co
   // shelves and repeated lines skipped; an Arabic title never takes an English edition's cover.
   const list = join(cwd, 'to-add.txt');
   await writeFile(list, ['# my list', 'Searchable Book — Bea Finder | Science', 'A Catalogued Book — Ada Writer', 'كتاب بلا غلاف — مؤلف ما', 'كتاب عربي — مؤلف | Faith', 'Searchable Book — Bea Finder', ''].join('\n'));
-  const batch = spawnSync(process.execPath, ['--import', resolve('tests/fixtures/fake-catalogue.mjs'), resolve('scripts/add-books.mjs'), list], { cwd, encoding: 'utf8' });
+  const batch = spawnSync(process.execPath, ['--import', pathToFileURL(resolve('tests/fixtures/fake-catalogue.mjs')).href, resolve('scripts/add-books.mjs'), list], { cwd, encoding: 'utf8' });
   assert.equal(batch.status, 0, batch.stderr + batch.stdout);
   assert.match(batch.stdout, /Added 3 books, 1 with a plain cover/);
   const searched = JSON.parse(await readFile(join(cwd, 'content/books/searchable-book.json'), 'utf8'));
@@ -125,4 +135,63 @@ test('a book added by ISBN gets its title, author, pages, shelf, the sharpest co
   assert.equal(await readFile(list, 'utf8'), '# my list\n');
 
   assert.equal(run('check').status, 0);
+});
+
+test('a book added by its title says who wrote it, by name or in order, or is not added', async (t) => {
+  const cwd = await shelves(t), record = async (slug) => { const { author, group, status } = JSON.parse(await readFile(join(cwd, 'content/books', slug + '.json'), 'utf8')); return [author, group, status]; };
+  const run = (...args) => spawnSync(process.execPath, [resolve('scripts/content.mjs'), 'book', ...args], { cwd, encoding: 'utf8', env: { ...process.env, BOOK_OFFLINE: '1' } });
+  // What "Add a book" on GitHub runs when the author is left out: the group is not the author.
+  for (const args of [['A Lonely Title', '--shelf', 'want', '--group', 'General'], ['A Lonely Title', 'want', 'General'], ['A Lonely Title']]) {
+    const refused = run(...args);
+    assert.notEqual(refused.status, 0, args.join(' '));
+    assert.match(refused.stderr, /author/i, args.join(' '));
+  }
+  assert.deepEqual(await readdir(join(cwd, 'content/books')), []);
+  assert.equal(run('A Named Book', '--author', 'Ada Writer', '--shelf', 'reading', '--group', 'Science').status, 0);
+  assert.deepEqual(await record('a-named-book'), ['Ada Writer', 'Science', 'reading']);
+  assert.equal(run('A Placed Book', 'Bea Finder', 'read', 'Fiction').status, 0);
+  assert.deepEqual(await record('a-placed-book'), ['Bea Finder', 'Fiction', 'read']);
+  // A misspelt option is not taken for an author.
+  assert.match(run('Another Book', '--auther', 'Ada Writer').stderr, /--auther/);
+  assert.match(run('Another Book', '--author').stderr, /--author/);
+  assert.match(run('Another Book', '--author', 'Ada Writer', '--shelf', 'lost').stderr, /shelf/i);
+  // An ISBN whose author no catalogue knows takes the one that was given.
+  const byNumber = spawnSync(process.execPath, ['--import', pathToFileURL(resolve('tests/fixtures/fake-catalogue.mjs')).href, resolve('scripts/content.mjs'), 'book', '9780000000026', '--author', 'Ada Writer', '--shelf', 'want'], { cwd, encoding: 'utf8' });
+  assert.equal(byNumber.status, 0, byNumber.stderr);
+  assert.deepEqual(await record('a-book-by-nobody'), ['Ada Writer', 'General', 'want']);
+});
+
+test('one person’s name is one person, however it is written', () => {
+  const same = (one, other) => sameBook({ title: 'A Book', author: one }, { title: 'A Book: Its Subtitle', author: other });
+  for (const [one, other] of [['Frank Herbert', 'F. Herbert'], ['Frank Herbert', 'Herbert, Frank'], ['Robert C. Martin', 'Martin, Robert C.'], ['Herbert', 'Frank Herbert'], ['David Thomas and Andrew Hunt', 'Andrew Hunt, David Thomas'], ['David Thomas & Andrew Hunt', 'Andrew Hunt'], ['Unknown', 'Frank Herbert'], ['مصطفى لطفي المنفلوطي', 'المنفلوطي']]) assert.equal(same(one, other), true, one + ' / ' + other);
+  for (const [one, other] of [['Frank Herbert', 'Brian Herbert'], ['Herbert, Frank', 'Herbert, Brian'], ['Frank Herbert', 'Philip Larkin'], ['David Thomas and Andrew Hunt', 'Dylan Moore, Alan Hunter']]) assert.equal(same(one, other), false, one + ' / ' + other);
+});
+
+test('two books that share a main title are two books, and a list says what it skipped', async (t) => {
+  const cwd = await shelves(t), list = join(cwd, 'to-add.txt');
+  const node = (script, ...args) => spawnSync(process.execPath, ['--import', pathToFileURL(resolve('tests/fixtures/fake-catalogue.mjs')).href, resolve(script), ...args], { cwd, encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
+  const add = (title, author) => spawnSync(process.execPath, [resolve('scripts/content.mjs'), 'book', title, '--author', author], { cwd, encoding: 'utf8', env: { ...process.env, BOOK_OFFLINE: '1' } });
+  assert.equal(add('Dune', 'Frank Herbert').status, 0);
+  await writeFile(list, ['Dune: The Butlerian Jihad — Brian Herbert', 'Dune: a desert story — Frank Herbert', 'dune — F. Herbert', 'Cosmos: Volume One — Ada Writer', 'Cosmos: Volume Two — Ada Writer', 'Cosmos: Volume Two — Ada Writer'].join('\n') + '\n');
+  const batch = node('scripts/add-books.mjs', list);
+  assert.equal(batch.status, 0, batch.stderr + batch.stdout);
+  const titles = await Promise.all((await readdir(join(cwd, 'content/books'))).map(async (name) => JSON.parse(await readFile(join(cwd, 'content/books', name), 'utf8')).title));
+  assert.deepEqual(titles.sort(), ['Cosmos: Volume One', 'Cosmos: Volume Two', 'Dune', 'Dune: The Butlerian Jihad']);
+  assert.match(batch.stdout, /Added 3 books/);
+  const skipped = batch.stdout.slice(batch.stdout.indexOf('Added 3 books'));
+  for (const title of ['Dune: a desert story', 'dune', 'Cosmos: Volume Two']) assert.ok(skipped.includes('- ' + title + ': '), title + ' is in what is said at the end:\n' + skipped);
+  // Whichever comes first, each has an address of its own; and no book is added twice.
+  const addresses = async () => (await readdir(join(cwd, 'content/books'))).map((name) => name.slice(0, -5)).sort();
+  assert.equal(add('Ulysses: A Reader’s Guide', 'Ada Writer').status, 0);
+  assert.equal(add('Ulysses', 'James Joyce').status, 0);
+  assert.equal(add('The C Programming Language', 'Brian Kernighan').status, 0);
+  assert.equal(add('The C++ Programming Language', 'Bjarne Stroustrup').status, 0);
+  const all = ['cosmos', 'cosmos-volume-two', 'dune', 'dune-the-butlerian-jihad', 'the-c-programming-language', 'the-c-programming-language-stroustrup', 'ulysses', 'ulysses-joyce'];
+  assert.deepEqual(await addresses(), all);
+  for (const [title, author] of [['Ulysses', 'James Joyce'], ['Ulysses', 'J. Joyce'], ['The C++ Programming Language', 'Bjarne Stroustrup'], ['Dune: The Butlerian Jihad', 'Brian Herbert']]) assert.match(add(title, author).stderr, /already/, title);
+  // The very same title is taken for the same book, whoever is said to have written it. What it says to do then works.
+  assert.equal(add('Selected Poems', 'W. H. Auden').status, 0);
+  assert.match(add('Selected Poems', 'Philip Larkin').stderr, /“Selected Poems” by W\. H\. Auden.*Selected Poems: Philip Larkin/s);
+  assert.equal(add('Selected Poems: Philip Larkin', 'Philip Larkin').status, 0);
+  assert.deepEqual(await addresses(), [...all, 'selected-poems', 'selected-poems-philip-larkin'].sort());
 });

@@ -15,7 +15,7 @@ on:
         options: [want, reading, read]
         default: want
       author:
-        description: Author (only when adding by title)
+        description: Author (needed when adding by title)
         required: false
       group:
         description: Group (optional)
@@ -37,32 +37,32 @@ jobs:
   add:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      # Optional: a free Google Books API key, as a repository secret, so Google always answers.
-      GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # (Installed packages run code of their own. The key that can push is kept out of their way: only the last
+      # step has it.)
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
 
       - name: Look the book up and shelve it
         env:
+          # Optional: a free Google Books API key, as a repository secret, so Google always answers.
+          GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
           BOOK: ${{ inputs.book }}
           SHELF: ${{ inputs.shelf }}
           AUTHOR: ${{ inputs.author }}
           GROUP: ${{ inputs.group }}
           COVER: ${{ inputs.cover }}
         run: |
-          cover=()
-          if [ -n "$COVER" ]; then cover=(--cover "$COVER"); fi
-          if [ -n "$AUTHOR" ]; then
-            npm run book -- "$BOOK" "$AUTHOR" "$SHELF" "${GROUP:-General}" "${cover[@]}"
-          else
-            npm run book -- "$BOOK" "$SHELF" "${GROUP:-General}" "${cover[@]}"
-          fi
+          more=()
+          if [ -n "$AUTHOR" ]; then more+=(--author "$AUTHOR"); fi
+          if [ -n "$COVER" ]; then more+=(--cover "$COVER"); fi
+          npm run book -- "$BOOK" --shelf "$SHELF" --group "${GROUP:-General}" "${more[@]}"
 
       - name: Check the site still builds and its tests pass
         run: |
@@ -70,6 +70,8 @@ jobs:
           npm test
 
       - name: Publish
+        env:
+          TOKEN: ${{ github.token }}
         run: |
           file=$(git ls-files --others --exclude-standard content/books | head -n 1)
           title=$(node -p "require('./$file').title")
@@ -78,7 +80,8 @@ jobs:
           git config user.email "officialhassansmail@gmail.com"
           git add content/books public/covers
           git commit -m "Library: add “$title” to the $shelf shelf"
-          git pull --rebase origin main
+          git remote set-url origin "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          git pull --rebase --autostash origin main
           git push origin HEAD:main
           {
             echo "### Added “$title”"

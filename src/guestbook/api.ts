@@ -7,9 +7,10 @@ export type PageFull = PageSummary & { doc: Doc };
 export type PageList = { pages: PageSummary[]; total: number; last: number };
 
 async function ask<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+  const silent = 'The guest book is not answering right now';
+  const res = await fetch(url, init).catch(() => { throw new Error(silent); });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((body as { error?: string }).error ?? 'The guest book is not answering right now');
+  if (!res.ok) throw Object.assign(new Error((body as { error?: string }).error ?? silent), { status: res.status });
   return body as T;
 }
 
@@ -21,7 +22,7 @@ export const imageUrl = (id: string) => `/api/guestbook/images/${encodeURICompon
 
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 export const stampPage = (id: string, kind: Stamp) => ask<{ stamps: PageSummary['stamps'] }>(`/api/guestbook/pages/${encodeURIComponent(id)}/stamp`, json({ kind }));
-export const reportPage = (id: string, reason: string) => ask<{ ok: true }>(`/api/guestbook/pages/${encodeURIComponent(id)}/report`, json({ reason }));
+export const reportPage = (id: string, reason: string, turnstile: string) => ask<{ ok: true }>(`/api/guestbook/pages/${encodeURIComponent(id)}/report`, json({ reason, turnstile }));
 
 export function signPage(form: FormData) {
   return ask<{ id: string; number: number }>('/api/guestbook/pages', { method: 'POST', body: form });

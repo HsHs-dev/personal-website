@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import sharp from 'sharp';
 
 // The doors live on the real homepage. Each test starts there and waits for the scene (or its fallback).
 // Software WebGL in CI renders a few frames per second, and the entry animation advances at most 40 ms per frame,
@@ -174,4 +175,235 @@ test('on touch screens the rug brings out a game pad that takes the code', async
   for (const name of ['Up', 'Up', 'Down', 'Down', 'Left', 'Right', 'Left', 'Right', 'B', 'A']) await pad.getByRole('button', { name, exact: true }).tap();
   await expect(page.getByRole('dialog', { name: 'The Nothing Trophy' })).toBeVisible();
   await context.close();
+});
+
+/** Another room, without leaving the document: the hall stays built behind it. */
+const walkTo = (page: Page, path: string) => page.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); }, path);
+
+test('a rug left lifted keeps its keys to itself: other rooms scroll, and the code does nothing there', async ({ page }) => {
+  await ready(page);
+  await page.getByRole('button', { name: 'Lift the corner of the rug' }).click();
+  await walkTo(page, '/colophon');
+  await expect(page.locator('main:not([hidden]) h1')).toBeVisible();
+  await page.setViewportSize({ width: 800, height: 500 });
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(key);
+  await page.waitForTimeout(300);
+  await expect(page.locator('dialog[open], [role="dialog"]')).toHaveCount(0);
+});
+
+test('the rug’s game pad is put away when the hall is left', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const page = await context.newPage();
+  await ready(page);
+  await page.getByRole('button', { name: 'Lift the corner of the rug' }).tap();
+  await expect(page.locator('.konami-pad')).toBeVisible();
+  await walkTo(page, '/colophon');
+  await expect(page.locator('main:not([hidden]) h1')).toBeVisible();
+  await expect(page.locator('.konami')).toHaveCount(0);
+  await context.close();
+});
+
+test('the light changed in another room is the hall’s light on the way back', async ({ page }) => {
+  test.setTimeout(120_000);
+  // The wall, seen small. Two halls in the same light are the same on the whole (under 1 apart), and only
+  // here and there more: the hall is never quite still. In the wrong light they are 26 apart.
+  const look = async () => sharp(await page.locator('.hds-gallery').screenshot()).resize(24, 12, { fit: 'fill' }).removeAlpha().raw().toBuffer();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await ready(page);
+  await page.waitForTimeout(2500);
+  const night = await look();
+  const apart = async () => { const now = await look(); return now.reduce((sum, value, i) => sum + Math.abs(value - night[i]), 0) / now.length; };
+  await page.emulateMedia({ colorScheme: 'light' });
+  await ready(page);
+  await page.waitForTimeout(1500);
+  expect(await apart(), 'by day').toBeGreaterThan(10);
+  await walkTo(page, '/contact');
+  await expect(page.getByRole('heading', { name: 'Say hello.' })).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: /light/i }).first().press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.waitForTimeout(1000);
+  await walkTo(page, '/');
+  await expect(page.locator('.hds-gallery')).toBeVisible();
+  await expect.poll(apart, { message: 'how far the hall is from one lit for the night', timeout: 15_000 }).toBeLessThan(3);
+  await page.waitForTimeout(1000);
+  expect(await apart(), 'and it stays so').toBeLessThan(3);
+});
+
+/** The wall, seen small: how far (on the whole) one look at the hall is from another. */
+const look = async (page: Page) => sharp(await page.locator('.hds-gallery').screenshot()).resize(24, 12, { fit: 'fill' }).removeAlpha().raw().toBuffer();
+const apart = (a: Buffer, b: Buffer) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
+
+test('only the main button opens a door', async ({ page }) => {
+  await ready(page);
+  const title = (await page.locator('.hds-label[data-door="work"]').boundingBox())!, gallery = page.locator('.hds-gallery');
+  const door = [title.x + title.width / 2, title.y - 140] as const;
+  for (const button of ['right', 'middle'] as const) {
+    await page.mouse.click(...door, { button });
+    await page.waitForTimeout(300);
+    expect(await gallery.getAttribute('data-status'), button).toBe('ready');
+    expect(new URL(page.url()).pathname, button).toBe('/');
+  }
+  await page.mouse.click(...door);
+  await expect(page).toHaveURL(/\/work$/, ENTRY);
+});
+
+test('light changed while the hall is being built is the light it opens in', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await ready(page);
+  await page.waitForTimeout(2500);
+  const night = await look(page);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/', { waitUntil: 'commit' });
+  // (Measured by the scene itself: its doors are built and lit, the rest is still to come.)
+  await page.waitForFunction(() => performance.getEntriesByName('hall:build-doors').length > 0, undefined, { polling: 5, ...ENTRY });
+  expect(await page.locator('.hds-gallery').getAttribute('data-status')).toBe('loading');
+  await page.evaluate(async () => { const module = '/src/site/theme.ts'; ((await import(module)) as { toggleTheme: () => void }).toggleTheme(); });
+  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-mood', 'night');
+  await expect(page.locator('.hds-gallery')).toHaveAttribute('data-status', 'ready', ENTRY);
+  await expect.poll(async () => apart(await look(page), night), { timeout: 15_000 }).toBeLessThan(3);
+});
+
+test('a clock asked for as you leave the hall stays on its wall', async ({ page }) => {
+  let arrive = () => {};
+  const arrived = new Promise<void>((resolve) => { arrive = resolve; });
+  await page.route(/\/ClockView/, async (route) => { await arrived; await route.continue(); });
+  await ready(page);
+  const clock = () => page.evaluate(() => {
+    const { hallParts } = (window as unknown as { __hall: { hallParts: { side: { clock: { group: { visible: boolean } } } } } }).__hall;
+    return hallParts.side.clock.group.visible;
+  });
+  expect(await clock()).toBe(true);
+  await page.locator('.hall-clock').click();
+  await walkTo(page, '/contact');
+  await expect(page.getByRole('heading', { name: 'Say hello.' })).toBeVisible();
+  const loaded = page.waitForResponse(/\/ClockView/);
+  arrive();
+  await loaded;
+  await page.waitForTimeout(500);
+  await walkTo(page, '/');
+  await expect(page.locator('.hall-clock')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await clock()).toBe(true);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a hall whose drawing was taken away by the browser is drawn again when it is given back', async ({ page }) => {
+  let asked = 0; // (for the names of the last guests, which stand in the hall's own guest book)
+  page.on('request', (r) => { if (/\/api\/guestbook\/pages/.test(r.url())) asked++; });
+  await ready(page);
+  await page.waitForTimeout(2500);
+  const before = await look(page), gallery = page.locator('.hds-gallery'), first = asked;
+  expect(first).toBeGreaterThan(0);
+  await page.evaluate(() => {
+    const lost = document.querySelector<HTMLCanvasElement>('.hds-canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    Object.assign(window, { lost }); lost.loseContext();
+  });
+  await expect(gallery).toHaveAttribute('data-fallback', 'true');
+  await expect(page.locator('.home-room')).toHaveAttribute('data-scene', 'none');
+  await page.evaluate(() => (window as unknown as { lost: WEBGL_lose_context }).lost.restoreContext());
+  await expect(gallery).not.toHaveAttribute('data-fallback', 'true', ENTRY);
+  await expect(page.locator('.home-room')).not.toHaveAttribute('data-scene', 'none');
+  await expect.poll(async () => apart(await look(page), before), { timeout: 15_000 }).toBeLessThan(3);
+  expect(asked).toBeGreaterThan(first);
+  await page.locator('.hds-label[data-door="work"]').click();
+  await expect(page).toHaveURL(/\/work$/, ENTRY);
+});
+
+test('a hall whose drawing is taken away on the way into a room stands as before when it is given back', async ({ page }) => {
+  await ready(page);
+  const gallery = page.locator('.hds-gallery'), room = page.locator('.home-room');
+  await page.locator('.hds-label[data-door="work"]').click();
+  await expect(room).toHaveAttribute('data-entering', '');
+  await page.evaluate(() => {
+    const lost = document.querySelector<HTMLCanvasElement>('.hds-canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    lost.loseContext(); setTimeout(() => lost.restoreContext(), 50);
+  });
+  await page.waitForTimeout(500);
+  await expect(gallery).toHaveAttribute('data-status', 'ready', ENTRY);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(room).not.toHaveAttribute('data-entering', '');
+  expect(await page.locator('.home-floor').evaluate((el) => (el as HTMLElement).style.transform)).toBe('');
+  expect(await gallery.getAttribute('data-selected')).toBeNull();
+  await page.locator('.hds-label[data-door="library"]').click();
+  await expect(page).toHaveURL(/\/library$/, ENTRY);
+});
+
+/** Has the browser take the hall's drawing away halfway through building it, and perhaps give it back at once. */
+const lostWhileBuilt = (page: Page, givenBack: boolean) => page.addInitScript((back) => {
+  const measure = performance.measure;
+  performance.measure = function (this: Performance, ...all: Parameters<typeof measure>) {
+    if (all[0] === 'hall:build-doors' && !('lost' in window)) {
+      const lost = document.querySelector<HTMLCanvasElement>('.hds-canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+      Object.assign(window, { lost });
+      if (back) document.querySelector('.hds-canvas')!.addEventListener('webglcontextlost', () => setTimeout(() => lost.restoreContext(), 0), { once: true });
+      setTimeout(() => lost.loseContext(), 0);
+    }
+    return measure.apply(this, all);
+  } as typeof measure;
+}, givenBack);
+
+test('a drawing that is taken away while the hall is being built leaves the plain hall, not an empty one', async ({ page }) => {
+  await lostWhileBuilt(page, false);
+  await page.goto('/');
+  const gallery = page.locator('.hds-gallery');
+  await page.waitForFunction(() => 'lost' in window, undefined, ENTRY);
+  await expect(gallery).toHaveAttribute('data-status', 'ready', ENTRY);
+  await page.waitForTimeout(1000);
+  await expect(gallery).toHaveAttribute('data-fallback', 'true');
+  await expect(page.locator('.home-room')).toHaveAttribute('data-scene', 'none');
+  await page.evaluate(() => (window as unknown as { lost: WEBGL_lose_context }).lost.restoreContext());
+  await expect(gallery).not.toHaveAttribute('data-fallback', 'true', ENTRY);
+});
+
+test('a drawing taken away and given back while the hall is being built leaves one hall, whose doors open', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await lostWhileBuilt(page, true);
+  // Each hall listens to the pointer until it is put away.
+  await page.addInitScript(() => {
+    const listen = HTMLCanvasElement.prototype.addEventListener, halls: AbortSignal[] = [];
+    Object.assign(window, { listening: () => halls.filter((signal) => !signal.aborted).length });
+    HTMLCanvasElement.prototype.addEventListener = function (this: HTMLCanvasElement, ...all: Parameters<typeof listen>) {
+      if (all[0] === 'pointermove' && this.classList.contains('hds-canvas')) halls.push((all[2] as AddEventListenerOptions).signal!);
+      listen.apply(this, all);
+    } as typeof listen;
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => 'lost' in window && performance.getEntriesByName('hall:first-frame').length > 0, undefined, ENTRY);
+  const gallery = page.locator('.hds-gallery');
+  await expect(gallery).toHaveAttribute('data-status', 'ready', ENTRY);
+  await expect(gallery).not.toHaveAttribute('data-fallback', 'true');
+  await page.locator('.hds-label[data-door="library"]').click();
+  await expect(page).toHaveURL(/\/library$/, ENTRY);
+  expect(await page.evaluate(() => (window as unknown as { listening: () => number }).listening())).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('a drawing that is taken away on the way out of a room, and again as soon as it is back, never shuts the doors', async ({ page }) => {
+  await ready(page);
+  const gallery = page.locator('.hds-gallery');
+  await page.locator('.hds-label[data-door="about"]').click();
+  await expect(page).toHaveURL(/\/about$/, ENTRY);
+  await page.evaluate(() => { Object.assign(window, { lost: document.querySelector<HTMLCanvasElement>('.hds-canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')! }); });
+  const lose = () => page.evaluate(() => (window as unknown as { lost: WEBGL_lose_context }).lost.loseContext()), restore = () => page.evaluate(() => (window as unknown as { lost: WEBGL_lose_context }).lost.restoreContext());
+  await page.goBack();
+  await expect(gallery).toHaveAttribute('data-status', 'exiting', ENTRY);
+  await lose();
+  await expect(gallery).toHaveAttribute('data-status', 'ready');
+  await expect(page.locator('.home-room')).not.toHaveAttribute('data-entering', '');
+  await page.locator('.hds-label[data-door="library"]').click();
+  await expect(page).toHaveURL(/\/library$/, ENTRY);
+  // Given back while another room is open, and gone again before the hall is built anew.
+  await page.evaluate(() => { const { lost } = window as unknown as { lost: WEBGL_lose_context }; document.querySelector('.hds-canvas')!.addEventListener('webglcontextrestored', () => setTimeout(() => lost.loseContext(), 0), { once: true }); lost.restoreContext(); });
+  await page.waitForTimeout(1500);
+  await page.goBack();
+  await expect(gallery).toHaveAttribute('data-fallback', 'true');
+  await restore();
+  await expect(gallery).not.toHaveAttribute('data-fallback', 'true', ENTRY);
+  await expect(gallery).toHaveAttribute('data-status', 'ready', ENTRY);
+  await page.locator('.hds-label[data-door="work"]').click();
+  await expect(page).toHaveURL(/\/work$/, ENTRY);
 });
