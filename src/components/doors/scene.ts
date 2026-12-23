@@ -5,11 +5,12 @@ import { WINDOW_PANES, contactShadowTexture, createWindowGobo, plasterTexture } 
 import { createSideWall } from './art/sidewall';
 import { createOcclusion } from './art/occlusion';
 import { createLectern } from './art/lectern';
+import { createWallScreen } from './art/screen';
 import { nameHalf, planHall, UPPER, type HallSpace } from './layout';
 import { createPlates } from './plates';
 import { DOOR_IDS, PAUSED } from './catalog';
 import { entryFrame, ENTER_DURATION, REDUCED_ENTER_DURATION } from './transition';
-import type { DoorId, DoorMood, HallReport } from './types';
+import type { DoorId, DoorMood, HallReport, HallTelevision } from './types';
 
 interface SceneOptions {
   canvas: HTMLCanvasElement;
@@ -29,6 +30,7 @@ interface SceneOptions {
   onTravel?: (travel: number) => void;
   /** In the hall: where the window's light falls on the floor in front of the doors, in stage pixels. */
   onFloorLight?: (panes: [number, number][][]) => void;
+  television?: HallTelevision;
   onSelect: (id: DoorId) => void;
   onHover: (id: DoorId | null) => void;
   onError: (error: Error) => void;
@@ -168,7 +170,9 @@ export async function createDoorScene(options: SceneOptions) {
     // The guest book's lectern, right of the Garden door (it brings its own soft shadows).
     const lectern = createLectern();
     scene.add(lectern.group);
-    return { wall, light, contacts, landing, gobo, side, lamp: side.lampLight, lectern };
+    const television = options.television ? createWallScreen(options.television) : null;
+    if (television) scene.add(television.group);
+    return { wall, light, contacts, landing, gobo, side, lamp: side.lampLight, lectern, television };
   })() : null;
 
   // Ambient occlusion in the hall: the creases where things meet the wall, the floor and each other.
@@ -277,6 +281,7 @@ export async function createDoorScene(options: SceneOptions) {
     if (hallParts) {
       [hallParts.light.intensity, hallParts.lamp.intensity, nightness, scene.environmentIntensity] = [values[4], values[5], values[6], values[7]];
       hallParts.side.setNight(nightness);
+      hallParts.television?.setNight(nightness);
     }
     syncShine();
   }
@@ -360,7 +365,7 @@ export async function createDoorScene(options: SceneOptions) {
         applyNumbers(numbersBefore.map((value, i) => THREE.MathUtils.lerp(value, numbersAfter[i], t)));
       };
       moodTransition = { elapsed: 0, apply }; apply(0);
-    } else { moodTransition = null; hallParts?.side.setNight(nightness); }
+    } else { moodTransition = null; hallParts?.side.setNight(nightness); hallParts?.television?.setNight(nightness); }
     syncShine();
     moodInitialized = true;
     relight();
@@ -522,12 +527,13 @@ export async function createDoorScene(options: SceneOptions) {
         floor: floorPx, floorHeight: height - floorPx, grid, side,
         clock: placed.clock,
         lamp: { x: Math.min(lampTop.x, chainEnd.x) - 26, y: lampTop.y - 10, width: Math.abs(chainEnd.x - lampTop.x) + 52, height: chainEnd.y - lampTop.y + 22 },
-        lectern: null,
+        lectern: null, television: null,
       };
       // The lectern stands against the back wall right of the last door, in a row only: stacked, the
       // doors fill the wall and the page puts a picture of it on the floor instead.
       const { lectern } = hallParts;
       lectern.group.visible = !grid;
+      hallParts.television?.setShown(!grid);
       if (!grid) {
         // Well clear of the Garden door, so it reads as its own thing, not part of the garden; but
         // never into the corner (the inkpot's arm reaches about 0.85 to the right of its post).
@@ -538,6 +544,18 @@ export async function createDoorScene(options: SceneOptions) {
         const box = new THREE.Box3().setFromObject(lectern.group);
         const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => toScreen(new THREE.Vector3(n & 1 ? box.max.x : box.min.x, n & 2 ? box.max.y : box.min.y, n & 4 ? box.max.z : box.min.z)));
         const xs2 = corners.map((p) => p.x), ys2 = corners.map((p) => p.y);
+        // The screen in the wall over it, midway between the Garden door's vine and the corner: smaller
+        // where there is less wall.
+        const { television } = hallParts;
+        if (television) {
+          const from = last + 1.4, to = edge - 0.1, scale = Math.min(1, (to - from) / 1.4), half = 0.7 * scale;
+          const at = new THREE.Vector3(Math.min(to - half, Math.max(from + half, lectern.group.position.x)), 2.95, hallParts.wall.position.z);
+          television.group.position.copy(at);
+          television.group.scale.setScalar(scale);
+          television.setDots(1.22 * scale * unitPx * pixelRatio);
+          const middle = toScreen(at), side = 1.36 * scale * unitPx;
+          report.television = { left: middle.x - side / 2, top: middle.y - side / 2, width: side, height: side };
+        }
         report.lectern = { left: Math.min(...xs2), top: Math.min(...ys2), width: Math.max(...xs2) - Math.min(...xs2), height: Math.max(...ys2) - Math.min(...ys2) };
       }
       models.forEach(({ model }, i) => hallParts.contacts[i].position.set(model.root.position.x + 0.28, model.root.position.y - 0.42, 0.45));
@@ -608,8 +626,8 @@ export async function createDoorScene(options: SceneOptions) {
     return () => { off.dispose(); shape.dispose(); depths.forEach((m) => m.dispose()); };
   }
 
-  // The fireflies are drawn on their own over the kept hall: a scene of just them, which leaves them where
-  // they are in the garden (their parent places them).
+  // The fireflies, and what is on television, are drawn on their own over the kept hall: a scene of just
+  // them, which leaves them where they are (their parents place them).
   const drifting: THREE.Object3D[] = [];
   const driftScene = new THREE.Scene();
   driftScene.matrixWorldAutoUpdate = false;
@@ -666,9 +684,10 @@ export async function createDoorScene(options: SceneOptions) {
     const autoClear = renderer.autoClear;
     if (drifting.length) {
       // Seen through the garden door's glass, which takes about a third of their light.
-      for (const object of drifting) (object as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>).material.opacity = 0.7;
+      const flies = drifting.filter((object): object is THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial> => object instanceof THREE.Points);
+      for (const object of flies) object.material.opacity = 0.7;
       renderer.autoClear = false; renderer.render(driftScene, camera); renderer.autoClear = autoClear;
-      for (const object of drifting) (object as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>).material.opacity = 1;
+      for (const object of flies) object.material.opacity = 1;
     }
     const W = canvas.width, H = canvas.height;
     for (const { rect, kept, displaced } of movers) {
@@ -854,7 +873,7 @@ export async function createDoorScene(options: SceneOptions) {
       shiny.push({ material: m, base: m.envMapIntensity });
     }
   });
-  scene.traverse(object => { if (object instanceof THREE.Points) { drifting.push(object); driftScene.children.push(object); } });
+  scene.traverse(object => { if (object instanceof THREE.Points || (hallParts?.television?.live as THREE.Object3D[] | undefined)?.includes(object)) { drifting.push(object); driftScene.children.push(object); } });
   setMood(options.mood); fit();
   step('build-doors', mark);
   // Compile every shader up front without blocking (parallel compile where the browser supports it).
@@ -919,6 +938,11 @@ export async function createDoorScene(options: SceneOptions) {
       if (hallParts.side.clock.tick() && !clockAway) invalidate();
       if (hallParts.side.lamp.tick(dt)) invalidate();
       if (hallParts.lectern.tick(dt)) invalidate();
+      // The television goes at its own pace, slower on a device that cannot keep up.
+      const { television } = hallParts;
+      if (television?.group.visible && !clockAway) {
+        if (options.television!.tick(now, reduced, swayOn ? undefined : 200)) { television.show(now, reduced); invalidate(); }
+      }
     }
     // Living details: the tree outside swaying in the sunbeam, the fireflies behind the garden glass.
     // Every frame (up to 60 a second), over the kept hall, and they rest if this device takes too long

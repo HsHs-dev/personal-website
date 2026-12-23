@@ -577,6 +577,16 @@
   filter: url(#chalk); opacity: 0.85; transition: translate 200ms ease, opacity 200ms ease;
 }
 .hall-guestbook:focus-visible .hall-guestbook-label { translate: -50% -3px; opacity: 1; }
+/* The screen in the wall over the guest book: the scene draws it, this is where it is pressed. */
+.hall-screen { position: absolute; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; border-radius: 10%; min-width: 44px; min-height: 44px; -webkit-tap-highlight-color: transparent; }
+.hall-screen:focus-visible { outline: 2px dashed #fff1dc; outline-offset: 4px; }
+/* Stacked, there is no wall left for it: it stands on the floor beside the lectern. */
+.home-room:not([data-layout='stacked'], [data-scene='none']) .hall-screen-floor { display: none; }
+.hall-floor-things { display: flex; align-items: flex-start; justify-content: center; gap: 24px; }
+.hall-screen-floor button { display: block; box-sizing: border-box; width: 136px; height: 136px; padding: 8px; border: 0; border-radius: 18px; background: #241d1b; box-shadow: inset 0 1px 1px rgb(255 235 210 / 0.22), inset 0 0 0 1px rgb(0 0 0 / 0.4), 0 10px 14px -4px rgb(40 12 2 / 0.5); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hall-screen-floor button:focus-visible { outline: 2px dashed #fff1dc; outline-offset: 4px; }
+.hall-screen-floor button > span { display: block; height: 100%; overflow: hidden; border-radius: 14px; background: #101413; }
+.hall-screen-floor canvas { display: block; width: 100%; height: 100%; }
 /* Stacked (phones): a picture of the lectern on the floor under the doors, its name chalked beneath. */
 .hall-guestbook-floor { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 16px; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .hall-guestbook-picture { display: block; height: 136px; aspect-ratio: 0.78; }

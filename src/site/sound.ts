@@ -26,7 +26,7 @@ import letterboxMap from './contact/letterbox-sprite.json';
 
 type HowlerModule = typeof import('howler');
 type Door = 'about' | 'work' | 'library' | 'garden';
-export type Cue = 'rug' | `door:${Door}` | 'page:1' | 'page:2' | 'page:3' | 'book:open';
+export type Cue = 'static' | 'rug' | `door:${Door}` | 'page:1' | 'page:2' | 'page:3' | 'book:open';
 /** Physical sounds from Button Sounds, self-hosted under /audio/buttons. */
 export type Press = 'hi75-soft' | 'guitar-toggle-on' | 'guitar-toggle-off' | 'ps5-snappy' | 'ps5-clicky' | 'tonal-on' | 'led-blacklight' | 'low-thumps';
 const pressVolume: Record<Press, number> = {
@@ -68,6 +68,8 @@ const waitingForSound = new Set<() => unknown>();
 // One gain per cue, so the mix stays low and even. Door sounds sit a little forward.
 const cueFiles: Record<Cue, [file: string, volume: number]> = {
   rug: ['rug', 0.4],
+  // The screen in the hall between two channels: noise shaped for this site (scripts/static-sound.py).
+  static: ['static', 0.13],
   // The guest book's pages and cover: paper noise shaped by hand for this site (scripts in the commit).
   'page:1': ['page-turn-1', 0.35],
   'page:2': ['page-turn-2', 0.35],

@@ -19,6 +19,8 @@ import type { DoorGalleryHandle, DoorId, HallReport } from '../../components/doo
 import { navigate } from '../useRoute';
 import { play, preload, wantAmbience } from '../sound';
 import { ChalkDoorLoader } from './ChalkDoorLoader';
+import { FloorScreen, WallScreen } from './HallScreen';
+import { theTelevision } from '../tv/television';
 import { ChalkLink } from './ChalkLink';
 import { pageTurn, preloadPageTurn } from '../guestbook/pageSound';
 import { RugEgg } from './RugEgg';
@@ -50,6 +52,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   const gallery = useRef<DoorGalleryHandle>(null);
   const theme = useTheme();
   const [report, setReport] = useState<HallReport | null>(null);
+  const [tv] = useState(() => (typeof document === 'undefined' ? undefined : theTelevision()));
   const [clockLook, setClockLook] = useState<ClockRect | null>(null);
   const here = useRef(active);
   useEffect(() => { here.current = active; }, [active]);
@@ -223,6 +226,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
           className="home-doors"
           mood={theme === 'dark' ? 'night' : 'afternoon'}
           hall={HALL}
+          television={tv}
           resetKey={active ? 'here' : 'away'}
           exitFrom={exitFrom}
           maxPixelRatio={1.5}
@@ -255,6 +259,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
               {...lampChain}
             />
           )}
+          {report.television && <WallScreen rect={report.television} />}
           {report.lectern && (
             <a
               className="hall-guestbook"
@@ -276,10 +281,13 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
 
       <div className="home-front">
         {/* (Shown when the doors are stacked, or there is no scene: home.css.) */}
+        <div className="hall-floor-things">
         <a className="hall-guestbook-floor" href="/guestbook" onPointerEnter={(e) => { if (e.pointerType === 'mouse') nearLectern(true); }} onPointerLeave={() => nearLectern(false)}>
           <span className="hall-guestbook-picture"><img src={picture(theme === 'dark' ? 'lectern-night' : 'lectern-day')} alt="" width={pictures.lectern.width} height={pictures.lectern.height} loading="lazy" /></span>
           <span className="hall-guestbook-sign">Sign the guest book</span>
         </a>
+        <FloorScreen active={active && (!!report?.grid || noScene)} />
+        </div>
         <RugEgg active={active} />
         <p className="home-contact">
           <ChalkLink href="/contact">Have a question or an idea? Say hello</ChalkLink>

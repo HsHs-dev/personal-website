@@ -38,9 +38,9 @@ for (const [name, shape] of Object.entries(shapes)) for (const mood of ['day', '
   const shot = await page.evaluate((s) => {
     const { renderer, camera, occlusion, hallParts, scene, drawLit, plan } = window.__hall;
     renderer.setAnimationLoop(null);
-    // The clock's hands and the fireflies are the 3D's own: a picture of them would be wrong in a second.
+    // The clock's hands, the fireflies and what is on the screen are the 3D's own: a picture of them would be wrong in a second.
     for (const hand of hallParts.side.clock.hands) hand.visible = false;
-    scene.traverse((o) => { if (o.isPoints) o.visible = false; });
+    scene.traverse((o) => { if (o.isPoints || hallParts.television.live.includes(o)) o.visible = false; });
     // The dark of the corner is drawn only as high as that window was: it would end in mid-air here.
     scene.getObjectByName('corner').visible = false;
     hallParts.gobo.update(0);

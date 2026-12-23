@@ -32,6 +32,8 @@ export interface DoorGalleryProps {
    * floorSpace pixels of floor in front of them (for labels and whatever the page puts there).
    */
   hall?: HallSpace;
+  /** In the hall: what the screen in the wall shows. */
+  television?: HallTelevision;
   /** In the hall: where the floor line falls, how tall the floor is, whether the doors stack, the side wall's width, and where its clock and lamp are. */
   onHallLayout?: (layout: HallReport) => void;
   /** During a doorway move, each frame: how far the camera is into the door (0 in the hall, 1 in the doorway). */
@@ -54,6 +56,17 @@ export interface DoorGalleryProps {
   style?: CSSProperties;
 }
 
+/** What the screen in the hall's wall shows: a small picture, brought up to date when it is asked for. */
+export interface HallTelevision {
+  canvas: HTMLCanvasElement;
+  /** 0: a clear picture; 1: nothing but snow. */
+  readonly snow: number;
+  /** The whole picture as one colour, each part 0 to 1. */
+  readonly glow: readonly number[];
+  /** Paints the next picture if it is time for one (`calm`: one that holds still); whether it did. */
+  tick: (now: number, calm: boolean, every?: number) => boolean;
+}
+
 export interface DoorGalleryHandle { reset: () => void; pullChain: () => void; holdChain: (amount: number, side: number) => void; releaseChain: () => void; setClockAway: (away: boolean) => void; hoverLectern: (on: boolean) => void; setGuests: (names: string[]) => void }
 
 export interface HallReport {
@@ -62,5 +75,7 @@ export interface HallReport {
   lamp: { x: number; y: number; width: number; height: number } | null;
   /** The guest book's lectern, right of the last door (only in a row; stacked, the page shows its own). */
   lectern: { left: number; top: number; width: number; height: number } | null;
+  /** The screen in the wall over it, likewise. */
+  television: { left: number; top: number; width: number; height: number } | null;
 }
 
