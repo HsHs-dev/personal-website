@@ -39,6 +39,8 @@ function Sections() {
 }
 
 export function Work() {
+  // Arriving from a project's page at its section (/work#systems).
+  useEffect(() => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' }); }, []);
   return (
     <div className="work">
       <Sections />

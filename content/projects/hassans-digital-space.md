@@ -6,6 +6,6 @@ Every page is written out as plain HTML when the site is built, so it can be rea
 
 ## Things to find
 
-- [A guest book](https://hshsdev.pages.dev/guestbook) you can draw in.
-- [A letterbox](https://hshsdev.pages.dev/contact) with a stamp from your country.
-- [How it was all made](https://hshsdev.pages.dev/colophon).
+- [A guest book](/guestbook) you can draw in.
+- [A letterbox](/contact) with a stamp from your country.
+- [How it was all made](/colophon).
