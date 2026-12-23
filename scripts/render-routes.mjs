@@ -5,7 +5,6 @@ import { createElement } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { dirname, join } from 'node:path';
 const dist = 'dist';
-const template = await readFile(join(dist, 'index.html'), 'utf8');
 function escape(text) {
   return text
     .replaceAll('&', '&amp;')
@@ -16,6 +15,13 @@ function escape(text) {
 // Pages load their own CSS and code (src/site/pages.ts). A prerendered page links them from its HTML,
 // so it shows styled at once and its code arrives with the main bundle, not after it.
 const manifest = JSON.parse(await readFile(join(dist, '.vite', 'manifest.json'), 'utf8'));
+// The simple site (src/simple/mode.ts) is a page's only code when it is asked for: index.html writes these in.
+const simple = manifest['src/simple/main.tsx'], simpleCss = new Set(simple.css), simpleJs = new Set();
+(function walk(entry) { for (const key of entry.imports ?? []) { const next = manifest[key]; if (simpleJs.has(next.file)) continue; simpleJs.add(next.file); walk(next); for (const css of next.css ?? []) simpleCss.add(css); } })(simple);
+const simpleTags = [...[...simpleCss].map((href) => '<link rel="stylesheet" href="/' + href + '">'), ...[...simpleJs].map((href) => '<link rel="modulepreload" crossorigin href="/' + href + '">'), '<script type="module" crossorigin src="/' + simple.file + '"><\\/script>'].join('');
+const page = await readFile(join(dist, 'index.html'), 'utf8');
+if (!page.includes('__SIMPLE__')) throw new Error('index.html has lost its place for the simple site');
+const template = page.replace('__SIMPLE__', () => simpleTags);
 let routeSources = () => [];
 function pageAssets(path) {
   const css = new Set(), js = new Set(), seen = new Set();

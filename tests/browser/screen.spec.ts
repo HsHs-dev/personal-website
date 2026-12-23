@@ -8,7 +8,7 @@ test('the screen in the wall changes its channel at a press, all the way round, 
   await page.goto('/');
   const screen = page.getByRole('button', { name: 'The screen in the wall: change the channel' });
   await expect(screen).toBeVisible({ timeout: 60_000 });
-  const said = page.locator('.hall-controls [role="status"]'), heard: string[] = [];
+  const said = page.locator('.hall-screen + [role="status"]'), heard: string[] = [];
   // (Its channels are still on their way at first: a press does nothing then.)
   await expect(async () => { await screen.press('Enter'); await expect(said).toContainText('Channel 2', { timeout: 500 }); }).toPass({ timeout: 30_000 });
   for (;;) {

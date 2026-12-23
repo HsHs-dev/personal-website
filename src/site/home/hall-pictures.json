@@ -1,5 +1,5 @@
 {
-  "v": "49b4c636",
+  "v": "d705f3a5",
   "shapes": {
     "row": {
       "left": 12,
@@ -18,6 +18,10 @@
   },
   "lectern": {
     "width": 382,
+    "height": 440
+  },
+  "nuke": {
+    "width": 452,
     "height": 440
   }
 }

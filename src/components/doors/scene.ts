@@ -5,8 +5,9 @@ import { WINDOW_PANES, contactShadowTexture, createWindowGobo, plasterTexture } 
 import { createSideWall } from './art/sidewall';
 import { createOcclusion } from './art/occlusion';
 import { createLectern } from './art/lectern';
+import { createNuke } from './art/nuke';
 import { createWallScreen } from './art/screen';
-import { bookBeside, nameHalf, planHall, UPPER, type HallSpace } from './layout';
+import { bookBeside, BUTTON_LEFT, nameHalf, planHall, UPPER, type HallSpace } from './layout';
 import { createPlates } from './plates';
 import { DOOR_IDS, PAUSED } from './catalog';
 import { entryFrame, ENTER_DURATION, REDUCED_ENTER_DURATION } from './transition';
@@ -170,9 +171,11 @@ export async function createDoorScene(options: SceneOptions) {
     // The guest book's lectern, right of the Garden door (it brings its own soft shadows).
     const lectern = createLectern();
     scene.add(lectern.group);
+    const nuke = createNuke();
+    scene.add(nuke.group);
     const television = options.television ? createWallScreen(options.television) : null;
     if (television) scene.add(television.group);
-    return { wall, light, contacts, landing, gobo, side, lamp: side.lampLight, lectern, television };
+    return { wall, light, contacts, landing, gobo, side, lamp: side.lampLight, lectern, nuke, television };
   })() : null;
 
   // Ambient occlusion in the hall: the creases where things meet the wall, the floor and each other.
@@ -383,14 +386,13 @@ export async function createDoorScene(options: SceneOptions) {
   }
 
   /**
-   * A picture of the lectern alone, lit as the hall is now, for the page to stand on the floor when the
+   * A picture of the lectern (or the red button) alone, lit as the hall is now, for the page to stand on the floor when the
    * doors are stacked (no room beside them). Only scripts/hall-pictures.mjs asks for it: visitors get the
    * file it wrote, not a second 3D context of their own.
    */
-  async function lecternPicture(): Promise<string | null> {
+  async function pictureOf(what: 'lectern' | 'nuke'): Promise<string | null> {
     if (!hallParts || disposed) return null;
-    const { lectern } = hallParts;
-    const group = lectern.group, parent = group.parent, at = group.position.clone(), shown = group.visible;
+    const group = hallParts[what].group, parent = group.parent, at = group.position.clone(), shown = group.visible;
     const mini = new THREE.Scene();
     mini.environment = environment;
     mini.environmentIntensity = scene.environmentIntensity;
@@ -403,7 +405,7 @@ export async function createDoorScene(options: SceneOptions) {
     group.visible = true;
     // On the page's floor there is no wall behind it: no shade on one (taken out, not hidden, so it
     // does not count towards the picture's framing either).
-    const shade = group.getObjectByName('lectern-wall-shade');
+    const shade = group.getObjectByName(what + '-wall-shade');
     if (shade) group.remove(shade);
     group.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(group), size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
@@ -527,21 +529,28 @@ export async function createDoorScene(options: SceneOptions) {
         floor: floorPx, floorHeight: height - floorPx, grid, side,
         clock: placed.clock,
         lamp: { x: Math.min(lampTop.x, chainEnd.x) - 26, y: lampTop.y - 10, width: Math.abs(chainEnd.x - lampTop.x) + 52, height: chainEnd.y - lampTop.y + 22 },
-        lectern: null, television: null,
+        lectern: null, television: null, nuke: null,
       };
       // The lectern stands against the back wall right of the last door, in a row only: stacked, the
       // doors fill the wall and the page puts a picture of it on the floor instead.
       const { lectern } = hallParts;
       lectern.group.visible = !grid;
       hallParts.television?.setShown(!grid);
+      hallParts.nuke.group.visible = !grid;
       if (!grid) {
         const last = Math.max(...xs);
         lectern.group.position.set(last + bookBeside(plan!), 0, -0.8);
         lectern.setWall(hallParts.wall.position.z);
         lectern.group.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(lectern.group);
-        const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => toScreen(new THREE.Vector3(n & 1 ? box.max.x : box.min.x, n & 2 ? box.max.y : box.min.y, n & 4 ? box.max.z : box.min.z)));
-        const xs2 = corners.map((p) => p.x), ys2 = corners.map((p) => p.y);
+        const around = (box: THREE.Box3) => {
+          const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => toScreen(new THREE.Vector3(n & 1 ? box.max.x : box.min.x, n & 2 ? box.max.y : box.min.y, n & 4 ? box.max.z : box.min.z)));
+          const xs = corners.map((p) => p.x), ys = corners.map((p) => p.y);
+          return { left: Math.min(...xs), top: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+        };
+        const { nuke } = hallParts;
+        nuke.group.position.set(left - BUTTON_LEFT, 1.95, hallParts.wall.position.z);
+        const p = nuke.group.position;
+        report.nuke = around(new THREE.Box3(new THREE.Vector3(p.x - 0.425, p.y - 0.4, p.z), new THREE.Vector3(p.x + 0.425, p.y + 0.42, p.z + 0.4)));
         // The screen in the wall over it, midway between the Garden door's vine and the corner: smaller
         // where there is less wall.
         const { television } = hallParts;
@@ -554,7 +563,7 @@ export async function createDoorScene(options: SceneOptions) {
           const middle = toScreen(at), side = 1.36 * scale * unitPx;
           report.television = { left: middle.x - side / 2, top: middle.y - side / 2, width: side, height: side };
         }
-        report.lectern = { left: Math.min(...xs2), top: Math.min(...ys2), width: Math.max(...xs2) - Math.min(...xs2), height: Math.max(...ys2) - Math.min(...ys2) };
+        report.lectern = around(new THREE.Box3().setFromObject(lectern.group));
       }
       models.forEach(({ model }, i) => hallParts.contacts[i].position.set(model.root.position.x + 0.28, model.root.position.y - 0.42, 0.45));
       reportFloorLight(width, height, floorFraction, grid);
@@ -584,12 +593,13 @@ export async function createDoorScene(options: SceneOptions) {
       x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1));
       return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
     };
-    const { side, lectern } = hallParts;
+    const { side, lectern, nuke } = hallParts;
     const rects = [
       ...models.map(({ model }) => area(model.root, 0.1, 1.1, 0.05, 0.3)),
       area(side.clock.moving, 0.02, 0.02, 0.02, 0.02),
       area(side.lamp.chain, 0.45, 0.45, 0.05, 0.2),
       lectern.group.visible ? area(lectern.lifting, 0.35, 0.15, 0.5, 0.05) : null,
+      nuke.group.visible ? area(nuke.group, 0, 0, 0, 0) : null,
     ];
     if (!movers.length) {
       models.forEach(({ model }) => movers.push({ displaced: () => model.angle !== 0 || model.hover > 0 || model.target > 0, kept: false, rect: null }));
@@ -597,6 +607,7 @@ export async function createDoorScene(options: SceneOptions) {
       movers.push({ displaced: () => !clockAway, kept: false, rect: null });
       movers.push({ displaced: () => side.lamp.displaced, kept: false, rect: null });
       movers.push({ displaced: () => lectern.displaced, kept: false, rect: null });
+      movers.push({ displaced: () => nuke.displaced, kept: false, rect: null });
     }
     movers.forEach((mover, i) => { mover.rect = rects[i]; });
   }
@@ -909,7 +920,7 @@ export async function createDoorScene(options: SceneOptions) {
   dirty = true;
   last = performance.now();
 
-  if (import.meta.env.DEV) (window as unknown as { __hall?: unknown }).__hall = { lecternPicture, scene, renderer, camera, hallParts, occlusion, plates, drawLit, drawKept, bake, movers, models, drawMoving: (at: number) => { travel = at; drawMoving(); travel = 0; }, aim: baseTarget, plan: planHall(container.clientWidth, container.clientHeight, ids.length, hall!) };
+  if (import.meta.env.DEV) (window as unknown as { __hall?: unknown }).__hall = { pictureOf, scene, renderer, camera, hallParts, occlusion, plates, drawLit, drawKept, bake, movers, models, drawMoving: (at: number) => { travel = at; drawMoving(); travel = 0; }, aim: baseTarget, plan: planHall(container.clientWidth, container.clientHeight, ids.length, hall!) };
   renderer.setAnimationLoop(now => {
     // Keep to real time even if frames are slow (up to 100 ms a frame), so an entry never drags.
     const realDt = (now - last) / 1000;
@@ -936,6 +947,7 @@ export async function createDoorScene(options: SceneOptions) {
       if (hallParts.side.clock.tick() && !clockAway) invalidate();
       if (hallParts.side.lamp.tick(dt)) invalidate();
       if (hallParts.lectern.tick(dt)) invalidate();
+      if (hallParts.nuke.tick(dt, reduced)) invalidate();
       // The television goes at its own pace, slower on a device that cannot keep up.
       const { television } = hallParts;
       if (television?.group.visible && !clockAway) {
@@ -1023,6 +1035,6 @@ export async function createDoorScene(options: SceneOptions) {
     // Keep the canvas context reusable for prop changes and React Fast Refresh.
     scene.clear(); renderer.dispose();
   }
-  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setClockAway(away: boolean) { clockAway = away; if (hallParts) { hallParts.side.clock.group.visible = !away; relight(); } }, hoverLectern(on: boolean) { if (hallParts && !reduced) { hallParts.lectern.hover(on); invalidate(); } }, setGuests(names: string[]) { if (hallParts) { hallParts.lectern.setNames(names); relight(); } }, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
+  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setClockAway(away: boolean) { clockAway = away; if (hallParts) { hallParts.side.clock.group.visible = !away; relight(); } }, hoverLectern(on: boolean) { if (hallParts && !reduced) { hallParts.lectern.hover(on); invalidate(); } }, hoverNuke(on: boolean) { hallParts?.nuke.hover(on); invalidate(); }, armNuke(on: boolean) { hallParts?.nuke.arm(on); invalidate(); }, setGuests(names: string[]) { if (hallParts) { hallParts.lectern.setNames(names); relight(); } }, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
 }
 export type DoorScene = Awaited<ReturnType<typeof createDoorScene>>;

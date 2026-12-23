@@ -24,17 +24,19 @@ function createTelevision() {
   const one = drop.getContext('2d', { willReadFrequently: true })!;
   let book: 'below' | 'left' = 'below';
   const listeners = new Set<() => void>();
-  let channels: Channel[] | null = null, asked = false;
+  let channels: Channel[] | null = null, asked = false, instead: Channel | null = null;
+  const showing = () => instead ?? channels?.[on];
   let on = 0, tuned = -1, t = 0, last = 0, changed = -SNOW, still = false, name = 'warming up';
   const glow: [number, number, number] = [0, 0, 0];
 
   function paint(dt: number) {
-    if (!channels) return;
+    const channel = showing();
+    if (!channel) return;
     t += dt;
     c.save();
-    channels[on].draw(c, t, dt);
+    channel.draw(c, t, dt);
     c.restore();
-    const now = channels[on].name();
+    const now = channel.name();
     if (now !== name) { name = now; listeners.forEach((tell) => tell()); }
     // The light it throws on the wall: the colour of the whole picture, at much the same strength whatever is
     // on, and seconds behind it. It must never flash: a wall is a lot of light to blink at somebody.
@@ -60,10 +62,10 @@ function createTelevision() {
     /** Brings the next picture when it is time for one; whether there is one. `calm`: one picture, that holds still. */
     tick(now: number, calm: boolean, every = PICTURES) {
       load();
-      if (now - last < (channels?.[on].smooth && every === PICTURES ? every / 2 : every) - 4) return false;
+      if (now - last < (showing()?.smooth && every === PICTURES ? every / 2 : every) - 4) return false;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      if (!channels) { this.snow = calm ? 0 : 1; return !calm; }
+      if (!showing()) { this.snow = calm ? 0 : 1; return !calm; }
       if (calm) {
         // One picture each time the channel changes, a few seconds into it; and another when an hour may have passed.
         const due = tuned !== on || !still || Math.floor(now / 60_000) !== Math.floor((now - dt * 1000) / 60_000);
@@ -79,8 +81,14 @@ function createTelevision() {
       this.snow = Math.max(0, 1 - (now - changed) / SNOW) ** 0.6;
       return true;
     },
+    /** Something more urgent is on, whatever the channel; null gives the channel back. */
+    interrupt(channel: Channel | null) {
+      if ((instead === null) !== (channel === null)) changed = last;
+      instead = channel;
+      tuned = -1;
+    },
     next() {
-      if (!channels) return;
+      if (!channels || instead) return;
       on = (on + 1) % channels.length;
       changed = last;
       name = channels[on].name();

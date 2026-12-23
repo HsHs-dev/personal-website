@@ -67,7 +67,7 @@ export interface HallTelevision {
   tick: (now: number, calm: boolean, every?: number) => boolean;
 }
 
-export interface DoorGalleryHandle { reset: () => void; pullChain: () => void; holdChain: (amount: number, side: number) => void; releaseChain: () => void; setClockAway: (away: boolean) => void; hoverLectern: (on: boolean) => void; setGuests: (names: string[]) => void }
+export interface DoorGalleryHandle { reset: () => void; pullChain: () => void; holdChain: (amount: number, side: number) => void; releaseChain: () => void; setClockAway: (away: boolean) => void; hoverLectern: (on: boolean) => void; setGuests: (names: string[]) => void; hoverNuke: (on: boolean) => void; armNuke: (on: boolean) => void }
 
 export interface HallReport {
   floor: number; floorHeight: number; grid: boolean; side: number;
@@ -75,6 +75,8 @@ export interface HallReport {
   lamp: { x: number; y: number; width: number; height: number } | null;
   /** The guest book's lectern, right of the last door (only in a row; stacked, the page shows its own). */
   lectern: { left: number; top: number; width: number; height: number } | null;
+  /** The red button left of the first door, likewise. */
+  nuke: { left: number; top: number; width: number; height: number } | null;
   /** The screen in the wall over it, likewise. */
   television: { left: number; top: number; width: number; height: number } | null;
 }

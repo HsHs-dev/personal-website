@@ -30,7 +30,7 @@ const TILT = Math.hypot(2.3, 26), COS = 26 / TILT, SIN = 2.3 / TILT;
 /** The stacked top row stands on a landing, with room under it for the lower row's names. */
 export const UPPER = 7.8;
 /** A row of doors stands this much left of the middle: the wall right of it also has the guest book and the screen. */
-const LEFT = 0.8;
+const LEFT = 0.65;
 /** Doors with their crowns (arch, transom, pediment, arbor) stand about this tall. */
 const TALL = 5.3;
 
@@ -41,7 +41,7 @@ export function planHall(width: number, height: number, count: number, hall: Hal
   const floorFor = (stacked: boolean) => Math.min(typeof hall.floorSpace === 'function' ? hall.floorSpace(width, stacked) : hall.floorSpace, height * (stacked ? 0.46 : 0.42));
   const rowSide = hall.side?.(width, false) ?? 0, gridSide = hall.side?.(width, true) ?? 0;
   const rowTop = hall.top?.(width, false) ?? 0, gridTop = hall.top?.(width, true) ?? 0;
-  const rowWidth = count * 3.35 + (width - rowSide < 1250 ? 2.2 : 4.4);
+  const rowWidth = count * 3.35 + (width - rowSide < 1250 ? 3.4 : 4.4);
   const rowScale = Math.min((width - rowSide) / rowWidth, (height - floorFor(false) - rowTop) / (TALL + 0.5));
   const gridScale = count > 2 ? Math.min((width - gridSide) / 7.6, (height - floorFor(true) - gridTop) / (UPPER + TALL + 1)) : 0;
   // A row needs room for each door's name under it; otherwise stack two by two.
@@ -68,6 +68,8 @@ export function bookBeside(plan: HallPlan) {
   const room = plan.centre / plan.unit - Math.max(...plan.doors.map(([x]) => x));
   return Math.max(1.8, Math.min(BOOK_FAR, (1.34 + room) / 2 - 0.05, room - 0.95));
 }
+/** The red button hangs this far left of the first door's middle: between it and the edge of the wall. */
+export const BUTTON_LEFT = 2.1;
 /** Half a name: stacked, each of the two takes at most half the back wall (less 8 px, as the page sets them). */
 export const nameHalf = (width: number, side: number, grid: boolean) => (grid ? Math.min(((width - side) / 2 - 8) / 2, 100) : Math.min((width - side) * 0.25, 100));
 

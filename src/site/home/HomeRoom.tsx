@@ -20,6 +20,7 @@ import { navigate } from '../useRoute';
 import { play, preload, wantAmbience } from '../sound';
 import { ChalkDoorLoader } from './ChalkDoorLoader';
 import { FloorScreen, WallScreen } from './HallScreen';
+import { NukeButton } from './NukeButton';
 import { theTelevision } from '../tv/television';
 import { ChalkLink } from './ChalkLink';
 import { pageTurn, preloadPageTurn } from '../guestbook/pageSound';
@@ -134,7 +135,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
     const floor = node.querySelector<HTMLElement>('.home-floor');
     if (floor) floor.style.transform = travel ? `translateY(${(travel * 70).toFixed(2)}%) scaleX(${(1 + travel * 0.6).toFixed(3)})` : '';
     const fade = travel ? String(Math.max(0, 1 - travel * 3.2).toFixed(3)) : '';
-    node.querySelectorAll<HTMLElement>('.home-front, .home-floor-light, .hall-sign, .home-plaque-floor, .hall-controls').forEach((layer) => { layer.style.opacity = fade; });
+    node.querySelectorAll<HTMLElement>('.home-front, .home-floor-light, .hall-sign, .home-plaque-floor, .hall-nuke-floor, .hall-controls').forEach((layer) => { layer.style.opacity = fade; });
     if (travel) node.dataset.entering = ''; else delete node.dataset.entering;
   }, []);
 
@@ -259,6 +260,12 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
               {...lampChain}
             />
           )}
+          {report.nuke && (
+            <NukeButton
+              active={active} className="hall-nuke" style={{ left: report.nuke.left, top: report.nuke.top, width: report.nuke.width, height: report.nuke.height }}
+              onHover={(on) => gallery.current?.hoverNuke(on)} onArm={(on) => gallery.current?.armNuke(on)}
+            />
+          )}
           {report.television && <WallScreen rect={report.television} />}
           {report.lectern && (
             <a
@@ -278,6 +285,12 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
       )}
       {/* Narrow screens: the plaque lies bottom left on the floor (the sign has the top). */}
       <div className="home-plaque-floor">{plaque}</div>
+      {/* The red button, where there is no wall for it: between the plaque and the sound switch. */}
+      {(noScene || report?.grid) && (
+        <NukeButton active={active} className="hall-nuke hall-nuke-floor">
+          <img src={picture(theme === 'dark' ? 'nuke-night' : 'nuke-day')} alt="" width={pictures.nuke.width} height={pictures.nuke.height} />
+        </NukeButton>
+      )}
 
       <div className="home-front">
         {/* (Shown when the doors are stacked, or there is no scene: home.css.) */}

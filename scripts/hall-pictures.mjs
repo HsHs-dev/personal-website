@@ -17,7 +17,7 @@ const shapes = {
 };
 const browser = await chromium.launch({ channel: process.env.HALL_CHANNEL ?? 'chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 await mkdir('public/hall', { recursive: true });
-const out = { v: '', shapes: {}, lectern: {} };
+const out = { v: '', shapes: {}, lectern: {}, nuke: {} };
 const hash = createHash('sha256');
 for (const [name, shape] of Object.entries(shapes)) for (const mood of ['day', 'night']) {
   const context = await browser.newContext({ viewport: shape.viewport, deviceScaleFactor: name === 'phone' ? 2 : 1, colorScheme: mood === 'night' ? 'dark' : 'light' });
@@ -26,14 +26,14 @@ for (const [name, shape] of Object.entries(shapes)) for (const mood of ['day', '
   await page.goto(url);
   await page.waitForFunction(() => window.__hall, null, { timeout: 180_000 });
   await page.waitForTimeout(4000);
-  // The guest book's lectern on its own, for the floor of the phones' hall.
-  if (name === 'phone') {
-    const lectern = Buffer.from((await page.evaluate(() => window.__hall.lecternPicture())).split(',')[1], 'base64');
-    const file = await sharp(lectern).webp({ quality: 82, alphaQuality: 85, effort: 6 }).toBuffer({ resolveWithObject: true });
+  // The guest book's lectern and the red button on their own, for the floor of the phones' hall.
+  if (name === 'phone') for (const thing of ['lectern', 'nuke']) {
+    const picture = Buffer.from((await page.evaluate((what) => window.__hall.pictureOf(what), thing)).split(',')[1], 'base64');
+    const file = await sharp(picture).webp({ quality: 82, alphaQuality: 85, effort: 6 }).toBuffer({ resolveWithObject: true });
     hash.update(file.data);
-    out.lectern = { width: file.info.width, height: file.info.height };
-    await writeFile(`public/hall/lectern-${mood}.webp`, file.data);
-    console.log(`lectern-${mood}.webp`, file.info.width + 'x' + file.info.height, Math.round(file.data.length / 1024) + ' KB');
+    out[thing] = { width: file.info.width, height: file.info.height };
+    await writeFile(`public/hall/${thing}-${mood}.webp`, file.data);
+    console.log(`${thing}-${mood}.webp`, file.info.width + 'x' + file.info.height, Math.round(file.data.length / 1024) + ' KB');
   }
   const shot = await page.evaluate((s) => {
     const { renderer, camera, occlusion, hallParts, scene, drawLit, plan } = window.__hall;

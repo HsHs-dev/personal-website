@@ -18,6 +18,9 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
+  <!-- The website has been nuked (the red button in the hall): the simple site is asked for instead, and
+       everything after this line is put in a <template>, so none of it is fetched or run (src/simple/mode.ts). -->
+  <script>try{if(localStorage.getItem('hds-simple')&&!/^\/(admin|guestbook\/sign)(\/|$)/.test(location.pathname))document.write('__SIMPLE__<template>')}catch(e){}</script>
 
 
   <meta name="google-site-verification" content="Cg6aHZ_8A1HPoQDIeq97PqUOKNUB0w1AK_m0Kdw3hFw" />

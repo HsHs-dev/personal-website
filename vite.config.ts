@@ -38,16 +38,23 @@ function gardenFiles(): Plugin {
   }
 }
 
+/** Where the simple site's code is, for the lines in index.html that ask for it (built: scripts/render-routes.mjs). */
+const simpleSite = (): Plugin => ({
+  name: 'simple-site',
+  apply: 'serve',
+  transformIndexHtml: (html) => html.replace('__SIMPLE__', '<script type="module" src="/src/simple/main.tsx"><\\/script>'),
+})
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), gardenFiles()],
+  plugins: [react(), gardenFiles(), simpleSite()],
   // The guest book’s API runs in Cloudflare’s local runtime alongside (see the README)
   server: { proxy: { '/api': { target: 'http://127.0.0.1:8788', changeOrigin: false } } },
   build: {
     // Read by scripts/render-routes.mjs: each prerendered page links its own page's CSS and code.
     manifest: true,
     rollupOptions: {
-      input: fileURLToPath(new URL('./index.html', import.meta.url)),
+      input: [fileURLToPath(new URL('./index.html', import.meta.url)), fileURLToPath(new URL('./src/simple/main.tsx', import.meta.url))],
     },
   },
 })
