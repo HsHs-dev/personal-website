@@ -25,8 +25,13 @@ function Sections() {
       if (aim.current) return;
       setHere(sections.filter((section) => section.getBoundingClientRect().top < 200).at(-1)?.id ?? null);
     };
-    // It arrived, so it stays marked until the page is moved by hand.
-    const arrive = () => { aim.current = null; };
+    // Where it was going, it stays marked until the page is moved by hand. Stopped anywhere else, it looks again.
+    const arrive = () => {
+      const top = aim.current ? document.getElementById(aim.current)!.getBoundingClientRect().top : Infinity;
+      const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+      aim.current = null;
+      if (top < -100 || (top > 100 && !end)) look();
+    };
     const onScroll = () => {
       frame ||= requestAnimationFrame(look);
       if (!aim.current) return;

@@ -124,6 +124,13 @@ test('tapping a section moves the glass there in one go, and it stays', async ({
     expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen.filter((n, i, all) => all.indexOf(n) === i))).toEqual([name]);
     await expect(page.locator('#' + name.toLowerCase().replaceAll(' ', '-'))).toBeInViewport();
   }
+  // Pulled away on the way there, it lets go of where it was going.
+  await bar.getByRole('link', { name: 'Tools', exact: true }).click();
+  await page.waitForTimeout(120);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(drop).toHaveCSS('opacity', '0');
+  await bar.getByRole('link', { name: 'Frontend', exact: true }).click();
+  await page.waitForTimeout(1500);
   // By hand, it follows the page; at the top there is no section, and no glass.
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await expect(drop).toHaveCSS('opacity', '0');
