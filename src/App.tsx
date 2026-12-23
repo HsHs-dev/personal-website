@@ -3,7 +3,7 @@ import { books, entries, garden, projects } from './content/house';
 import { metadata } from './content/metadata';
 import { HouseCorner, RoomExit, RoomLightChain } from './site/HouseCorner';
 import { useRoute } from './site/useRoute';
-import { AboutJourney, Accessibility, Book, Colophon, Contact, GardenFollow, GardenIndex, GardenNote, GuestBook, HomeRoom, Library, Lost, preloadRoute, Project, Work } from './site/pages';
+import { AboutJourney, Accessibility, Book, Colophon, Contact, Cv, GardenFollow, GardenIndex, GardenNote, GuestBook, HomeRoom, Library, Lost, preloadRoute, Project, Work } from './site/pages';
 import { installSoundListeners } from './site/sound';
 
 // The guest book's drawing desk and its admin page load only when visited (they carry the drawing tools).
@@ -15,6 +15,8 @@ const guestPage = (path: string) => /^\/guestbook\/[a-z0-9]{6,24}$/.test(path) &
 /** Each room has its own atmosphere; the header and page take on the room's flavor. */
 function roomOf(path: string) {
   const first = path.split('/')[1] ?? '';
+  // The CV is kept in the Work room.
+  if (first === 'cv') return 'work';
   return ['about', 'work', 'library', 'garden', 'contact', 'colophon', 'guestbook', 'admin'].includes(first) ? first : path ? 'other' : 'home';
 }
 
@@ -65,6 +67,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
     switch (path) {
       case '/about': return <AboutJourney />;
       case '/work': return <Work />;
+      case '/cv': return <Cv />;
       case '/library': return <Library />;
       case '/garden': return <GardenIndex />;
       case '/garden/follow': return <GardenFollow />;
@@ -99,7 +102,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
         </main>
       )}
       {path && (
-        <main ref={main} key={place.url} id="content" className={lost || path === '/about' || path === '/library' || path === '/colophon' || path.startsWith('/work') || path.startsWith('/guestbook') || path === '/admin' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
+        <main ref={main} key={place.url} id="content" className={lost || path === '/about' || path === '/library' || path === '/colophon' || path.startsWith('/work') || path === '/cv' || path.startsWith('/guestbook') || path === '/admin' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
           {page()}
         </main>
       )}

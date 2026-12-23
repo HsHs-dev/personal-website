@@ -20,6 +20,7 @@ export const HomeRoom = page('src/site/home/HomeRoom.tsx', () => import('./home/
 export const AboutJourney = page('src/site/about/AboutJourney.tsx', () => import('./about/AboutJourney').then((m) => m.AboutJourney));
 export const Work = page('src/site/work/Work.tsx', () => import('./work/Work').then((m) => m.Work));
 export const Project = page('src/site/work/Project.tsx', () => import('./work/Project').then((m) => m.Project));
+export const Cv = page('src/site/cv/Cv.tsx', () => import('./cv/Cv').then((m) => m.Cv));
 export const Library = page('src/site/Rooms.tsx', () => import('./Rooms').then((m) => m.Library));
 export const Book = page('src/site/Rooms.tsx', () => import('./Rooms').then((m) => m.Book));
 export const GardenIndex = page('src/site/garden/GardenIndex.tsx', () => import('./garden/GardenIndex').then((m) => m.GardenIndex));
@@ -31,7 +32,7 @@ export const Colophon = page('src/site/Utilities.tsx', () => import('./Utilities
 export const Lost = page('src/site/lost/Lost.tsx', () => import('./lost/Lost').then((m) => m.Lost));
 export const GuestBook = page('src/site/guestbook/GuestBook.tsx', () => import('./guestbook/GuestBook').then((m) => m.GuestBook));
 
-const all = [HomeRoom, AboutJourney, Work, Project, Library, Book, GardenIndex, GardenNote, GardenFollow, Contact, Accessibility, Colophon, Lost, GuestBook];
+const all = [HomeRoom, AboutJourney, Work, Project, Cv, Library, Book, GardenIndex, GardenNote, GardenFollow, Contact, Accessibility, Colophon, Lost, GuestBook];
 
 /** The pages a path may show (the hall's for "/"). Any other address may turn out to be the 404, so it comes too. */
 function pagesFor(path: string): { preload: () => Promise<void>; source: string }[] {
@@ -41,6 +42,7 @@ function pagesFor(path: string): { preload: () => Promise<void>; source: string 
       case '': return [HomeRoom];
       case 'about': return [AboutJourney];
       case 'work': return second ? [Project] : [Work];
+      case 'cv': return [Cv];
       case 'library': return [Library, Book];
       case 'garden': return second === 'follow' ? [GardenFollow] : second && second !== 'topics' ? [GardenNote] : [GardenIndex];
       case 'contact': return [Contact];

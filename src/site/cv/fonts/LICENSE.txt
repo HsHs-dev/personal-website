@@ -1,0 +1,3 @@
+heros-regular.woff2 and heros-bold.woff2 are Latin subsets of TeX Gyre Heros, by B. Jackowski and
+J. M. Nowacki on behalf of the TeX Users Groups, under the GUST Font License
+(https://www.gust.org.pl/projects/e-foundry/licenses). Renamed "CV Heros" in the page's CSS because they are subsets.

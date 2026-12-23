@@ -124,6 +124,12 @@ export const entries = [
     type: 'Pages',
   },
   {
+    path: '/cv',
+    title: 'CV',
+    description: 'My CV, as a PDF to take with you, or awake: every claim on it can show you.',
+    type: 'Pages',
+  },
+  {
     path: '/accessibility',
     title: 'Accessibility',
     description: 'Keyboard navigation, motion and reading preferences.',

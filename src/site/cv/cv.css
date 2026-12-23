@@ -1,0 +1,197 @@
+/* The CV. One sheet of paper on the Work room's white table: every line where the PDF has it, in points,
+   so it is the same page at any size. Under 640px of its own width it lets go and reads as a column. */
+@font-face { font-family: 'CV Heros'; src: url('./fonts/heros-regular.woff2') format('woff2'); font-weight: 400; font-display: block; ascent-override: 80%; descent-override: 20%; line-gap-override: 0%; }
+@font-face { font-family: 'CV Heros'; src: url('./fonts/heros-bold.woff2') format('woff2'); font-weight: 700; font-display: block; ascent-override: 80%; descent-override: 20%; line-gap-override: 0%; }
+.cv { --cv-paper: #ffffff; --cv-text: #000000; --cv-accent: #1f4e79; min-height: 100svh; padding-bottom: 120px; background: var(--stage); }
+/* At night the card is a little lighter than the table it floats over. */
+:root[data-theme="dark"] .cv-proof { --page: #1b1b1e; }
+:root[data-theme="dark"] .cv { --cv-paper: #1b1b1e; --cv-text: #ececf0; --cv-accent: #8fc1ea; color-scheme: dark; }
+.cv-bar { gap: 8px; padding: 0 4px 0 16px; --tall: 48px; }
+.cv-bar .cv-back { margin: 0 8px 0 0; font-size: 15px; }
+.cv-bar .pill { font-size: 15px; }
+.cv-hint { padding: 104px 24px 28px !important; color: var(--muted); text-align: center; }
+.cv-hint span { color: var(--ink); }
+.cv-take { display: none; }
+.cv-reader { display: block; width: 100%; height: calc(100svh - 120px); border: 0; }
+.cv:has(.cv-reader) { padding: 120px 0 0; }
+.cv-open { display: flex; justify-content: center; gap: 12px; padding: 112px 24px 28px !important; }
+
+.cv-desk { position: relative; padding-inline: 24px; }
+.cv-sheet {
+  container: cv / inline-size; width: 100%; max-width: 820px; margin: 0 auto; background: var(--cv-paper); color: var(--cv-text);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.05), 0 1px 2px rgb(0 0 0 / 0.06), 0 24px 64px -16px rgb(0 0 0 / 0.18); transition: translate 520ms var(--ease-out);
+}
+.cv-sheet--still { container-name: still; width: calc(100% - 32px); }
+.cv-page { --pt: calc(100cqw / var(--page-w)); position: relative; height: calc(var(--page-h) * var(--pages) * var(--pt)); font-family: 'CV Heros', Helvetica, Arial, sans-serif; font-kerning: normal; font-variant-ligatures: common-ligatures; line-height: 1; letter-spacing: 0; }
+.cv-page :is(h1, h2, h3, p, ul, li) { margin: 0; padding: 0; font: inherit; line-height: 1; letter-spacing: 0; list-style: none; }
+.cv-page strong, .cv-page :is(h1, h2), .cv-page p[data-kind="title"] { font-weight: 700; }
+.cv-line { position: absolute; left: calc(var(--x) * var(--pt)); top: calc((var(--y) - 0.8 * var(--s)) * var(--pt)); font-size: calc(var(--s) * var(--pt)); white-space: pre; transition: opacity 260ms ease; }
+.cv-line [style*="--s"] { font-size: calc(var(--s) * var(--pt)); }
+.cv-page :is(h2, p[data-kind="title"]) .cv-line, .cv-page a { color: var(--cv-accent); transition: color 320ms ease, opacity 260ms ease; }
+.cv-page a { text-decoration: none; }
+.cv-page a:hover { text-decoration: underline; text-underline-offset: 0.16em; }
+.cv-page .cv-inline { text-decoration: underline 1px; text-underline-offset: 0.16em; }
+.cv-page .cv-title { color: inherit; }
+.cv-rule { position: absolute; left: calc(43.2 * var(--pt)); right: calc(43.2 * var(--pt)); top: calc((var(--y) + 3.6) * var(--pt)); height: max(1px, calc(0.4 * var(--pt))); background: var(--cv-accent); transition: background-color 320ms ease; }
+.cv-bullet { position: absolute; left: calc(47.6 * var(--pt)); top: calc((var(--y) - 0.52 * var(--s)) * var(--pt)); width: calc(2.6 * var(--pt)); height: calc(2.6 * var(--pt)); border-radius: 50%; background: currentColor; }
+
+/* What can be asked. A claim has a stroke of colour under it, a skill a thin line; asked, it fills. The
+   pen goes over the sheet once, from the top, when it opens. */
+.cv-mark {
+  border-radius: 0.15em; cursor: pointer; background: linear-gradient(var(--under), var(--under)) 0 100% / 100% var(--thick) no-repeat; --under: color-mix(in srgb, var(--cv-text) 26%, transparent); --thick: 1px;
+  transition: background-size 200ms var(--ease-out), background-color 200ms ease; animation: cv-pen 420ms calc(360ms + var(--m) * 34ms) var(--ease-out) backwards;
+}
+.cv-mark--claim { --under: color-mix(in srgb, var(--c) 62%, transparent); --thick: 0.34em; }
+@keyframes cv-pen { from { background-size: 0 var(--thick); } }
+@media (hover: hover) and (pointer: fine) { .cv-mark:hover { background-size: 100% 100%; } }
+.cv-mark:not(.cv-mark--claim) { --fill: color-mix(in srgb, var(--cv-text) 12%, transparent); }
+.cv-mark:not(.cv-mark--claim):is(:hover, [aria-expanded="true"]) { --under: var(--fill); }
+.cv-mark[aria-expanded="true"] { background-size: 100% 100%; }
+.cv-mark:focus-visible, .cv-page a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Asked where a skill was used, everything else steps back. */
+.cv-page [data-dim] :is(.cv-line, .cv-bullet), .cv-page [data-dim] .cv-rule { opacity: 0.22; }
+
+/* The answer, beside the sheet, on a card of the room's own. */
+.cv-proof { box-sizing: border-box; padding: 24px; background: var(--page); border-radius: 24px; box-shadow: 0 0 0 1px var(--line), 0 16px 48px -12px rgb(0 0 0 / 0.22); overflow-y: auto; overscroll-behavior: contain; }
+.cv-proof:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cv-proof > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cv-proof h2 { font-size: 26px; line-height: 1.12; letter-spacing: -0.035em; text-wrap: balance; }
+.cv-proof > p { margin-top: 8px; color: var(--muted); text-wrap: pretty; }
+.cv-proof > :last-child:not(p) { margin-top: 24px; }
+.cv-close { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -2px -4px 0 0; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); cursor: pointer; position: relative; }
+.cv-close::after { content: ""; position: absolute; inset: -8px; }
+.cv-note { margin-top: 16px !important; color: var(--muted); }
+.cv-proof .apps { grid-template-columns: 1fr; margin-top: 16px !important; }
+.cv-proof .apps li { padding: 12px 0; gap: 12px; }
+.cv-proof .apps .app-icon { width: 48px; height: 48px; }
+.cv-proof .apps h3 { font-size: 17px; }
+.cv-proof .apps li p { font-size: 15px; }
+.cv-proof .ladder { height: 176px; gap: 4px; }
+.cv-proof .ladder > * { border-radius: 8px; font-size: 12px; }
+.cv-proof .ladder--hours { height: 88px; gap: 2px; margin-top: 20px; }
+.cv-proof .ladder--hours > * { padding: 0; border-radius: 4px; background: color-mix(in srgb, var(--c) 70%, var(--page)); }
+.cv-proof .ladder--hours > [data-now] { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cv-clocks { display: flex; gap: 32px; color: var(--muted); }
+.cv-clocks b { display: block; color: var(--ink); font-size: 40px; font-weight: 700; line-height: 1.1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.cv-proof .chips i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; }
+.cv-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-weight: 600; }
+.cv-field .figure-input { flex: 1; min-width: 0; width: 100%; }
+.cv-field input[type="range"] { flex: 1; min-width: 120px; height: 44px; accent-color: var(--ink); }
+.cv-field output { color: var(--muted); font-variant-numeric: tabular-nums; }
+.cv-hash { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 16px !important; min-height: 64px; font: 600 15px/1.2 ui-monospace, 'SF Mono', Consolas, monospace; letter-spacing: 0; }
+.cv-hash span { padding: 4px 8px; border-radius: 6px; background: color-mix(in srgb, var(--c) 38%, var(--page)); }
+.cv-dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px; }
+.cv-dots i { aspect-ratio: 1; border-radius: 50%; background: var(--c); }
+.cv-key { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 16px !important; color: var(--muted); font-size: 15px; }
+.cv-key li[style]::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--c); }
+.cv-proof .figure-box, .cv-proof .digits { padding: 0; background: none; }
+.cv-proof .history circle { stroke: var(--page); }
+.cv-proof .history circle[data-head] { stroke: var(--ink); }
+.cv-proof .digits { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.cv-proof .digits canvas { width: 200px; height: 200px; margin: 0; }
+.cv-proof .digits .chips { justify-content: flex-start; }
+.cv-proof .digits .ladder { height: 96px; }
+.cv-proof .keypad-controls { flex-direction: column-reverse; gap: 12px; padding-bottom: 24px; }
+.cv-proof .keypad-line { min-width: 0; text-align: center; }
+.cv-proof .keypad-states { gap: 4px 16px; padding-top: 16px !important; font-size: 18px; }
+/* The request, in one column: its ten steps are a strip that slides. */
+.cv-proof .trace { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.cv-proof .trace-steps { display: flex; gap: 16px; overflow-x: auto; margin-inline: -24px; padding-inline: 24px; scrollbar-width: none; }
+.cv-proof .trace-steps p { display: none; }
+.cv-proof .trace-steps ol { display: flex; gap: 16px; margin: 0; }
+.cv-proof .trace-steps button { font-size: 19px; }
+.cv-proof .trace-says { font-size: 19px; }
+.cv-proof .trace pre { height: 240px; padding: 16px 20px; font-size: 13px; }
+.cv-proof .trace figcaption { padding: 8px 20px; }
+
+@media (min-width: 1200px) {
+  .cv-hint { transition: translate 520ms var(--ease-out); }
+  .cv[data-open] :is(.cv-sheet, .cv-hint) { translate: -208px 0; }
+  .cv-proof { position: fixed; z-index: 20; top: 124px; left: calc(50% + 226px); width: 380px; max-height: calc(100svh - 156px); animation: cv-in 420ms 80ms var(--ease-out) backwards; }
+  @keyframes cv-in { from { opacity: 0; transform: translateX(24px); } }
+}
+@media (min-width: 1200px) and (max-width: 1359px) {
+  .cv-sheet { max-width: 740px; }
+  .cv[data-open] :is(.cv-sheet, .cv-hint) { translate: -200px 0; }
+  .cv-proof { left: calc(50% + 194px); width: 376px; }
+}
+/* With no room beside it, the answer comes up from below, and leaves the line that was asked in sight. */
+@media (max-width: 1199px) {
+  .cv-proof { position: fixed; z-index: 40; inset: auto 8px 8px; max-width: 560px; max-height: min(62svh, 560px); margin-inline: auto; animation: cv-up 420ms var(--ease-out); }
+  @keyframes cv-up { from { transform: translateY(calc(100% + 16px)); } }
+  .cv[data-open] { padding-bottom: 70svh; }
+}
+
+/* The sheet, showing what it is made of. */
+.cv-page[data-lens="type"] .cv-line { background: linear-gradient(#f26e64, #f26e64) 0 80% / 100% 1px no-repeat; }
+.cv-page:is([data-lens="type"], [data-lens="order"], [data-lens="tags"]) .cv-line::before {
+  position: absolute; right: 100%; top: 50%; translate: -6px -50%; min-width: 1.6em; padding: 2px 4px; border-radius: 4px; background: #f26e64; color: #000000; font: 600 11px/1.2 'Inter Variable', sans-serif; text-align: center; word-spacing: 0;
+}
+.cv-page[data-lens="type"] .cv-line[data-size]::before { content: attr(data-size); }
+.cv-page[data-lens="order"] .cv-line[data-order]::before { content: attr(data-order); background: #69a5f0; border-radius: 99px; }
+.cv-page[data-lens="tags"] .cv-line[data-tag]::before { content: attr(data-tag); background: #78d769; }
+.cv-page[data-lens="tags"] .cv-line { outline: 1px solid color-mix(in srgb, #78d769 80%, transparent); outline-offset: 1px; }
+.cv-page[data-lens="tags"] a { outline: 1px solid #69a5f0; outline-offset: -1px; }
+.cv-page { transform-origin: 50% var(--from, 50%); transition: transform 700ms var(--ease-out); }
+.cv-sheet:has([data-lens="layers"]) { background: none; box-shadow: none; perspective: 1800px; perspective-origin: 50% var(--from, 50%); container-type: inline-size; }
+.cv-page[data-lens="layers"] { transform: scale(0.86) rotateX(32deg) rotateZ(-14deg); transform-style: preserve-3d; background: var(--cv-paper); box-shadow: 0 40px 80px rgb(0 0 0 / 0.25); }
+.cv-page[data-lens="layers"] :is(h1, h2, h3, p, ul, li) { transform-style: preserve-3d; }
+/* Each line rides on a slip of the same paper, so the one above covers the one below, as paper does. */
+.cv-page[data-lens="layers"] .cv-line { --lift: 6px; transform: translateZ(var(--lift)); background: var(--cv-paper); }
+.cv-page[data-lens="layers"] [data-kind="entry"] .cv-line { --lift: 18px; }
+.cv-page[data-lens="layers"] [data-kind="heading"] .cv-line { --lift: 40px; }
+.cv-page[data-lens="layers"] [data-kind="title"] .cv-line { --lift: 40px; }
+.cv-page[data-lens="layers"] [data-kind="name"] .cv-line { --lift: 72px; }
+.cv-page[data-lens="layers"] :is([data-kind="entry"], [data-kind="heading"], [data-kind="title"], [data-kind="name"]) .cv-line { padding: 2px 4px; margin: -2px -4px; border-radius: 4px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--cv-text) 10%, transparent), -4px 8px 12px rgb(0 0 0 / 0.16); }
+.cv-page[data-lens="motion"] :is(.cv-line, .cv-bullet) { animation: cv-line 620ms calc(var(--i, 20) * 24ms) var(--ease-out) backwards; }
+.cv-page[data-lens="motion"] .cv-mark { animation: none; }
+@keyframes cv-line { from { opacity: 0; transform: translateY(18px); } }
+
+/* Let go: the same words, as a column. The lines run together again into the paragraphs they came from. */
+@container cv (max-width: 640px) {
+  /* A column is too long to tip over, so it only turns, about the line that was tapped. */
+  .cv-page[data-lens="layers"] { transform: scale(0.84) rotateX(18deg) rotateY(-28deg); }
+  .cv-page { height: auto; padding: 32px 24px 48px; font-size: 16px; }
+  .cv-line, .cv-line [style*="--s"] { position: static; font-size: inherit; white-space: normal; word-spacing: 0 !important; }
+  .cv-page :is(p, li) { line-height: 1.55; }
+  .cv-page h1 { font-size: 34px; line-height: 1.08; }
+  .cv-page p[data-kind="title"] { margin-top: 12px; font-size: 18px; line-height: 1.35; }
+  .cv-page h2 { margin-top: 40px; padding-bottom: 8px; border-bottom: 1px solid var(--cv-accent); font-size: 22px; line-height: 1.2; }
+  .cv-page h3 { margin-top: 28px; font-size: 17px; line-height: 1.4; }
+  .cv-page p { margin-top: 12px; overflow-wrap: anywhere; }
+  .cv-page li { position: relative; margin-top: 8px; padding-left: 20px; }
+  .cv-line--right { display: block; margin-top: 4px; font-size: 15px; opacity: 0.66; }
+  .cv-bullet { left: 4px; top: 0.66em; width: 5px; height: 5px; }
+  .cv-rule { display: none; }
+  .cv-mark { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .cv-page:is([data-lens="type"], [data-lens="order"], [data-lens="tags"]) .cv-line::before { position: static; display: inline-block; translate: none; margin-right: 8px; }
+}
+@media (max-width: 734px) {
+  .cv { background: var(--cv-paper); }
+  .cv-bar { left: 12px; translate: none; gap: 0; padding: 0 0 0 16px; }
+  .cv-bar .cv-back.cv-back { margin-right: 4px; }
+  .cv-bar .work-bar-strip button { padding: 0 12px; }
+  .cv-bar .cv-download { display: none; }
+  .cv-sheet:has([data-lens="layers"]) { perspective: none; }
+  /* The card covers the corner where the sound button is. */
+  .site:has(.cv[data-open]) .sound-toggle { display: none; }
+  .cv-hint { padding: 112px 24px 0 !important; text-align: left; }
+  .cv-hint span { display: block; }
+  .cv-take { display: inline-flex; margin-top: 16px; }
+  .cv-desk { padding: 0; }
+  .cv-sheet:not(.cv-sheet--still) { box-shadow: none; }
+}
+
+@media (max-width: 379px) { .cv-bar { padding: 0; } .cv-bar .cv-back.cv-back { display: none; } }
+
+/* Printed, it is the sheet and nothing else. */
+@media print {
+  @page { size: A4; margin: 0; }
+  .site:has(.cv) > :is(nav, .skip-link), .cv-bar, .cv-hint, .cv-proof { display: none !important; }
+  .cv { min-height: 0; padding: 0 !important; background: none; --cv-paper: #ffffff; --cv-text: #000000; --cv-accent: #1f4e79; }
+  .cv-desk { padding: 0; }
+  .cv-sheet { container-name: still; max-width: none !important; width: 210mm; height: 296mm; overflow: hidden; box-shadow: none; translate: none !important; }
+  .cv-mark { background: none !important; }
+  .cv-page [data-dim] * { opacity: 1 !important; }
+}
+@media (prefers-reduced-motion: reduce) { .cv-mark, .cv-proof, .cv-page[data-lens="motion"] :is(.cv-line, .cv-bullet) { animation: none; } .cv-sheet, .cv-page, .cv-line, .cv-mark { transition: none; } }

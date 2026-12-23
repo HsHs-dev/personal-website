@@ -1,0 +1,919 @@
+{
+ "updated": "2026-11-07",
+ "pages": [
+  {
+   "width": 595.28,
+   "height": 841.89,
+   "left": 42.73,
+   "blocks": [
+    {
+     "kind": "name",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 57.04,
+       "size": 23.91,
+       "runs": [
+        {
+         "text": "Hassan Siddig Mahmoud",
+         "bold": true
+        }
+       ],
+       "space": -0.005
+      }
+     ]
+    },
+    {
+     "kind": "title",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 76.07,
+       "size": 11.96,
+       "runs": [
+        {
+         "text": "Full-Stack Developer | React, Node.js, Express.js, MongoDB, Next.js",
+         "bold": true
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 93.6,
+       "size": 8.97,
+       "runs": [
+        {
+         "text": "Saudi Arabia (UTC+3) | Open to remote work"
+        }
+       ],
+       "space": 0.014
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 108.14,
+       "size": 8.97,
+       "runs": [
+        {
+         "text": "officialhassansmail@gmail.com",
+         "href": "mailto:officialhassansmail@gmail.com"
+        },
+        {
+         "text": " | "
+        },
+        {
+         "text": "linkedin.com/in/hshsdev",
+         "href": "https://www.linkedin.com/in/hshsdev/"
+        },
+        {
+         "text": " | "
+        },
+        {
+         "text": "github.com/HsHs-dev",
+         "href": "https://github.com/HsHs-dev"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 132.75,
+       "size": 11.96,
+       "runs": [
+        {
+         "text": "Summary",
+         "bold": true
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 148.06,
+       "size": 9.92,
+       "runs": [
+        {
+         "text": "Self-taught full-stack developer skilled in React, Next.js, Node.js, Express.js and MongoDB, shipping fast, accessible"
+        }
+       ],
+       "space": -0.011
+      },
+      {
+       "x": 42.84,
+       "y": 160.61,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "web apps: five projects since March 2026, 99+ in all four Lighthouse categories (desktop) and a live game with 20+"
+        }
+       ],
+       "space": 0.005
+      },
+      {
+       "x": 43.2,
+       "y": 173.17,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "players on its leaderboard. Understands the stack from the browser down to the system call: an HTTP server in"
+        }
+       ],
+       "space": 0.009
+      },
+      {
+       "x": 42.95,
+       "y": 185.72,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "x86-64 assembly, a Git clone in Java and 300+ pwn.college security challenges solved."
+        }
+       ],
+       "space": -0.005
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 210.33,
+       "size": 11.96,
+       "runs": [
+        {
+         "text": "Projects",
+         "bold": true
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "entry",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 225.64,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Memory Sequence ",
+         "bold": true
+        },
+        {
+         "text": "| React 19, Vite, Tailwind CSS v4, React Router, Motion"
+        }
+       ],
+       "space": 0.003
+      },
+      {
+       "x": 458.22,
+       "y": 225.64,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Aug 2026 – Oct 2026"
+        }
+       ],
+       "space": -0.005,
+       "right": true
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 238.19,
+       "size": 8.97,
+       "runs": [
+        {
+         "text": "hshs-dev.github.io/react-memory-game",
+         "href": "https://hshs-dev.github.io/react-memory-game/"
+        },
+        {
+         "text": " | "
+        },
+        {
+         "text": "github.com/HsHs-dev/react-memory-game",
+         "href": "https://github.com/HsHs-dev/react-memory-game"
+        }
+       ],
+       "space": -0.02
+      }
+     ]
+    },
+    {
+     "kind": "item",
+     "lines": [
+      {
+       "x": 55.16,
+       "y": 252.73,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Built and deployed a multi-route game inspired by the Human Benchmark memory test: tactile 9-key keypad UI"
+        }
+       ],
+       "space": 0.009
+      },
+      {
+       "x": 54.83,
+       "y": 265.29,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "(layered CSS gradients, SVG filters) from Figma references, with Web Audio API sound."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "item",
+     "lines": [
+      {
+       "x": 55.16,
+       "y": 279.33,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Modeled game state as a finite state machine (idle, showing, inputting, game over) in a custom React hook;"
+        }
+       ],
+       "space": 0.004
+      },
+      {
+       "x": 55.16,
+       "y": 291.89,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "leaderboard via a REST API (JSON) with 20+ players."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "item",
+     "lines": [
+      {
+       "x": 54.88,
+       "y": 305.93,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Automated deployment to GitHub Pages with GitHub Actions; added Open Graph, JSON-LD and a sitemap."
+        }
+       ],
+       "space": -0.001
+      }
+     ]
+    },
+    {
+     "kind": "item",
+     "lines": [
+      {
+       "x": 55.16,
+       "y": 319.98,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "99+ in all four Lighthouse categories (desktop); production build under 130 KB gzipped (JS, CSS, HTML)."
+        }
+       ],
+       "space": -0.002
+      }
+     ]
+    },
+    {
+     "kind": "entry",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 339.51,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Brutal Tomato ",
+         "bold": true
+        },
+        {
+         "text": "| React 19, Vite, Tailwind CSS v4, Lucide, Netlify"
+        }
+       ]
+      },
+      {
+       "x": 511.65,
+       "y": 339.51,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Oct 2026"
+        }
+       ],
+       "right": true
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 352.06,
+       "size": 8.97,
+       "runs": [
+        {
+         "text": "brutal-tomato.netlify.app",
+         "href": "https://brutal-tomato.netlify.app/"
+        },
+        {
+         "text": " | "
+        },
+        {
+         "text": "github.com/HsHs-dev/brutal-tomato",
+         "href": "https://github.com/HsHs-dev/brutal-tomato"
+        }
+       ],
+       "space": -0.02
+      }
+     ]
+    },
+    {
+     "kind": "item",
+     "lines": [
+      {
+       "x": 54.96,
+       "y": 366.61,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Built a neobrutalist Pomodoro timer in React 19 and Tailwind CSS v4 from a written style guide, with theme tokens"
+        }
+       ],
+       "space": -0.021
+      },
+      {
+       "x": 55.16,
+       "y": 379.16,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "for color, hard shadows and type and one CSS variable that re-themes the page per mode."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "item",
+     "lines": [
+      {
+       "x": 55.3,
+       "y": 393.21,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Custom countdown hook (start, pause, 25/5/15-minute modes); ARIA tab and timer roles, focus-visible outlines."
+        }
+       ],
+       "space": -0.005
+      }
+     ]
+    },
+    {
+     "kind": "item",
+     "lines": [
+      {
+       "x": 55.16,
+       "y": 407.25,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "99+ in all four Lighthouse categories (desktop); production build under 80 KB gzipped (JS, CSS, HTML)."
+        }
+       ],
+       "space": -0.002
+      }
+     ]
+    },
+    {
+     "kind": "entry",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 426.78,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Frontend Mentor Challenges Gallery ",
+         "bold": true
+        },
+        {
+         "text": "| HTML5, CSS3, JavaScript"
+        }
+       ]
+      },
+      {
+       "x": 459.78,
+       "y": 426.78,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Jun 2026 – Oct 2026"
+        }
+       ],
+       "right": true
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 439.33,
+       "size": 8.97,
+       "runs": [
+        {
+         "text": "hshs-dev.github.io/frontend-mentors-challenges-gallery",
+         "href": "https://hshs-dev.github.io/frontend-mentors-challenges-gallery/"
+        },
+        {
+         "text": " | "
+        },
+        {
+         "text": "github.com/HsHs-dev/frontend-mentors-challenges-gallery",
+         "href": "https://github.com/HsHs-dev/frontend-mentors-challenges-gallery"
+        }
+       ],
+       "space": -0.02
+      }
+     ]
+    },
+    {
+     "kind": "item",
+     "lines": [
+      {
+       "x": 55.16,
+       "y": 453.88,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Built and deployed 10 responsive Frontend Mentor solutions from design specs, including a sign-up form with"
+        }
+       ]
+      },
+      {
+       "x": 54.91,
+       "y": 466.43,
+       "size": 9.86,
+       "runs": [
+        {
+         "text": "JavaScript email validation; Open Graph, JSON-LD and a sitemap; 99+ in all four Lighthouse categories (desktop)."
+        }
+       ],
+       "space": 0.004
+      }
+     ]
+    },
+    {
+     "kind": "entry",
+     "lines": [
+      {
+       "x": 42.92,
+       "y": 485.96,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "x86-64 Assembly Web Server ",
+         "bold": true
+        },
+        {
+         "text": "| "
+        },
+        {
+         "text": "github.com/HsHs-dev/x86-64-webserver",
+         "size": 8.97,
+         "href": "https://github.com/HsHs-dev/x86-64-webserver"
+        }
+       ],
+       "space": -0.017
+      },
+      {
+       "x": 459.78,
+       "y": 485.96,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Apr 2026 – Jun 2026"
+        }
+       ],
+       "right": true
+      }
+     ]
+    },
+    {
+     "kind": "item",
+     "lines": [
+      {
+       "x": 54.78,
+       "y": 500.51,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Wrote a concurrent HTTP server in x86-64 assembly using only Linux system calls (no libc), forking per connection."
+        }
+       ],
+       "space": -0.048
+      }
+     ]
+    },
+    {
+     "kind": "item",
+     "lines": [
+      {
+       "x": 55.25,
+       "y": 514.55,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Implemented GET and POST file handling in modular code; GNU as, ld and Make build a binary under 5 KB."
+        }
+       ],
+       "space": -0.001
+      }
+     ]
+    },
+    {
+     "kind": "entry",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 534.08,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Gitlet, a Version-Control System ",
+         "bold": true
+        },
+        {
+         "text": "| Java | "
+        },
+        {
+         "text": "github.com/HsHs-dev/gitlet",
+         "size": 8.97,
+         "href": "https://github.com/HsHs-dev/gitlet"
+        }
+       ],
+       "space": -0.012
+      },
+      {
+       "x": 509.99,
+       "y": 534.08,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Mar 2026"
+        }
+       ],
+       "right": true
+      }
+     ]
+    },
+    {
+     "kind": "item",
+     "lines": [
+      {
+       "x": 55.16,
+       "y": 548.62,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Built a Git-like system in Java (UC Berkeley CS 61B) with 13 commands, including branch and merge."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "item",
+     "lines": [
+      {
+       "x": 55.16,
+       "y": 562.67,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Designed content-addressable storage: SHA-1 blobs, serialized commits, a staging area, branch pointers."
+        }
+       ],
+       "space": 0.004
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 587.28,
+       "size": 11.96,
+       "runs": [
+        {
+         "text": "Skills",
+         "bold": true
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 602.59,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Languages: ",
+         "bold": true
+        },
+        {
+         "text": "JavaScript (ES6+), TypeScript, Java, x86-64 and RISC-V Assembly"
+        }
+       ],
+       "space": 0.007
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 617.13,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Frontend: ",
+         "bold": true
+        },
+        {
+         "text": "React 19, Next.js, Semantic HTML5, CSS3, Tailwind CSS v4, React Router, Motion (Framer Motion)"
+        }
+       ],
+       "space": 0.008
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 631.68,
+       "size": 9.88,
+       "runs": [
+        {
+         "text": "Backend and State: ",
+         "bold": true
+        },
+        {
+         "text": "Node.js, Express.js, MongoDB, REST APIs, Supabase, Firebase, Zustand (state management)"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 42.89,
+       "y": 646.22,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Tools and Workflow: ",
+         "bold": true
+        },
+        {
+         "text": "Git, GitHub, GitHub Actions (CI/CD), Vite, Vitest (unit testing), Netlify"
+        }
+       ],
+       "space": 0.006
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 660.77,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "UI Design: ",
+         "bold": true
+        },
+        {
+         "text": "Design Systems, Responsive Design, Mobile-First Design, Typography, Figma, Visual Design"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 42.73,
+       "y": 675.32,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Web Quality: ",
+         "bold": true
+        },
+        {
+         "text": "Accessibility (WCAG, ARIA, axe-core), Cross-Device Testing, SEO, Lighthouse, Core Web Vitals"
+        }
+       ],
+       "space": 0.008
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 689.86,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Computer Science and Security: ",
+         "bold": true
+        },
+        {
+         "text": "Data Structures and Algorithms, Web Security, CTFs (pwn.college)"
+        }
+       ],
+       "space": 0.011
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 704.41,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Spoken Languages: ",
+         "bold": true
+        },
+        {
+         "text": "Arabic (native), English (C1; IELTS 7.0), German (B1)"
+        }
+       ],
+       "space": 0.012
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 731.01,
+       "size": 11.96,
+       "runs": [
+        {
+         "text": "Education",
+         "bold": true
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "entry",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 746.25,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Bachelor of Medicine, Bachelor of Surgery (MBBS)",
+         "bold": true
+        },
+        {
+         "text": ", Elrazi University"
+        }
+       ],
+       "space": -0.006
+      },
+      {
+       "x": 485.62,
+       "y": 746.25,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Expected 2028"
+        }
+       ],
+       "right": true
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 43.2,
+       "y": 760.8,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "Self-directed computer science: ",
+         "bold": true
+        },
+        {
+         "text": "all completed and in-progress courses at "
+        },
+        {
+         "text": "github.com/HsHs-dev/my-cs-courses",
+         "href": "https://github.com/HsHs-dev/my-cs-courses"
+        }
+       ],
+       "space": 0.006
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "lines": [
+      {
+       "x": 42.73,
+       "y": 775.35,
+       "size": 9.87,
+       "runs": [
+        {
+         "text": "Web security training: ",
+         "bold": true
+        },
+        {
+         "text": "pwn.college (Arizona State University): 300+ challenges solved, all 128 of Linux Luminarium"
+        }
+       ],
+       "space": 0.012
+      },
+      {
+       "x": 42.87,
+       "y": 787.9,
+       "size": 9.96,
+       "runs": [
+        {
+         "text": "(rank 368 of 52,900+) and 24 of 27 web-security challenges; "
+        },
+        {
+         "text": "pwn.college/hacker/hshs-dev",
+         "href": "https://pwn.college/hacker/hshs-dev"
+        }
+       ],
+       "space": -0.003
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

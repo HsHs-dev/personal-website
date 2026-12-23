@@ -4,6 +4,7 @@ import { projects, workBuilding, workGroups } from '../../content/house';
 import { AppIcon } from './AppIcon';
 import { Drawing } from './Figure';
 import { Glass } from './Glass';
+import { GlassStrip } from './GlassStrip';
 import { anchorOf, pages } from './pages';
 import { Rows } from './Rows';
 import './work.css';
@@ -13,8 +14,6 @@ const featured = projects.filter((project) => pages[project.slug]?.featured).sor
 /** The sections, always one tap away. The one being read lies under a drop of glass, which flows to the next. */
 function Sections() {
   const [here, setHere] = useState<string | null>(null);
-  const strip = useRef<HTMLDivElement>(null);
-  const drop = useRef<HTMLElement>(null);
   // Where a tap is taking the page. Until it gets there, the sections flying past are not marked.
   const aim = useRef<string | null>(null);
   useEffect(() => {
@@ -47,29 +46,6 @@ function Sections() {
     return () => { removeEventListener('scroll', onScroll); removeEventListener('wheel', take); removeEventListener('touchmove', take); cancelAnimationFrame(frame); window.clearTimeout(still); };
   }, []);
 
-  useEffect(() => {
-    const view = strip.current!, glass = drop.current!, row = glass.parentElement!;
-    const link = row.querySelector<HTMLElement>('[aria-current]');
-    const place = (moving: boolean) => {
-      if (!link) { glass.removeAttribute('data-on'); return; }
-      const left = link.offsetLeft, right = row.clientWidth - left - link.offsetWidth;
-      const from = parseFloat(glass.style.left);
-      // It appears in place, and moves only from somewhere to somewhere else.
-      if (moving && glass.dataset.on !== undefined && from !== left) glass.dataset.going = left > from ? 'right' : 'left';
-      else glass.removeAttribute('data-going');
-      glass.style.left = left + 'px';
-      glass.style.right = right + 'px';
-      glass.dataset.on = '';
-    };
-    place(true);
-    // On a narrow screen the strip slides, and keeps the marked one in sight.
-    view.scrollTo({ left: link ? link.offsetLeft - view.clientWidth / 2 + link.offsetWidth / 2 : 0, behavior: 'smooth' });
-    // The type arriving changes every width.
-    const width = row.clientWidth;
-    const resized = new ResizeObserver(() => { if (row.clientWidth !== width) place(false); });
-    resized.observe(row);
-    return () => resized.disconnect();
-  }, [here]);
 
   function go(id: string) {
     // Already there: nothing will scroll, so there is nothing to wait for.
@@ -82,12 +58,9 @@ function Sections() {
   return (
     <nav className="work-bar work-bar--glass work-bar--sections" aria-label="Sections">
       <Glass />
-      <div className="work-bar-strip" ref={strip}>
-        <div className="work-bar-row">
-          <i className="work-bar-drop" ref={drop} aria-hidden="true" />
-          {workGroups.map((group) => { const id = anchorOf(group.name); return <a key={id} href={'#' + id} onClick={() => go(id)} aria-current={here === id ? 'true' : undefined}>{group.name}</a>; })}
-        </div>
-      </div>
+      <GlassStrip marked={here}>
+        {workGroups.map((group) => { const id = anchorOf(group.name); return <a key={id} href={'#' + id} onClick={() => go(id)} aria-current={here === id ? 'true' : undefined}>{group.name}</a>; })}
+      </GlassStrip>
     </nav>
   );
 }
@@ -128,7 +101,7 @@ export function Work() {
       <section className="work-end">
         <h2>Yours could be next.</h2>
         <p>I’m looking for a frontend role, remote, in any arrangement.</p>
-        <a className="pill pill--big" data-press="hi75-soft" href="/contact">Write me a letter</a>
+        <div className="work-end-actions"><a className="pill pill--big" data-press="hi75-soft" href="/cv">See my CV</a><a className="pill pill--big pill--quiet" data-press="hi75-soft" href="/contact">Write me a letter</a></div>
       </section>
     </div>
   );

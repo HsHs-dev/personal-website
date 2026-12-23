@@ -82,11 +82,12 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 .work-bar .pill { min-height: 36px; padding: 4px 16px; }
 .work-bar--sections { --tall: 48px; padding: 0; max-width: calc(100vw - 320px); }
 .work-bar-strip { min-width: 0; padding: 4px; border-radius: 999px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
-.work-bar-strip a:not(.pill) { min-height: 40px; margin: 0; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 550; transition: background-color 200ms ease, color 200ms ease; }
-.work-bar-strip a[aria-current] { color: var(--ink); }
-.work-bar-strip a:not(.pill):active { transform: scale(0.96); }
+.work-bar-strip :is(a:not(.pill), button) { min-height: 40px; margin: 0; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 550; transition: background-color 200ms ease, color 200ms ease; }
+.work-bar-strip button { border: 0; background: none; color: var(--quiet); font-family: inherit; letter-spacing: inherit; cursor: pointer; }
+.work-bar-strip :is(a[aria-current], button[aria-pressed="true"]) { color: var(--ink); }
+.work-bar-strip :is(a:not(.pill), button):active { transform: scale(0.96); }
 .work-bar-row { position: relative; display: flex; width: max-content; }
-.work-bar-row a { position: relative; }
+.work-bar-row :is(a, button) { position: relative; }
 /* The section you are in lies under a drop of clearer glass. It flows to the next one: the side in front
    sets off first and the side behind catches up, so it stretches on the way and settles as it lands. */
 .work-bar-drop {
@@ -130,6 +131,7 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 .courses a { text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 .work-end { padding: 168px 24px 64px; text-align: center; }
 .work-end h2 { font-size: clamp(34px, 4.8vw, 60px); }
+.work-end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .work-end p { margin: 16px 0 32px; color: var(--muted); font-size: 21px; }
 
 /* A project's own page: its icon, its facts, and what its Markdown says. */

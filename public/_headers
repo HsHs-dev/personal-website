@@ -17,6 +17,11 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The CV: always the latest one. Out of search engines, because it carries my phone number (the page at /cv does not).
+/cv.pdf
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex
+
 # Files without a hash in their names (covers, pictures, sounds): a day, then refreshed in the background.
 /covers/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

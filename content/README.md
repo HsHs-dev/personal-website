@@ -69,6 +69,14 @@ The first paragraph is set large. A picture from the README is `![What it shows]
 
 **An icon of its own** is a few shapes in `src/site/work/AppIcon.tsx`.
 
+## The CV
+
+`public/cv.pdf` is the only source. To update it, replace that file (same name) and push. The site reads the text, places and links out of it, and `/cv` draws the same sheet again: `/cv` is the interactive one, `/cv?view=pdf` the file itself. To look at it first, run `npm run cv`, then `npm run dev`.
+
+- The PDF is served exactly as it is, **phone number included**. The page leaves the number out.
+- A skill gets a line under it only when a project in the Work room uses it. It is matched by name with the technologies listed there.
+- The coloured lines (the keypad, the request, the hours we share) look for their own words in the CV, such as "finite state machine". If a new CV doesn't say them, the line is simply not there. The words are in `src/site/cv/model.ts`.
+
 ## The Garden
 
 Each note is one Markdown file in `content/garden`, named the way its web address will read: `content/garden/debugging-as-diagnosis.md` is `/garden/debugging-as-diagnosis`. Start one with
