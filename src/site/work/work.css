@@ -75,7 +75,7 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 @media (hover: hover) and (pointer: fine) { .card h2 a:hover, .apps h3 a:hover { text-decoration: underline; text-underline-offset: 0.16em; text-decoration-thickness: 0.06em; } }
 
 /* A section: the same shape whatever is in it. */
-.group { padding-top: 120px; scroll-margin-top: -24px; }
+.group { padding-top: 120px; scroll-margin-top: 0; }
 .group > header h2 { font-size: clamp(32px, 4.2vw, 52px); }
 .group > header p { margin-top: 12px; color: var(--muted); font-size: clamp(19px, 1.8vw, 22px); letter-spacing: -0.02em; }
 .apps { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; margin-top: 32px !important; }
@@ -244,7 +244,7 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
   .work-top { padding-top: 136px; }
   .cards { margin-top: 48px; padding-inline: 12px; }
   .card, .card:first-child { padding: 24px 20px; }
-  .group { padding-top: 88px; }
+  .group { padding-top: 88px; scroll-margin-top: 20px; }
   .apps li { gap: 12px; }
   .product-top { display: block; padding: 128px 24px 32px; }
   .product-top .app-icon { width: 96px; height: 96px; margin-bottom: 24px; }
