@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import '@fontsource-variable/inter/opsz.css';
+import { cvFile } from '../../content/house';
 import { useTheme } from '../theme';
 import { colour } from '../work/figures/colours';
 import { Glass } from '../work/Glass';
@@ -9,7 +10,6 @@ import { blocks, evidence, order, page, pageCount, projectOf, type Block, type L
 import { proofOf } from './proofs';
 import './cv.css';
 
-const FILE = 'Hassan-Siddig-Mahmoud-CV.pdf';
 const lensNames = new Set<string>(['type', 'width', 'order', 'tags', 'layers', 'motion'] satisfies Lens[]);
 const tags: Record<Block['kind'], string> = { name: 'h1', title: 'p', heading: 'h2', entry: 'h3', item: 'li', text: 'p' };
 /** Claims are marked in colour. Skills are many, so theirs is a quiet line. */
@@ -80,7 +80,7 @@ function Bar({ view, setView }: { view: View; setView: (view: View) => void }) {
         <button type="button" data-press="hi75-soft" aria-pressed={view === 'interactive'} onClick={() => setView('interactive')}>Interactive</button>
         <button type="button" data-press="hi75-soft" aria-pressed={view === 'pdf'} onClick={() => setView('pdf')}>PDF</button>
       </GlassStrip>
-      <a className="pill cv-download" data-press="hi75-soft" href="/cv.pdf" download={FILE}>Download</a>
+      <a className="pill cv-download" data-press="hi75-soft" href="/cv.pdf" download={cvFile}>Download</a>
     </div>
   );
 }
@@ -89,7 +89,7 @@ function Bar({ view, setView }: { view: View; setView: (view: View) => void }) {
 function Pdf() {
   const [reader] = useState(() => typeof navigator !== 'undefined' && navigator.pdfViewerEnabled && !matchMedia('(pointer: coarse)').matches);
   if (reader) return <><h1 className="visually-hidden" tabIndex={-1}>CV</h1><iframe className="cv-reader" src="/cv.pdf#view=FitH" title="My CV, as a PDF" /></>;
-  return <><h1 className="visually-hidden" tabIndex={-1}>CV</h1><p className="cv-open"><a className="pill" data-press="hi75-soft" href="/cv.pdf">Open</a><a className="pill pill--quiet" data-press="hi75-soft" href="/cv.pdf" download={FILE}>Download</a></p><div className="cv-sheet cv-sheet--still"><Page still /></div></>;
+  return <><h1 className="visually-hidden" tabIndex={-1}>CV</h1><p className="cv-open"><a className="pill" data-press="hi75-soft" href="/cv.pdf">Open</a><a className="pill pill--quiet" data-press="hi75-soft" href="/cv.pdf" download={cvFile}>Download</a></p><div className="cv-sheet cv-sheet--still"><Page still /></div></>;
 }
 
 export function Cv() {
@@ -154,7 +154,7 @@ export function Cv() {
       <Bar view={view} setView={setView} />
       {view === 'pdf' ? <Pdf /> : (
         <>
-          <p className="cv-hint">The same CV, awake. <span>Tap anything with a line under it.</span><a className="pill cv-take" data-press="hi75-soft" href="/cv.pdf" download={FILE}>Download the PDF</a></p>
+          <p className="cv-hint">The same CV, awake. <span>Tap anything with a line under it.</span><a className="pill cv-take" data-press="hi75-soft" href="/cv.pdf" download={cvFile}>Download the PDF</a></p>
           <div className="cv-desk">
             <div className="cv-sheet" ref={sheet} style={vars({ ...(turn && { '--from': turn }), ...(width < 820 && { maxWidth: width + 'px' }), ...(ink && { '--cv-accent': ink }) })}>
               <Page key={run} open={open} lens={lens} lit={open && evidence[open]?.entries.length ? evidence[open].entries : null} onOpen={onOpen} />

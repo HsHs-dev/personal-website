@@ -13,6 +13,10 @@ test('every project from the profile is in the Work room, with a page or a way t
       await expect(section.getByRole('heading', { name, exact: true }).getByRole('link')).toHaveAttribute('href', own ? '/work/' + slug : source);
     }
   }
+  // The CV is there before any project, to read or to take.
+  const top = page.locator('.work-top');
+  await expect(top.getByRole('link', { name: 'See my CV' })).toHaveAttribute('href', '/cv');
+  await expect(top.getByRole('link', { name: 'Download PDF' })).toHaveAttribute('download', /\.pdf$/);
   // The bar leads to a section and marks it.
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Systems' }).click();
   await expect(page.getByRole('navigation', { name: 'Sections' }).locator('[aria-current]')).toHaveText('Systems');

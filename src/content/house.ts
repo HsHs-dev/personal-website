@@ -142,3 +142,6 @@ export const entries = [
     type: 'Pages',
   },
 ];
+
+/** The name my CV is saved under when someone downloads it. */
+export const cvFile = 'Hassan-Siddig-Mahmoud-CV.pdf';

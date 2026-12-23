@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import '@fontsource-variable/inter/opsz.css';
-import { projects, workBuilding, workGroups } from '../../content/house';
+import { cvFile, projects, workBuilding, workGroups } from '../../content/house';
 import { AppIcon } from './AppIcon';
 import { Drawing } from './Figure';
 import { Glass } from './Glass';
@@ -73,7 +73,10 @@ export function Work() {
       <Sections />
       <header className="work-top">
         <h1 tabIndex={-1}>Work</h1>
-        <p>From the pixels down to the system calls.</p>
+        <div>
+          <p>From the pixels down to the system calls.</p>
+          <div className="work-top-cv"><a className="pill" data-press="hi75-soft" href="/cv">See my CV</a><a className="pill pill--quiet" data-press="hi75-soft" href="/cv.pdf" download={cvFile}>Download PDF</a></div>
+        </div>
       </header>
 
       <section className="cards" aria-label="Start here">
