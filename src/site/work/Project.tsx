@@ -14,7 +14,7 @@ function ProductBar({ project, heading }: { project: Item; heading: React.RefObj
   const [past, setPast] = useState(false);
   useEffect(() => {
     if (!heading.current) return;
-    const seen = new IntersectionObserver(([entry]) => setPast(!entry.isIntersecting));
+    const seen = new IntersectionObserver((news) => setPast(!news.at(-1)!.isIntersecting));
     seen.observe(heading.current);
     return () => seen.disconnect();
   }, [heading]);

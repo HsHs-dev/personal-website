@@ -41,8 +41,8 @@ export function Digits() {
   const last = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    const near = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
+    const near = new IntersectionObserver((news) => {
+      if (!news.at(-1)!.isIntersecting) return;
       near.disconnect();
       void fetch('/work/digits.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then((data) => {
         const all = new Int8Array(data), a = HIDDEN * N * N, b = a + 10 * HIDDEN;

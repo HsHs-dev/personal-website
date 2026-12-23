@@ -63,13 +63,13 @@ export function KeyPad() {
   useEffect(() => {
     const node = root.current;
     if (!node) return;
-    const near = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
+    const near = new IntersectionObserver((news) => {
+      if (!news.at(-1)!.isIntersecting) return;
       setReady(true);
       near.disconnect();
     }, { rootMargin: '400px' });
-    const seen = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
+    const seen = new IntersectionObserver((news) => {
+      if (!news.at(-1)!.isIntersecting) return;
       seen.disconnect();
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       [0, 1, 2, 5, 8, 7, 6, 3, 4].forEach((key, i) => hello.current.push(window.setTimeout(() => flash(key, false, 150), 700 + i * 110)));

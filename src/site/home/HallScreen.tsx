@@ -77,9 +77,10 @@ export function FloorScreen({ active }: { active: boolean }) {
       if (glass) glass.draw(now, calm.matches); else plain?.drawImage(tv.canvas, 0, 0, canvas.width, canvas.height);
     };
     // It is on only while it can be seen (and never where the scene draws its own).
-    const seen = new IntersectionObserver(([entry]) => {
+    // (A quick scroll is told of in one go, out of sight and in it: only the last of them holds.)
+    const seen = new IntersectionObserver((news) => {
       cancelAnimationFrame(frame);
-      if (!entry.isIntersecting) return;
+      if (!news.at(-1)?.isIntersecting) return;
       if (!canvas) {
         const made = canvas = document.createElement('canvas'), size = Math.min(window.devicePixelRatio || 1, 3);
         made.width = Math.round(box.clientWidth * size); made.height = Math.round(box.clientHeight * size);
