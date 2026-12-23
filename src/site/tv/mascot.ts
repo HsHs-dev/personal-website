@@ -1,14 +1,15 @@
-import headUrl from './head.webp';
-import { write } from './letters';
+import bareUrl from './bare.webp';
+import faceUrl from './face.webp';
+import { width, write } from './letters';
 import { clear } from './plate';
 import { SIZE, type Channel } from './television';
 
 /**
  * What I am (probably) doing right now, by the clock where I live: asleep, at work, at the gym, on a course,
- * reading in bed, or, in between, nothing at all. My head is the pixel portrait from the hall's sign, turned
- * to look past you, its eyes and glasses taken off so that these can be drawn and move. There is no body:
- * hands and shoes keep up by themselves. Every scene is seen by the same eye, from in front of me, to the left
- * and a little above, which is what `view` works out.
+ * reading in bed, or, in between, nothing at all. My head is the pixel portrait from the hall's sign, with
+ * its eyes taken out so that these can move. There is no body: hands and shoes keep up by themselves. Every
+ * scene is seen by the same eye, from in front of me, to the right and a little above: `view` works it out for
+ * the left, and the finished picture is turned over (all but my face and the words, which must not be).
  */
 type Draw = CanvasRenderingContext2D;
 const SKIN = '#f3a472', EDGE = '#1a0e0a', LINE = '#0c0605';
@@ -51,62 +52,57 @@ function on(c: Draw, v: View, from: number[], right: number[], down: number[], d
   const at = (add: number[]) => v(from[0] + add[0], from[1] + add[1], from[2] + add[2]), o = at([0, 0, 0]), r = at(right), d = at(down);
   c.save(); c.transform(r[0] - o[0], r[1] - o[1], d[0] - o[0], d[1] - o[1], o[0], o[1]); draw(); c.restore();
 }
+/** Words, which stay readable in a picture that is turned over; they take the room from x to x + their width. */
+const say = (c: Draw, words: string, x: number, y: number, size = 1) => { c.save(); c.translate(x + width(words, size), y); c.scale(-1, 1); write(c, words, 0, 0, size); c.restore(); };
 const wave = (t: number, every: number) => 0.5 - 0.5 * cos((t / every) * PI * 2);
 
 type Eyes = 'open' | 'shut' | 'mad' | 'dull' | 'squeezed' | 'down';
 interface Look { eyes: Eyes; x?: number; y?: number; bare?: boolean; mouth?: 'grin' | 'agape' | 'o' | 'effort' }
 
 export function mascot(): Channel {
-  const portrait = new Image(); portrait.src = headUrl;
+  const load = (url: string) => { const image = new Image(); image.src = url; return image; };
+  const face = load(faceUrl), bare = load(bareUrl);
 
-  /** The head with its middle at 0, 0, in its own dots: 64 wide, 80 tall, looking to the right. */
+  /** The head with its middle at 0, 0, in its own dots: 67 wide, 81 tall. */
   function head(c: Draw, look: Look, t: number) {
+    c.save(); c.scale(-1, 1);
+    const image = look.bare ? bare : face;
     c.imageSmoothingEnabled = true;
-    if (portrait.complete && portrait.naturalWidth) c.drawImage(portrait, -40, -40.5);
-    const x = look.x ?? 0, y = look.y ?? 0;
-    const glasses = () => {
-      // The glasses: one lens nearer than the other, and the arm that goes back to the ear.
-      line(c, [[-6, -1], [-17, 3]], 2.2, LINE);
-      for (const [l, r] of [[-6.4, 14], [17.6, 30.4]]) { c.strokeStyle = LINE; c.lineWidth = 1.9; c.beginPath(); c.moveTo(l, -2.4); c.lineTo(r, -2.4); c.lineTo(r - 0.4, 7); c.quadraticCurveTo(r - 1, 10, r - 3.6, 10); c.lineTo(l + 4, 10); c.quadraticCurveTo(l + 1, 10, l + 0.6, 7); c.closePath(); c.stroke(); line(c, [[l, -2.4], [r, -2.4]], 2.4, LINE); }
-      line(c, [[14, -0.6], [17.6, -0.8]], 2.2, LINE);
-    };
-    // Eyes that have not been shut since Tuesday come right out through them.
-    if (look.eyes === 'mad') glasses();
+    if (image.complete && image.naturalWidth) c.drawImage(image, -33.5, -40.5);
+    const x = -(look.x ?? 0), y = look.y ?? 0;
     for (const side of [-1, 1]) {
-      // The far eye is narrower, being round the corner.
-      c.save(); c.translate(side < 0 ? 5 : 23.6, 3.6); c.scale(side < 0 ? 1 : 0.74, 1);
+      const ex = side < 0 ? -10 : 11, ey = 2.6;
       if (look.eyes === 'open') {
-        box(c, -5, -2.2, 10, 5, '#fff6ea', 2); oval(c, 0.9 + x * 2, 0.2 + y * 1.2, 2.3, 2.4, LINE); oval(c, 0.3 + x * 2, -0.5, 0.7, 0.7, '#fff');
-        line(c, [[-6, -2], [0, -3.4], [6, -2]], 1.6, LINE);
-        if (t % 4.1 < 0.12) box(c, -6, -3, 12, 6, '#e79a69');
+        box(c, ex - 5, ey - 2.2, 10, 5, '#fff6ea', 2); oval(c, ex + x * 2.4, ey + 0.2 + y * 1.2, 2.3, 2.4, LINE); oval(c, ex + x * 2.4 - 0.7, ey - 0.5, 0.7, 0.7, '#fff');
+        line(c, [[ex - 6, ey - 2], [ex, ey - 3.4], [ex + 6, ey - 2]], 1.6, LINE);
+        if (t % 4.1 < 0.12) box(c, ex - 6, ey - 3, 12, 6, '#e79a69');
       } else if (look.eyes === 'shut') {
-        line(c, [[-6, 0], [-3, 2.4], [3, 2.4], [6, 0]], 1.8, LINE); line(c, [[side * 6, 0], [side * 7.6, 1.6]], 1.2, LINE);
+        line(c, [[ex - 6, ey], [ex - 3, ey + 2.4], [ex + 3, ey + 2.4], [ex + 6, ey]], 1.8, LINE);
+        line(c, [[ex + side * 6, ey], [ex + side * 7.6, ey + 1.6]], 1.2, LINE);
       } else if (look.eyes === 'mad') {
-        const r = 8.8 + sin(t * 31 + side) * 0.6;
-        oval(c, 0, 0, r + 1.2, r + 1.2, LINE); oval(c, 0, 0, r, r, '#fffaf2');
-        for (let i = 0; i < 5; i++) { const a = i * 1.3 + side; line(c, [[cos(a) * r * 0.95, sin(a) * r * 0.95], [cos(a + 0.25) * r * 0.6, sin(a + 0.25) * r * 0.6]], 0.8, '#e2483d'); }
-        oval(c, 1.4 + x * 2 + sin(t * 43 + side * 2) * 1.1, y * 2 + cos(t * 37 + side) * 1.1, 1.9, 1.9, LINE);
+        // Eyes that have not been shut since Tuesday.
+        const r = 7.4 + sin(t * 31 + side) * 0.5;
+        oval(c, ex, ey, r + 1.2, r + 1.2, LINE); oval(c, ex, ey, r, r, '#fffaf2');
+        for (let i = 0; i < 5; i++) { const a = i * 1.3 + side; line(c, [[ex + cos(a) * r * 0.95, ey + sin(a) * r * 0.95], [ex + cos(a + 0.25) * r * 0.6, ey + sin(a + 0.25) * r * 0.6]], 0.8, '#e2483d'); }
+        oval(c, ex + x * 2 + sin(t * 43 + side * 2) * 1.1, ey + y * 2 + cos(t * 37 + side) * 1.1, 1.9, 1.9, LINE);
       } else if (look.eyes === 'dull') {
-        box(c, -5.5, -3, 11, 6.5, '#fff6ea', 3); oval(c, side * 2.2 + sin(t * 0.7 + side) * 0.6, 0.8 + side * 0.7, 2, 2, LINE);
-        box(c, -6.5, -4, 13, 3.8, '#dd9164', 1); line(c, [[-6, -0.4], [6, -0.4]], 1.3, LINE);
-      } else if (look.eyes === 'squeezed') line(c, [[side * 5, -3], [-side * 4, 0], [side * 5, 3]], 2, LINE);
+        box(c, ex - 5.5, ey - 3, 11, 6.5, '#fff6ea', 3); oval(c, ex + side * 2.2 + sin(t * 0.7 + side) * 0.6, ey + 0.8 + side * 0.7, 2, 2, LINE);
+        box(c, ex - 6.5, ey - 4, 13, 3.8, '#dd9164', 1); line(c, [[ex - 6, ey - 0.4], [ex + 6, ey - 0.4]], 1.3, LINE);
+      } else if (look.eyes === 'squeezed') line(c, [[ex + side * 5, ey - 3], [ex - side * 4, ey], [ex + side * 5, ey + 3]], 2, LINE);
       else {
         // Looking down at something, from side to side.
-        box(c, -5, -0.5, 10, 4, '#fff6ea', 1.5); oval(c, 0.6 + x * 3, 2, 2, 1.8, LINE);
-        box(c, -6, -3.6, 12, 4, '#e09768', 1); line(c, [[-6, 0.4], [6, 0.4]], 1.6, LINE);
+        box(c, ex - 5, ey - 0.5, 10, 4, '#fff6ea', 1.5); oval(c, ex + x * 3, ey + 2, 2, 1.8, LINE);
+        box(c, ex - 6, ey - 3.6, 12, 4, '#e09768', 1); line(c, [[ex - 6, ey + 0.4], [ex + 6, ey + 0.4]], 1.6, LINE);
       }
-      c.restore();
     }
-    if (!look.bare && look.eyes !== 'mad') glasses();
     if (look.mouth) {
-      c.save(); c.translate(15.3, 0.6); c.scale(0.8, 1);
       box(c, -8.6, 19.4, 18.4, 7.2, '#f2a06e', 2);
       if (look.mouth === 'grin') { box(c, -10, 17.6, 21, 9, LINE, 4); box(c, -8.6, 18.8, 18.2, 6.4, '#fffdf5', 2.5); for (let i = -2; i < 4; i++) box(c, i * 3.1 - 0.6, 18.8, 0.7, 6.4, '#8a7466'); box(c, -8.6, 21.7, 18.2, 0.7, '#8a7466'); }
       if (look.mouth === 'effort') { box(c, -7, 19, 15, 6.4, LINE, 3); box(c, -5.8, 20, 12.6, 4.4, '#fffdf5', 1.5); for (let i = -1; i < 3; i++) box(c, i * 3.1, 20, 0.7, 4.4, '#8a7466'); }
       if (look.mouth === 'agape') { oval(c, 0.5, 23, 6.6, 5.6, LINE); oval(c, 0.5, 25.4, 4.4, 2.6, '#d2574f'); }
       if (look.mouth === 'o') oval(c, 0.5, 22.4, 3, 3.2, LINE);
-      c.restore();
     }
+    c.restore();
   }
   /** Puts what is drawn next at a place, a size and a tilt. */
   const at = (c: Draw, x: number, y: number, size: number, turn: number, draw: () => void) => { c.save(); c.translate(x, y); c.rotate(turn); c.scale(size, size); draw(); c.restore(); };
@@ -117,17 +113,16 @@ export function mascot(): Channel {
   function nightcap(c: Draw, t: number) {
     const NAVY = '#1f3f86', WHITE = '#f4f3f7', sway = sin(t * 1.4) * 1.5;
     const striped = (outline: () => void, count: number, stripe: (i: number) => void) => { c.save(); outline(); c.lineWidth = 3; c.strokeStyle = LINE; c.stroke(); c.clip(); c.fillStyle = WHITE; c.fillRect(-90, -90, 180, 180); for (let i = 0; i < count; i++) stripe(i); c.restore(); };
-    // The tail comes over and hangs in front, getting narrower, with a pompom at its end.
-    const spine = (f: number) => ({ x: 4 + 44 * sin(min(1, f * 1.25) * PI * 0.5) + sway * f * f, y: -46 + 56 * f * f - 7 * sin(f * PI) });
+    // The tail falls over his ear, getting narrower, with a pompom at its end.
+    const spine = (f: number) => ({ x: 6 + 44 * sin(min(1, f * 1.25) * PI * 0.5) + sway * f * f, y: -45 + 60 * f * f - 5 * sin(f * PI) });
     const wide = (f: number) => 15 - 10.5 * f;
     const edge = (side: number) => Array.from({ length: 13 }, (_, i) => { const f = i / 12, p = spine(f), q = spine(f + 0.02), a = Math.atan2(q.y - p.y, q.x - p.x) + (side * PI) / 2; return [p.x + cos(a) * wide(f), p.y + sin(a) * wide(f)]; });
     striped(() => { c.beginPath(); [...edge(1), ...edge(-1).reverse()].forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); }, 7, (i) => {
       const f = 0.12 + i / 7.4, p = spine(f), q = spine(f + 0.02), a = Math.atan2(q.y - p.y, q.x - p.x) + PI / 2;
       line(c, [[p.x + cos(a) * 20, p.y + sin(a) * 20], [p.x - cos(a) * 20, p.y - sin(a) * 20]], 5, NAVY);
     });
-    // Its rim goes round the head: low at the ear, up over the far brow.
-    striped(() => { c.beginPath(); c.moveTo(-34, -1); c.bezierCurveTo(-42, -34, -26, -58, 0, -58); c.bezierCurveTo(24, -58, 35, -42, 33, -17); c.bezierCurveTo(16, -13, -12, -9, -34, -1); c.closePath(); }, 6, (i) => {
-      c.strokeStyle = NAVY; c.lineWidth = 5.2; c.beginPath(); c.moveTo(-46, 2 - i * 10.5); c.bezierCurveTo(-14, -9 - i * 10.5, 16, -14 - i * 10.5, 44, -20 - i * 10.5); c.stroke();
+    striped(() => { c.beginPath(); c.moveTo(-35, -13); c.bezierCurveTo(-39, -44, -20, -58, 4, -57); c.bezierCurveTo(28, -56, 38, -38, 35, -13); c.quadraticCurveTo(0, -25, -35, -13); c.closePath(); }, 5, (i) => {
+      c.strokeStyle = NAVY; c.lineWidth = 5.2; c.beginPath(); c.moveTo(-44, -13 - i * 10.5); c.quadraticCurveTo(0, -27 - i * 10.5, 44, -13 - i * 10.5); c.stroke();
     });
     const end = spine(1);
     line(c, [[end.x, end.y], [end.x + sway * 0.4, end.y + 7]], 1.6, WHITE);
@@ -160,14 +155,14 @@ export function mascot(): Channel {
       // The bubble at his nose: out as he breathes out, and once in a while it pops.
       const turn = floor(t / 4.2) % 3, f = (t / 4.2) % 1, pops = turn === 2 && f > 0.56, r = pops ? 0 : 2 + 11 * wave(t, 4.2);
       if (r) {
-        c.save(); c.translate(19, 15); c.rotate(-1.05);
+        c.save(); c.translate(4, 15); c.rotate(-1.05);
         oval(c, 0, r, r + 1, r + 1.2, '#4a7fb8'); oval(c, 0, r, r, r + 0.2, '#a9dcff'); c.globalAlpha = 0.55; oval(c, 0, r + 1, r * 0.75, r * 0.75, '#d9f2ff'); c.globalAlpha = 1; oval(c, r * 0.3, r * 0.62, r * 0.24, r * 0.3, '#fff');
         c.restore();
-      } else if (f < 0.66) for (let i = 0; i < 7; i++) { const a = i * 0.9; line(c, [[29 + cos(a) * 8, 21 + sin(a) * 8], [29 + cos(a) * 13, 21 + sin(a) * 13]], 1.4, '#bfe6ff'); }
+      } else if (f < 0.66) for (let i = 0; i < 7; i++) { const a = i * 0.9; line(c, [[14 + cos(a) * 8, 21 + sin(a) * 8], [14 + cos(a) * 13, 21 + sin(a) * 13]], 1.4, '#bfe6ff'); }
     });
     // Zzz, larger as they drift off.
     c.fillStyle = '#dfeaff';
-    for (let i = 0; i < 3; i++) { const f = (t / 4.8 + i / 3) % 1; c.globalAlpha = min(1, f * 6) * min(1, (1 - f) * 3); write(c, 'Z', 92 + f * 16 + sin(f * 9) * 4, 58 - f * 52, f < 0.3 ? 1 : f < 0.62 ? 2 : 3); }
+    for (let i = 0; i < 3; i++) { const f = (t / 4.8 + i / 3) % 1; c.globalAlpha = min(1, f * 6) * min(1, (1 - f) * 3); say(c, 'Z', 92 + f * 16 + sin(f * 9) * 4, 58 - f * 52, f < 0.3 ? 1 : f < 0.62 ? 2 : 3); }
     c.globalAlpha = 1;
   }
 
@@ -198,13 +193,13 @@ export function mascot(): Channel {
     const pound = (side: number) => { const f = abs(sin(t * 21 + (side > 0 ? 0 : PI / 2))), n = floor((t * 21) / PI + (side > 0 ? 0 : 0.5)), [x, y] = v(side * (8 + ((n * 29) % 15)), 6 + f * 20, 38); return { x, y, down: f < 0.25 }; };
     for (const side of [1, -1]) {
       const p = pound(side);
-      if (side > 0 && coffee) { const x = 96 - gulp * 27, y = 80 - gulp * 18; at(c, x, y, 1.2, -gulp * (0.8 + 0.15 * sin(t * 30)), () => mug(0, 0)); hand(c, x + 7, y + 3, 5.4); continue; }
+      if (side > 0 && coffee) { const x = 96 - gulp * 40, y = 80 - gulp * 16; at(c, x, y, 1.2, -gulp * (0.8 + 0.15 * sin(t * 30)), () => mug(0, 0)); hand(c, x + 7, y + 3, 5.4); continue; }
       hand(c, p.x, p.y, 5.8);
       if (p.down) for (const a of [-2.6, -1.9, -1.2, -0.5]) line(c, [[p.x + cos(a) * 8, p.y + sin(a) * 6], [p.x + cos(a) * 12, p.y + sin(a) * 10]], 1.2, '#ffe27a');
     }
     shape(c, lid, '#8b959e'); on(c, v, [-30, 23, 70], [1, 0, 0], [0, -20 / 24, -13 / 24], () => { box(c, 1.5, 1.5, 57, 1.2, '#c3cbd2'); oval(c, 30, 12, 6, 6, '#dff4ff'); for (const x of [26.6, 31.4]) box(c, x, 8.4, 2, 7.4, '#5a656f'); box(c, 27, 11.2, 6, 1.8, '#5a656f'); });
     for (hit += dt * 9; hit >= 1; hit--) if (flying.length < 16) flying.push({ x: 50 + Math.random() * 44, y: 84, vx: (Math.random() - 0.3) * 90, vy: -70 - Math.random() * 50, sign: 'IF0!1/>?FOR'[floor(Math.random() * 11)], life: 1 });
-    for (let i = flying.length - 1; i >= 0; i--) { const f = flying[i]; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 130 * dt; f.life -= dt * 0.9; if (f.life <= 0) { flying.splice(i, 1); continue; } c.globalAlpha = min(1, f.life * 2); c.fillStyle = '#8dffbd'; write(c, f.sign, f.x, f.y, 1); }
+    for (let i = flying.length - 1; i >= 0; i--) { const f = flying[i]; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 130 * dt; f.life -= dt * 0.9; if (f.life <= 0) { flying.splice(i, 1); continue; } c.globalAlpha = min(1, f.life * 2); c.fillStyle = '#8dffbd'; say(c, f.sign, f.x, f.y, 1); }
     c.globalAlpha = 1;
   }
 
@@ -248,14 +243,14 @@ export function mascot(): Channel {
       const b = view(38, 80), bar = 44 + up * 24;
       for (const [x, z] of [[8, 6], [8, 64], [-10, 6], [-10, 64]]) block(c, b, [x, 0, z], [3, 15, 3], '#77838f', '#5d6873', '#4c5660');
       block(c, b, [-12, 15, -4], [24, 5, 80], '#d8473d', '#a32f28', '#8c2721');
-      const [hx, hy] = b(0, 33, 10);
-      disc(c, b, 50, bar, 44, 14, 4, '#d8372f', '#a3261f'); disc(c, b, 45, bar, 44, 10, 4, '#2f6fd8', '#1f4d9c');
+      const [hx, hy] = b(0, 33, 3);
+      disc(c, b, 50, bar, 52, 14, 4, '#d8372f', '#a3261f'); disc(c, b, 45, bar, 52, 10, 4, '#2f6fd8', '#1f4d9c');
       at(c, hx + 2, hy, 0.56, -0.95, () => head(c, { eyes, mouth, x: 0.4, y: -0.8 }, t));
       shoe(c, b(22, 0, 66)); shoe(c, b(-22, 0, 66));
-      at(c, strain, 0, 1, 0, () => { rod(c, b, -56, 50, bar, 44, 2.6); hand(c, ...b(23, bar, 46), 4.6); hand(c, ...b(-23, bar, 46), 5.2); disc(c, b, -45, bar, 44, 11, 4, '#2f6fd8', '#1f4d9c'); disc(c, b, -51, bar, 44, 16, 4, '#d8372f', '#a3261f'); });
+      at(c, strain, 0, 1, 0, () => { rod(c, b, -56, 50, bar, 52, 2.6); hand(c, ...b(23, bar, 54), 4.6); hand(c, ...b(-23, bar, 54), 5.2); disc(c, b, -45, bar, 52, 11, 4, '#2f6fd8', '#1f4d9c'); disc(c, b, -51, bar, 52, 16, 4, '#d8372f', '#a3261f'); });
     }
     for (let i = 0; i < 4 && hard; i++) { const f = (t * 1.3 + i / 4) % 1; c.globalAlpha = 1 - f; oval(c, 58 + (i - 1.5) * 26 * (0.6 + f * 0.6), 40 + f * 26 - (1 - f) * 8, 1.4, 2.2, '#8fd8ff'); }
-    c.globalAlpha = 1; c.fillStyle = '#ffe27a'; write(c, 'REP ' + rep, 7, 9, 1);
+    c.globalAlpha = 1; c.fillStyle = '#ffe27a'; say(c, 'REP ' + rep, 121 - width('REP ' + rep, 1), 114);
   }
 
   // ---------- on a course ----------
@@ -265,7 +260,7 @@ export function mascot(): Channel {
     block(c, v, [-90, -40, 10], [190, 40, 80], '#7a4d2e', '#4d2f1b', '#5f3b23');
     // The lesson, on a screen turned towards me: a ball thrown, its curve and its sum, over and over.
     shape(c, [[86, 74], [97, 77], [97, 66], [86, 63]], '#59627a'); shape(c, [[78, 78], [96, 72], [108, 78], [90, 85]], '#6a748d');
-    c.save(); c.transform(0.88, 0.2, 0, 1, 64, 6);
+    c.save(); c.transform(-0.88, -0.2, 0, 1, 64 + 65 * 0.88, 6 + 65 * 0.2);
     box(c, -3, -3, 71, 57, EDGE, 4); box(c, 0, 0, 65, 51, '#f5f8ff', 2); box(c, 0, 0, 65, 11, '#2459d8', 2); c.fillStyle = '#fff'; write(c, 'COURSE', 4, 2, 1);
     const f = (t % 5) / 5, curve = (k: number) => [9 + k * 48, 41 - 100 * k * (1 - k)];
     line(c, [[7, 15], [7, 42], [60, 42]], 1.2, '#41506e'); line(c, Array.from({ length: 16 }, (_, i) => curve((i / 15) * f)), 1.8, '#e8453c'); const [bx, by] = curve(f); oval(c, bx, by, 3, 3, '#e8453c');
@@ -274,13 +269,13 @@ export function mascot(): Channel {
     const nod = abs(sin(t * 1.9)) * 2, lesson = t % 10, idea = lesson > 7.6, wrote = lesson / 7.6;
     at(c, 36, 55 + nod, 0.8, idea ? -0.05 : 0.05, () => {
       head(c, idea ? { eyes: 'open', x: 0.6, y: -1, mouth: 'agape' } : { eyes: 'open', x: 0.9, y: sin(t * 0.9) > 0.3 ? 1 : -0.6 }, t);
-      c.strokeStyle = EDGE; c.lineWidth = 6; const band = () => { c.beginPath(); c.moveTo(-20, 0); c.bezierCurveTo(-27, -48, 16, -62, 29, -20); c.stroke(); }; band(); c.strokeStyle = '#3a4152'; c.lineWidth = 3.4; band();
-      oval(c, -17, 9, 9.4, 12.4, EDGE); oval(c, -17, 9, 8, 11, '#e8453c'); oval(c, -18.4, 9, 5, 7.6, '#b52f28'); oval(c, -19.6, 6.4, 1.8, 2.8, '#ff8d80');
+      const band = Array.from({ length: 13 }, (_, i) => { const a = PI + (i / 12) * PI; return [cos(a) * 36, -4 + sin(a) * 42]; }); line(c, band, 6, EDGE); line(c, band, 3.6, '#3a4152');
+      for (const [x, w] of [[-35, 1.25], [35, 0.8]]) { oval(c, x, 5, 6.6 * w, 11.6, EDGE); oval(c, x, 5, 5.2 * w, 10.2, '#e8453c'); oval(c, x - 1, 5, 2.8 * w, 7, '#b52f28'); }
     });
     // The notebook, filling up.
-    on(c, v, [-24, 0.6, 34], [1, 0, 0], [0, 0, 1], () => { box(c, -1.4, -1.4, 56.8, 36.8, EDGE, 2); box(c, 0, 0, 54, 34, '#fffdf2', 1); box(c, 26.6, 0, 1, 34, '#d9d2bb'); for (let i = 0; i < 4; i++) { const long = max(0, min(1, wrote * 4 - i)) * (20 - (i % 2) * 5); if (long) line(c, [[31, 6 + i * 7], [31 + long, 6 + i * 7]], 1.8, '#3a56a8'); line(c, [[4, 6 + i * 7], [22 - (i % 3) * 4, 6 + i * 7]], 1.8, '#8c9cc9'); } });
-    const row = min(3, floor(wrote * 4)), along = (wrote * 4) % 1, [px, py] = idea ? [104, 88] : v(7 + along * 19, 1, 40 + row * 7 + sin(t * 40) * 1.2);
-    line(c, [[px, py], [px + 8, py - 13]], 3.6, EDGE); line(c, [[px + 1, py - 1], [px + 8, py - 13]], 2, '#f5c02e'); hand(c, px + 6, py - 4, 5); if (!idea) hand(c, ...v(-20, 4, 56), 5.2);
+    on(c, v, [-24, 0.6, 34], [1, 0, 0], [0, 0, 1], () => { box(c, -1.4, -1.4, 56.8, 36.8, EDGE, 2); box(c, 0, 0, 54, 34, '#fffdf2', 1); box(c, 26.6, 0, 1, 34, '#d9d2bb'); c.translate(54, 0); c.scale(-1, 1); for (let i = 0; i < 4; i++) { const long = max(0, min(1, wrote * 4 - i)) * (20 - (i % 2) * 5); if (long) line(c, [[31, 6 + i * 7], [31 + long, 6 + i * 7]], 1.8, '#3a56a8'); line(c, [[4, 6 + i * 7], [22 - (i % 3) * 4, 6 + i * 7]], 1.8, '#8c9cc9'); } });
+    const row = min(3, floor(wrote * 4)), along = (wrote * 4) % 1, [px, py] = idea ? [104, 88] : v(-1 - along * 19, 1, 40 + row * 7 + sin(t * 40) * 1.2);
+    line(c, [[px, py], [px - 8, py - 13]], 3.6, EDGE); line(c, [[px - 1, py - 1], [px - 8, py - 13]], 2, '#f5c02e'); hand(c, px - 6, py - 4, 5); if (!idea) hand(c, ...v(25, 4, 52), 5);
     if (idea) { const y = 17 - min(1, (lesson - 7.6) * 4) * 4; for (let i = 0; i < 6; i++) { const a = -PI + (i / 5) * PI; line(c, [[13 + cos(a) * 10, y + sin(a) * 10], [13 + cos(a) * 14, y + sin(a) * 14]], 1.4, '#ffe27a'); } oval(c, 13, y, 7, 7, '#ffe27a'); oval(c, 11, y - 2, 2, 2, '#fffbe0'); box(c, 10, y + 6, 6, 5, '#9aa4b2', 1); }
   }
 
@@ -317,15 +312,15 @@ export function mascot(): Channel {
       head(c, { eyes: 'dull', mouth: 'agape' }, t);
       // The drool gets longer, thinks about it, and goes.
       const f = (t % 5.5) / 5.5, long = f < 0.75 ? 4 + 24 * (f / 0.75) ** 1.6 : 4, drop = f < 0.75 ? 0 : (f - 0.75) / 0.25;
-      line(c, [[19, 26], [19.4, 26 + long]], 3.4, '#6db7dd'); line(c, [[19, 26], [19.4, 26 + long]], 2, '#c9efff'); oval(c, 19.4, 27 + long, 2.8, 3.4, '#c9efff');
-      if (drop) oval(c, 19.4, 54 + drop * drop * 40, 2.8, 4, '#c9efff');
+      line(c, [[5, 26], [5.4, 26 + long]], 3.4, '#6db7dd'); line(c, [[5, 26], [5.4, 26 + long]], 2, '#c9efff'); oval(c, 5.4, 27 + long, 2.8, 3.4, '#c9efff');
+      if (drop) oval(c, 5.4, 54 + drop * drop * 40, 2.8, 4, '#c9efff');
     });
     // A fly, the most interesting thing in the room.
     const a = t * 1.7, x = 64 + cos(a) * 48 + sin(t * 9) * 3, y = 34 + sin(a * 1.6) * 22 + cos(t * 11) * 3;
     c.globalAlpha = 0.6; oval(c, x - 2, y - 2, 2.4, 1.3, '#dfe9f2', sin(t * 60)); oval(c, x + 2, y - 2, 2.4, 1.3, '#dfe9f2', -sin(t * 60)); c.globalAlpha = 1; oval(c, x, y, 1.8, 1.4, '#0c0c10');
-    c.fillStyle = '#15151b'; c.fillRect(0, 105, 128, 23); c.fillStyle = '#fff3dc'; write(c, 'DOING NOTHING' + '.'.repeat(floor(t * 1.2) % 4), 23, 111, 1);
+    c.fillStyle = '#15151b'; c.fillRect(0, 105, 128, 23); c.fillStyle = '#fff3dc'; const words = 'DOING NOTHING' + '.'.repeat(floor(t * 1.2) % 4); say(c, words, 105 - width(words, 1), 111);
   }
 
   const scenes: Record<Doing, (c: Draw, t: number, dt: number) => void> = { sleeping, working, gym, course, reading, nothing };
-  return { name: () => 'Hassan right now: ' + words[doing(new Date())], draw: (c, t, dt) => scenes[doing(new Date())](c, t, dt) };
+  return { name: () => 'Hassan right now: ' + words[doing(new Date())], draw: (c, t, dt) => { c.save(); c.translate(SIZE, 0); c.scale(-1, 1); scenes[doing(new Date())](c, t, dt); c.restore(); } };
 }
