@@ -6,6 +6,8 @@ const font: Record<string, string> = {
   '!': '00005F0000', '?': '0201510906', ':': '0000360000', '.': '0060600000', '-': '0808080808', '’': '0005030000', '>': '0041221408', '/': '2010080402',
 };
 const dots = (letter: string) => (font[letter] ?? '').match(/../g)?.map((column) => parseInt(column, 16)) ?? [];
+/** Where a letter's dots are, in columns and rows. */
+export const dotsOf = (letter: string) => dots(letter).flatMap((column, x) => [0, 1, 2, 3, 4, 5, 6].filter((y) => column & (1 << y)).map((y) => ({ x, y })));
 /** How wide a line is, in pixels. */
 export const width = (words: string, size = 1) => (words.length * 6 - 1) * size;
 /** Writes a line with its top left corner at x, y (or its middle at x), in the context's own colour. */

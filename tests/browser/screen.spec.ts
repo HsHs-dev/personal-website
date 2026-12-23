@@ -23,6 +23,17 @@ test('the screen in the wall changes its channel at a press, all the way round, 
   expect(wrong).toEqual([]);
 });
 
+test('the second channel is what Hassan is doing at this hour in Riyadh', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [at, doing] of [['2026-12-23T23:00:00Z', 'asleep'], ['2026-12-23T07:00:00Z', 'working'], ['2026-12-23T11:30:00Z', 'doing nothing']]) {
+    await page.clock.setFixedTime(new Date(at));
+    await page.goto('/');
+    const screen = page.getByRole('button', { name: 'The screen: change the channel' }), said = page.locator('[role="status"]', { hasText: 'Channel' });
+    await expect(async () => { await screen.press('Enter'); await expect(said).toContainText('Channel 2', { timeout: 500 }); }).toPass({ timeout: 60_000 });
+    await expect(said).toContainText(doing);
+  }
+});
+
 test('on a phone the screen stands on the floor beside the guest book, and is on', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

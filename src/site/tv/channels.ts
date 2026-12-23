@@ -1,16 +1,9 @@
 import { SIZE, type Channel } from './television';
 import { width, write } from './letters';
-
-const clear = (c: CanvasRenderingContext2D, colour = '#000') => { c.fillStyle = colour; c.fillRect(0, 0, SIZE, SIZE); };
-/** A picture set dot by dot, `side` dots a side, laid over the whole screen. */
-function plate(side: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = side;
-  const own = canvas.getContext('2d', { willReadFrequently: true })!, image = own.createImageData(side, side), data = new Uint32Array(image.data.buffer);
-  data.fill(0xff000000);
-  return { data, lay(c: CanvasRenderingContext2D) { own.putImageData(image, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(canvas, 0, 0, SIZE, SIZE); } };
-}
-const rgb = (r: number, g: number, b: number) => 0xff000000 | (b << 16) | (g << 8) | r;
+import { fireflies } from './fireflies';
+import { mandelbrot } from './mandelbrot';
+import { mascot } from './mascot';
+import { clear, plate, rgb } from './plate';
 
 /**
  * Conway's Game of Life, with Bill Gosper's glider gun of 1970: the first pattern found that never stops
@@ -176,5 +169,5 @@ const numbered = (make: Make, number: number) => (book: () => 'below' | 'left'):
     },
   };
 };
-const all: Make[] = [sign, life, bouncing, triangle, fire];
+const all: Make[] = [sign, mascot, life, bouncing, mandelbrot, triangle, fire, fireflies];
 export const channels = all.map((make, i) => (make === sign ? make : numbered(make, i + 1)));
