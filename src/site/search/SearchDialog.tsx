@@ -1,3 +1,4 @@
+import { langOf } from '../../content/me';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { KeyboardEvent, ReactNode } from 'react';
@@ -110,7 +111,7 @@ export function SearchDialog<T>({
               >
                 <span className="site-search-cover">{shown.thumb}</span>
                 <span className="site-search-text">
-                  <span className={'site-search-title' + (shown.rtl ? ' is-rtl' : '')} dir="auto"><Marked text={shown.title} ranges={title} /></span>
+                  <span className={'site-search-title' + (shown.rtl ? ' is-rtl' : '')} dir="auto" lang={langOf(shown.title)}><Marked text={shown.title} ranges={title} /></span>
                   <span className="site-search-author" dir="auto"><Marked text={shown.sub} ranges={sub} /></span>
                 </span>
                 {shown.side && <span className="site-search-shelf">{shown.side}</span>}

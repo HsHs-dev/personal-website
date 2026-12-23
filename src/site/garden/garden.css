@@ -98,6 +98,7 @@
 /* ——— The stamps ——— */
 .stamp { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px 8px 8px; border-radius: 999px; font-size: 0.875rem; font-weight: 600; line-height: 1; background: var(--g-pot); color: var(--g-leaf); }
 .stamp.is-seedling { padding: 4px 12px 4px 8px; background: var(--surface); border: 1px dashed color-mix(in srgb, var(--g-leaf) 70%, transparent); }
+.stamp.is-budding { color: color-mix(in srgb, var(--g-leaf) 84%, var(--ink)); }
 .stamp.is-evergreen { background: var(--g-ever); color: var(--g-ever-ink); }
 .stamp.is-evergreen .plant { color: var(--g-ever-leaf); }
 .stamp-words { font-weight: 400; color: var(--muted); }

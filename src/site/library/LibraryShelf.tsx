@@ -1,3 +1,4 @@
+import { langOf } from '../../content/me';
 import { clickSound } from '../sound';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
@@ -397,7 +398,7 @@ export function LibraryShelf() {
           {!count && <p className="library-empty">{shelf?.empty}</p>}
           {book && (
             <div key={book.slug} className="library-card">
-              <h2 dir="auto">{book.title}</h2>
+              <h2 dir="auto" lang={langOf(book.title)}>{book.title}</h2>
               <dl>
                 <div><dt>Written by</dt><dd dir="auto">{book.author}</dd></div>
                 <div><dt>Shelf</dt><dd>{shelfLabel(book)}</dd></div>
@@ -454,7 +455,7 @@ export function LibraryShelf() {
                 <li key={item.slug}>
                   <button type="button" data-press="hi75-soft" aria-current={k === current || undefined} onClick={() => { setIndexOpen(false); go(k); }}>
                     <span className="library-index-n">{two(k + 1)}</span>
-                    <span className="library-index-title" dir="auto">{item.title}</span>
+                    <span className="library-index-title" dir="auto" lang={langOf(item.title)}>{item.title}</span>
                     <span className="library-index-shelf">{shelfLabel(item)}</span>
                   </button>
                 </li>

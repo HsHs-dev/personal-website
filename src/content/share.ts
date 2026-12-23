@@ -1,3 +1,4 @@
+import { me } from './me';
 import gardenFiles from 'virtual:garden-files';
 import { books, garden, projects, rooms } from './house';
 import { kindNames, longDate, stageNames } from './gardenModel';
@@ -85,7 +86,7 @@ function build(): Card[] {
   cards.push(card({ path: '/guestbook', palette: 'library', eyebrow: 'Guest book', title: 'Sign my guest book', text: 'Draw, write, paste a picture: leave a little mark.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/guestbook/sign', palette: 'library', eyebrow: 'Guest book', title: 'A page, all yours', text: 'Pens, brushes, stickers and pictures.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/contact', palette: 'plain', eyebrow: 'Contact', title: 'Say hello', text: 'Let’s connect like it’s 1995.', picture: { kind: 'door', door: 'plain' } }));
-  cards.push(card({ path: '/cv', palette: 'work', eyebrow: 'CV', title: 'My CV', text: 'As a PDF to take with you, or awake.', picture: { kind: 'door', door: 'work' } }));
+  cards.push(card({ path: '/cv', palette: 'work', eyebrow: 'CV', title: me.name, text: 'My CV, as a PDF to take with you, or awake.', picture: { kind: 'door', door: 'work' } }));
   cards.push(card({ path: '/accessibility', palette: 'plain', eyebrow: 'Accessibility', title: 'Accessibility', text: 'Keyboard navigation, motion and reading preferences.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/colophon', palette: 'plain', eyebrow: 'Colophon', title: 'How this home was made', text: 'The artwork, typefaces and sounds in it.', picture: { kind: 'door', door: 'plain' } }));
   return cards;

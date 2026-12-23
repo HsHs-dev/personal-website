@@ -56,6 +56,13 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
       link.href = meta.canonical;
       document.head.append(link);
     }
+    if (meta.data) {
+      const script = document.createElement('script');
+      script.dataset.pageMeta = '';
+      script.type = 'application/ld+json';
+      script.text = JSON.stringify(meta.data);
+      document.head.append(script);
+    }
 
     if (last.current === place.url) return;
     last.current = place.url;
@@ -75,7 +82,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
       case '/accessibility': return <Accessibility />;
       case '/colophon': return <Colophon />;
       case '/guestbook': return <GuestBook />;
-      case '/guestbook/sign': return <Suspense fallback={<p className="gb-wait">Laying out the pens…</p>}><GuestEditor /></Suspense>;
+      case '/guestbook/sign': return <><h1 className="visually-hidden" tabIndex={-1}>Sign the guest book</h1><Suspense fallback={<p className="gb-wait">Laying out the pens…</p>}><GuestEditor /></Suspense></>;
       case '/admin': return <Suspense fallback={null}><Admin /></Suspense>;
     }
     const guest = guestPage(path);

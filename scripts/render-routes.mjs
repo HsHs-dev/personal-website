@@ -56,6 +56,7 @@ async function render(App, metadata, path, file) {
         escape(meta.canonical) +
         '">',
     );
+  if (meta.data) tags.push('<script data-page-meta type="application/ld+json">' + JSON.stringify(meta.data).replaceAll('<', '\\u003c') + '</script>');
   const html = template
     .replace('<html lang="en">', () =>
       previewOrigin
@@ -95,7 +96,7 @@ try {
   // Hassan's own page: a document of its own, in no list (not the sitemap, the search or the share cards).
   await render(App, metadata, '/admin', join(dist, 'admin', 'index.html'));
   const urls = routes.map(
-    (path) => '<url><loc>' + escape(metadata(path).canonical) + '</loc></url>',
+    (path) => { const { canonical, changed } = metadata(path); return '<url><loc>' + escape(canonical) + '</loc>' + (changed ? '<lastmod>' + changed + '</lastmod>' : '') + '</url>'; },
   );
   await writeFile(
     join(dist, 'sitemap.xml'),

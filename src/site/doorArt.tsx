@@ -34,7 +34,7 @@ export const doorArt: Record<Door, { crown: ReactNode; frame: string; leaf: Reac
         <rect x="8" y="12" width="44" height="14" fill="#5a3520" />
         <rect x="11" y="14.5" width="38" height="9" fill="#cfe0ea" />
         <path d="M23.5 14.5v9M36.5 14.5v9" stroke="#5a3520" strokeWidth="1.5" />
-        <text x="30" y="21.2" textAnchor="middle" fontSize="4.2" fontWeight="700" fill="#b8913f" letterSpacing=".4">STUDY</text>
+        <text x="30" y="20.8" textAnchor="middle" fontSize="3.1" fontWeight="700" fill="#8a6420" letterSpacing=".2">STUDY</text>
       </g>
     ),
     leaf: (

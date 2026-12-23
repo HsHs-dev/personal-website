@@ -191,7 +191,7 @@ mark { background: var(--select); color: var(--select-ink); }
   .button-link:hover, .copy-control button:hover { transform: translateY(-2px); border-color: var(--ink); box-shadow: 0 5px 0 color-mix(in srgb, var(--ink), transparent 80%); }
   .button-link:active:hover, .copy-control button:active:hover { transform: translateY(3px); box-shadow: 0 0 0 transparent; }
 }
-.skip-link { position: absolute; z-index: 5; top: 8px; left: 8px; padding: 8px 12px; transform: translateY(-160%); background: var(--surface); color: var(--ink); }
+.skip-link { position: absolute; z-index: 60; top: 8px; left: 8px; padding: 8px 12px; transform: translateY(-160%); background: var(--surface); color: var(--ink); }
 .skip-link:focus { transform: none; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 

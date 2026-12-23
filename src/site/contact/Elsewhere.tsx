@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { siGithub, siInstagram, siX } from 'simple-icons';
+import { me } from '../../content/me';
 import { foley, type Foley } from '../sound';
 
-const email = 'officialhassansmail@gmail.com';
+const { email, links } = me;
 const linkedIn = 'M4.6 8.7h3.6V20H4.6zM6.4 3.2a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zM10.4 8.7h3.4v1.6c.6-1 1.9-1.9 3.7-1.9 3.4 0 4.2 2.1 4.2 5.1V20h-3.6v-5.8c0-1.5-.2-3-2-3-1.9 0-2.1 1.4-2.1 2.9V20h-3.6z';
 const bells: { name: string; handle: string; url: string; icon: string; note: Foley }[] = [
-  { name: 'GitHub', handle: 'HsHs-dev', url: 'https://github.com/HsHs-dev', icon: siGithub.path, note: 'bell1' },
-  { name: 'LinkedIn', handle: 'hshsdev', url: 'https://linkedin.com/in/hshsdev/', icon: linkedIn, note: 'bell2' },
-  { name: 'X', handle: 'Hshs_dev', url: 'https://x.com/Hshs_dev', icon: siX.path, note: 'bell3' },
-  { name: 'Instagram', handle: 'hs.2k3', url: 'https://www.instagram.com/hs.2k3/', icon: siInstagram.path, note: 'bell4' },
+  { name: 'GitHub', handle: 'HsHs-dev', url: links.github, icon: siGithub.path, note: 'bell1' },
+  { name: 'LinkedIn', handle: 'hshsdev', url: links.linkedin, icon: linkedIn, note: 'bell2' },
+  { name: 'X', handle: 'Hshs_dev', url: links.x, icon: siX.path, note: 'bell3' },
+  { name: 'Instagram', handle: 'hs.2k3', url: links.instagram, icon: siInstagram.path, note: 'bell4' },
 ];
 
 /** Beside the letterbox: a calling card with the address on it, and the bells of the other houses he lives in. */
