@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 const ABOUT = readFileSync('content/about.md', 'utf8').replaceAll('\r\n', '\n');
 type Sent = { text: string; base: string; pictures: { name: string; data: string }[] };
 async function desk(page: Page, { key = true, text = ABOUT } = {}) {
-  const server = { text, base: 'base-1', sent: [] as Sent[], state: 'building' };
+  const server = { text, base: 'base-1', sent: [] as Sent[], built: 'before' };
+  await page.route('**/built.json', (route) => route.fulfill({ json: { commit: server.built } }));
   await page.route('**/api/guestbook/admin/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api/guestbook/admin/', '');
     if (path === 'rooms/about' && route.request().method() === 'POST') {
@@ -16,7 +17,6 @@ async function desk(page: Page, { key = true, text = ABOUT } = {}) {
       return route.fulfill({ json: { commit: 'c'.repeat(40), base: server.base } });
     }
     if (path === 'rooms/about') return route.fulfill({ json: key ? { text: server.text, base: server.base } : { text: null } });
-    if (path === 'rooms/about/progress/' + 'c'.repeat(40)) return route.fulfill({ json: { state: server.state } });
     if (path === 'rooms/about/versions') return route.fulfill({ json: { versions: [{ id: 'a'.repeat(40), at: Date.now(), words: 'About: added 2027 Networks' }, { id: 'b'.repeat(40), at: 1, words: 'First' }] } });
     if (path === 'rooms/about/versions/' + 'b'.repeat(40)) return route.fulfill({ json: { text: '# Once.\n\n## 2003: Najran\n\nThe first words.\n\n## Next\n\nMore.\n' } });
     if (path === 'messages') return route.fulfill({ json: { messages: [], canSend: false } });
@@ -62,7 +62,15 @@ test('a stop is added with a drawing, a picture and a note, seen in the room, an
   expect(base).toBe('base-1');
   expect(pictures).toHaveLength(1);
   expect(text).toBe(ABOUT.replace('## Where to next?', `## 2027: Networks\n\n🐪 My uncle’s camel\n${pictures[0].name} Me\n~~just packets~~\n\nI wrote my own TCP.\n\n## Where to next?`));
-  server.state = 'live';
+  await page.clock.runFor(11_000);
+  await expect(page.getByText('The site is rebuilding itself')).toBeVisible();
+  await page.clock.fastForward(13 * 60_000);
+  await expect(page.getByText('hasn’t been rebuilt after twelve minutes')).toBeVisible();
+  // Published again, and this time it comes.
+  await page.getByLabel('Greeting').fill('Hello.');
+  await publish(page).click();
+  await expect(page.getByText('The site is rebuilding itself')).toBeVisible();
+  server.built = 'after';
   await page.clock.runFor(11_000);
   await expect(page.getByText('It’s online.')).toBeVisible();
 });

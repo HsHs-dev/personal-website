@@ -9,7 +9,7 @@ export function fakeGitHub(files) {
   const commit = (tree, message, parent) => { const id = sha(tree + message + parent); commits.set(id, { tree, message, parent, at: new Date(commits.size * 60_000).toISOString() }); return id; };
   const plant = (entries) => { const id = sha(JSON.stringify([...entries].sort())); trees.set(id, new Map(entries)); return id; };
   const git = {
-    key: 'the-key', head: '', meanwhile: null, checks: [], asked: [],
+    key: 'the-key', head: '', meanwhile: null, asked: [],
     push(changes, message) { const tree = new Map(trees.get(commits.get(git.head)?.tree)); for (const [path, text] of Object.entries(changes)) tree.set(path, keep(text)); git.head = commit(plant(tree), message, git.head); },
     read: (path) => blobs.get(trees.get(commits.get(git.head).tree).get(path)),
     log() { const out = []; for (let at = git.head; at; at = commits.get(at).parent) out.push(commits.get(at).message); return out; },
@@ -32,7 +32,6 @@ export function fakeGitHub(files) {
         git.head = sent.sha; return answer({});
       }
       if (path === 'commits') { const out = []; for (let id = git.head; id; id = commits.get(id).parent) if (trees.get(commits.get(id).tree).get(searchParams.get('path')) !== trees.get(commits.get(commits.get(id).parent)?.tree)?.get(searchParams.get('path'))) out.push({ sha: id, commit: { message: commits.get(id).message, author: { date: commits.get(id).at } } }); return answer(out); }
-      if (/^commits\/.+\/check-runs$/.test(path)) return answer({ check_runs: git.checks });
       return answer({ message: 'Not Found' }, 404);
     },
   };

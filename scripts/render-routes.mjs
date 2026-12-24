@@ -99,6 +99,8 @@ try {
   for (const path of routes)
     await render(App, metadata, path, join(dist, path.slice(1), 'index.html'));
   await render(App, metadata, '/404', join(dist, '404.html'));
+  // Which commit this is: the back office waits for it to change after it has published something.
+  await writeFile(join(dist, 'built.json'), JSON.stringify({ commit: process.env.CF_PAGES_COMMIT_SHA ?? 'local' }) + '\n');
   // Hassan's own page: a document of its own, in no list (not the sitemap, the search or the share cards).
   await render(App, metadata, '/admin', join(dist, 'admin', 'index.html'));
   const urls = routes.map(

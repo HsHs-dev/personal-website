@@ -85,7 +85,7 @@ The real room in a frame, at `/admin?room=about`. The form sends it each new edi
 The window with 4,500 drawings. The list comes first, the shapes a hundred at a time, only when they are to be seen.
 
 ### `server/rooms.ts`
-Reads and publishes a room through GitHub's API, lists its versions, and follows the rebuilding.
+Reads and publishes a room through GitHub's API, and lists its versions. When the site has been rebuilt the desk sees by itself: each build writes its commit into `/built.json`.
 
 ## Do it yourself
 

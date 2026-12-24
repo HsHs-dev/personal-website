@@ -80,18 +80,13 @@ test('what the site could not be built from is refused, in words', async (t) => 
   assert.equal((await call('rooms/constructor')).status, 404);
 });
 
-test('older versions can be read, and the rebuilding followed', async (t) => {
-  const { git, call } = await desk(t);
+test('older versions can be read', async (t) => {
+  const { call } = await desk(t);
   const { body: { base } } = await call('rooms/about');
-  const { body: { commit } } = await call('rooms/about', { text: more, base });
+  await call('rooms/about', { text: more, base });
   const { body: { versions } } = await call('rooms/about/versions');
   assert.deepEqual(versions.map(({ words }) => words), ['About: added 2027 Networks', 'First']);
   assert.equal((await call('rooms/about/versions/' + versions[1].id)).body.text, ABOUT);
-  const state = async (...checks) => { git.checks = checks; return (await call('rooms/about/progress/' + commit)).body.state; };
-  assert.equal(await state({ name: 'checks', status: 'completed', conclusion: 'success' }), 'building');
-  assert.equal(await state({ name: 'Cloudflare Pages', status: 'in_progress', conclusion: null }), 'building');
-  assert.equal(await state({ name: 'Cloudflare Pages', status: 'completed', conclusion: 'success' }), 'live');
-  assert.equal(await state({ name: 'Cloudflare Pages', status: 'completed', conclusion: 'failure' }), 'failed');
 });
 
 test('with no key the desk says so, and with one that has run out too; the key itself is never said', async (t) => {

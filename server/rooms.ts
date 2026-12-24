@@ -89,13 +89,6 @@ async function publish(room: Room, name: string, request: Request, env: Env, log
   }
 }
 
-/** How the site's rebuilding from a commit goes. */
-async function progress(commit: string, env: Env) {
-  const { check_runs: runs } = await github<{ check_runs: { name: string; status: string; conclusion: string | null }[] }>(env, `commits/${commit}/check-runs?per_page=50`);
-  const pages = runs.find(({ name }) => name === 'Cloudflare Pages');
-  return json({ state: pages?.status !== 'completed' ? 'building' : pages.conclusion === 'success' ? 'live' : 'failed' });
-}
-
 /** /api/guestbook/admin/rooms/…, for whoever is signed in (server/guestbook.ts sees to that). */
 export async function rooms([name, what, which]: (string | undefined)[], request: Request, env: Env, log: (detail: string) => Promise<unknown>): Promise<Response> {
   const room = Object.hasOwn(ROOMS, name ?? '') ? ROOMS[name!] : undefined;
@@ -109,10 +102,7 @@ export async function rooms([name, what, which]: (string | undefined)[], request
       const commits = await github<{ sha: string; commit: { message: string; author: { date: string } } }[]>(env, `commits?path=${room.file}&sha=${BRANCH}&per_page=30`);
       return json({ versions: commits.map(({ sha, commit }) => ({ id: sha, at: Date.parse(commit.author.date), words: commit.message.split('\n')[0].slice(0, 200) })) });
     }
-    if (which && /^[0-9a-f]{40}$/.test(which)) {
-      if (get && what === 'versions') return json({ text: (await fileAt(env, room.file, which)).text });
-      if (get && what === 'progress') return await progress(which, env);
-    }
+    if (get && what === 'versions' && which && /^[0-9a-f]{40}$/.test(which)) return json({ text: (await fileAt(env, room.file, which)).text });
   } catch (error) {
     console.error('rooms', error);
     const refused = error instanceof GitHubError && (error.status === 401 || error.status === 403);

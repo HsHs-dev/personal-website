@@ -18,7 +18,10 @@ import './rooms.css';
  */
 type Online = { text: string; base: string | null };
 type Draft = { base: string | null; draft: FormDraft; pictures: Record<string, string> };
-type Progress = { commit: string; state: 'building' | 'live' | 'failed' };
+type Progress = { before: string; since: number; state: 'building' | 'live' | 'late' };
+/** The commit that the site online was built from (scripts/render-routes.mjs writes it down). */
+const built = () => fetch('/built.json', { cache: 'no-store' }).then(async (res) => ((await res.json()) as { commit: string }).commit).catch(() => '');
+const LATE = 12 * 60_000;
 const KEPT = 'hds-desk-about';
 const tidy = (text: string) => writeDraft(readDraft(text).draft);
 const fresh = ({ text, base }: Online): Draft => ({ base, draft: toForm(readDraft(text).draft), pictures: {} });
@@ -73,7 +76,11 @@ export function Rooms({ say, onSignedOut }: { say: Say; onSignedOut: () => void 
   // How the rebuilding goes, until it is done.
   useEffect(() => {
     if (progress?.state !== 'building') return;
-    const timer = window.setInterval(() => void ask<{ state: Progress['state'] }>('rooms/about/progress/' + progress.commit).then(({ state }) => setProgress((was) => (was?.commit === progress.commit ? { ...was, state } : was)), () => undefined), 10_000);
+    const { before, since } = progress;
+    const timer = window.setInterval(() => void built().then((commit) => {
+      if (commit && commit !== before) setProgress({ before, since, state: 'live' });
+      else if (Date.now() - since > LATE) setProgress({ before, since, state: 'late' });
+    }), 10_000);
     return () => clearInterval(timer);
   }, [progress]);
 
@@ -85,8 +92,9 @@ export function Rooms({ say, onSignedOut }: { say: Say; onSignedOut: () => void 
     try {
       const used = new Set(work.draft.stops.flatMap(({ keepsakes }) => keepsakes.map(({ what }) => what)));
       const pictures = Object.entries(work.pictures).filter(([name]) => used.has(name)).map(([name, data]) => ({ name, data: data.slice(data.indexOf(',') + 1) }));
-      const { commit, base } = await ask<{ commit: string; base: string }>('rooms/about', { text, base: online.base, pictures });
-      setOnline({ text: text!, base }); setWork({ ...work, base }); setProgress({ commit, state: 'building' });
+      const before = await built();
+      const { base } = await ask<{ base: string }>('rooms/about', { text, base: online.base, pictures });
+      setOnline({ text: text!, base }); setWork({ ...work, base }); setProgress({ before, since: Date.now(), state: 'building' });
     } catch (e) { if ((e as { status?: number }).status === 409) await load(work); else failed(e); }
     finally { setBusy(false); }
   };
@@ -102,7 +110,7 @@ export function Rooms({ say, onSignedOut }: { say: Say; onSignedOut: () => void 
             : changed ? (faults.length ? <>Not ready to publish: {faults.length === 1 ? 'one thing is' : `${faults.length} things are`} missing.</> : <>Not online yet: {whatChanged(readDraft(online.text).draft, work.draft)}.</>)
             : progress?.state === 'building' ? 'Published. The site is rebuilding itself, about three minutes…'
             : progress?.state === 'live' ? <>It’s online. <a href="/about" target="_blank" rel="noopener">See the room</a></>
-            : progress?.state === 'failed' ? 'The site could not be rebuilt from this, so nothing changed online. Bring back an older version, or look at the build on Cloudflare.'
+            : progress?.state === 'late' ? 'It is published, but the site hasn’t been rebuilt after twelve minutes. Look at the newest deployment on Cloudflare; until it is done, nothing changes online.'
             : 'The same as online.'}
         </p>
         <div className="room-line">
