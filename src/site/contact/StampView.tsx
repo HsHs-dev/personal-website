@@ -9,12 +9,16 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * A stamp held up to look at, with the page out of focus behind it. It grows out of its place on the envelope
- * (`from`) or in the album, and goes back to the envelope. The one looked at is the one that will be on it.
+ * (`from`) or in the album, and goes back to the envelope. Every stamp in the album can be looked at; one of
+ * the country the letter is posted from (that of `own`, the one on the envelope) goes on it as well.
  */
-export function StampView({ stamp, from, onPick, onClose }: { stamp: StampInfo; from: () => DOMRect | undefined; onPick: (stamp: StampInfo) => void; onClose: () => void }) {
+export function StampView({ stamp: own, from, onPick, onClose }: { stamp: StampInfo; from: () => DOMRect | undefined; onPick: (stamp: StampInfo) => void; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const held = useRef<HTMLDivElement>(null);
   const albumButton = useRef<HTMLButtonElement>(null);
+  const [stamp, setStamp] = useState(own);
+  const abroad = stamp.country !== own.country;
+  const look = (next: StampInfo) => { setStamp(next); if (next.country === own.country) onPick(next); };
   const [album, setAlbum] = useState(false);
   // The picture's shape, known once it is there; until it has been given its place, nothing is shown of it.
   const [ratio, setRatio] = useState(0);
@@ -48,7 +52,7 @@ export function StampView({ stamp, from, onPick, onClose }: { stamp: StampInfo; 
   const closeAlbum = (picked?: StampInfo, place?: DOMRect) => {
     origin.current = place ?? null;
     foley(picked ? 'lift' : 'close');
-    if (picked) { setArriving(true); onPick(picked); }
+    if (picked) { setArriving(true); look(picked); }
     setAlbum(false);
     requestAnimationFrame(() => albumButton.current?.focus({ preventScroll: true }));
   };
@@ -58,7 +62,7 @@ export function StampView({ stamp, from, onPick, onClose }: { stamp: StampInfo; 
     leaving.current = true;
     foley('set', { after: calm() ? 0 : 190 });
     dialog.current?.setAttribute('data-leaving', '');
-    if (!calm()) await held.current?.animate([{ transform: 'none' }, { transform: at(from()) }], { duration: 240, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards' }).finished.catch(() => undefined);
+    if (!calm()) await held.current?.animate([{ transform: 'none', opacity: 1 }, abroad ? { transform: 'scale(.9)', opacity: 0 } : { transform: at(from()), opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards' }).finished.catch(() => undefined);
     dialog.current?.close();
   };
   // It tips a little under the pointer, as something held between two fingers does, and lies flat otherwise.
@@ -91,10 +95,11 @@ export function StampView({ stamp, from, onPick, onClose }: { stamp: StampInfo; 
             {others.length > 1 && (
               <div className="stamp-others">
                 {others.map((s) => (
-                  <button key={s.id} type="button" aria-pressed={s.id === stamp.id} aria-label={`${s.name}, ${s.year}`} onClick={() => { foley('set'); onPick(s); }}><img src={smallPicture(s.id)} alt="" /></button>
+                  <button key={s.id} type="button" aria-pressed={s.id === stamp.id} aria-label={`${s.name}, ${s.year}`} onClick={() => { foley('set'); look(s); }}><img src={smallPicture(s.id)} alt="" /></button>
                 ))}
               </div>
             )}
+            {abroad && <p className="stamp-abroad">Just to look at. Your letter goes with a stamp from {countryName(own.country)}. <button type="button" onClick={() => { foley('set'); look(own); albumButton.current?.focus({ preventScroll: true }); }}>Back to mine</button></p>}
             <button type="button" ref={albumButton} className="album-button" onClick={openAlbum}>Open the album</button>
           </figcaption>
         </figure>

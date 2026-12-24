@@ -1,0 +1,57 @@
+import { useId, useRef, useState } from 'react';
+import { books, garden } from '../../content/house';
+
+/**
+ * Words with some shape to them (Markdown), with buttons for what would otherwise have to be remembered. A whole
+ * page of them (`page`) has headings, quotes and lists too.
+ */
+export function Words({ label, hint, value, change, page = false }: { label: string; hint: string; value: string; change: (words: string) => void; page?: boolean }) {
+  const id = useId();
+  const box = useRef<HTMLTextAreaElement>(null);
+  /** Puts marks around the chosen words (or around some to write over), and keeps them chosen. */
+  const around = (before: string, after: string, words: string) => {
+    const at = box.current!, { selectionStart: from, selectionEnd: to } = at, chosen = value.slice(from, to).trim() || words;
+    change(value.slice(0, from) + before + chosen + after + value.slice(to));
+    requestAnimationFrame(() => { at.focus(); at.setSelectionRange(from + before.length, from + before.length + chosen.length); });
+  };
+  /** Puts a mark before every line that is chosen (or the one being written), or takes it away again. */
+  const begin = (mark: string) => {
+    const at = box.current!, from = value.lastIndexOf('\n', at.selectionStart - 1) + 1, next = value.indexOf('\n', at.selectionEnd), to = next < 0 ? value.length : next;
+    const lines = value.slice(from, to).split('\n'), has = lines.every((line) => line.startsWith(mark)), before = from > 0 && !value.slice(0, from).endsWith('\n\n') ? '\n' : '';
+    const text = (has ? '' : before) + lines.map((line) => (has ? line.slice(mark.length) : mark + line.replace(/^(#{1,6} |> |- )/, ''))).join('\n');
+    change(value.slice(0, from) + text + value.slice(to));
+    requestAnimationFrame(() => { at.focus(); at.setSelectionRange(from + text.length, from + text.length); });
+  };
+  const [linking, setLinking] = useState<string | null>(null);
+  const link = () => {
+    const url = (linking ?? '').trim();
+    if (/^https?:\/\/[^\s()\\]+$/.test(url)) { around('[', `](${url})`, 'these words'); setLinking(null); }
+  };
+  return (
+    <div className="room-story">
+      <label htmlFor={id}>{label}</label>
+      <div className="room-line" role="group" aria-label="For the words you select">
+        <button type="button" className="desk-plain" onClick={() => around('**', '**', 'bold words')}><b>Bold</b></button>
+        <button type="button" className="desk-plain" onClick={() => around('*', '*', 'words with a lean')}><i>Italic</i></button>
+        {page && <>
+          <button type="button" className="desk-plain" onClick={() => begin('## ')}>Heading</button>
+          <button type="button" className="desk-plain" onClick={() => begin('> ')}>Quote</button>
+          <button type="button" className="desk-plain" onClick={() => begin('- ')}>List</button>
+        </>}
+        <button type="button" className="desk-plain" aria-expanded={linking !== null} onClick={() => setLinking(linking === null ? 'https://' : null)}>Link</button>
+        <select className="desk-plain" aria-label="Link to a note or a book" value="" onChange={(event) => { if (event.target.value) around('[[', ']]', event.target.value); }}>
+          <option value="">Note or book…</option>
+          <optgroup label="Garden">{garden.notes.map(({ slug, title }) => <option key={slug} value={title}>{title}</option>)}</optgroup>
+          <optgroup label="Library">{books.map(({ slug, title }) => <option key={slug} value={title}>{title}</option>)}</optgroup>
+        </select>
+      </div>
+      {linking !== null && (
+        <div className="room-line">
+          <input value={linking} type="url" dir="ltr" aria-label="Where the link goes" autoFocus onChange={(event) => setLinking(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); link(); } if (event.key === 'Escape') setLinking(null); }} />
+          <button type="button" className="desk-plain" onClick={link}>Put it in</button>
+        </div>
+      )}
+      <textarea ref={box} id={id} dir="auto" rows={Math.min(page ? 24 : 14, Math.max(page ? 8 : 5, Math.ceil(value.length / 60) + 1))} value={value} onChange={(event) => change(event.target.value)} placeholder={hint} />
+    </div>
+  );
+}

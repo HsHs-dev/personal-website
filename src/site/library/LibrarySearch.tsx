@@ -1,5 +1,6 @@
-import { isRtl, shelved, shelves, spineOf, statusOf } from './books';
-import type { Book } from './books';
+import { useMemo } from 'react';
+import type { Book } from '../../content/house';
+import { isRtl, spineOf } from './books';
 import { searcher } from '../search/search';
 import { SearchDialog } from '../search/SearchDialog';
 
@@ -8,17 +9,15 @@ import { SearchDialog } from '../search/SearchDialog';
  * Arabic; Arabic titles can also be found by their Latin spelling (العصفورية as "asfwrya"). Enter draws
  * the book out on the shelf; Ctrl/⌘ Enter opens its page.
  */
-const search = searcher(shelved.map((book) => ({ item: book, title: book.title, sub: book.author, other: book.group + ' ' + book.slug.replace(/-/g, ' ') })));
-const shelfOf = (book: Book) => shelves.find((shelf) => shelf.status === statusOf(book))!.label;
-
-export function LibrarySearch({ onChoose, onClose }: { onChoose: (book: Book) => void; onClose: () => void }) {
+export function LibrarySearch({ books, shelfOf, onChoose, onClose }: { books: Book[]; shelfOf: (book: Book) => string; onChoose: (book: Book) => void; onClose: () => void }) {
+  const search = useMemo(() => searcher(books.map((book) => ({ item: book, title: book.title, sub: book.author, other: book.group + ' ' + book.slug.replace(/-/g, ' ') }))), [books]);
   return (
     <SearchDialog
       label="Search the library"
       listLabel="Books"
       placeholder="Search books, authors, groups…"
       run={search}
-      total={shelved.length}
+      total={books.length}
       keyOf={(book) => book.slug}
       href={(book) => '/library/' + book.slug}
       onChoose={onChoose}

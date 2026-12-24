@@ -6,7 +6,7 @@
  * The emails go through Resend. Its shared sender delivers only to the address the account was opened
  * with, which is all this needs: every letter is to Hassan. Replying to one answers whoever wrote it.
  */
-import { countryName, findStamp, smallPicture } from '../src/site/contact/stamps';
+import { countryName, findStamp, smallPicture, stampsFrom } from '../src/site/contact/stamps';
 import { MAX_EMAIL, MAX_MESSAGE, checkCard, type Card } from '../src/site/contact/card';
 import { fail, fromHere, guest, hash, HOUR, human, id, json, sitekey, type Env } from './visitor';
 
@@ -73,6 +73,9 @@ async function post(request: Request, env: Env) {
   const recent = await db.prepare('SELECT SUM(created > ?) AS hour, COUNT(*) AS day FROM messages WHERE ip = ? AND created > ?').bind(now - HOUR, ip, now - 24 * HOUR).first<{ hour: number | null; day: number }>();
   if ((recent?.hour ?? 0) >= 3 || (recent?.day ?? 0) >= 10) return fail(429, 'You have posted a few already. Try again later, or email me');
   const country = whereFrom(request);
+  // A letter goes with a stamp of the country it is posted from. (The page offers no other.)
+  const own = stampsFrom(country);
+  if (card.stamp && !own.some(({ id }) => id === card.stamp)) card.stamp = own[0].id;
   await db.prepare('INSERT INTO messages (id, name, email, message, stamp, country, ip, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(key, card.name, card.email || null, card.message, card.stamp, country, ip, now).run();
   if (await mail(card, country, key, env)) await db.prepare('UPDATE messages SET mailed = 1 WHERE id = ?').bind(key).run();
   return json({ ok: true }, 201);

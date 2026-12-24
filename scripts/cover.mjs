@@ -1,8 +1,6 @@
 import sharp from 'sharp';
 import { readFile } from 'node:fs/promises';
-
-/** Covers are saved this tall at most: sharp on high-density screens when a book is drawn out. */
-export const COVER_HEIGHT = 900;
+import { COVER_HEIGHT, spineColour } from '../src/content/libraryModel.ts';
 
 /**
  * What a downloaded picture is: its size, and whether it is a real cover at all. Catalogues answer a
@@ -81,21 +79,3 @@ export async function bestCover(urls, { log = () => {} } = {}) {
   }
   return best;
 }
-
-/** An average colour, as a spine: lightness kept between 16% and 62%, the hue and saturation as found. */
-export function spineColour(r, g, b) {
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let l = (max + min) / 2;
-  const d = max - min;
-  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-  let h = 0;
-  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  h = (h * 60 + 360) % 360;
-  l = Math.min(0.62, Math.max(0.16, l));
-  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
-  const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
-  return '#' + [r1, g1, b1].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
-}
-
-/** Right-to-left titles (Arabic, Persian, Urdu, Hebrew…): their books have the spine on the right. */
-export const isRightToLeft = (title) => /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(title);

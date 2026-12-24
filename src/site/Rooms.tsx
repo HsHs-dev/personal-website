@@ -1,20 +1,22 @@
 import { langOf } from '../content/me';
 import { Reflection } from './library/Reflection';
 import { LibraryShelf } from './library/LibraryShelf';
-import { books, garden } from '../content/house';
+import { garden, libraryRoom, type Book as BookItem } from '../content/house';
+import type { Shelf } from '../content/libraryModel';
 
 export function Library() {
   return <LibraryShelf />;
 }
 
-export function Book({ book }: { book: typeof books[number] }) {
+export function Book({ book, shelves = libraryRoom.shelves }: { book: BookItem; shelves?: Shelf[] }) {
+  const shelf = shelves.find(({ id }) => id === book.status)!;
   return (
     <article className="page-column prose book-detail">
       {book.cover && <img className="book-detail-cover" src={book.cover} alt={`${book.title} cover`} width={200} height={300} />}
       <div>
         <h1 tabIndex={-1} dir="auto" lang={langOf(book.title)}>{book.title}</h1>
         <p className="lead" dir="auto" lang={langOf(book.author)}>{book.author}</p>
-        <p className="book-shelf">{{ read: 'On the Read shelf', reading: 'Reading it now', want: 'On the Might read pile' }[book.status ?? 'read']}</p>
+        <p className="book-shelf">{shelf.label === shelf.button ? `On the ${shelf.button} shelf` : shelf.label}</p>
         {book.notes && <section><h2>Reading notes</h2><p dir="auto">{book.notes}</p></section>}
         {book.reflection && <Reflection text={book.reflection} />}
         {(garden.bookMentions.get(book.slug) ?? []).length > 0 && (

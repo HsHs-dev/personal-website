@@ -2,24 +2,9 @@ import gardenFiles from 'virtual:garden-files';
 import { buildGarden, parseNow } from './gardenModel';
 import { rooms } from './catalog';
 import work from '../../content/work.json';
+import shelving from '../../content/library.json';
+import { arranged, type BookRecord, type LibraryRoom } from './libraryModel';
 export { rooms };
-type RecordBase = { title: string; order?: number };
-/** Which of the Library's three shelves a book is on (the filters on the Library page). */
-export type BookStatus = 'read' | 'reading' | 'want';
-type Book = RecordBase & {
-  author: string;
-  group: string;
-  cover?: string;
-  notes?: string;
-  /** Read, reading now, or might read. Missing means read. */
-  status?: BookStatus;
-  /** Page count: how thick its spine is on the shelf. */
-  pages?: number;
-  /** The spine's colour (a CSS colour); missing, one is picked from the title. */
-  spine?: string;
-  /** The cover's width for its height (most books about 0.66; square ones 1). */
-  aspect?: number;
-};
 /** A project, from content/work.json (written by `npm run projects` from my GitHub profile). */
 export type Project = {
   slug: string; title: string; description: string; group: string; tech: string[]; source: string;
@@ -28,28 +13,15 @@ export type Project = {
   page: boolean;
 };
 
-function records<T extends RecordBase>(files: Record<string, T>) {
-  return Object.entries(files)
-    .map(([path, record]) => ({
-      ...record,
-      slug: path
-        .split('/')
-        .pop()!
-        .replace(/\.[^.]+$/, ''),
-    }))
-    .sort(
-      (a, b) =>
-        (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title),
-    );
-}
-// A book's reflections, if written: content/books/<book>.md beside its record, in Markdown.
+// The Library: a record for each book, my reflections beside it if I wrote them (Markdown), and the shelves.
+export type Book = BookRecord & { slug: string; reflection?: string };
 const reflections = import.meta.glob<string>('../../content/books/*.md', { eager: true, query: '?raw', import: 'default' });
-export const books = records(
-  import.meta.glob<Book>('../../content/books/*.json', {
-    eager: true,
-    import: 'default',
-  }),
-).map((book) => ({ ...book, reflection: reflections['../../content/books/' + book.slug + '.md'] as string | undefined }));
+export const libraryRoom: LibraryRoom = shelving;
+/** Every book, shelf by shelf, as they stand. */
+export const books: Book[] = arranged(Object.entries(import.meta.glob<BookRecord>('../../content/books/*.json', { eager: true, import: 'default' }))
+  .map(([path, record]) => ({ ...record, slug: path.split('/').pop()!.replace(/\.json$/, ''), reflection: reflections[path.replace(/json$/, 'md')] })), libraryRoom);
+/** What is said of a book that stands on a shelf. */
+export const shelfLabel = (status: string) => libraryRoom.shelves.find(({ id }) => id === status)!.label;
 type Listed = Omit<Project, 'slug' | 'title' | 'description' | 'group'> & { name: string; line: string };
 const listed = work.projects as Record<string, Listed>;
 /** The Work room's sections, in my profile's order, with their projects. */

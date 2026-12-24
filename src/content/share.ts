@@ -1,6 +1,6 @@
 import { me } from './me';
 import gardenFiles from 'virtual:garden-files';
-import { books, garden, projects, rooms } from './house';
+import { books, garden, projects, rooms, shelfLabel } from './house';
 import { kindNames, longDate, stageNames } from './gardenModel';
 // The home page's picture is a photograph of the hall itself (scripts/hall-card.mjs), not drawn here.
 import hallCard from './hall-card.json';
@@ -37,7 +37,6 @@ export type Card = {
 };
 
 const site = 'Hassan’s Digital Space';
-const statusLabel = (status?: string) => (status === 'reading' ? 'Reading now' : status === 'want' ? 'Might read' : 'Read');
 const file = (path: string) => '/share' + (path || '/home') + '.jpg';
 // The picture's address carries a fingerprint of what is on it: apps keep a preview by its picture's
 // address, so a retitled page or a book moved to another shelf is fetched afresh. (Bump DESIGN when
@@ -69,7 +68,7 @@ function build(): Card[] {
     cards.push(card({ path: '/work/' + p.slug, palette: 'work', eyebrow: 'Work · ' + p.group, title: p.title, text: p.description,
       picture: shots.has(p.slug) ? { kind: 'shot', src: '/project-images/' + p.slug + '.webp' } : { kind: 'door', door: 'work' } }));
   for (const b of books)
-    cards.push(card({ path: '/library/' + b.slug, palette: 'library', eyebrow: 'Library · ' + statusLabel(b.status), title: b.title, text: 'by ' + b.author,
+    cards.push(card({ path: '/library/' + b.slug, palette: 'library', eyebrow: 'Library · ' + shelfLabel(b.status), title: b.title, text: 'by ' + b.author,
       picture: { kind: 'cover', src: b.cover, aspect: b.aspect ?? 0.66, spine: b.spine ?? '#6b4a2e', title: b.title } }));
   for (const n of garden.notes) {
     const drawnWhole = gardenFiles.previews?.[n.slug];

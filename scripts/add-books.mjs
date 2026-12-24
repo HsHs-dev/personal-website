@@ -1,4 +1,4 @@
-// npm run books -- <list file> [read | reading | want]
+// npm run books -- <list file> [shelf]
 //
 // Adds many books at once. One book per line:
 //
@@ -6,7 +6,7 @@
 //   Title — Author | Group
 //   Title — Author | Group | read
 //
-// The shelf on a line wins over the one given to the command (want, if neither). A line without an
+// The shelf on a line wins over the one given to the command (the last one, if neither). A line without an
 // author is shelved with "Unknown". Blank lines and lines starting with # are skipped. Books already on
 // the shelves (the same title, or the same line twice) are skipped, and the summary says which. Each book is added exactly as
 // `npm run book` would add it by title: the catalogues are searched for its cover and page count, and a
@@ -17,9 +17,9 @@ import { spawn } from 'node:child_process';
 import { readFile, readdir, writeFile, appendFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fold, mainTitle, sameBook } from './book-lookup.mjs';
+import { fold, mainTitle, sameBook } from '../src/content/libraryModel.ts';
 
-const shelfWords = ['read', 'reading', 'want'];
+const shelfWords = JSON.parse(await readFile('content/library.json', 'utf8')).shelves.map(({ id }) => id);
 const contentScript = fileURLToPath(new URL('./content.mjs', import.meta.url));
 
 /** Looks again for a cover for each book that has none (the catalogues are slow at times). */
@@ -80,9 +80,9 @@ if (process.argv[2] === '--covers') {
   process.exit(0);
 }
 
-const [listFile, defaultShelf = 'want'] = process.argv.slice(2);
+const [listFile, defaultShelf = shelfWords.at(-1)] = process.argv.slice(2);
 if (!listFile || !shelfWords.includes(defaultShelf)) {
-  console.error('Usage: npm run books -- <list file> [read | reading | want]');
+  console.error('Usage: npm run books -- <list file> [' + shelfWords.join(' | ') + ']');
   process.exit(1);
 }
 

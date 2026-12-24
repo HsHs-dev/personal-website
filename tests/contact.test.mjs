@@ -106,3 +106,20 @@ test('a build stops at a stamp without its picture; fetching them stops when Wik
     assert.equal(run('--check').status, 1, 'the small picture counts too');
   } finally { rmSync(here, { recursive: true, force: true, maxRetries: 5 }); }
 });
+
+test('a letter goes with a stamp of the country it is posted from, whatever the page says', async () => {
+  const { fakeD1 } = await import('./fixtures/d1.mjs'), db = fakeD1(), list = JSON.parse(readFileSync('src/site/contact/stamps.json', 'utf8'));
+  const env = { GUESTBOOK: db, GUESTBOOK_DEV: '1' }, site = 'https://hshsdev.pages.dev';
+  const post = async (country, stamp, ip) => {
+    const body = JSON.stringify({ ...good, stamp, turnstile: 'XXXX.DUMMY.TOKEN.XXXX' });
+    const request = new Request(site + '/api/contact', { method: 'POST', headers: { origin: site, 'content-type': 'application/json', 'content-length': String(body.length), 'cf-connecting-ip': ip }, body });
+    Object.defineProperty(request, 'cf', { value: { country } });
+    assert.equal((await handleContact(request, env)).status, 201);
+    return (await db.prepare('SELECT stamp FROM messages ORDER BY rowid DESC LIMIT 1').all()).results[0].stamp;
+  };
+  const [saudi, indian, second] = [list.SA[0][0], list.IN[0][0], list.SA[1][0]];
+  assert.equal(await post('SA', indian, '192.0.2.1'), saudi);
+  assert.equal(await post('SA', second, '192.0.2.2'), second);
+  // From nobody knows where: the first stamp in the world.
+  assert.equal(await post('XX', indian, '192.0.2.3'), list.GB[0][0]);
+});

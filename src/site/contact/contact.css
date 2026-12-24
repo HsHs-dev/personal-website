@@ -116,6 +116,7 @@
 @keyframes look { from { opacity: 0; } }
 .stamp-view figure { display: grid; justify-items: center; align-content: center; gap: 32px; min-width: 0; margin: auto; }
 .stamp-held { width: min(84vw, 620px, calc(56svh * var(--ratio))); aspect-ratio: var(--ratio); perspective: 1100px; }
+.stamp-view figure:has(.stamp-abroad) .stamp-held { width: min(84vw, 620px, calc(46svh * var(--ratio))); }
 .stamp-held[data-arriving] { visibility: hidden; }
 .stamp-tip { position: relative; width: 100%; height: 100%; transform: var(--tip, none); transition: transform 180ms ease-out; filter: drop-shadow(0 2px 2px rgb(5 12 25 / 0.5)) drop-shadow(0 24px 32px rgb(5 12 25 / 0.5)); }
 .stamp-tip img { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -125,6 +126,7 @@
 .stamp-view h2 { margin: 0; color: inherit; font-size: clamp(1.5rem, 4vw, 2.1rem); line-height: 1.15; text-wrap: balance; }
 .stamp-view figcaption p { margin: 0; }
 .stamp-view .stamp-note { margin-top: 8px; color: #dfe6f3; text-wrap: balance; }
+.stamp-view .stamp-abroad { margin-top: 16px; color: #fdf8ec; text-wrap: balance; } .stamp-abroad button { min-height: 32px; padding: 0 4px; border: 0; background: none; color: #ffd98a; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .stamp-others { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
 .stamp-others button { display: grid; place-items: center; width: 60px; height: 60px; padding: 4px; border: 2px solid transparent; border-radius: 8px; background: rgb(255 255 255 / 0.12); cursor: pointer; }
 .stamp-others button[aria-pressed="true"] { border-color: #fdf8ec; }

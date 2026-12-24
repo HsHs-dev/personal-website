@@ -2,7 +2,7 @@
 
 **In short:** these rooms turn text files into pages. In all of them, content and code are strictly apart, and small interactive drawings are placed into the text by name.
 
-*How the content gets here (adding books, importing projects) has no chapter yet; only [About's](06-about-and-library.md#how-your-story-gets-in) is finished. The other pipelines are going to be redesigned room by room, and documenting them now would be documenting something about to change. The commands that exist today are at the end of this page.*
+*How the content gets here (planting notes, importing projects) has no chapter yet; only [About's](06-about-and-library.md#how-your-story-gets-in) and [the Library's](06-about-and-library.md#how-a-book-gets-in) are finished. The others are going to be redesigned room by room, and documenting them now would be documenting something about to change. The commands that exist today are at the end of this page.*
 
 ## Build it up
 

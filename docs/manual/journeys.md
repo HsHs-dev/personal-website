@@ -85,14 +85,25 @@ The quickest way to learn a codebase is not to read it file by file. It is to pi
 
 ## You change a room from the desk
 
-1. `src/site/admin/Rooms.tsx` The tab opens and asks for the room as it is in the repository now, not as it was when the site was built.
+1. `src/site/admin/AboutRoom.tsx` The tab opens and asks for the room as it is in the repository now, not as it was when the site was built.
 2. `src/content/aboutModel.ts` `readDraft` turns the file's words into an object for the form.
 3. `src/site/admin/AboutForm.tsx` You write. Each change makes a new object.
 4. `src/site/admin/drawings.ts` A camel, please: the shapes of its hundred are fetched and drawn in ink.
 5. `src/site/admin/RoomPreview.tsx` A moment after you stop typing, the room in the frame is told, and walks to your stop.
 6. `src/content/aboutModel.ts` *Publish*: `writeDraft` makes the file's words again. Only what you changed is different.
-7. `server/rooms.ts` Signed in? Is it still the version you opened? Is it a room? Then: one commit, and `main` is moved.
+7. `server/about.ts` Signed in? Is it still the version you opened? Is it a room? Then: one commit, and `main` is moved.
 8. `.github/workflows/ci.yml` From here it is an ordinary push: the next journey.
+
+## You add a book from the desk
+
+1. `src/site/admin/AddBook.tsx` You type a name or an ISBN. When the typing rests, it is asked.
+2. `server/catalogue.ts` Three catalogues at once. The same book from two of them is one, with the covers of both.
+3. `src/site/admin/LibraryRoom.tsx` You pick one: a new record, not online yet.
+4. `src/site/admin/covers.ts` Its covers arrive, the best goes on, and its edge gives the spine a colour.
+5. `src/site/admin/BookTurn.tsx` There it is, to turn in your hand.
+6. `src/site/admin/BookForm.tsx` Its shelf, its category, a line about it, its page.
+7. `server/library.ts` *Publish*: is every record right? Is every cover there? Then one commit.
+8. `src/content/house.ts` In the next build, the book is one of the books.
 
 ## You push to main
 

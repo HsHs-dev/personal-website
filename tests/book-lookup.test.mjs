@@ -31,7 +31,7 @@ test('secondary catalog keeps Arabic metadata and requires the requested edition
 });
 
 test('catalogue titles are tidied for the shelf', async () => {
-  const { tidyTitle } = await import('../scripts/book-lookup.mjs');
+  const { tidyTitle } = await import('../src/content/libraryModel.ts');
   assert.equal(tidyTitle("Computer Systems: A Programmer's Perspective (3rd Edition)"), 'Computer Systems: A Programmer’s Perspective');
   assert.equal(tidyTitle('Clean Code [Revised]'), 'Clean Code');
   assert.equal(tidyTitle('The Elements of Computing Systems, second edition'), 'The Elements of Computing Systems, second edition');
@@ -39,7 +39,7 @@ test('catalogue titles are tidied for the shelf', async () => {
 });
 
 test('an SVG cover is drawn at full height', async () => {
-  const { rasterise, COVER_HEIGHT } = await import('../scripts/cover.mjs');
+  const { rasterise } = await import('../scripts/cover.mjs'), { COVER_HEIGHT } = await import('../src/content/libraryModel.ts');
   const sharp = (await import('sharp')).default;
   const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="270pt" height="360pt" viewBox="0 0 270 360"><rect width="270" height="360" fill="#e8d6a8"/><path d="M40 60 H230 V90 H40 Z" fill="#222"/></svg>');
   const png = await rasterise(svg);

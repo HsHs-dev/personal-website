@@ -12,66 +12,27 @@ import {
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline/promises';
-import { mainTitle, sameBook, surnameOf } from './book-lookup.mjs';
+import { addressFor, addressOf, bookFaults, isAddress, isRightToLeft, mainTitle, roomFaults } from '../src/content/libraryModel.ts';
 
 const folders = {
   book: 'books',
 };
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const nonempty = (value) =>
-  typeof value === 'string' && value.trim().length > 0;
 const base = 'content';
-// Arabic letters as Latin ones, for file names and web addresses (كتاب تجريبي → ktab-tjryby).
-const arabic = { 'ا': 'a', 'أ': 'a', 'إ': 'i', 'آ': 'a', 'ء': '', 'ؤ': 'u', 'ئ': 'i', 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'j', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ذ': 'dh', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'ة': 'a', 'و': 'w', 'ي': 'y', 'ى': 'a' };
-const transliterate = (text) => text.replace(/[\u0600-\u06FF]/g, (char) => arabic[char] ?? (/[\u0660-\u0669]/.test(char) ? String(char.charCodeAt(0) - 0x0660) : ''));
-const shelfWords = ['read', 'reading', 'want'];
+// The Library's shelves (content/library.json): a book's status is the id of one. New books go on the last.
+const library = JSON.parse(await readFile(join(base, 'library.json'), 'utf8'));
+const shelfWords = library.shelves.map(({ id }) => id), lastShelf = shelfWords.at(-1);
 
 async function validate(kind, slug, data) {
   function requireField(condition, message) {
     if (!condition) throw new Error(kind + ' ' + slug + ': ' + message);
   }
   requireField(slugPattern.test(slug), 'use a lowercase URL slug with hyphens');
-  requireField(nonempty(data.title), 'title required');
-  if (data.order !== undefined)
-    requireField(Number.isFinite(data.order), 'order must be a number');
   if (kind === 'book') {
-    requireField(slug !== 'browse', '"browse" is the Library\'s own page: choose another file name');
-    requireField(
-      nonempty(data.author) && nonempty(data.group),
-      'author and shelf group required',
-    );
-    if (data.cover) {
-      requireField(
-        /^\/covers\/[\w.-]+\.(webp|png|jpg|jpeg)$/i.test(data.cover),
-        'use an image under public/covers',
-      );
-      requireField(
-        (await stat(join('public', data.cover))).isFile(),
-        'cover missing',
-      );
-    }
-    if (data.notes !== undefined)
-      requireField(typeof data.notes === 'string', 'notes must be text');
-    if (data.status !== undefined)
-      requireField(
-        ['read', 'reading', 'want'].includes(data.status),
-        'status must be read, reading or want',
-      );
-    if (data.pages !== undefined)
-      requireField(
-        Number.isInteger(data.pages) && data.pages > 0,
-        'pages must be a whole number',
-      );
-    if (data.aspect !== undefined)
-      requireField(
-        Number.isFinite(data.aspect) && data.aspect >= 0.4 && data.aspect <= 1.5,
-        'aspect (the cover\'s width for its height) must be between 0.4 and 1.5',
-      );
-    if (data.spine !== undefined)
-      requireField(
-        /^#[0-9a-f]{6}$/i.test(data.spine),
-        'spine must be a colour such as #7b5d2c',
-      );
+    requireField(isAddress(slug), 'choose another file name (small letters, numbers and dashes, and not "browse", the Library\'s own page)');
+    const [wrong] = bookFaults(data, library.shelves);
+    requireField(!wrong, wrong);
+    if (data.cover) requireField((await stat(join('public', data.cover)).catch(() => undefined))?.isFile(), 'there is no ' + data.cover);
   }
 }
 
@@ -80,7 +41,7 @@ async function validate(kind, slug, data) {
  * Writes /covers/<slug>.webp and sets the record's cover and spine colour. Returns the cover's height.
  */
 async function saveCover(slug, data, { source, urls = [], onlyIfTallerThan = 0 }) {
-  const { bestCover, processCover, readCoverSource, isRightToLeft } = await import('./cover.mjs');
+  const { bestCover, processCover, readCoverSource } = await import('./cover.mjs');
   let bytes;
   if (source) {
     try {
@@ -211,7 +172,7 @@ async function plant(args) {
   const stage = args.find((arg) => stages.includes(arg)) ?? 'seedling';
   const topics = args.filter((arg) => !kinds.includes(arg) && !stages.includes(arg)).flatMap((arg) => arg.split(',')).map((t) => t.trim()).filter(Boolean);
   const named = title.split(/\s*[:«(]|\s+[-–—]\s+/)[0].replace(/[.…\s]+$/, '').trim() || title;
-  const slug = transliterate(named).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const slug = addressOf(named);
   if (!slug) throw new Error('Could not make a web address from that title.');
   await mkdir(join(base, 'garden'), { recursive: true });
   const file = join(base, 'garden', slug + '.md');
@@ -238,6 +199,9 @@ async function run() {
   }
   if (operation === 'cover') return replaceCover(args, coverSource);
   if (operation === 'check') {
+    // The shelves, and the order of the books on them (one that is not there any more is passed over).
+    const [wrong] = roomFaults(library);
+    if (wrong) throw new Error('content/library.json: ' + wrong);
     // A book's reflections (content/books/<book>.md) belong to a book on the shelves.
     const bookFiles = await readdir(join(base, 'books'));
     for (const name of bookFiles.filter((file) => file.endsWith('.md')))
@@ -300,8 +264,8 @@ async function run() {
     let coverUrls = [];
     let imported;
     if (kind === 'book' && /^(?:\d{9}[\dX]|\d{13})$/i.test(isbn)) {
-      // After the ISBN, in any order: the shelf (read, reading or want) and the group.
-      const status = named.shelf ?? args.find((arg) => shelfWords.includes(arg)) ?? 'want';
+      // After the ISBN, in any order: the shelf and the group.
+      const status = named.shelf ?? args.find((arg) => shelfWords.includes(arg)) ?? lastShelf;
       const group = named.group ?? (args.find((arg) => !shelfWords.includes(arg)) || 'General');
       args.length = 0;
       const {lookupBook} = await import('./book-lookup.mjs');
@@ -325,14 +289,8 @@ async function run() {
       coverUrls = book.covers;
     }
     // A book's address is its main title (the subtitle would make it long).
-    const address = (words) => transliterate(words)
-      .normalize('NFKD')
-      .replace(/\p{M}/gu, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
     let slug =
-      address(kind === 'book' ? mainTitle(title) : title) ||
+      addressOf(kind === 'book' ? mainTitle(title) : title) ||
       (imported?.isbn && 'isbn-' + isbn) ||
       (await field('URL slug (Latin letters and numbers)'));
     let data = { title, ...imported };
@@ -344,8 +302,8 @@ async function run() {
       if (!named.author && !terminal && (given === 0 || !args.length)) throw new Error('A book added by its title needs its author: npm run book -- "Title" --author "Their name"');
       data.author = named.author ?? (given === 0 && terminal ? (await terminal.question('Author: ')).trim() : await field('Author'));
       data.group = named.group ?? (await field('Shelf group', 'General'));
-      const status = shelf ?? (await field('Shelf: read, reading or want', 'want'));
-      data.status = shelfWords.includes(status) ? status : 'want';
+      const status = shelf ?? (await field('Shelf: ' + shelfWords.join(', '), lastShelf));
+      data.status = shelfWords.includes(status) ? status : lastShelf;
       // No ISBN: the catalogues are searched by title and author for its cover and page count.
       if (!coverSource && !process.env.BOOK_OFFLINE) {
         const { findBook } = await import('./book-lookup.mjs');
@@ -359,17 +317,16 @@ async function run() {
         'Unexpected extra arguments. Quote text containing spaces.',
       );
     // If another book already stands at that address, this one's is its whole title, or that and its author.
-    if (kind === 'book')
-      for (const name of new Set([slug, address(title), address(title + ' ' + surnameOf(data.author))].filter(Boolean))) {
-        slug = name;
-        const there = await readFile(join(base, folders.book, slug + '.json'), 'utf8').then(JSON.parse, () => undefined);
-        if (!there) break;
-        if (sameBook(there, data))
-          throw new Error(
-            `${join(base, folders.book, slug + '.json')} already exists: “${there.title}” by ${there.author}. Edit it directly. ` +
-              `(If this is another book, put what tells them apart in its title, such as “${mainTitle(title)}: ${data.author}”.)`,
-          );
-      }
+    if (kind === 'book') {
+      const there = Object.fromEntries(await Promise.all((await readdir(join(base, folders.book))).filter((name) => name.endsWith('.json')).map(async (name) => [name.slice(0, -5), JSON.parse(await readFile(join(base, folders.book, name), 'utf8'))])));
+      const at = addressFor(data, (name) => there[name]);
+      if ('already' in at)
+        throw new Error(
+          `${join(base, folders.book, at.already + '.json')} already exists: “${there[at.already].title}” by ${there[at.already].author}. Edit it directly. ` +
+            `(If this is another book, put what tells them apart in its title, such as “${mainTitle(title)}: ${data.author}”.)`,
+        );
+      if (at.slug) slug = at.slug;
+    }
     await validate(kind, slug, data);
     const file = join(
       base,

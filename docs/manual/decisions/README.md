@@ -26,6 +26,7 @@ They were written on 24 December 2026, after the fact, from the commits, the com
 | 18 | [Push to main, and it is live](018-straight-to-main.md) | Accepted |
 | 19 | [The About room is one text file](019-about-is-one-file.md) | Accepted |
 | 20 | [The rooms are changed from the back office, through GitHub](020-rooms-through-github.md) | Accepted |
+| 21 | [The Library keeps a file for each book, and one for the shelves](021-a-file-for-each-book.md) | Accepted |
 
 ## Write one yourself
 

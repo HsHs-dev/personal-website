@@ -5,13 +5,14 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { sameBook } from '../scripts/book-lookup.mjs';
+import { sameBook } from '../src/content/libraryModel.ts';
 
 /** An empty project to add things to, gone after the test. */
 async function shelves(t) {
   const cwd = await mkdtemp(join(tmpdir(), 'hds-content-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   for (const folder of ['content/books', 'content/garden', 'public/covers']) await mkdir(join(cwd, folder), { recursive: true });
+  await copyFile('content/library.json', join(cwd, 'content/library.json'));
   return cwd;
 }
 
@@ -21,6 +22,7 @@ test('authoring books and garden notes uses independent files', async (t) => {
   for (const type of ['books', 'projects', 'garden'])
     await mkdir(join(cwd, 'content', type), { recursive: true });
   await copyFile('content/about.md', join(cwd, 'content/about.md'));
+  await copyFile('content/library.json', join(cwd, 'content/library.json'));
   const script = resolve('scripts/content.mjs');
   const run = (...args) =>
     spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8', env: { ...process.env, BOOK_OFFLINE: '1' } });
@@ -67,6 +69,7 @@ test('a book added by ISBN gets its title, author, pages, shelf, the sharpest co
   for (const type of ['books', 'projects', 'categories', 'posts'])
     await mkdir(join(cwd, 'content', type), { recursive: true });
   await copyFile('content/about.md', join(cwd, 'content/about.md'));
+  await copyFile('content/library.json', join(cwd, 'content/library.json'));
   const run = (...args) =>
     spawnSync(process.execPath, ['--import', pathToFileURL(resolve('tests/fixtures/fake-catalogue.mjs')).href, resolve('scripts/content.mjs'), ...args], { cwd, encoding: 'utf8' });
   const sharp = (await import('sharp')).default;

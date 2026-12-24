@@ -24,6 +24,12 @@ section.room-card { display: grid; gap: 12px; }
 .room-stops > .room-card { padding: 0; }
 .room-stops h2 { margin: 0; font-size: 1.1rem; }
 .room-stops h2 button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 60px; padding: 8px 20px; border: 0; border-radius: 12px; background: none; color: var(--ink); text-align: left; }
+/* The six dots that a row is taken by. */
+.room-stops h2 { display: flex; align-items: stretch; }
+.room-stops h2 .row-handle { display: grid; flex: none; place-content: center; width: 40px; min-height: 60px; padding: 0; border-radius: 12px 0 0 12px; color: var(--muted); cursor: grab; touch-action: none; } .row-handle + button { padding-left: 4px !important; }
+.row-handle svg { width: 12px; height: 20px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.room-stops > li[data-held] { position: relative; z-index: 2; box-shadow: 0 12px 28px -8px rgb(10 25 45 / 0.45); } .room-stops > li[data-held] .row-handle { cursor: grabbing; }
+@media (prefers-reduced-motion: no-preference) { .room-stops:has(> [data-held]) > li:not([data-held]) { transition: translate 160ms var(--ease-out); } }
 .room-stops h2 b { margin-inline-end: 4px; font-variant-numeric: tabular-nums; }
 .room-stops h2 span:first-child { font-weight: 500; overflow-wrap: anywhere; }
 .room-peek { display: flex; flex: none; gap: 4px; } .room-peek :is(img, .room-blank) { width: 32px; height: 32px; }
@@ -54,7 +60,7 @@ button.room-art { padding: 0; border: 2px solid transparent; }
 .pad-colours { display: flex; flex-wrap: wrap; gap: 8px; } .pad-colours button { width: 36px; height: 36px; padding: 0; border: 1px solid rgb(21 48 74 / 0.4); border-radius: 50%; }
 .pad-colours button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Drawn in the ink of the notebook, so on its paper, by night too. */
-.room-art, .room-peek img, .draw li button { background: #fbf8ef; border-radius: 8px; }
+.room-art, .room-peek img, .draw-set button { background: #fbf8ef; border-radius: 8px; }
 .room-art { display: grid; flex: none; place-items: center; width: 56px; height: 56px; overflow: hidden; } .room-art img { max-width: 48px; max-height: 48px; }
 .room-blank { display: grid; place-items: center; width: 40px; height: 40px; }
 .room-note { max-width: 56px; padding: 4px; background: #fff3a6; color: #25307a; font-size: 0.7rem; line-height: 1.2; text-align: center; overflow-wrap: anywhere; } .room-note[data-crossed] { text-decoration: line-through; text-decoration-color: #d6453a; }
@@ -68,12 +74,49 @@ button.room-art { padding: 0; border: 2px solid transparent; }
 .draw-in { display: flex; flex-direction: column; align-items: stretch; gap: 16px; height: 100%; padding: 20px; overflow-y: auto; }
 .draw header { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .draw h2 { margin: 0; font-size: 1.3rem; }
 .draw-in > .desk-plain { align-self: center; flex: none; }
-.draw ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.draw li button:not(.desk-plain) { display: grid; place-items: center; width: 100%; height: 64px; padding: 0; border: 2px solid transparent; }
-@media (hover: hover) { .draw li button:not(.desk-plain):hover { border-color: var(--accent); } }
+.draw-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.draw-set button { display: grid; place-items: center; width: 100%; height: 64px; padding: 0; border: 2px solid transparent; }
+@media (hover: hover) { .draw-set button:hover { border-color: var(--accent); } }
 .rooms-older { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .rooms-older li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 12px 16px; border-radius: 10px; background: var(--surface); }
 .rooms-older span { flex: 1 1 280px; overflow-wrap: anywhere; } .rooms-older :is(time, em) { color: var(--muted); font-size: 0.95rem; font-style: normal; }
+
+/* ---------- the Library ---------- */
+.rooms-which { margin-bottom: 20px; }
+.room-label { display: grid; flex: 1; gap: 4px; min-width: 0; color: var(--muted); font-size: 0.95rem; }
+.desk .room-label select { width: 100%; min-width: 0; max-width: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--page); color: var(--ink); font: inherit; font-size: 1rem; }
+.desk .room-label textarea { padding: 8px 12px; line-height: 1.5; }
+.books-top, .books-shelves, .books-shelves .room-line { align-items: center; } .books-top .desk-find { flex: 1 1 160px; width: auto; } .room-form > .room-line select { max-width: 200px; padding: 0 12px; font-family: inherit; }
+.books-shelves { justify-content: space-between; }
+.books-rows { gap: 8px; }
+.books-rows h2 .books-one { gap: 12px; justify-content: flex-start; min-height: 64px; padding: 8px 16px; }
+.books-thumb { display: block; flex: none; width: 32px; height: 48px; overflow: hidden; border-radius: 2px; background: var(--soft); } .books-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; } .books-thumb img[hidden] { display: none; }
+.room-stops h2 .books-name, .books-name { display: grid; flex: 1; min-width: 0; font-size: 1rem; line-height: 1.4; }
+.room-stops h2 .books-name b, .books-name :is(b, small) { overflow: hidden; margin: 0; text-overflow: ellipsis; white-space: nowrap; } .books-name b { font-weight: 600; } .books-name small { color: var(--muted); font-size: 0.9rem; font-weight: 400; }
+.books-one em, .books-found em { flex: none; color: var(--accent); font-size: 0.9rem; font-style: normal; font-weight: 600; }
+.room-stops [data-open] h2 .books-name b { white-space: normal; }
+.books-gone { display: grid; gap: 8px; margin: 0; list-style: none; } .books-gone li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .books-gone em { flex: 1; color: var(--muted); font-size: 0.9rem; font-style: normal; }
+.room-in footer a { text-decoration: none; }
+.draw .draw-in.room-card { border-radius: 0; background: var(--page); box-shadow: none; } .desk .draw-in.room-card :is(.room-label select, .desk-find) { flex: none; background: var(--surface); }
+.books-found { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; } .books-found[data-waiting] { opacity: 0.5; }
+.books-found button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 16px 8px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); text-align: left; }
+.books-found .books-thumb { width: 48px; height: 72px; }
+@media (hover: hover) { .books-found button:hover { border-color: var(--accent); } }
+.shelf-one { display: grid; gap: 12px; padding: 16px 20px !important; } .shelf-one .desk-hint { align-self: center; }
+
+.book-first { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 24px; align-items: start; }
+.book-turn { display: grid; gap: 8px; justify-items: center; }
+.book-turn-stage { --h: 232px; --w: calc(var(--h) * var(--aspect)); width: 100%; height: 296px; padding: 32px 0; border-radius: 12px; background: radial-gradient(circle at 50% 36%, #f3ecd9, #d9ccab); cursor: grab; perspective: 900px; touch-action: pan-y; user-select: none; }
+.book-turn[data-held] .book-turn-stage { cursor: grabbing; }
+.book-turn-in { position: relative; width: 100%; height: var(--h); transform-style: preserve-3d; transform: rotateX(-4deg) rotateY(var(--turn)); transition: transform 520ms var(--ease-out); }
+.book-turn[data-held] .book-turn-in { transition: none; }
+.book-turn .book3d-spine span { font-size: 0.8rem; }
+@media (prefers-reduced-motion: reduce) { .book-turn-in { transition: none; } }
+.book-covers { display: flex; flex-wrap: wrap; gap: 8px; }
+.book-covers button { height: 112px; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: 6px; background: none; } .book-covers img { display: block; height: 100%; width: auto; max-width: 112px; }
+.book-covers button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.room-card .book-spine label { display: flex; flex: none; align-items: center; gap: 8px; min-height: 40px; color: var(--ink); } .book-spine input { width: 48px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+.room-kept > * + .room-line { margin: 0; }
 
 @media (max-width: 899px) {
   /* One at a time: the form, or the room. */
@@ -83,4 +126,9 @@ button.room-art { padding: 0; border: 2px solid transparent; }
   .rooms-look { position: static; }
   .rooms-bar { position: static; margin: 0; padding: 0; }
   .room-in { padding: 4px 16px 16px; }
+  .books-rows .books-one { padding: 8px 12px; }
+}
+@media (max-width: 559px) {
+  .book-first { grid-template-columns: minmax(0, 1fr); }
+  .books-top .desk-find { order: 1; flex-basis: 100%; } .books-top .desk-main { flex: 1; }
 }

@@ -21,6 +21,8 @@ export interface Env {
    * else): what is written in the back office's rooms is published with it. Without it the rooms can only be tried.
    */
   GITHUB_KEY?: string;
+  /** Google Books' free key (optional): without it Google answers the desk's searches only now and then. */
+  GOOGLE_BOOKS_KEY?: string;
   /** "1" only in local development: allows Cloudflare's test Turnstile keys. */
   GUESTBOOK_DEV?: string;
 }

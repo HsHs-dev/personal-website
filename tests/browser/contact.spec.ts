@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 /** The contact page without its helpers: a made-up person check, stamp picture and server. */
 async function open(page: Page, answer = { status: 201, json: { ok: true } as object }) {
@@ -92,10 +93,32 @@ test('the stamp opens to be looked at, can be changed, and gives the focus back'
   await expect(album.getByText('Nothing like that in the album yet.')).toBeVisible();
   await album.getByRole('searchbox').fill('uk');
   await album.getByRole('button', { name: 'The Penny Black, 1840' }).click();
-  await expect(page.getByRole('dialog', { name: 'The Penny Black' })).toBeVisible();
+  // Another country's stamp is there to look at: the letter keeps one of its own.
+  const abroad = page.getByRole('dialog', { name: 'The Penny Black' });
+  await expect(abroad.getByText('Your letter goes with a stamp from Sudan.')).toBeVisible();
+  expect((await new AxeBuilder({ page }).include('.stamp-view').analyze()).violations.map((v) => v.id)).toEqual([]);
+  await abroad.getByRole('button', { name: 'Back to mine' }).click();
+  await expect(view).toBeVisible();
+  await expect(page.locator('.stamp-abroad')).toHaveCount(0);
+  await view.getByRole('button', { name: 'Open the album' }).click();
+  await album.getByRole('searchbox').fill('uk');
+  await album.getByRole('button', { name: 'The Penny Black, 1840' }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Look at the stamp: The Penny Black, Great Britain, 1840/ })).toBeFocused();
+  await expect(page.getByRole('button', { name: /Look at the stamp: The Camel Post, Sudan, 1898/ })).toBeFocused();
+  // One from home goes on.
+  await page.keyboard.press('Enter');
+  await view.getByRole('button', { name: 'Open the album' }).click();
+  await album.getByRole('region', { name: 'Sudan' }).getByRole('button', { name: /trial colours/ }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /Look at the stamp: The Camel Post, in trial colours, Sudan/ })).toBeFocused();
+});
+
+test('a letter begun with another country’s stamp gets one from where it is posted', async ({ page }) => {
+  const british = (JSON.parse(readFileSync('src/site/contact/stamps.json', 'utf8')) as Record<string, [string][]>).GB[0][0];
+  await page.addInitScript((stamp) => sessionStorage.setItem('hds-letter', JSON.stringify({ message: 'Half a letter', name: '', email: '', stamp })), british);
+  await open(page);
+  await expect(page.getByRole('textbox').first()).toHaveValue('Half a letter');
 });
 
 test('the calling card copies the address, and each bell leads to the right door', async ({ page, context, browserName }) => {

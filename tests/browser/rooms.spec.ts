@@ -77,10 +77,10 @@ test('a stop is added with a drawing, a picture and a note, seen in the room, an
 
 test('what is written is kept when the page is left, and can be thrown away, and that undone; so can taking a stop out', async ({ page }) => {
   await desk(page);
-  await page.getByRole('button', { name: '2018 Sudan' }).click();
+  await page.getByRole('button', { name: /^2018 Sudan/ }).click();
   await page.getByLabel('Story', { exact: true }).fill('We moved.');
   await page.getByRole('button', { name: 'Take it out' }).click();
-  await expect(page.getByRole('button', { name: '2018 Sudan' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^2018 Sudan/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText('Not online yet: changed 2018 Sudan.')).toBeVisible();
   await page.waitForTimeout(500);
@@ -92,9 +92,29 @@ test('what is written is kept when the page is left, and can be thrown away, and
   await expect(page.getByText('Not online yet: changed 2018 Sudan.')).toBeVisible();
 });
 
+test('a stop is taken by its handle and put elsewhere, or moved with the arrow keys; where the path goes on stays last', async ({ page }) => {
+  await desk(page);
+  const stops = page.locator('.room-stops > li h2 button[aria-expanded]'), before = await stops.allTextContents(), count = before.length - 1;
+  await expect(page.getByRole('button', { name: /^Move / })).toHaveCount(count);
+  const handle = (await page.getByRole('button', { name: /^Move / }).first().boundingBox())!;
+  await page.mouse.move(handle.x + 20, handle.y + 30); await page.mouse.down();
+  await page.mouse.move(handle.x + 20, handle.y + 30 + 110, { steps: 8 }); await page.mouse.up();
+  await expect(stops).toHaveText([before[1], before[0], ...before.slice(2)]);
+  await page.getByRole('button', { name: /^Move / }).nth(1).focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(stops).toHaveText(before);
+  await expect(page.getByText('The same as online.')).toBeVisible();
+  await page.getByRole('button', { name: /^Move / }).last().focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(stops).toHaveText(before);
+  // With a stop open there is nothing to take: its form is in the way.
+  await stops.first().click();
+  await expect(page.getByRole('button', { name: /^Move [^u]*, number/ })).toHaveCount(0);
+});
+
 test('a stop gets another shape on the path, and a keepsake another drawing, in its place', async ({ page }) => {
   const server = await desk(page);
-  await page.getByRole('button', { name: '2018 Sudan' }).click();
+  await page.getByRole('button', { name: /^2018 Sudan/ }).click();
   await expect(page.getByRole('button', { name: 'Triangle' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Heart' }).click();
   await page.getByRole('button', { name: 'Change A suitcase' }).click();
@@ -118,7 +138,7 @@ test('a shape for the path and a keepsake are drawn by hand', async ({ page }) =
     for (const [i, [x, y]] of points.entries()) { await page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: i ? 8 : 1 }); if (!i) await page.mouse.down(); }
     await page.mouse.up();
   };
-  await page.getByRole('button', { name: '2018 Sudan' }).click();
+  await page.getByRole('button', { name: /^2018 Sudan/ }).click();
   await page.getByRole('group', { name: 'Its shape on the path' }).getByRole('button', { name: 'Draw one' }).click();
   await expect(page.getByRole('button', { name: 'Put it on the path' })).toBeDisabled();
   // The whole sheet is in sight, also on a phone.
@@ -197,13 +217,13 @@ test('the form can be used by everyone, day and night, also on a phone', async (
   await desk(page);
   for (const theme of ['light', 'dark']) {
     await page.evaluate((to) => { document.documentElement.dataset.theme = to; }, theme);
-    if (theme === 'light') await page.getByRole('button', { name: '2023 Code' }).click();
+    if (theme === 'light') await page.getByRole('button', { name: /^2023 Code/ }).click();
     expect((await new AxeBuilder({ page }).include('.desk').exclude('iframe').analyze()).violations.map(({ id, nodes }) => id + ' ' + nodes[0].html)).toEqual([]);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await expect(page.locator('iframe')).toBeHidden();
   await page.getByRole('button', { name: 'Look', exact: true }).click();
-  await expect(page.frameLocator('iframe').getByRole('heading', { name: '2023 Code' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.frameLocator('iframe').getByRole('heading', { name: /^2023 Code/ })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Write', exact: true }).click();
   await page.getByRole('button', { name: 'Add a drawing' }).click();
   await page.getByLabel('Find a drawing').fill('laptop');

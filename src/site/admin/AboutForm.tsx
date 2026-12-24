@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { LONGEST_LABEL, readOutline, shapeAt, SHAPES, type Fault, type KeepsakeDraft, type StopDraft } from '../../content/aboutModel';
-import { books, garden } from '../../content/house';
 import { KEEPSAKES } from '../../content/ink';
 import { shapeStrokes } from '../about/ink';
 import type { Say } from './Admin';
@@ -8,6 +7,8 @@ import { artOf, nameOf, spoken, tinyPicture } from './drawings';
 import { DrawingPad } from './DrawingPad';
 import { DrawingPicker } from './DrawingPicker';
 import { key, type FormDraft, type FormStop, type Kept } from './formDraft';
+import { Handle, useReorder } from './Reorder';
+import { Words } from './Words';
 
 const nameOfStop = ({ year, place }: StopDraft) => [year, place].filter(Boolean).join(' ') || 'A new stop';
 
@@ -31,18 +32,21 @@ export function AboutForm({ draft, change, faults, pictures, addPicture, open, s
     say(`${nameOfStop(stops[i])} is taken out`, () => change(draft));
   };
   const move = (i: number, by: number) => change({ ...draft, stops: stops.toSpliced(i, 1).toSpliced(i + by, 0, stops[i]) });
+  // (The last one, where the path goes on, stays last.)
+  const { list, handle } = useReorder(last, (from, to) => change({ ...draft, stops: stops.toSpliced(from, 1).toSpliced(to, 0, stops[from]) }));
   return (
     <div className="room-form">
       <section className="room-card">
         <label>Greeting<input value={draft.greeting} dir="auto" maxLength={60} onChange={(event) => change({ ...draft, greeting: event.target.value })} /></label>
         <label>Under it<input value={draft.intro} dir="auto" maxLength={160} onChange={(event) => change({ ...draft, intro: event.target.value })} /></label>
       </section>
-      <ol className="room-stops">
+      <ol ref={list} className="room-stops">
         {stops.map((stop, i) => {
           const wrong = faults.filter((fault) => fault.stop === i), isOpen = open === stop.key;
           return (
             <li key={stop.key} className="room-card" data-open={isOpen || undefined}>
               <h2>
+                {!open && i < last && last > 1 && <Handle name={nameOfStop(stop)} at={i} of={last} {...handle(i)} />}
                 <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : stop.key)}>
                   <span dir="auto">{stop.year && <b>{stop.year}</b>} {stop.place || (i === last ? 'Where the path goes on' : 'A new stop')}</span>
                   {!isOpen && <span className="room-peek" aria-hidden="true">{stop.keepsakes.slice(0, 5).map((keepsake) => <Drawing key={keepsake.key} keepsake={keepsake} pictures={pictures} small />)}</span>}
@@ -57,7 +61,7 @@ export function AboutForm({ draft, change, faults, pictures, addPicture, open, s
                   </div>
                   <Outline chosen={stop.shape} itself={shapeAt(i, stops.length)} change={(shape) => setStop(i, { shape })} />
                   <Keepsakes stop={stop} pictures={pictures} addPicture={addPicture} change={(keepsakes) => setStop(i, { keepsakes })} say={say} />
-                  <Story value={stop.story} change={(story) => setStop(i, { story })} />
+                  <Words label="Story" hint="What happened. An empty line starts a new paragraph." value={stop.story} change={(story) => setStop(i, { story })} />
                   {wrong.length > 0 && <ul className="room-wrong">{wrong.map(({ words }) => <li key={words}>{words}</li>)}</ul>}
                   {i !== last && (
                     <footer>
@@ -160,42 +164,5 @@ function Keepsakes({ stop, pictures, addPicture, change, say }: { stop: FormStop
       {drawing && <DrawingPad onPicture={keepDrawing} onClose={() => setDrawing(null)} />}
       {choosing && <DrawingPicker onPick={(keepsake) => put(keepsake, choosing.instead)} onClose={() => setChoosing(null)} />}
     </fieldset>
-  );
-}
-
-/** The story, with buttons for what would otherwise have to be remembered. */
-function Story({ value, change }: { value: string; change: (story: string) => void }) {
-  const box = useRef<HTMLTextAreaElement>(null);
-  /** Puts marks around the chosen words (or around some to write over), and keeps them chosen. */
-  const around = (before: string, after: string, words: string) => {
-    const at = box.current!, { selectionStart: from, selectionEnd: to } = at, chosen = value.slice(from, to).trim() || words;
-    change(value.slice(0, from) + before + chosen + after + value.slice(to));
-    requestAnimationFrame(() => { at.focus(); at.setSelectionRange(from + before.length, from + before.length + chosen.length); });
-  };
-  const [linking, setLinking] = useState<string | null>(null);
-  const link = () => {
-    const url = (linking ?? '').trim();
-    if (/^https?:\/\/[^\s()\\]+$/.test(url)) { around('[', `](${url})`, 'these words'); setLinking(null); }
-  };
-  return (
-    <div className="room-story">
-      <label htmlFor="room-story">Story</label>
-      <div className="room-line" role="group" aria-label="For the words you select">
-        <button type="button" className="desk-plain" onClick={() => around('**', '**', 'bold words')}><b>Bold</b></button>
-        <button type="button" className="desk-plain" aria-expanded={linking !== null} onClick={() => setLinking(linking === null ? 'https://' : null)}>Link</button>
-        <select className="desk-plain" aria-label="Link to a note or a book" value="" onChange={(event) => { if (event.target.value) around('[[', ']]', event.target.value); }}>
-          <option value="">Note or book…</option>
-          <optgroup label="Garden">{garden.notes.map(({ slug, title }) => <option key={slug} value={title}>{title}</option>)}</optgroup>
-          <optgroup label="Library">{books.map(({ slug, title }) => <option key={slug} value={title}>{title}</option>)}</optgroup>
-        </select>
-      </div>
-      {linking !== null && (
-        <div className="room-line">
-          <input value={linking} type="url" dir="ltr" aria-label="Where the link goes" autoFocus onChange={(event) => setLinking(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); link(); } if (event.key === 'Escape') setLinking(null); }} />
-          <button type="button" className="desk-plain" onClick={link}>Put it in</button>
-        </div>
-      )}
-      <textarea ref={box} id="room-story" dir="auto" rows={Math.min(14, Math.max(5, Math.ceil(value.length / 60) + 1))} value={value} onChange={(event) => change(event.target.value)} placeholder="What happened. An empty line starts a new paragraph." />
-    </div>
   );
 }

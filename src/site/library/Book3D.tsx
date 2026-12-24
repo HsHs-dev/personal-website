@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { isRtl, titleParts } from './books';
-import type { Book } from './books';
+import type { Book } from '../../content/house';
 import '@fontsource/aref-ruqaa/arabic-700.css';
 import './book3d.css';
 

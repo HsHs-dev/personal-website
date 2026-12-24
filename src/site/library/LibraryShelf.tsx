@@ -2,14 +2,13 @@ import { langOf } from '../../content/me';
 import { clickSound } from '../sound';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
-import type { BookStatus } from '../../content/house';
+import { books as standing, libraryRoom, type Book } from '../../content/house';
+import type { Shelf } from '../../content/libraryModel';
 import { Book3D } from './Book3D';
 import { LibrarySearch } from './LibrarySearch';
-import { inkOn, isRtl, mac, shelved, shelves, spineOf, statusOf, thickness } from './books';
-import type { Book } from './books';
+import { inkOn, isRtl, mac, spineOf, thickness } from './books';
 import './shelf.css';
 
-const shelfLabel = (book: Book) => shelves.find((shelf) => shelf.status === statusOf(book))!.label;
 const two = (n: number) => String(n).padStart(2, '0');
 const noChange = () => () => {};
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -66,30 +65,31 @@ function stepSpring(s: Spring, k: number, dt: number) {
  * books between stay where they are, and the shelf glides along to it. Read, Reading and Might read
  * pick which books can come out (the others stay, dimmed).
  */
-export function LibraryShelf() {
+export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.shelves, show }: { books?: Book[]; shelves?: Shelf[]; /** The book to draw out (the back office, showing the one in its form). */ show?: string }) {
+  const shelfLabel = (book: Book) => shelves.find(({ id }) => id === book.status)!.label;
   const stage = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLUListElement>(null);
   const details = useRef<HTMLElement>(null);
   const slots = useRef<(HTMLLIElement | null)[]>([]);
-  const [filter, setFilter] = useState<BookStatus | null>(null);
-  const [current, setCurrent] = useState(0);
+  const [filter, setFilter] = useState<string | null>(null);
+  const [current, setCurrent] = useState(() => Math.max(0, shelved.findIndex(({ slug }) => slug === show)));
   const [indexOpen, setIndexOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   // "⌘K" on a Mac, "Ctrl K" elsewhere (the page is first drawn without knowing which: Ctrl K).
   const shortcut = useSyncExternalStore(noChange, () => (mac() ? '⌘K' : 'Ctrl K'), () => 'Ctrl K');
   // The books that come out, in order, as positions on the shelf.
-  const order = shelved.map((book, at) => ({ book, at })).filter(({ book }) => !filter || statusOf(book) === filter);
+  const order = shelved.map((book, at) => ({ book, at })).filter(({ book }) => !filter || book.status === filter);
   const count = order.length;
   const book = order[current]?.book;
-  const shelf = shelves.find((item) => item.status === filter);
+  const shelf = shelves.find(({ id }) => id === filter);
   const out = order[current]?.at;
 
   const go = (k: number) => { if (count) setCurrent(Math.min(count - 1, Math.max(0, k))); };
 
   // Changing the shelf keeps the same book out when it is on the new shelf (and going back to all).
-  const choose = (status: BookStatus) => {
+  const choose = (status: string) => {
     const next = filter === status ? null : status;
-    const keep = shelved.map((item, at) => ({ item, at })).filter(({ item }) => !next || statusOf(item) === next);
+    const keep = shelved.map((item, at) => ({ item, at })).filter(({ item }) => !next || item.status === next);
     setFilter(next);
     setCurrent(Math.max(0, keep.findIndex(({ item }) => item.slug === book?.slug)));
     setIndexOpen(false);
@@ -104,6 +104,9 @@ export function LibraryShelf() {
     setFilter(null);
     setCurrent(Math.max(0, shelved.findIndex((item) => item.slug === slug)));
   };
+
+  const [shown, setShown] = useState(show);
+  if (show !== shown) { setShown(show); if (show) reveal(show); }
 
   // The motion: a spring for each book (0 on the shelf, 1 out) and one for where the shelf stands.
   const motion = useRef<{
@@ -222,9 +225,11 @@ export function LibraryShelf() {
       },
     };
     const onResize = () => { measure(); pan.to = panFor(chosen); pan.x = pan.to; kick(); };
-    window.addEventListener('resize', onResize);
+    // (Its own size, not the window's: at the desk it may be hidden at first, and have none.)
+    const observer = new ResizeObserver(onResize);
+    observer.observe(view);
     void document.fonts?.ready.then(onResize);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', onResize); motion.current = null; };
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); motion.current = null; };
   }, []);
   useEffect(() => { motion.current?.target(out); }, [out]);
 
@@ -403,7 +408,7 @@ export function LibraryShelf() {
                 <div><dt>Written by</dt><dd dir="auto">{book.author}</dd></div>
                 <div><dt>Shelf</dt><dd>{shelfLabel(book)}</dd></div>
                 {book.pages && <div><dt>Pages</dt><dd>{book.pages}</dd></div>}
-                {book.group && book.group !== 'General' && <div><dt>Group</dt><dd>{book.group}</dd></div>}
+                {book.group && book.group !== 'General' && <div><dt>Category</dt><dd>{book.group}</dd></div>}
               </dl>
               {book.notes && <blockquote dir="auto">“{book.notes}”</blockquote>}
               <a className="library-open" data-press="hi75-soft" href={'/library/' + book.slug}>{book.reflection ? 'Read my thoughts on it' : 'Open its page'} <span aria-hidden="true">→</span></a>
@@ -446,7 +451,7 @@ export function LibraryShelf() {
           <span className="library-board" aria-hidden="true" />
         </div>
 
-        {searching && <LibrarySearch onChoose={(item) => reveal(item.slug)} onClose={() => setSearching(false)} />}
+        {searching && <LibrarySearch books={shelved} shelfOf={shelfLabel} onChoose={(item) => reveal(item.slug)} onClose={() => setSearching(false)} />}
 
         {indexOpen && (
           <nav className="library-index" aria-label="All the books">
@@ -467,10 +472,10 @@ export function LibraryShelf() {
         <div className="library-dust" ref={dust} aria-hidden="true" />
         <nav className="library-views" aria-label="Shelves">
           {shelves.map((item) => {
-            const total = shelved.filter((other) => statusOf(other) === item.status).length;
+            const total = shelved.filter((other) => other.status === item.id).length;
             return (
-              <button key={item.status} type="button" aria-pressed={filter === item.status} onClick={() => choose(item.status)} data-press="hi75-soft">
-                {item.short ? <><span className="library-views-long">{item.button}</span><span className="library-views-short">{item.short}</span></> : item.button} <span className="library-views-count">{total}</span>
+              <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => choose(item.id)} data-press="hi75-soft">
+                {item.button} <span className="library-views-count">{total}</span>
               </button>
             );
           })}

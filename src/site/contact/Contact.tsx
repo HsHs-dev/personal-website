@@ -8,7 +8,7 @@ import { personCheck } from '../turnstile';
 import { checkCard, MAX_EMAIL, MAX_MESSAGE, MAX_NAME, type Card } from './card';
 import { Elsewhere } from './Elsewhere';
 import { StampView } from './StampView';
-import { countryName, findStamp, FIRST, largePicture, smallPicture, stampsOf, type StampInfo } from './stamps';
+import { countryName, findStamp, largePicture, smallPicture, stampsFrom, type StampInfo } from './stamps';
 import './contact.css';
 
 
@@ -23,7 +23,7 @@ function readDraft(): Card {
 /** Each letter posted puts the country's next stamp on the one after it. How many so far is kept in this browser. */
 const POSTED = 'hds-letters-posted';
 const posted = () => { try { return Number(localStorage.getItem(POSTED)) || 0; } catch { return 0; } };
-const nextStamp = (country: string) => { const all = stampsOf(country); return all[posted() % all.length]; };
+const nextStamp = (country?: string | null) => { const all = stampsFrom(country); return all[posted() % all.length]; };
 
 /** The cancellation: today's date in a ring, and the wavy lines that make sure a stamp is used once. */
 function Postmark() {
@@ -71,15 +71,14 @@ export function Contact() {
   };
 
   const stamp = findStamp(card.stamp);
-  // Which country's stamp: the visitor's own, as the server sees it.
+  // Which country's stamp: the visitor's own, as the server sees it (and will see to). A letter begun somewhere
+  // else gets one from here; if nobody can say where that is, the one that is on it stays.
   useEffect(() => {
-    if (stamp) return;
     let here = true;
-    void fetch('/api/contact').then((res) => res.json() as Promise<{ country?: string | null }>).catch(() => ({ country: null })).then(({ country }) => {
-      if (here) setCard((now) => (findStamp(now.stamp) ? now : { ...now, stamp: nextStamp(country && stampsOf(country).length ? country : FIRST).id }));
-    });
+    const put = (country: string | null | undefined, keep: boolean) => { if (here) setCard((now) => { const on = findStamp(now.stamp); return on && (keep || on.country === stampsFrom(country)[0].country) ? now : { ...now, stamp: nextStamp(country).id }; }); };
+    void fetch('/api/contact').then((res) => res.json() as Promise<{ country?: string | null }>).then(({ country }) => put(country, false), () => put(null, true));
     return () => { here = false; };
-  }, [stamp]);
+  }, []);
 
   // The person check gets ready when somebody starts on the card, not for everyone who opens the page.
   // Posting waits for it if it is not done yet.

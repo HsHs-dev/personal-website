@@ -83,12 +83,13 @@ Builds the interactive version of this manual: reads these chapters and the real
 | `tests/guestbook-doc.test.mjs` | what a guest's page may contain |
 | `tests/guestbook-server.test.mjs`, `tests/guestbook-admin.test.mjs`, `tests/guestbook-many.test.mjs` | the guest book's rules, the password, and a book of hundreds of pages |
 | `tests/rooms-server.test.mjs` | rooms published from the desk: who may, what is refused, and that nobody's push is lost |
+| `tests/library.test.mjs` | the Library's rules, publishing books, and the catalogues |
 | `tests/contact.test.mjs`, `tests/desk.test.mjs` | letters, and what the desk makes of them |
 | `tests/guestbook-api.mjs`, `tests/contact-api.mjs` | both services in Cloudflare's own runtime (`npm run test:api`) |
 | `tests/share.test.mjs`, `tests/settings.test.mjs`, `tests/spacing.test.mjs`, `tests/workflows.test.mjs`, `tests/manual.test.mjs` | rules: link previews, caching, the grid, the workflows, this manual |
 | `tests/browser/website.spec.ts`, `tests/browser/links.spec.ts`, `tests/browser/loading.spec.ts`, `tests/browser/broken-load.spec.ts` | every page opens; going back; links; loading; what happens when it fails |
 | `tests/browser/doors.spec.ts`, `tests/browser/screen.spec.ts` | the hall and its screen |
-| `tests/browser/about.spec.ts`, `tests/browser/work.spec.ts`, `tests/browser/cv.spec.ts`, `tests/browser/guestbook.spec.ts`, `tests/browser/contact.spec.ts`, `tests/browser/admin.spec.ts`, `tests/browser/rooms.spec.ts`, `tests/browser/simple.spec.ts` | one for each room |
+| `tests/browser/about.spec.ts`, `tests/browser/work.spec.ts`, `tests/browser/cv.spec.ts`, `tests/browser/guestbook.spec.ts`, `tests/browser/contact.spec.ts`, `tests/browser/admin.spec.ts`, `tests/browser/rooms.spec.ts`, `tests/browser/library-desk.spec.ts`, `tests/browser/simple.spec.ts` | one for each room |
 | `tests/browser/accessibility.spec.ts` | WCAG, on every kind of page |
 | `tests/browser/matrix.spec.ts` | screenshots at nine sizes, for eyes |
 

@@ -3,9 +3,11 @@
 import { createHash } from 'node:crypto';
 
 const sha = (text) => createHash('sha1').update(text).digest('hex');
+/** (A file is called what git would call it: the desk works that out for itself, too.) */
+const blob = (bytes) => sha(Buffer.concat([Buffer.from(`blob ${bytes.length}\0`), bytes]));
 export function fakeGitHub(files) {
   const blobs = new Map(), trees = new Map(), commits = new Map();
-  const keep = (bytes) => { const id = sha(bytes); blobs.set(id, Buffer.from(bytes)); return id; };
+  const keep = (content) => { const bytes = Buffer.from(content), id = blob(bytes); blobs.set(id, bytes); return id; };
   const commit = (tree, message, parent) => { const id = sha(tree + message + parent); commits.set(id, { tree, message, parent, at: new Date(commits.size * 60_000).toISOString() }); return id; };
   const plant = (entries) => { const id = sha(JSON.stringify([...entries].sort())); trees.set(id, new Map(entries)); return id; };
   const git = {
@@ -23,8 +25,9 @@ export function fakeGitHub(files) {
       if (path === 'git/ref/heads/main') return answer({ object: { sha: git.head } });
       if ((m = /^contents\/(.+)$/.exec(path))) { const id = trees.get(commits.get(at(searchParams.get('ref')))?.tree)?.get(m[1]); return id ? answer({ sha: id, content: blobs.get(id).toString('base64').replace(/.{60}/g, '$&\n') }) : answer({ message: 'Not Found' }, 404); }
       if (method === 'GET' && (m = /^git\/commits\/(.+)$/.exec(path))) return answer({ tree: { sha: commits.get(m[1]).tree } });
+      if (method === 'GET' && (m = /^git\/trees\/(.+)$/.exec(path))) return answer({ tree: [...trees.get(commits.get(at(m[1])).tree)].map(([path, sha]) => ({ path, type: 'blob', sha })) });
       if (path === 'git/blobs') return answer({ sha: keep(Buffer.from(sent.content, sent.encoding)) }, 201);
-      if (path === 'git/trees') { const tree = new Map(trees.get(sent.base_tree)); for (const entry of sent.tree) tree.set(entry.path, entry.sha ?? keep(entry.content)); return answer({ sha: plant(tree) }, 201); }
+      if (path === 'git/trees') { const tree = new Map(trees.get(sent.base_tree)); for (const entry of sent.tree) if (entry.sha === null) { if (!tree.delete(entry.path)) return answer({ message: 'GitRPC::BadObjectState' }, 422); } else tree.set(entry.path, entry.sha ?? keep(entry.content)); return answer({ sha: plant(tree) }, 201); }
       if (path === 'git/commits') return answer({ sha: commit(sent.tree, sent.message, sent.parents[0]) }, 201);
       if (method === 'PATCH' && path === 'git/refs/heads/main') {
         git.meanwhile?.(); git.meanwhile = null;

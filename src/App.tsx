@@ -26,7 +26,7 @@ function roomOf(path: string) {
 export default function App({ initialPath }: { initialPath?: string } = {}) {
   const place = useRoute(initialPath, preloadRoute);
   const [path] = place.url.split('?');
-  const trying = place.url === '/admin?room=about';
+  const trying = /^\/admin\?room=(about|library)$/.exec(place.url)?.[1];
   const main = useRef<HTMLElement>(null);
   const homeMain = useRef<HTMLElement>(null);
   const last = useRef(place);
@@ -106,7 +106,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
 
   // An address with no page behind it: the 404, on the hall's own wall.
   const lost = !!path && !entries.some((entry) => entry.path === path) && !guestPage(path) && path !== '/admin';
-  const room = lost ? 'lost' : trying ? 'about' : roomOf(path);
+  const room = lost ? 'lost' : trying ?? roomOf(path);
   return (
     <div className="site" data-room={room}>
       <a className="skip-link" href="#content">Skip to content</a>

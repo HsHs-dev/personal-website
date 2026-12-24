@@ -11,7 +11,7 @@ export const countries = [...byCountry.keys()];
 export const stampsOf = (country: string) => byCountry.get(country) ?? [];
 export const findStamp = (id: string) => byId.get(id);
 /** For somebody whose country is not known, or has no stamp here: the first stamp in the world. */
-export const FIRST = 'GB';
+const FIRST = 'GB';
 
 const said: Record<string, string> = { PS: 'Palestine', HK: 'Hong Kong', GB: 'Great Britain' };
 const names = new Intl.DisplayNames(['en'], { type: 'region' });
@@ -19,3 +19,5 @@ export const countryName = (code: string) => said[code] ?? names.of(code) ?? cod
 
 export const smallPicture = (id: string) => `/stamps/${id}-s.webp`;
 export const largePicture = (id: string) => `/stamps/${id}.webp`;
+/** The stamps somebody can post a letter with: their own country's, as at any post office. */
+export const stampsFrom = (country: string | null | undefined) => { const own = stampsOf(country ?? ''); return own.length ? own : stampsOf(FIRST); };

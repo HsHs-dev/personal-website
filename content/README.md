@@ -2,7 +2,9 @@
 
 ## Add a book (the quick way)
 
-From anywhere, no computer needed: on GitHub, open the repository's **Actions** tab, choose **Add a book**, press **Run workflow**, type the ISBN and pick the shelf (a book with no ISBN: its title, and the author too). It looks the book up, takes the sharpest cover the catalogues have (or the link you give in **cover**), gives it its spine colour, checks that the whole site builds and passes its tests, and only then publishes. If anything is wrong (an unknown ISBN, a book already on the shelves, a picture that is not a cover) it stops and nothing changes; the run's page says why.
+In the back office: `/admin`, **Rooms**, **Library**, **Add a book**. Type its name or ISBN and pick it: it comes with its cover and its spine, and you can turn it, put it on a shelf and in a category, and write its page before anything is online. **Publish** puts it there in about three minutes. Everything about the books that are there already is changed in the same place.
+
+Without the back office, on GitHub: open the repository's **Actions** tab, choose **Add a book**, press **Run workflow**, type the ISBN and pick the shelf (a book with no ISBN: its title, and the author too). It looks the book up, takes the sharpest cover the catalogues have (or the link you give in **cover**), gives it its spine colour, checks that the whole site builds and passes its tests, and only then publishes. If anything is wrong (an unknown ISBN, a book already on the shelves, a picture that is not a cover) it stops and nothing changes; the run's page says why.
 
 To add many books at once, list them in `content/books-to-add.txt`, one per line (`Title — Author`, and optionally `| Group | shelf`), and commit the file (on GitHub: open it, the pencil, **Commit changes**). The **Add books** action looks each one up by title for its cover and page count (an Arabic title only takes an Arabic edition's cover), skips books already on the shelves (the run's page says which, in case one was another book by the same title), publishes, and empties the list. Books with no cover anywhere get a cloth cover with their title stamped on it; the run's page lists them, so you can give each a picture with **Change a book's cover**. On a computer: `npm run books -- content/books-to-add.txt`.
 
@@ -39,7 +41,7 @@ If a lookup fails, the manual form below works offline.
 npm run add -- book "A Wizard of Earthsea" "Ursula K. Le Guin" "Fiction"
 ```
 
-Books need a title and author. Press Enter to use the General shelf. Each book is on one of the Library's three shelves (the Read, Reading and Might read buttons on the Library page), set by `status` in its record: `"read"`, `"reading"` or `"want"` (might read; new books start there). Move a book by changing that one word. Optional: `pages` (a number) sets how thick its spine is, and `spine` (a colour such as `"#7b5d2c"`) its colour; without one, a colour is picked from the title. To add a cover, place an image in `public/covers` and set `cover` in the book record to a path such as `/covers/earthsea.webp`. Add a one-line note to the optional `notes` field (it shows on the shelf beside the book, and on its page).
+Books need a title and author. Press Enter to use the General shelf. Each book is on one of the Library's shelves (the buttons on the Library page), set by `status` in its record: `"read"`, `"reading"` or `"want"` (might read). New books start on the last shelf. Move a book by changing that one word. Optional: `pages` (a number) sets how thick its spine is, and `spine` (a colour such as `"#7b5d2c"`) its colour; without one, a colour is picked from the title. To add a cover, place an image in `public/covers` and set `cover` in the book record to a path such as `/covers/earthsea.webp`. Add a one-line note to the optional `notes` field (it shows on the shelf beside the book, and on its page).
 
 ## Write about a book
 
@@ -47,7 +49,9 @@ Your reflections on a book go in a Markdown file beside its record, with the sam
 
 It is written in the same Markdown as the Garden's notes (below): `content/books/deep-work.md` shows it, and `[[links]]` to notes work here too.
 
-Entries without an order appear alphabetically before numbered entries. Set a numeric `order` field to curate a list.
+## The shelves and their order
+
+`content/library.json` holds the shelves, in the order they stand in the room, each with an `id` (what a book's `status` says; it never changes) and its words. Under `order`, a shelf can have a list of its books' file names: they stand in that order, and any that are not listed come after them. A shelf without a list goes by title.
 
 ## The About room
 

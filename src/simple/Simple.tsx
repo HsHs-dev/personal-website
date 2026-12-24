@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import about from '../../content/about.md';
-import { books, cvFile, garden, now, projects, rooms, workGroups, type Project as ProjectItem } from '../content/house';
+import { books, cvFile, garden, libraryRoom, now, projects, rooms, shelfLabel, workGroups, type Project as ProjectItem } from '../content/house';
 import { kindNames, longDate, stageNames, type GardenNote } from '../content/gardenModel';
 import { langOf, me } from '../content/me';
 import { metadata } from '../content/metadata';
@@ -73,7 +73,6 @@ function Project({ project }: { project: ProjectItem }) {
   );
 }
 
-const shelves = [['reading', 'Reading now'], ['read', 'Read'], ['want', 'Might read']] as const;
 const BookLine = ({ book }: { book: typeof books[number] }) => <li dir="auto"><a href={'/library/' + book.slug} lang={langOf(book.title)}>{book.title}</a>, <bdi>{book.author}</bdi></li>;
 function Library() {
   const [wanted, setWanted] = useState('');
@@ -85,9 +84,9 @@ function Library() {
       <p>{rooms[2].caption}</p>
       <label htmlFor="find">Find a book</label>
       <input id="find" type="search" value={wanted} onChange={(e) => setWanted(e.target.value)} />
-      {shelves.map(([status, name]) => {
-        const shelf = found.filter((book) => (book.status ?? 'read') === status);
-        return shelf.length > 0 && <section key={status}><h2>{name}</h2><ul>{shelf.map((book) => <BookLine key={book.slug} book={book} />)}</ul></section>;
+      {libraryRoom.shelves.map(({ id, label }) => {
+        const shelf = found.filter(({ status }) => status === id);
+        return shelf.length > 0 && <section key={id}><h2>{label}</h2><ul>{shelf.map((book) => <BookLine key={book.slug} book={book} />)}</ul></section>;
       })}
       <p role="status">{!found.length && 'No book here by that name.'}</p>
     </>
@@ -98,7 +97,7 @@ function Book({ book }: { book: typeof books[number] }) {
   return (
     <>
       <Title of={book.title}>{book.title}</Title>
-      <p><bdi lang={langOf(book.author)}>{book.author}</bdi>. {shelves.find(([status]) => status === (book.status ?? 'read'))![1]}.</p>
+      <p><bdi lang={langOf(book.author)}>{book.author}</bdi>. {shelfLabel(book.status)}.</p>
       {book.notes && <p dir="auto">{book.notes}</p>}
       {book.reflection?.split(/\n{2,}/).map((part, i) => <p key={i} dir="auto">{part}</p>)}
       {mentions.length > 0 && <><h2>In the garden</h2><ul>{mentions.map((note) => <li key={note.slug}><a href={'/garden/' + note.slug} dir="auto">{note.title}</a></li>)}</ul></>}

@@ -75,6 +75,22 @@ The path used to run down the middle of the screen. Now the sheet is about one a
 
 With reduced motion there is no sheet: the calm page of before, no wider than the screen.
 
+### How a book gets in
+
+A book is three small files at most: its record (`content/books/dune.json`), your thoughts on it beside that (`dune.md`), and its cover. A fourth, `content/library.json`, holds what the books have in common: which shelves there are, and the order on each.
+
+```
+content/library.json ─┐
+content/books/*.json ─┼─ libraryModel.ts: is it right? on which shelf, where? ─→ house.ts ─→ the room, the pages, the search
+content/books/*.md  ──┘
+```
+
+Why one file for each book, when About is one file for everything? Because of how they change. A story is read and written as a whole. Books are changed one at a time, by you at the desk and by a workflow on GitHub, sometimes in the same minute. Two changes to two files never collide.
+
+And why is the order not in the records, as a number? Because the order belongs to none of the books. Moving one from place 40 to place 3 would change 38 records. As a list it changes one line in one file. A shelf that you never arranged has no list and goes by title, so new books find their place by themselves.
+
+Everything that can change these files uses the same rules, `libraryModel.ts`: the desk, the server, the commands and the site. It knows nothing of React, files or the network, so all of them can.
+
 ## Pieces
 
 ### `src/site/about/AboutJourney.tsx`
@@ -95,6 +111,9 @@ Geometry of the pen: the path, the shapes, the tremble. Pure functions.
 ### `src/site/about/about.css`
 The paper, the ink, the dark.
 
+### `src/content/libraryModel.ts`
+The Library's rules: what a record holds and what is wrong with one, how books stand, when two books are the same book, the address of a new one, the colour of a spine.
+
 ### `src/site/library/LibraryShelf.tsx`
 The room: springs, wheel, drag, swipe, keys, the index, the details card, and the puff of dust.
 
@@ -102,7 +121,7 @@ The room: springs, wheel, drag, swipe, keys, the index, the details card, and th
 One book. Covers are fetched only for books near the one that is out.
 
 ### `src/site/library/books.ts`
-From a book's record to how it stands: which shelf, how thick, what ink colour is readable on its spine, whether it reads from the right.
+From a book's record to how it looks: how thick, what ink colour is readable on its spine, whether it reads from the right.
 
 ### `src/site/library/LibrarySearch.tsx`, `src/site/library/shelf.css`
 The search with this room's wording, and the room's look.
@@ -128,6 +147,15 @@ Commit. That is all: on GitHub, from a phone, too. Or do it without the file, in
 
 ### Change or remove a stop
 Edit it, or delete it from its `##` to the next. Nothing else knows how many there are.
+
+### Add, change or delete a book
+At the desk: `/admin`, **Rooms**, **Library** ([chapter 10](10-letters-and-the-desk.md#step-8-a-room-of-many-files)). By hand: the files above, as the [content guide](../../content/README.md#add-a-book-the-quick-way) says.
+
+### Add a shelf
+At the desk: **Change the shelves**. Or an entry in `content/library.json`: an `id` that never changes (the books name it as their `status`), and its three texts. The room, the search and the simple site follow. There is room for six.
+
+### Give books a new field
+In `libraryModel.ts`: the type, `KEYS`, and one line in `bookFaults`. Then a field in `BookForm.tsx`, and wherever it should show: `LibraryShelf.tsx` (beside the book) or `src/site/Rooms.tsx` (its page).
 
 ### Change the look of all of them
 The outlines take turns: `SHAPES` and `shapeAt` in `aboutModel.ts`, drawn in `ink.ts`. A new one is a name in `SHAPES`, its strokes in `shapeStrokes`, and where the walker stands on it (`shapeTop`, `shapeBottom`); TypeScript asks for all of them, and the form offers it by itself. The highlighters: `SUNRISE`. The ink of the keepsakes: `inks` in `scripts/about.ts`. Where the walk wanders: `WANDER`, one number for each stop from the left of the sheet (0) to its right (1). How it gets there: `way` in `plan`, a swing, waves or a loop.

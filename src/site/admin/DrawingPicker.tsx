@@ -27,7 +27,7 @@ export function DrawingPicker({ onPick, onClose }: { onPick: (keepsake: Omit<Kee
         {failed ? <p className="desk-empty">The drawings didn’t load. Close this and try again.</p>
           : !set ? <p className="desk-wait">Fetching the drawings…</p>
           : !found.length && <p className="desk-empty">No drawing by that name. The names are plain English words: try a simpler one.</p>}
-        <ul>
+        <ul className="draw-set">
           {shown.map(([name, emoji]) => (
             <li key={name}>
               <button type="button" aria-label={spoken(name)} title={spoken(name)} onClick={() => { onPick(emoji ? { kind: 'emoji', what: emoji } : { kind: 'name', what: name }); dialog.current?.close(); }}>
