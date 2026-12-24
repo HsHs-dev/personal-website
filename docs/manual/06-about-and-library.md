@@ -115,7 +115,7 @@ The paper, the ink, the dark.
 The Library's rules: what a record holds and what is wrong with one, how books stand, when two books are the same book, the address of a new one, the colour of a spine.
 
 ### `src/site/library/LibraryShelf.tsx`
-The room: springs, wheel, drag, swipe, keys, the index, the details card, and the puff of dust.
+The room: springs, wheel, drag, swipe, keys, the shelves and categories that choose which books come out, the index, the details card, and the puff of dust.
 
 ### `src/site/library/Book3D.tsx`, `src/site/library/book3d.css`
 One book. Covers are fetched only for books near the one that is out.

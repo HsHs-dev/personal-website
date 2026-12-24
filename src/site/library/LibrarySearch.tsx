@@ -6,7 +6,7 @@ import { searcher } from '../search/search';
 import { SearchDialog } from '../search/SearchDialog';
 
 /**
- * Searching the Library (Ctrl K, ⌘K or /): every book by its title, author, group or ISBN, in English or
+ * Searching the Library (Ctrl K, ⌘K or /): every book by its title, author, category or ISBN, in English or
  * Arabic; Arabic titles can also be found by their Latin spelling (العصفورية as "asfwrya"). Enter draws
  * the book out on the shelf; Ctrl/⌘ Enter opens its page.
  */
@@ -16,7 +16,7 @@ export function LibrarySearch({ books, shelfOf, onChoose, onClose }: { books: Bo
     <SearchDialog
       label="Search the library"
       listLabel="Books"
-      placeholder="Search books, authors, groups…"
+      placeholder="Search books, authors, categories…"
       run={search}
       total={books.length}
       keyOf={(book) => book.slug}

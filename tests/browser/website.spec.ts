@@ -232,6 +232,72 @@ test('the library draws one book at a time out of its shelf, by scrolling, the k
   await expect(page).toHaveURL(/\/library\/[a-z0-9-]+$/);
 });
 
+test('the library shows one category at a time, on every shelf or on one, from its bar or from a book', async ({ page }) => {
+  const records = readdirSync('content/books').filter((file) => file.endsWith('.json')).map((file) => JSON.parse(readFileSync('content/books/' + file, 'utf8')) as { group: string; status: string });
+  const group = 'Fiction', all = records.filter((book) => book.group === group), waiting = all.filter(({ status }) => status === 'want');
+  await page.goto('/library');
+  const room = page.locator('.library-heading'), list = page.getByRole('navigation', { name: 'Categories' }), lit = page.locator('.library-row li:not(.library-bookend):not(.library-plant):not(.is-away)');
+  await expect(async () => { if (!(await list.isVisible())) await page.getByRole('button', { name: 'Category', exact: true }).click(); await expect(list).toBeVisible({ timeout: 500 }); }).toPass();
+  await list.getByRole('button', { name: `${group} ${all.length}` }).click();
+  await expect(list).toBeHidden();
+  await expect(room).toContainText(`${group} · 01 / ${String(all.length).padStart(2, '0')}`);
+  await expect(lit).toHaveCount(all.length);
+  // On one shelf only; and the category off again, from the book that is out.
+  await page.getByRole('button', { name: `Might read ${waiting.length}` }).click();
+  await expect(room).toContainText(`Might read · ${group}`);
+  await expect(lit).toHaveCount(waiting.length);
+  await page.locator('.library-category').click();
+  await expect(room).not.toContainText(group);
+  await expect(room).toContainText('Might read');
+  // A press beside the list closes it, and draws no book out.
+  const title = await page.locator('.library-card h2').textContent();
+  await page.getByRole('button', { name: 'Category', exact: true }).click();
+  await page.mouse.click(1000, 500);
+  await expect(list).toBeHidden();
+  await expect(page.locator('.library-card h2')).toHaveText(title!);
+  // On a phone everything on the bar is in sight.
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 760 });
+    expect(await page.locator('.library-views').evaluate((bar) => bar.scrollWidth - bar.clientWidth), String(width)).toBeLessThanOrEqual(0);
+  }
+});
+
+test('on a phone the shelf slides sideways with the finger, and is thrown; up and down still turn from book to book', async ({ browser, browserName, baseURL }) => {
+  test.skip(browserName !== 'chromium', 'made-up fingers are Chromium’s');
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }), page = await context.newPage();
+  await page.goto('/library');
+  const device = await context.newCDPSession(page), number = async () => Number(/(\d+) \//.exec((await page.locator('.library-heading').textContent())!)![1]);
+  const finger = async (points: [number, number][], pause = 0) => {
+    for (const [i, [x, y]] of points.entries()) { await device.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] }); await page.waitForTimeout(16); }
+    if (pause) { await page.waitForTimeout(pause); await device.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: points.at(-1)![0], y: points.at(-1)![1] }] }); }
+    await device.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const shelf = () => page.locator('.library-row').evaluate((row) => new DOMMatrix(getComputedStyle(row).transform).m41);
+  // Up, once the page has come alive.
+  await expect(async () => { await finger([[200, 420], [200, 380], [200, 350]]); expect(await number()).toBeGreaterThan(1); }).toPass();
+  const line = (from: number, to: number, y = 480): [number, number][] => Array.from({ length: 9 }, (_, i) => [from + ((to - from) * i) / 8, y]);
+  // Held, the shelf goes exactly as far as the finger (less the little it takes to tell which way it goes).
+  await page.waitForTimeout(900);
+  const before = await shelf();
+  for (const [i, [x, y]] of line(340, 100).entries()) await device.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] });
+  await expect.poll(async () => Math.round(before - (await shelf()))).toBe(210);
+  await page.waitForTimeout(200);
+  await device.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(900);
+  const slid = await number();
+  expect(slid).toBeGreaterThan(5);
+  // Thrown, it carries on.
+  await finger(line(340, 140));
+  await expect.poll(number).toBeGreaterThan(slid + 12);
+  // Back past the beginning: the first book. A small push from there: the second.
+  for (let i = 0; i < 6 && (await number()) > 1; i++) { await finger(line(40, 380)); await page.waitForTimeout(300); }
+  expect(await number()).toBe(1);
+  await page.waitForTimeout(900);
+  await finger([[200, 480], [185, 480], [172, 480]], 200);
+  await expect.poll(number).toBeGreaterThan(1);
+  await context.close();
+});
+
 test('the library is searched with Ctrl K, in English or Arabic, and the book found comes out', async ({ page }) => {
   await page.goto('/library');
   const search = page.getByRole('dialog', { name: 'Search the library' });

@@ -76,14 +76,17 @@ function Project({ project }: { project: ProjectItem }) {
 const BookLine = ({ book }: { book: typeof books[number] }) => <li dir="auto"><a href={'/library/' + book.slug} lang={langOf(book.title)}>{book.title}</a>, <bdi>{book.author}</bdi></li>;
 function Library() {
   const [wanted, setWanted] = useState('');
-  const words = wanted.trim().toLowerCase();
-  const found = books.filter((book) => (book.title + ' ' + book.author).toLowerCase().includes(words));
+  const [group, setGroup] = useState('');
+  const words = wanted.trim().toLowerCase(), groups = [...new Set(books.map((book) => book.group))].sort((a, b) => a.localeCompare(b));
+  const found = books.filter((book) => (!group || book.group === group) && (book.title + ' ' + book.author).toLowerCase().includes(words));
   return (
     <>
       <Title>Library</Title>
       <p>{rooms[2].caption}</p>
       <label htmlFor="find">Find a book</label>
       <input id="find" type="search" value={wanted} onChange={(e) => setWanted(e.target.value)} />
+      <label htmlFor="category">Category</label>
+      <select id="category" value={group} onChange={(e) => setGroup(e.target.value)}><option value="">Every category</option>{groups.map((name) => <option key={name}>{name}</option>)}</select>
       {libraryRoom.shelves.map(({ id, label }) => {
         const shelf = found.filter(({ status }) => status === id);
         return shelf.length > 0 && <section key={id}><h2>{label}</h2><ul>{shelf.map((book) => <BookLine key={book.slug} book={book} />)}</ul></section>;
