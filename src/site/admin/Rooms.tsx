@@ -50,7 +50,11 @@ export function Rooms({ say, onSignedOut }: { say: Say; onSignedOut: () => void 
       const answer = await ask<{ text: string | null; base?: string }>('rooms/about');
       const now: Online = answer.text === null ? { text: tidy(written), base: null } : { text: answer.text, base: answer.base! };
       setOnline(now); setError(null);
-      if (mine && writeDraft(mine.draft) !== tidy(now.text)) { setWork(mine); setClash(mine.base !== now.base); }
+      if (mine && writeDraft(mine.draft) !== tidy(now.text)) {
+        // (Written before the desk had its key: it began from the file this site was built from. If that is still the one, nothing happened meanwhile.)
+        const from = mine.base ?? (tidy(written) === tidy(now.text) ? now.base : null);
+        setWork({ ...mine, base: from }); setClash(from !== now.base);
+      }
       else { setWork(fresh(now)); setClash(false); }
     } catch (e) { failed(e); }
   }, [failed]);

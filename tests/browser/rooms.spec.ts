@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const ABOUT = readFileSync('content/about.md', 'utf8').replaceAll('\r\n', '\n');
 type Sent = { text: string; base: string; pictures: { name: string; data: string }[] };
 async function desk(page: Page, { key = true, text = ABOUT } = {}) {
-  const server = { text, base: 'base-1', sent: [] as Sent[], built: 'before' };
+  const server = { key, text, base: 'base-1', sent: [] as Sent[], built: 'before' };
   await page.route('**/built.json', (route) => route.fulfill({ json: { commit: server.built } }));
   await page.route('**/api/guestbook/admin/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api/guestbook/admin/', '');
@@ -16,7 +16,7 @@ async function desk(page: Page, { key = true, text = ABOUT } = {}) {
       server.sent.push(sent); server.text = sent.text; server.base = 'base-' + (server.sent.length + 1);
       return route.fulfill({ json: { commit: 'c'.repeat(40), base: server.base } });
     }
-    if (path === 'rooms/about') return route.fulfill({ json: key ? { text: server.text, base: server.base } : { text: null } });
+    if (path === 'rooms/about') return route.fulfill({ json: server.key ? { text: server.text, base: server.base } : { text: null } });
     if (path === 'rooms/about/versions') return route.fulfill({ json: { versions: [{ id: 'a'.repeat(40), at: Date.now(), words: 'About: added 2027 Networks' }, { id: 'b'.repeat(40), at: 1, words: 'First' }] } });
     if (path === 'rooms/about/versions/' + 'b'.repeat(40)) return route.fulfill({ json: { text: '# Once.\n\n## 2003: Najran\n\nThe first words.\n\n## Next\n\nMore.\n' } });
     if (path === 'messages') return route.fulfill({ json: { messages: [], canSend: false } });
@@ -121,6 +121,18 @@ test('with no key everything can be tried, and the desk says how to get one', as
   await expect(page.getByText('GITHUB_KEY')).toBeVisible();
   await page.getByLabel('Greeting').fill('Hello.');
   await expect(page.getByText('Not online yet: changed the greeting.')).toBeVisible();
+});
+
+test('what was written before the key came can be published once it is there', async ({ page }) => {
+  const server = await desk(page, { key: false });
+  await page.getByLabel('Greeting').fill('Hello.');
+  await page.waitForTimeout(500);
+  server.key = true;
+  await page.reload();
+  await expect(page.getByLabel('Greeting')).toHaveValue('Hello.');
+  await expect(page.getByText('Not online yet: changed the greeting.')).toBeVisible();
+  await publish(page).click();
+  await expect.poll(() => server.sent.map(({ base }) => base)).toEqual(['base-1']);
 });
 
 test('the form can be used by everyone, day and night, also on a phone', async ({ page }) => {
