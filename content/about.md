@@ -28,6 +28,13 @@ A computer arrived at our house. I wasn’t making anything yet; I was a kid who
 
 My father’s job moved us to Sakaka. It felt like leaving my childhood and friends behind for a city I knew nothing about. But I met new people there and found my love for reading, and books became my best companions.
 
+## 2016: Just testing the phases pipeline
+
+👽
+"sorry"
+
+If you see this that mean my pipeline works! sorry for interrupting your journey, keep scrolling..
+
 ## 2018: Sudan
 
 🧳 A suitcase
