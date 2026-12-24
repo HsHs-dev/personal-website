@@ -213,14 +213,14 @@ test('the library draws one book at a time out of its shelf, by scrolling, the k
   await last.click();
   await expect(title).toHaveText(lastTitle, { timeout: 5000 });
   // One shelf at a time: only its books, counted; the same button again shows them all.
-  for (const [name, shelf] of [['Reading', 'Reading it now'], ['Read', 'Read'], ['Might read', 'Might read']] as const) {
+  for (const [name, shelf] of [['Read', 'Read'], ['Reading', 'Reading it now'], ['Might read', 'Might read']] as const) {
     const button = page.getByRole('button', { name: new RegExp('^' + name + ' \\d') });
     const total = Number((await button.textContent())!.replace(/\D/g, ''));
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect(room).toContainText(name + ' · 01 / ' + String(total).padStart(2, '0'));
-    // Every book stays on the shelf; the others rest in the shade.
-    await expect(page.locator('.library-row li:not(.library-bookend):not(.library-plant):not(.is-away)')).toHaveCount(total);
+    // Only its books stand on the shelf.
+    await expect(page.locator('.library-row li:not(.library-bookend):not(.library-plant)')).toHaveCount(total);
     await expect(page.locator('.library-card dd').nth(1)).toHaveText(shelf);
   }
   await page.getByRole('button', { name: /^Might read \d/ }).click();
@@ -236,7 +236,7 @@ test('the library shows one category at a time, on every shelf or on one, from i
   const records = readdirSync('content/books').filter((file) => file.endsWith('.json')).map((file) => JSON.parse(readFileSync('content/books/' + file, 'utf8')) as { group: string; status: string });
   const group = 'Fiction', all = records.filter((book) => book.group === group), waiting = all.filter(({ status }) => status === 'want');
   await page.goto('/library');
-  const room = page.locator('.library-heading'), list = page.getByRole('navigation', { name: 'Categories' }), lit = page.locator('.library-row li:not(.library-bookend):not(.library-plant):not(.is-away)');
+  const room = page.locator('.library-heading'), list = page.getByRole('navigation', { name: 'Categories' }), lit = page.locator('.library-row li:not(.library-bookend):not(.library-plant)');
   await expect(async () => { if (!(await list.isVisible())) await page.getByRole('button', { name: 'Category', exact: true }).click(); await expect(list).toBeVisible({ timeout: 500 }); }).toPass();
   await list.getByRole('button', { name: `${group} ${all.length}` }).click();
   await expect(list).toBeHidden();
@@ -296,6 +296,16 @@ test('on a phone the shelf slides sideways with the finger, and is thrown; up an
   await finger([[200, 480], [185, 480], [172, 480]], 200);
   await expect.poll(number).toBeGreaterThan(1);
   await context.close();
+});
+
+test('a long title keeps its details clear of the books, on a short screen too', async ({ page }) => {
+  for (const [width, height] of [[1280, 720], [1366, 768], [1440, 881], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/library');
+    await expect(page.locator('.library-card h2')).toHaveText(/^The 7 Habits/);
+    const [link, shelf] = [(await page.locator('.library-open').boundingBox())!, (await page.locator('.library-row').boundingBox())!];
+    expect(link.y + link.height, `${width}x${height}`).toBeLessThanOrEqual(shelf.y);
+  }
 });
 
 test('the library is searched with Ctrl K, in English or Arabic, and the book found comes out', async ({ page }) => {

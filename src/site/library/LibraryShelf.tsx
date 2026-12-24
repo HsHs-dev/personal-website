@@ -63,7 +63,7 @@ function stepSpring(s: Spring, k: number, dt: number) {
  * the shelf with its details beside it. Choosing another (click its spine, the wheel, a swipe, the arrow
  * keys or the index) puts the one that is out straight back and draws the new one straight out: the
  * books between stay where they are, and the shelf glides along to it. The shelves
- * and the categories pick which books can come out (the others stay, dimmed).
+ * and the categories pick which books stand on it (the others are put away).
  */
 export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.shelves, show }: { books?: Book[]; shelves?: Shelf[]; /** The book to draw out (the back office, showing the one in its form). */ show?: string }) {
   const shelfLabel = (book: Book) => shelves.find(({ id }) => id === book.status)!.label;
@@ -75,23 +75,25 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
   const [current, setCurrent] = useState(() => Math.max(0, shelved.findIndex(({ slug }) => slug === show)));
   /** A category of books, on whichever shelf is chosen. */
   const [group, setGroup] = useState<string | null>(null);
+  /** Another choice was made since the room was entered (it opens with its books in place). */
+  const [arranged, setArranged] = useState(false);
   /** What is open over the bar: the index, or the categories. */
   const [panel, setPanel] = useState<'index' | 'categories' | null>(null);
   const [searching, setSearching] = useState(false);
   // "⌘K" on a Mac, "Ctrl K" elsewhere (the page is first drawn without knowing which: Ctrl K).
   const shortcut = useSyncExternalStore(noChange, () => (mac() ? '⌘K' : 'Ctrl K'), () => 'Ctrl K');
-  // The books that come out, in order, as positions on the shelf.
-  const order = shelved.map((book, at) => ({ book, at })).filter(({ book }) => (!filter || book.status === filter) && (!group || book.group === group));
+  // The books on the shelf now, in order.
+  const order = shelved.filter((book) => (!filter || book.status === filter) && (!group || book.group === group));
   const count = order.length;
-  const book = order[current]?.book;
+  const book = order.at(current);
   const shelf = shelves.find(({ id }) => id === filter);
-  const out = order[current]?.at;
+  const out = book && current, standingNow = `${filter ?? ''}|${group ?? ''}`;
 
   const go = (k: number) => { if (count) setCurrent(Math.min(count - 1, Math.max(0, k))); };
 
   // Changing the shelf or the category keeps the same book out if it is among the new ones (and going back to all).
   const choose = (status: string | null, category: string | null) => {
-    setFilter(status); setGroup(category); setPanel(null);
+    setFilter(status); setGroup(category); setPanel(null); setArranged(true);
     setCurrent(Math.max(0, shelved.filter((item) => (!status || item.status === status) && (!category || item.group === category)).findIndex(({ slug }) => slug === book?.slug)));
   };
   const categories = [...new Set(shelved.map((item) => item.group))].filter(Boolean).sort((a, b) => a.localeCompare(b));
@@ -102,7 +104,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
   const reveal = (slug: string) => {
     setSearching(false);
     setPanel(null);
-    const at = order.findIndex((entry) => entry.book.slug === slug);
+    const at = order.findIndex((item) => item.slug === slug);
     if (at >= 0) { setCurrent(at); return; }
     setFilter(null); setGroup(null);
     setCurrent(Math.max(0, shelved.findIndex((item) => item.slug === slug)));
@@ -116,7 +118,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     target: (at: number | undefined) => void;
     grab: () => void;
     slide: (dx: number) => void;
-    release: (velocity: number, allowed: number[], light: boolean) => number | undefined;
+    release: (velocity: number, light: boolean) => number | undefined;
   } | null>(null);
   useEffect(() => {
     const view = stage.current!, line = row.current!;
@@ -129,7 +131,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     let m: { centers: number[]; width: number; inner: number; stageW: number; stageH: number; shelfTop: number; left: number } | null = null;
     const measure = () => {
       m = {
-        centers: slots.current.map((slot) => (slot ? slot.offsetLeft + slot.offsetWidth / 2 : 0)),
+        centers: slots.current.filter((slot) => slot !== null).map((slot) => slot.offsetLeft + slot.offsetWidth / 2),
         width: line.scrollWidth, inner: line.parentElement!.clientWidth,
         stageW: view.clientWidth, stageH: view.clientHeight,
         shelfTop: line.parentElement!.offsetTop, left: line.parentElement!.offsetLeft,
@@ -217,14 +219,14 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
       // Let go: the shelf carries on for a moment with the throw, and the book that would then be in
       // the middle is the one that comes out (pulled past an end: the first or the last). A finger's throw
       // is light: it carries further.
-      release(velocity, allowed, light) {
+      release(velocity, light) {
         if (held === null || !m) { held = null; return undefined; }
         held = null;
         const most = light ? 3200 : 1600;
         const middle = m.inner / 2 - (wanted + Math.max(-most, Math.min(most, velocity)) * (light ? 0.3 : 0.22));
         let best: number | undefined, gap = Infinity;
-        for (const at of allowed) {
-          const d = Math.abs(m.centers[at] - middle);
+        for (const [at, center] of m.centers.entries()) {
+          const d = Math.abs(center - middle);
           if (d < gap) { gap = d; best = at; }
         }
         return best;
@@ -236,8 +238,9 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     observer.observe(view);
     void document.fonts?.ready.then(onResize);
     return () => { cancelAnimationFrame(frame); observer.disconnect(); motion.current = null; };
-  }, []);
-  useEffect(() => { motion.current?.target(out); }, [out]);
+    // (Other books on the shelf: another shelf, measured anew, and the chosen one is drawn out of it.)
+  }, [standingNow]);
+  useEffect(() => { motion.current?.target(out); }, [out, standingNow]);
 
   // Dust from the gap a book leaves (after Josh W. Comeau's particles: each speck flung at an angle and
   // a distance). Only for the book you land on: a moment's wait, cancelled if another comes out first.
@@ -303,8 +306,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     const now = event?.timeStamp ?? 0, recent = d.trail.filter((p) => now - p.t < 100);
     const first = recent[0], end = recent.at(-1);
     const velocity = event && first && end && end.t > first.t ? ((end.x - first.x) / (end.t - first.t)) * 1000 : 0;
-    const at = motion.current?.release(velocity, order.map((entry) => entry.at), d.touch);
-    let k = order.findIndex((entry) => entry.at === at);
+    let k = motion.current?.release(velocity, d.touch) ?? -1;
     // A little push with a finger is at least one book.
     if (d.touch && k === current && event) k = Math.min(count - 1, Math.max(0, current - Math.sign(event.clientX - d.x)));
     if (k < 0 || k === current) motion.current?.target(out); // back to the book that is out
@@ -436,15 +438,14 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
         <div className="library-shelf">
           <span className="library-bracket is-left" aria-hidden="true" />
           <span className="library-bracket is-right" aria-hidden="true" />
-          <ul className="library-row" ref={row}>
+          <ul key={standingNow} className="library-row" ref={row} data-arriving={arranged ? '' : undefined}>
             <li className="library-bookend" aria-hidden="true" />
-            {shelved.map((item, at) => {
-              const k = order.findIndex((entry) => entry.at === at);
+            {order.map((item, at) => {
               const spine = spineOf(item);
               // A book as wide as its cover says (a square book is square), most about two thirds.
-              const style = { '--tn': thickness(item), '--spine': spine, '--ink': inkOn(spine), ...(item.aspect ? { '--w': `calc(var(--h) * ${item.aspect})` } : {}) } as CSSProperties;
+              const style = { '--at': Math.min(at, 14), '--tn': thickness(item), '--spine': spine, '--ink': inkOn(spine), ...(item.aspect ? { '--w': `calc(var(--h) * ${item.aspect})` } : {}) } as CSSProperties;
               return (
-                <li key={item.slug} ref={(node) => { slots.current[at] = node; }} className={(k < 0 ? 'is-away' : '') + (at === out ? ' is-current' : '')} data-rtl={isRtl(item) || undefined} style={style}>
+                <li key={item.slug} ref={(node) => { slots.current[at] = node; }} className={at === out ? 'is-current' : undefined} data-rtl={isRtl(item) || undefined} style={style}>
                   <div className="library-pose">
                     <a
                       className="library-book"
@@ -452,9 +453,9 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
                       href={'/library/' + item.slug}
                       tabIndex={at === out ? 0 : -1}
                       aria-label={`${item.title}, by ${item.author}`}
-                      onClick={(event) => { if (at !== out) { event.preventDefault(); if (k >= 0) go(k); } }}
+                      onClick={(event) => { if (at !== out) { event.preventDefault(); go(at); } }}
                     >
-                      <Book3D book={item} near={k >= 0 && Math.abs(k - current) <= 2} />
+                      <Book3D book={item} near={Math.abs(at - current) <= 2} />
                     </a>
                   </div>
                 </li>
@@ -488,7 +489,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
         {panel === 'index' && (
           <nav className="library-index" aria-label="All the books">
             <ol>
-              {order.map(({ book: item }, k) => (
+              {order.map((item, k) => (
                 <li key={item.slug}>
                   <button type="button" data-press="hi75-soft" aria-current={k === current || undefined} onPointerEnter={() => { if (item.cover) new Image().src = item.cover; }} onClick={() => { setPanel(null); go(k); }}>
                     <span className="library-index-n">{two(k + 1)}</span>

@@ -1,16 +1,16 @@
 {
   "shelves": [
     {
-      "id": "reading",
-      "button": "Reading",
-      "label": "Reading it now",
-      "empty": "Nothing open right now."
-    },
-    {
       "id": "read",
       "button": "Read",
       "label": "Read",
       "empty": "Nothing finished yet."
+    },
+    {
+      "id": "reading",
+      "button": "Reading",
+      "label": "Reading it now",
+      "empty": "Nothing open right now."
     },
     {
       "id": "want",
@@ -20,14 +20,14 @@
     }
   ],
   "order": {
-    "reading": [
-      "isbn-9781527311121",
-      "crime-and-punishment"
-    ],
     "read": [
       "seven-habits",
       "atomic-habits",
       "steal-like-an-artist"
+    ],
+    "reading": [
+      "isbn-9781527311121",
+      "crime-and-punishment"
     ]
   }
 }
