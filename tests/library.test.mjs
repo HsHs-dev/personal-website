@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { build } from 'esbuild';
-import { addressFor, bookFaults, gitName, isbnHolds, isbnOf, onShelf, roomFaults, spineColour, whatChanges, written } from '../src/content/libraryModel.ts';
+import { addressFor, bookFaults, gitName, isbnForms, isbnHolds, isbnOf, onShelf, roomFaults, spineColour, whatChanges, written } from '../src/content/libraryModel.ts';
 import { fakeD1 } from './fixtures/d1.mjs';
 import { fakeGitHub } from './fixtures/github.mjs';
 // The Library's files (src/content/libraryModel.ts), and changing them from the back office (server/library.ts, server/catalogue.ts).
@@ -45,6 +45,7 @@ test('an ISBN is found in what was typed; a new book gets an address of its own'
   assert.deepEqual(at('吾輩は猫である', '夏目漱石', '9784101010014'), { slug: 'isbn-9784101010014' });
   assert.deepEqual(at('Browse', 'Ada Writer'), { slug: 'browse-writer' });
   for (const [isbn, holds] of [['9781492043447', true], ['9781492043448', false], ['080442957X', true], ['0804429570', false]]) assert.equal(isbnHolds(isbn), holds, isbn);
+  assert.deepEqual([isbnForms('1492043451'), isbnForms('978-1-492-04345-4'), isbnForms('9791032305690'), isbnForms()], [['1492043451', '9781492043454'], ['1492043451', '9781492043454'], ['9791032305690'], []]);
   assert.equal(spineColour(1, 1, 1), '#9e9e9e');
   const did = (file, isNew, text) => ({ file, isNew, text });
   assert.equal(whatChanges([did('books/a.json', true, '{"title":"A"}'), did('books/a.md', true, 'x'), did('books/b.md', false, 'x'), did('books/c.json', false, null), did('library.json', false, '{}')]), 'added A; took out c; changed b; arranged the shelves');

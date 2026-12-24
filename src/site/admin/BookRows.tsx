@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Book } from '../../content/house';
-import { byTitle, onShelf, surnameOf, type LibraryRoom } from '../../content/libraryModel';
+import { byTitle, isbnForms, onShelf, surnameOf, type LibraryRoom } from '../../content/libraryModel';
 import { spineOf } from '../library/books';
 import { searcher } from '../search/search';
 import { Handle, useReorder } from './Reorder';
@@ -19,7 +19,7 @@ export function BookRows({ books, room, shelf, setShelf, groups, open, setOpen, 
   const [group, setGroup] = useState('');
   const looking = !!words.trim() || !!group;
   const some = group ? books.filter((book) => book.group === group) : books;
-  const shown = words.trim() ? searcher(some.map((book) => ({ item: book, title: book.title, sub: book.author, other: book.slug.replaceAll('-', ' ') })))(words).map(({ item }) => item) : group ? some : onShelf(shelf, books, room.order);
+  const shown = words.trim() ? searcher(some.map((book) => ({ item: book, title: book.title, sub: book.author, other: [book.slug.replaceAll('-', ' '), ...isbnForms(book.isbn)].join(' ') })))(words).map(({ item }) => item) : group ? some : onShelf(shelf, books, room.order);
   const { list, handle } = useReorder(shown.length, (from, to) => move(shown[from].slug, to));
   return (
     <>

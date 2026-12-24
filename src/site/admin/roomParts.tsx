@@ -6,31 +6,42 @@ import { ago, ask, exactly } from './desk';
 import type { Tell } from './RoomPreview';
 
 /** What the forms of all the rooms have in common: the room in a frame, the rebuilding, the older versions, the key. */
-export type Progress = { before: string; since: number; state: 'building' | 'live' | 'late' };
+export type Progress = { /** The commit that was published. */ mine: string; since: number; state: 'building' | 'live' | 'late' };
 /** The commit that the site online was built from (scripts/render-routes.mjs writes it down). */
-export const built = () => fetch('/built.json', { cache: 'no-store' }).then(async (res) => ((await res.json()) as { commit: string }).commit).catch(() => '');
+const built = () => fetch('/built.json', { cache: 'no-store' }).then(async (res) => ((await res.json()) as { commit: string }).commit).catch(() => '');
 const LATE = 12 * 60_000;
+/**
+ * Whether what is online has my commit in it. Another one may be built first (somebody's push just before mine),
+ * or a later one instead: which of the two it is, GitHub knows. (Null if it doesn't answer.)
+ */
+const has = (online: string, mine: string) => fetch(`https://api.github.com/repos/HsHs-dev/personal-website/compare/${mine}...${online}`).then(async (res) => (res.ok ? ['ahead', 'identical'].includes(((await res.json()) as { status: string }).status) : null)).catch(() => null);
 
-/** Just published: `before` is the commit that is online until it is built. */
-export const started = (before: string): Progress => ({ before, since: Date.now(), state: 'building' });
+/** Just published. */
+export const started = (mine: string): Progress => ({ mine, since: Date.now(), state: 'building' });
 /** How the rebuilding goes after a publish, until it is done. */
 export function useProgress() {
   const [progress, setProgress] = useState<Progress | null>(null);
   useEffect(() => {
     if (progress?.state !== 'building') return;
-    const { before, since } = progress;
-    const timer = window.setInterval(() => void built().then((commit) => {
-      if (commit && commit !== before) setProgress({ before, since, state: 'live' });
-      else if (Date.now() - since > LATE) setProgress({ before, since, state: 'late' });
-    }), 10_000);
-    return () => clearInterval(timer);
+    const { mine, since } = progress;
+    let without = '', gone = false;
+    const look = async () => {
+      const online = await built();
+      const live = online === mine || (!!online && online !== without && (await has(online, mine)));
+      if (gone) return;
+      if (live) { setProgress({ mine, since, state: 'live' }); return; }
+      if (live === false) without = online;
+      if (Date.now() - since > LATE) setProgress({ mine, since, state: 'late' });
+    };
+    const timer = window.setInterval(() => void look(), 10_000);
+    return () => { gone = true; clearInterval(timer); };
   }, [progress]);
   return [progress, setProgress] as const;
 }
 /** What the bar says when there is nothing left to publish. */
 export function Rebuilding({ progress, to }: { progress: Progress | null; to: string }) {
-  return progress?.state === 'building' ? 'Published. The site is rebuilding itself, about three minutes…'
-    : progress?.state === 'live' ? <>It’s online. <a href={to} target="_blank" rel="noopener">See the room</a></>
+  return progress?.state === 'building' ? 'Published. The site is rebuilding itself, about three minutes… (Longer if something else was published just before.)'
+    : progress?.state === 'live' ? <>It’s online. <a href={to} target="_blank" rel="noopener">See the room</a> (a tab that was open before needs a reload)</>
     : progress?.state === 'late' ? 'It is published, but the site hasn’t been rebuilt after twelve minutes. Look at the newest deployment on Cloudflare; until it is done, nothing changes online.'
     : 'The same as online.';
 }

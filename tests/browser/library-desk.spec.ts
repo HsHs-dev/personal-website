@@ -146,6 +146,10 @@ test('a book moves on its shelf by hand and by key, to another shelf and categor
   expect(JSON.parse(server.files['books/gamma.json'])).toEqual({ title: 'Gamma', author: 'Ada Writer', group: 'Science', status: 'read', notes: 'Worth it.' });
   expect(server.files['books/gamma.md']).toBe('## Why\n\n- One\n');
   expect((JSON.parse(server.files['library.json']) as { order: object }).order).toEqual({ want: ['gamma', 'delta', 'epsilon', 'beta'] });
+  // A book is found by its ISBN, too, written either way.
+  await page.getByLabel('Find a book on your shelves').fill('0-441-01359-7');
+  await expect(names(page)).toHaveText(['Delta']);
+  await page.getByLabel('Find a book on your shelves').fill('');
   // By title again: no list is needed.
   await shelf(page, 'Might read').click();
   await page.getByLabel('Put the shelf in order').selectOption('By title');

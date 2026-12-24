@@ -121,7 +121,7 @@ The door to all of them, then one for each room: what may be read, what is refus
 Asks Goodreads, Open Library and Google Books together, makes one list of their answers, and brings covers here. Any of them may be asleep. An e-book has an ISBN of its own that they rarely know; O'Reilly's page for it says which printed book it is, and then they are asked again.
 
 ### `server/github.ts`
-Reads this project on GitHub and puts one commit on `main`, whole or not at all. When the site has been rebuilt the desk sees by itself: each build writes its commit into `/built.json`.
+Reads this project on GitHub and puts one commit on `main`, whole or not at all. When the site has been rebuilt the desk sees by itself: each build writes its commit into `/built.json`. It has to be *your* commit, or a later one. The first version of this only asked whether anything had changed, and took somebody else's build for yours.
 
 ## Do it yourself
 

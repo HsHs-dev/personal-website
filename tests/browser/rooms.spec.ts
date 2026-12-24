@@ -70,6 +70,11 @@ test('a stop is added with a drawing, a picture and a note, seen in the room, an
   await page.getByLabel('Greeting').fill('Hello.');
   await publish(page).click();
   await expect(page.getByText('The site is rebuilding itself')).toBeVisible();
+  // Somebody else's push, just before mine, is built first: that is not it yet.
+  await page.route('https://api.github.com/**', (route) => route.fulfill({ json: { status: route.request().url().endsWith('...theirs') ? 'behind' : 'ahead' } }));
+  server.built = 'theirs';
+  await page.clock.runFor(11_000);
+  await expect(page.getByText('The site is rebuilding itself')).toBeVisible();
   server.built = 'after';
   await page.clock.runFor(11_000);
   await expect(page.getByText('It’s online.')).toBeVisible();

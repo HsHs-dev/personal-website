@@ -7,7 +7,7 @@ import type { Say } from './Admin';
 import { ask } from './desk';
 import { artOf, nameOf, set, spoken, useDrawings } from './drawings';
 import { toForm, type FormDraft } from './formDraft';
-import { built, Look, NoKey, Older, Rebuilding, started, useProgress } from './roomParts';
+import { Look, NoKey, Older, Rebuilding, started, useProgress } from './roomParts';
 
 /**
  * The About room, changed without touching a file. A form holds what is written in it (content/about.md), the
@@ -79,9 +79,8 @@ export function AboutRoom({ say, onSignedOut }: { say: Say; onSignedOut: () => v
     try {
       const used = new Set(work.draft.stops.flatMap(({ keepsakes }) => keepsakes.map(({ what }) => what)));
       const pictures = Object.entries(work.pictures).filter(([name]) => used.has(name)).map(([name, data]) => ({ name, data: data.slice(data.indexOf(',') + 1) }));
-      const before = await built();
-      const { base } = await ask<{ base: string }>('rooms/about', { text, base: online.base, pictures });
-      setOnline({ text: text!, base }); setWork({ ...work, base }); setProgress(started(before));
+      const { base, commit } = await ask<{ base: string; commit: string }>('rooms/about', { text, base: online.base, pictures });
+      setOnline({ text: text!, base }); setWork({ ...work, base }); setProgress(started(commit));
     } catch (e) { if ((e as { status?: number }).status === 409) await load(work); else failed(e); }
     finally { setBusy(false); }
   };

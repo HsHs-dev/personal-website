@@ -99,6 +99,15 @@ export const isbnHolds = (isbn: string) => {
   const digits = [...isbn].map((digit) => (digit === 'X' ? 10 : Number(digit)));
   return isbn.length === 13 ? digits.reduce((sum, digit, i) => sum + digit * (i % 2 ? 3 : 1), 0) % 10 === 0 : digits.reduce((sum, digit, i) => sum + digit * (10 - i), 0) % 11 === 0;
 };
+/** An ISBN in both its forms, old (10) and new (13), to be found by either. */
+export function isbnForms(isbn = '') {
+  const plain = isbnOf(isbn);
+  if (!plain) return [];
+  const nine = plain.length === 10 ? plain.slice(0, 9) : plain.startsWith('978') ? plain.slice(3, 12) : '';
+  if (!nine) return [plain];
+  const old = [...'0123456789X'].find((digit) => isbnHolds(nine + digit))!, now = [...'0123456789'].find((digit) => isbnHolds('978' + nine + digit))!;
+  return [nine + old, '978' + nine + now];
+}
 /** A title or name, folded for comparing: no accents or tashkeel, the alef, yaa and taa marbuta forms
  *  made one, lower case, punctuation as spaces. */
 export function fold(text = '') {

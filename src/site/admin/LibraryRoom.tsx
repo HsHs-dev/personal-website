@@ -9,7 +9,7 @@ import { builtFiles, changed, edit, newAddress, ordered, pageOf, place, recordOf
 import { coverName, fetchCovers, type Cover } from './covers';
 import { ask } from './desk';
 import { key } from './formDraft';
-import { built, Look, NoKey, Older, Rebuilding, started, useProgress } from './roomParts';
+import { Look, NoKey, Older, Rebuilding, started, useProgress } from './roomParts';
 import { ShelvesForm } from './ShelvesForm';
 
 /**
@@ -111,12 +111,11 @@ export function LibraryRoom({ say, onSignedOut }: { say: Say; onSignedOut: () =>
         const text = /\.json$/.test(file) && file !== ROOM && work.edits[file].text, cover = text && (JSON.parse(text) as BookRecord).cover?.slice('/covers/'.length);
         return cover && work.covers[cover] ? [{ name: cover, data: work.covers[cover].slice(work.covers[cover].indexOf(',') + 1) }] : [];
       });
-      const before = await built();
-      await ask('rooms/library', { changes: files.map((file) => ({ file, ...work.edits[file] })), covers: pictures });
+      const { commit } = await ask<{ commit: string }>('rooms/library', { changes: files.map((file) => ({ file, ...work.edits[file] })), covers: pictures });
       const online = { ...work.online };
       for (const file of files) { const { text } = work.edits[file]; if (text === null) delete online[file]; else online[file] = { text, sha: await gitName(text) }; }
       setWork((w) => w && { ...w, online, edits: Object.fromEntries(Object.entries(w.edits).filter(([file, { text }]) => (online[file]?.text ?? null) !== text)) });
-      setProgress(started(before));
+      setProgress(started(commit));
     } catch (e) { if ((e as { status?: number }).status === 409) await load(work); else failed(e); }
     finally { setBusy(false); }
   };
