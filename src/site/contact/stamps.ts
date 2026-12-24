@@ -1,6 +1,6 @@
 import list from './stamps.json';
 
-/** The stamps of a hundred countries (stamps.txt; `npm run stamps` turns it into stamps.json and pictures). */
+/** The stamps of about a hundred countries (stamps.txt; `npm run stamps` turns it into stamps.json and pictures). */
 export interface StampInfo { id: string; country: string; year: number; name: string; note?: string }
 type Row = [id: string, year: number, name: string, note?: string];
 
