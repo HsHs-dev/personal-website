@@ -6,11 +6,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 // The Library, changed from the back office (src/site/admin/LibraryRoom.tsx), over a made-up server and catalogues.
 type Sent = { changes: { file: string; was: string | null; text: string | null }[]; covers: { name: string; data: string }[] };
 const git = (text: string) => createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0${text}`).digest('hex');
-const read = (file: string) => readFileSync('content/' + file, 'utf8').replaceAll('\r\n', '\n');
 const record = (title: string, status: string, more = {}) => JSON.stringify({ title, author: 'Ada Writer', group: 'General', status, ...more }, null, 2) + '\n';
-/** Three shelves of made-up books (so what is published on the real ones cannot break this), and the real room's words. */
+/** Three shelves of made-up books: what is published on the real ones, or done to them, cannot break this. */
 function shelves() {
-  const files: Record<string, string> = { 'library.json': JSON.stringify({ shelves: (JSON.parse(read('library.json')) as { shelves: object[] }).shelves, order: {} }, null, 2) + '\n' };
+  const three = [['reading', 'Reading', 'Reading it now'], ['read', 'Read', 'Read'], ['want', 'Might read', 'Might read']].map(([id, button, label]) => ({ id, button, label, empty: 'Nothing here.' }));
+  const files: Record<string, string> = { 'library.json': JSON.stringify({ shelves: three, order: {} }, null, 2) + '\n' };
   for (const [slug, title, status, more] of [['alpha', 'Alpha', 'reading', { group: 'Fiction' }], ['beta', 'Beta', 'want'], ['gamma', 'Gamma', 'want'], ['delta', 'Delta', 'want', { group: 'Fiction', isbn: '9780441013593' }], ['epsilon', 'Epsilon', 'want']] as const) files[`books/${slug}.json`] = record(title, status, more);
   files['books/alpha.md'] = 'First thoughts.\n';
   return files;
@@ -34,7 +34,7 @@ async function desk(page: Page, files = shelves()) {
     if (path === 'rooms/library/file') return route.fulfill({ json: { text: server.files[url.searchParams.get('name')!] } });
     if (path === 'rooms/library/find') { server.asked.push(url.searchParams.get('q')!); return route.fulfill({ json: { books: server.found, silent: server.found.length ? [] : ['Google Books'], asleep: false } }); }
     if (path === 'rooms/library/cover') { const which = url.searchParams.get('url')!.at(-1); return which === 'a' || which === 'b' ? route.fulfill({ body: which === 'a' ? a : b, contentType: 'image/webp' }) : route.fulfill({ status: 502, json: { error: 'That picture didn’t arrive' } }); }
-    if (path === 'rooms/library/versions') return route.fulfill({ json: url.searchParams.get('at') ? { text: record('Alpha, once', 'want'), words: 'Older thoughts.\n', picture: null } : { versions: [{ id: 'a'.repeat(40), at: Date.now(), words: 'Library: changed Alpha' }, { id: 'b'.repeat(40), at: 1, words: 'First' }] } });
+    if (path === 'rooms/library/versions') return route.fulfill({ json: url.searchParams.get('at') ? { text: record('Alpha, once', 'want'), words: 'Older thoughts.\n', pictures: {} } : { versions: [{ id: 'a'.repeat(40), at: Date.now(), words: 'Library: changed Alpha' }, { id: 'b'.repeat(40), at: 1, words: 'First' }] } });
     return route.fulfill({ json: { messages: [], canSend: false, pages: [], total: 0, reports: [], log: [] } });
   });
   await page.goto('/admin#rooms');
@@ -101,11 +101,19 @@ test('a book none of the catalogues knows is added by hand, with a picture of my
   await expect(publish(page)).toBeDisabled();
   await page.getByRole('textbox', { name: 'Title', exact: true }).fill('كتاب');
   await page.getByLabel('Written by').fill('مؤلف');
-  await page.locator('input[type="file"]').setInputFiles('public/covers/' + readdirSync('public/covers')[0]);
-  await expect(page.locator('.book-turn img')).toHaveAttribute('src', /^data:/);
+  const [one, other] = readdirSync('public/covers').map((name) => 'public/covers/' + name);
+  const choose = async (button: string, file: string) => { const chooser = page.waitForEvent('filechooser'); await page.getByRole('button', { name: button, exact: true }).click(); await (await chooser).setFiles(file); };
+  await choose('Use a picture', one);
+  await expect(page.locator('.book-turn .book3d-cover img')).toHaveAttribute('src', /^data:/);
+  // Its back is cloth, with the barcode of its ISBN, until it gets a picture too.
+  await expect(page.locator('.book-turn .book3d-back text')).toHaveText('9780441013593');
+  await choose('Use a picture of it', other);
+  await expect(page.locator('.book-turn .book3d-back img')).toHaveAttribute('src', /^data:/);
   await publish(page).click();
   await expect.poll(() => server.sent.length).toBe(1);
   expect(server.sent[0].changes[0]).toMatchObject({ file: 'books/isbn-9780441013593.json', text: expect.stringContaining('"title": "كتاب"') });
+  const { cover, back } = JSON.parse(server.sent[0].changes[0].text!) as Record<string, string>;
+  expect(server.sent[0].covers.map(({ name }) => '/covers/' + name)).toEqual([cover, back]);
 });
 
 test('a book moves on its shelf by hand and by key, to another shelf and category, and its page is written', async ({ page }) => {

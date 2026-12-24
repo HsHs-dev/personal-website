@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { garden, type Book } from '../../content/house';
-import { onShelf, whatChanges, written, gitName, type BookRecord, type LibraryRoom as Shelving } from '../../content/libraryModel';
+import { onShelf, picturesOf, whatChanges, written, gitName, type BookRecord, type LibraryRoom as Shelving } from '../../content/libraryModel';
 import { AddBook, type Found } from './AddBook';
 import type { Say } from './Admin';
 import { BookForm } from './BookForm';
@@ -66,7 +66,7 @@ export function LibraryRoom({ say, onSignedOut }: { say: Say; onSignedOut: () =>
   const now = useMemo(() => work && stands(work.online, work.edits), [work]);
   const wrong = useMemo(() => (work ? wrongs(work.online, work.edits) : new Map<string, string[]>()), [work]);
   // What the room is shown: covers that are only here yet, as they are.
-  const seen = useMemo(() => now?.books.map((book) => { const mine = work!.covers[book.cover?.slice('/covers/'.length) ?? '']; return mine ? { ...book, cover: mine } : book; }) ?? [], [now, work]);
+  const seen = useMemo(() => now?.books.map((book) => { const mine = (path?: string) => (path && work!.covers[path.slice('/covers/'.length)]) || path; return { ...book, cover: mine(book.cover), back: mine(book.back) }; }) ?? [], [now, work]);
   if (!work || !now) return error ? <p className="desk-error" role="alert">{error} <button type="button" onClick={() => void load()}>Try again</button></p> : <p className="desk-wait">Opening the room…</p>;
 
   const { room, books } = now, book = seen.find(({ slug }) => slug === open), here = shelf && room.shelves.some(({ id }) => id === shelf) ? shelf : room.shelves[0].id;
@@ -76,6 +76,10 @@ export function LibraryRoom({ say, onSignedOut }: { say: Say; onSignedOut: () =>
   const setBook = (slug: string, next: Partial<BookRecord>) => { write(recordOf(slug), (text) => text && changed(text, next)); if (next.status) setShelf(next.status); };
   const setRoom = (next: Shelving) => write(ROOM, () => written(next));
   const back = (words: string) => { const { edits: before, covers: pictures } = work; say(words, () => setWork((w) => w && { ...w, edits: before, covers: { ...w.covers, ...pictures } })); };
+  const setBack = (slug: string, { data }: Cover) => {
+    const name = coverName(slug, data);
+    setWork((w) => w && { ...w, covers: { ...w.covers, [name]: data } }); setBook(slug, { back: '/covers/' + name });
+  };
   const setCover = (slug: string, cover: Cover) => {
     const name = coverName(slug, cover.data);
     setWork((w) => {
@@ -108,8 +112,8 @@ export function LibraryRoom({ say, onSignedOut }: { say: Say; onSignedOut: () =>
     setBusy(true); setError(null);
     try {
       const pictures = files.flatMap((file) => {
-        const text = /\.json$/.test(file) && file !== ROOM && work.edits[file].text, cover = text && (JSON.parse(text) as BookRecord).cover?.slice('/covers/'.length);
-        return cover && work.covers[cover] ? [{ name: cover, data: work.covers[cover].slice(work.covers[cover].indexOf(',') + 1) }] : [];
+        const text = /\.json$/.test(file) && file !== ROOM && work.edits[file].text;
+        return text ? picturesOf(JSON.parse(text) as BookRecord).flatMap((name) => (work.covers[name] ? [{ name, data: work.covers[name].slice(work.covers[name].indexOf(',') + 1) }] : [])) : [];
       });
       const { commit } = await ask<{ commit: string }>('rooms/library', { changes: files.map((file) => ({ file, ...work.edits[file] })), covers: pictures });
       const online = { ...work.online };
@@ -161,7 +165,7 @@ export function LibraryRoom({ say, onSignedOut }: { say: Say; onSignedOut: () =>
                 key={book.slug} book={book} record={books.find(({ slug }) => slug === open)!} shelves={room.shelves} groups={groups} wrong={wrong.get(book.slug) ?? []} say={say}
                 place={[onShelf(book.status, books, room.order).findIndex(({ slug }) => slug === open), books.filter(({ status }) => status === book.status).length]} move={(to) => setRoom(place(room, books, book.slug, to))}
                 change={(next) => setBook(book.slug, next)} write={(words) => write(pageOf(book.slug), () => (words.trim() ? words.replace(/\n*$/, '\n') : null))} onPage={setPage}
-                covers={book.slug in found ? found[book.slug] : undefined} setCover={(cover) => setCover(book.slug, cover)}
+                covers={book.slug in found ? found[book.slug] : undefined} setCover={(cover) => setCover(book.slug, cover)} setBack={(cover) => setBack(book.slug, cover)}
                 look={async () => {
                   setFound((all) => ({ ...all, [book.slug]: null }));
                   try { const { books: some } = await ask<{ books: Found[] }>('rooms/library/find?q=' + encodeURIComponent(book.isbn || book.title + (/[^\x20-\x7e]/.test(book.title) ? '' : ' ' + book.author))); await lookFor(book.slug, book.title, [...new Set(some.slice(0, 4).flatMap((one) => one.covers))].slice(0, 12), false); }
@@ -186,15 +190,16 @@ export function LibraryRoom({ say, onSignedOut }: { say: Say; onSignedOut: () =>
       {dialog === 'add' && <AddBook books={books} shelves={room.shelves} shelf={here} groups={groups} add={add} show={(slug) => { setDialog(null); show(slug); }} onSignedOut={onSignedOut} onClose={() => setDialog(null)} />}
       {dialog === 'shelves' && <ShelvesForm room={room} books={books} change={setRoom} wrong={wrong.get('') ?? []} onClose={() => setDialog(null)} />}
       {dialog === 'older' && book && (
-        <Older<{ text: string; words: string | null; picture: string | null }>
+        <Older<{ text: string; words: string | null; pictures: Record<string, string> }>
           from={'rooms/library/versions?book=' + book.slug} one={(id) => `rooms/library/versions?book=${book.slug}&at=${id}`} hint={`“${book.title}” as it was, its page included. It goes into the form first: nothing changes online until you publish it.`}
           onClose={() => setDialog(null)} onSignedOut={onSignedOut}
-          take={({ text, words, picture }) => {
+          take={({ text, words, pictures }) => {
             back('The older version is in the form');
-            const { slug, status } = book, old = JSON.parse(text) as BookRecord & { order?: number }, name = old.cover?.slice('/covers/'.length);
+            const { slug, status } = book, old = JSON.parse(text) as BookRecord & { order?: number };
             delete old.order;
-            // (It stays on the shelf it is on now. A cover that is gone comes back with it.)
-            if (picture && name) setWork((w) => w && { ...w, covers: { ...w.covers, [name]: `data:image/${name.endsWith('.png') ? 'png' : 'webp'};base64,${picture}` } });
+            // (It stays on the shelf it is on now. A picture that is gone comes back with it.)
+            const again = Object.fromEntries(Object.entries(pictures).map(([name, data]) => [name, `data:image/${name.endsWith('.png') ? 'png' : 'webp'};base64,${data}`]));
+            setWork((w) => w && { ...w, covers: { ...w.covers, ...again } });
             write(recordOf(slug), () => changed(written(old), { status })); write(pageOf(slug), () => words);
           }}
         />

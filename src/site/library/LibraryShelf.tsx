@@ -6,7 +6,7 @@ import { books as standing, libraryRoom, type Book } from '../../content/house';
 import type { Shelf } from '../../content/libraryModel';
 import { Book3D } from './Book3D';
 import { LibrarySearch } from './LibrarySearch';
-import { inkOn, isRtl, mac, spineOf, thickness } from './books';
+import { inkOn, isRtl, mac, spineOf, thickness, titleParts } from './books';
 import './shelf.css';
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -45,6 +45,9 @@ function puff(layer: HTMLDivElement | null, slot: HTMLElement | null) {
 /** A critically damped spring: eases in and settles without overshoot, and can be retargeted mid-way
  *  without a jolt (it keeps its speed). */
 type Spring = { x: number; v: number; to: number };
+/** A book on its way out or back, and how it is turned in the hand (degrees; `goal`: it is turning there by itself). */
+type Taken = Spring & { spin: number; speed: number; tip: number; goal: number | null; held: boolean };
+const facing = (spin: number) => ((spin % 360) + 540) % 360 - 180;
 const SPRING_BOOK = 9, SPRING_PAN = 6.5;
 function stepSpring(s: Spring, k: number, dt: number) {
   // A few small steps keep the integration steady on a slow frame.
@@ -119,10 +122,14 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     grab: () => void;
     slide: (dx: number) => void;
     release: (velocity: number, light: boolean) => number | undefined;
+    /** The book that is out: turned by so many pixels of the hand, let go at a speed, or turned over. */
+    turn: (dx: number, dy: number) => void;
+    leave: (velocity: number) => void;
+    over: () => void;
   } | null>(null);
   useEffect(() => {
     const view = stage.current!, line = row.current!;
-    const books = new Map<number, Spring>();
+    const books = new Map<number, Taken>();
     const pan: Spring = { x: NaN, v: 0, to: 0 };
     let chosen: number | undefined;
     let frame = 0, last = 0;
@@ -176,9 +183,21 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
         if (!slot || !pose) { books.delete(at); continue; }
         const t = Math.min(1.02, Math.max(0, s.x));
         if (t <= 0.001 && s.to === 0) {
-          pose.style.transform = ''; delete pose.dataset.out; slot.classList.remove('is-out'); books.delete(at);
+          pose.style.transform = ''; slot.style.removeProperty('--spin'); slot.style.removeProperty('--tip'); delete pose.dataset.out; slot.classList.remove('is-out'); books.delete(at);
           continue;
         }
+        // Turned by hand: thrown, it goes on turning for a while; turned over, or on its way back, it settles.
+        if (!s.held) {
+          if (s.goal !== null) {
+            const spin = { x: s.spin, v: s.speed, to: s.goal };
+            if (still) { s.spin = s.goal; s.speed = 0; s.goal = null; }
+            else { stepSpring(spin, SPRING_BOOK, dt); s.spin = spin.x; s.speed = spin.v; if (Math.abs(spin.x - s.goal) < 0.05 && Math.abs(spin.v) < 1) { s.spin = facing(s.goal); s.speed = 0; s.goal = null; } }
+          } else if (Math.abs(s.speed) > 4 && !still) { s.spin += s.speed * dt; s.speed *= Math.exp(-2.6 * dt); } else s.speed = 0;
+          s.tip = still ? 0 : s.tip * Math.exp(-7 * dt);
+          if (Math.abs(s.tip) < 0.1) s.tip = 0;
+          moving = moving || s.goal !== null || s.speed !== 0 || s.tip !== 0;
+        }
+        slot.style.setProperty('--spin', s.spin.toFixed(2) + 'deg'); slot.style.setProperty('--tip', s.tip.toFixed(2) + 'deg');
         pose.dataset.out = '1';
         slot.classList.toggle('is-out', s.to === 1 && t > 0.6);
         // Right-to-left books turn the other way: their spine is on the right.
@@ -193,10 +212,10 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     const kick = () => { if (!frame) frame = requestAnimationFrame(draw); };
     motion.current = {
       target(at) {
-        if (chosen !== undefined && chosen !== at) { const s = books.get(chosen); if (s) s.to = 0; }
+        if (chosen !== undefined && chosen !== at) { const s = books.get(chosen); if (s) { s.to = 0; s.held = false; s.spin = facing(s.spin); s.speed = 0; s.goal = 0; } }
         chosen = at;
         if (at !== undefined) {
-          const s = books.get(at) ?? { x: 0, v: 0, to: 1 };
+          const s = books.get(at) ?? { x: 0, v: 0, to: 1, spin: 0, speed: 0, tip: 0, goal: null, held: false };
           s.to = 1;
           books.set(at, s);
         }
@@ -230,6 +249,27 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
           if (d < gap) { gap = d; best = at; }
         }
         return best;
+      },
+      turn(dx, dy) {
+        const s = chosen === undefined ? undefined : books.get(chosen);
+        if (!s) return;
+        s.held = true; s.goal = null; s.speed = 0;
+        s.spin += dx * 0.55; s.tip = Math.max(-32, Math.min(32, s.tip - dy * 0.3));
+        kick();
+      },
+      leave(velocity) {
+        const s = chosen === undefined ? undefined : books.get(chosen);
+        if (!s) return;
+        s.held = false; s.speed = Math.max(-1400, Math.min(1400, velocity * 0.55));
+        kick();
+      },
+      // From however it is held: to its back if its front is seen, else to its front.
+      over() {
+        const s = chosen === undefined ? undefined : books.get(chosen);
+        if (!s) return;
+        s.spin = facing(s.spin);
+        s.goal = Math.abs(s.spin) < 90 ? (s.spin < 0 ? -180 : 180) : 0;
+        kick();
       },
     };
     const onResize = () => { measure(); pan.to = panFor(chosen); pan.x = pan.to; kick(); };
@@ -289,9 +329,10 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
   // Touch: a finger moving sideways takes the shelf with it, as the mouse does; a swipe up or down is the next
   // book or the one before (a longer one skips a few); a tap on a spine draws that book out.
   const swipe = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null);
+  // The book that is out is turned by whoever takes hold of it.
   // The mouse, a pen or a finger: grab the shelf and slide it left or right; let go and the book nearest the
   // middle comes out. A press that hardly moves is still a click on a spine.
-  const drag = useRef<{ x: number; id: number; held: boolean; touch: boolean; trail: { x: number; t: number }[] } | null>(null);
+  const drag = useRef<{ x: number; id: number; held: boolean; touch: boolean; /** Taken by the book that is out: it turns, and the shelf stays. */ book: boolean; at: { x: number; y: number }; trail: { x: number; t: number }[] } | null>(null);
   const noClick = () => {
     const stop = (click: MouseEvent) => { click.preventDefault(); click.stopPropagation(); };
     window.addEventListener('click', stop, { capture: true, once: true });
@@ -303,9 +344,11 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     if (!d?.held) return;
     delete stage.current!.dataset.grabbing;
     // The speed of the last tenth of a second of the slide, in px a second.
-    const now = event?.timeStamp ?? 0, recent = d.trail.filter((p) => now - p.t < 100);
-    const first = recent[0], end = recent.at(-1);
-    const velocity = event && first && end && end.t > first.t ? ((end.x - first.x) / (end.t - first.t)) * 1000 : 0;
+    // (A slow phone draws, and tells, only so often: then from the one before that. Held still at the end, it has none.)
+    const now = event?.timeStamp ?? 0, from = d.trail.findIndex((p) => now - p.t < 100);
+    const end = from < 0 ? undefined : d.trail.at(-1), first = d.trail[Math.max(0, Math.min(from, d.trail.length - 2))];
+    const velocity = event && end && end.t > first.t ? ((end.x - first.x) / (end.t - first.t)) * 1000 : 0;
+    if (d.book) { motion.current?.leave(velocity); if (event) noClick(); return; }
     let k = motion.current?.release(velocity, d.touch) ?? -1;
     // A little push with a finger is at least one book.
     if (d.touch && k === current && event) k = Math.min(count - 1, Math.max(0, current - Math.sign(event.clientX - d.x)));
@@ -319,7 +362,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     if (panel) { setPanel(null); window.addEventListener('pointerup', noClick, { once: true }); return; }
     const touch = event.pointerType === 'touch';
     if (touch && !event.isPrimary) return; // (a second finger is a pinch)
-    if (event.button === 0) drag.current = { x: event.clientX, id: event.pointerId, held: false, touch, trail: [] };
+    if (event.button === 0) drag.current = { x: event.clientX, id: event.pointerId, held: false, touch, book: !!(event.target as HTMLElement).closest('.is-out .library-book'), at: { x: event.clientX, y: event.clientY }, trail: [] };
     if (touch) swipe.current = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: false };
   };
   const onPointerMove = (event: ReactPointerEvent) => {
@@ -334,15 +377,16 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
         if (Math.abs(dx) <= Math.abs(dy)) { drag.current = null; s.moved = true; return; }
         swipe.current = null;
       }
-      if (!d.held && Math.abs(dx) > 6) {
+      if (!d.held && (Math.abs(dx) > 6 || (d.book && Math.abs(event.clientY - d.at.y) > 6))) {
         d.held = true;
         if (d.touch) d.x = event.clientX; // (the shelf doesn't jump by what it took to tell)
         stage.current!.setPointerCapture(event.pointerId);
         stage.current!.dataset.grabbing = '';
-        motion.current?.grab();
+        if (d.book) d.at = { x: event.clientX, y: event.clientY }; else motion.current?.grab();
       }
       if (d.held) {
-        motion.current?.slide(event.clientX - d.x);
+        if (d.book) { motion.current?.turn(event.clientX - d.at.x, event.clientY - d.at.y); d.at = { x: event.clientX, y: event.clientY }; }
+        else motion.current?.slide(event.clientX - d.x);
         d.trail.push({ x: event.clientX, t: event.timeStamp });
         if (d.trail.length > 12) d.trail.shift();
       }
@@ -422,7 +466,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
           {!count && <p className="library-empty">{group ? `Nothing on ${group} here.` : shelf?.empty}</p>}
           {book && (
             <div key={book.slug} className="library-card">
-              <h2 dir="auto" lang={langOf(book.title)}>{book.title}</h2>
+              <h2 dir="auto" lang={langOf(book.title)}>{titleParts(book.title)[0]}{titleParts(book.title)[1] && <>: <small>{titleParts(book.title)[1]}</small></>}</h2>
               <dl>
                 <div><dt>Written by</dt><dd dir="auto">{book.author}</dd></div>
                 <div><dt>Shelf</dt><dd>{shelfLabel(book)}</dd></div>
@@ -430,7 +474,10 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
                 {book.group && book.group !== 'General' && <div><dt>Category</dt><dd><button type="button" className="library-category" data-press="hi75-soft" aria-pressed={group === book.group} title={group === book.group ? 'Show every category' : `Show only ${book.group}`} onClick={() => choose(filter, group === book.group ? null : book.group)}>{book.group}</button></dd></div>}
               </dl>
               {book.notes && <blockquote dir="auto">“{book.notes}”</blockquote>}
-              <a className="library-open" data-press="hi75-soft" href={'/library/' + book.slug}>{book.reflection ? 'Read my thoughts on it' : 'Open its page'} <span aria-hidden="true">→</span></a>
+              <div className="library-do">
+                <a className="library-open" data-press="hi75-soft" href={'/library/' + book.slug}>{book.reflection ? 'Read my thoughts on it' : 'Open its page'} <span aria-hidden="true">→</span></a>
+                <button type="button" className="library-over" data-press="hi75-soft" onClick={() => motion.current?.over()}>Turn it over</button>
+              </div>
             </div>
           )}
         </header>
@@ -455,7 +502,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
                       aria-label={`${item.title}, by ${item.author}`}
                       onClick={(event) => { if (at !== out) { event.preventDefault(); go(at); } }}
                     >
-                      <Book3D book={item} near={Math.abs(at - current) <= 2} />
+                      <span className="library-turn"><Book3D book={item} near={Math.abs(at - current) <= 2} /></span>
                     </a>
                   </div>
                 </li>

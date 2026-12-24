@@ -41,7 +41,7 @@ If a lookup fails, the manual form below works offline.
 npm run add -- book "A Wizard of Earthsea" "Ursula K. Le Guin" "Fiction"
 ```
 
-Books need a title and author. Press Enter to use the General shelf. Each book is on one of the Library's shelves (the buttons on the Library page), set by `status` in its record: `"read"`, `"reading"` or `"want"` (might read). New books start on the last shelf. Move a book by changing that one word. Optional: `pages` (a number) sets how thick its spine is, and `spine` (a colour such as `"#7b5d2c"`) its colour; without one, a colour is picked from the title. To add a cover, place an image in `public/covers` and set `cover` in the book record to a path such as `/covers/earthsea.webp`. Add a one-line note to the optional `notes` field (it shows on the shelf beside the book, and on its page).
+Books need a title and author. Press Enter to use the General shelf. Each book is on one of the Library's shelves (the buttons on the Library page), set by `status` in its record: `"read"`, `"reading"` or `"want"` (might read). New books start on the last shelf. Move a book by changing that one word. Optional: `pages` (a number) sets how thick its spine is, and `spine` (a colour such as `"#7b5d2c"`) its colour; without one, a colour is picked from the title. To add a cover, place an image in `public/covers` and set `cover` in the book record to a path such as `/covers/earthsea.webp`. `back` is a picture of its back, in the same folder; without one it gets a cloth back, with your note on it and the barcode of its ISBN. Add a one-line note to the optional `notes` field (it shows on the shelf beside the book, and on its page).
 
 ## Write about a book
 

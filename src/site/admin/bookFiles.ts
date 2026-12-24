@@ -38,7 +38,7 @@ export function stands(online: Online, edits: Edits): { room: LibraryRoom; books
   const known = new Set(room.shelves.map(({ id }) => id));
   return { room, books: [...arranged(books, room), ...books.filter(({ status }) => !known.has(status))] };
 }
-const KEYS = ['title', 'isbn', 'author', 'group', 'cover', 'status', 'pages', 'spine', 'aspect', 'notes'] as const;
+const KEYS = ['title', 'isbn', 'author', 'group', 'cover', 'status', 'pages', 'spine', 'aspect', 'back', 'notes'] as const;
 /** A book's record with something changed; what is emptied leaves it. What was there keeps its place in the file. */
 export function changed(text: string, next: Partial<BookRecord>) {
   const book = { ...JSON.parse(text), ...next } as Record<string, unknown>;

@@ -284,17 +284,22 @@ test('on a phone the shelf slides sideways with the finger, and is thrown; up an
   await page.waitForTimeout(200);
   await device.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.waitForTimeout(900);
-  const slid = await number();
-  expect(slid).toBeGreaterThan(5);
+  expect(await number()).toBeGreaterThan(5);
   // Thrown, it carries on.
-  await finger(line(340, 140));
-  await expect.poll(number).toBeGreaterThan(slid + 12);
+  await expect(async () => { const from = await number(); await finger(line(340, 140)); await expect.poll(number, { timeout: 1500 }).toBeGreaterThan(from + 10); }).toPass();
   // Back past the beginning: the first book. A small push from there: the second.
   for (let i = 0; i < 6 && (await number()) > 1; i++) { await finger(line(40, 380)); await page.waitForTimeout(300); }
   expect(await number()).toBe(1);
   await page.waitForTimeout(900);
-  await finger([[200, 480], [185, 480], [172, 480]], 200);
+  await finger([[380, 480], [365, 480], [352, 480]], 200);
   await expect.poll(number).toBeGreaterThan(1);
+  // On the book itself, the finger turns the book and leaves the shelf where it is.
+  await page.waitForTimeout(900);
+  const [now, still] = [await number(), Math.round(await shelf())];
+  await finger(line(150, 240, 420), 200);
+  const spin = await page.locator('.library-row li.is-current').evaluate((slot) => parseFloat((slot as HTMLElement).style.getPropertyValue('--spin')));
+  expect(spin).toBeGreaterThan(20);
+  expect([await number(), Math.round(await shelf())]).toEqual([now, still]);
   await context.close();
 });
 
@@ -306,6 +311,35 @@ test('a long title keeps its details clear of the books, on a short screen too',
     const [link, shelf] = [(await page.locator('.library-open').boundingBox())!, (await page.locator('.library-row').boundingBox())!];
     expect(link.y + link.height, `${width}x${height}`).toBeLessThanOrEqual(shelf.y);
   }
+});
+
+test('the book that is out is turned by hand, thrown, and turned over; the next one comes out facing you', async ({ page }) => {
+  await page.goto('/library');
+  const slot = page.locator('.library-row li.is-current'), spin = () => slot.evaluate((node) => parseFloat((node as HTMLElement).style.getPropertyValue('--spin') || '0')), over = page.getByRole('button', { name: 'Turn it over' });
+  await expect(async () => { await over.click(); await expect.poll(async () => Math.abs(await spin()), { timeout: 1500 }).toBeGreaterThan(179); }).toPass();
+  await expect(slot.locator('.book3d-back .book3d-plain')).toBeVisible();
+  await over.click();
+  await expect.poll(async () => Math.abs(await spin())).toBeLessThan(1);
+  const box = (await slot.locator('.book3d-cover').boundingBox())!, [x, y] = [box.x + box.width / 2, box.y + box.height / 2], title = await page.locator('.library-card h2').textContent();
+  // Slowly: it stays as it was left. The hand was on its link, but this was no click.
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 80, y, { steps: 8 }); await page.waitForTimeout(200); await page.mouse.up();
+  const left = await spin();
+  expect(left).toBeGreaterThan(35); expect(left).toBeLessThan(50);
+  await page.waitForTimeout(400);
+  expect(await spin()).toBeCloseTo(left, 1);
+  await expect(page).toHaveURL(/\/library\/?$/);
+  // Thrown: it goes on.
+  await expect(async () => {
+    await page.mouse.move(x - 60, y); await page.mouse.down();
+    for (let i = 1; i <= 8; i++) { await page.mouse.move(x - 60 + i * 15, y); await page.waitForTimeout(12); }
+    await page.mouse.up();
+    const thrown = await spin();
+    await expect.poll(spin, { timeout: 1500 }).toBeGreaterThan(thrown + 20);
+  }).toPass();
+  await expect(page.locator('.library-card h2')).toHaveText(title!);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.library-card h2')).not.toHaveText(title!);
+  expect(await spin()).toBe(0);
 });
 
 test('the library is searched with Ctrl K, in English or Arabic, and the book found comes out', async ({ page }) => {

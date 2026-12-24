@@ -20,9 +20,10 @@ export type BookRecord = {
   /** How thick it is. */ pages?: number;
   /** The colour of its spine. Without one, the title picks a cloth. */ spine?: string;
   /** The cover's width for its height. */ aspect?: number;
+  /** A picture of its back. Without one it has a cloth back, with my line about it. */ back?: string;
   /** A line about it, beside it on the shelf and on its page. */ notes?: string;
 };
-const KEYS = ['title', 'isbn', 'author', 'group', 'cover', 'status', 'pages', 'spine', 'aspect', 'notes'];
+const KEYS = ['title', 'isbn', 'author', 'group', 'cover', 'status', 'pages', 'spine', 'aspect', 'back', 'notes'];
 export const MOST_SHELVES = 6;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const isAddress = (slug: string) => SLUG.test(slug) && slug.length <= 80 && slug !== 'browse';
@@ -41,6 +42,7 @@ export function bookFaults(book: BookRecord, shelves: Shelf[]): string[] {
   if (book.spine !== undefined && !/^#[0-9a-f]{6}$/i.test(book.spine)) faults.push('Its spine is a colour such as #7b5d2c');
   if (book.aspect !== undefined && !(book.aspect >= 0.4 && book.aspect <= 1.5)) faults.push('Its cover’s width for its height (aspect) is between 0.4 and 1.5');
   if (book.cover !== undefined && !/^\/covers\/[\w.-]+\.(webp|png|jpe?g)$/i.test(book.cover)) faults.push('Its cover is a picture in public/covers');
+  if (book.back !== undefined && !/^\/covers\/[\w.-]+\.(webp|png|jpe?g)$/i.test(book.back)) faults.push('Its back is a picture in public/covers');
   if (book.notes !== undefined && typeof book.notes !== 'string') faults.push('Its notes are words');
   if (book.isbn !== undefined && !isbnOf(String(book.isbn))) faults.push('Its ISBN is 10 or 13 digits');
   for (const key of Object.keys(book)) if (!KEYS.includes(key)) faults.push(`It has a “${key}”, which means nothing here`);
@@ -185,5 +187,7 @@ export function spineColour(r: number, g: number, b: number) {
   const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
   return '#' + [r1, g1, b1].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
 }
-/** The pictures that are a book's covers: <book>.webp, or <book>--<something>.webp (one given at the desk: a new picture is a new address). */
+/** The pictures a book asks for, by name: its cover and its back. */
+export const picturesOf = ({ cover, back }: Pick<BookRecord, 'cover' | 'back'>) => [cover, back].flatMap((path) => (path ? [path.slice('/covers/'.length)] : []));
+/** Those there are of a book, asked for or not: <book>.webp, or <book>--<something>.webp (one given at the desk: a new picture is a new address). */
 export const coversOf = (slug: string, names: Iterable<string>) => [...names].filter((name) => name.replace(/(?:--[a-z0-9]+)?\.(webp|png|jpe?g)$/i, '') === slug);

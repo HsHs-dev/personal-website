@@ -106,7 +106,32 @@ test('a deleted book takes its page and its cover with it, and can be brought ba
   assert.equal((await call(`/versions?book=dune&at=${versions[0].id}`)).status, 404);
   const { body: old } = await call(`/versions?book=dune&at=${versions[1].id}`);
   assert.equal(JSON.parse(old.text).title, 'Dune');
-  assert.deepEqual([old.words, Buffer.from(old.picture, 'base64').toString()], ['Sand.\n', 'old']);
+  assert.deepEqual([old.words, Object.entries(old.pictures).map(([name, data]) => [name, Buffer.from(data, 'base64').toString()])], ['Sand.\n', [['dune.webp', 'old']]]);
+});
+
+test('a book has a picture of its back, beside its cover; the one it had before goes', async (t) => {
+  const { git, call, files } = await desk(t), dune = (more) => written(book('Dune', { status: 'reading', cover: '/covers/dune.webp', ...more }));
+  assert.equal((await call('', { changes: [{ file: 'books/dune.json', was: files['books/dune.json'], text: dune({ back: '/covers/dune--b1.webp' }) }], covers: [{ name: 'dune--b1.webp', data: WEBP }] })).status, 200);
+  assert.ok(git.read('public/covers/dune.webp') && git.read('public/covers/dune--b1.webp'));
+  const again = { changes: [{ file: 'books/dune.json', was: await gitName(dune({ back: '/covers/dune--b1.webp' })), text: dune({ back: '/covers/dune--b2.webp' }) }] };
+  assert.match((await call('', again)).body.error, /there is no picture dune--b2\.webp/);
+  assert.equal((await call('', { ...again, covers: [{ name: 'dune--b2.webp', data: WEBP }] })).status, 200);
+  assert.deepEqual(['dune.webp', 'dune--b1.webp', 'dune--b2.webp'].map((name) => !!git.read('public/covers/' + name)), [true, false, true]);
+});
+
+test('the barcode on a book’s back is the one of its ISBN', async () => {
+  const { outputFiles: [{ text }] } = await build({ entryPoints: ['src/site/library/barcode.ts'], bundle: true, format: 'esm', write: false }), { barcode } = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64'));
+  // Read as a scanner does: each digit's seven bars on the left say which digit and which hand; the hands say the first.
+  const read = (bars) => {
+    const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'], R = L.map((b) => b.replace(/./g, (x) => 1 - x)), G = R.map((b) => [...b].reverse().join(''));
+    assert.equal(bars.length, 95);
+    assert.deepEqual([bars.slice(0, 3), bars.slice(45, 50), bars.slice(92)], ['101', '01010', '101']);
+    const sevens = (from) => Array.from({ length: 6 }, (_, i) => bars.slice(from + i * 7, from + i * 7 + 7));
+    const left = sevens(3), hands = left.map((b) => (L.includes(b) ? 'L' : 'G')).join('');
+    return ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'].indexOf(hands) + left.map((b) => (L.includes(b) ? L : G).indexOf(b)).join('') + sevens(50).map((b) => R.indexOf(b)).join('');
+  };
+  for (const [isbn, number] of [['9780735211292', '9780735211292'], ['1492043451', '9781492043454'], ['9791032305690', '9791032305690']]) { const code = barcode(isbn); assert.equal(code.number, number); assert.equal(read(code.bars), number); }
+  assert.equal(barcode(undefined), null);
 });
 
 test('a file changed elsewhere is not written over; another one changed meanwhile does not matter', async (t) => {

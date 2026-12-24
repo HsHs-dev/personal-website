@@ -115,10 +115,13 @@ The paper, the ink, the dark.
 The Library's rules: what a record holds and what is wrong with one, how books stand, when two books are the same book, the address of a new one, the colour of a spine.
 
 ### `src/site/library/LibraryShelf.tsx`
-The room: springs, wheel, drag, swipe, keys, the shelves and categories that choose which books come out, the index, the details card, and the puff of dust.
+The room: springs, wheel, drag, turning the book in your hand, swipe, keys, the shelves and categories that choose which books come out, the index, the details card, and the puff of dust.
 
 ### `src/site/library/Book3D.tsx`, `src/site/library/book3d.css`
-One book. Covers are fetched only for books near the one that is out.
+One book: cover, spine, pages and back. Pictures are fetched only for books near the one that is out. A book with no picture of its cover or its back gets a cloth one.
+
+### `src/site/library/barcode.ts`
+The bars on a book's back, from its ISBN ([EAN-13](https://en.wikipedia.org/wiki/International_Article_Number)). A scanner reads them.
 
 ### `src/site/library/books.ts`
 From a book's record to how it looks: how thick, what ink colour is readable on its spine, whether it reads from the right.

@@ -8,22 +8,27 @@ import { fetchCover, readCover, type Cover } from './covers';
 import { Words } from './Words';
 
 /** A book as a form: what it is, where it stands, how it looks, and what I think of it. */
-export function BookForm({ book, record, shelves, groups, wrong, say, place: [at, of], move, change, write, onPage, covers, setCover, look, online, onOlder, remove }: {
+export function BookForm({ book, record, shelves, groups, wrong, say, place: [at, of], move, change, write, onPage, covers, setCover, setBack, look, online, onOlder, remove }: {
   /** As it is shown (a cover that is only here yet included). */ book: Book; /** As it is written. */ record: Book;
   shelves: Shelf[]; groups: string[]; wrong: string[]; say: Say;
   place: [at: number, of: number]; move: (to: number) => void;
   change: (next: Partial<BookRecord>) => void; write: (words: string) => void; onPage: (page: boolean) => void;
   /** What the catalogues have; null while they are asked, undefined if they were not. */ covers: Cover[] | null | undefined;
-  setCover: (cover: Cover) => void; look: () => Promise<void>;
+  setCover: (cover: Cover) => void; setBack: (cover: Cover) => void; look: () => Promise<void>;
   online: boolean; onOlder?: () => void; remove: () => void;
 }) {
   const names = useId(), file = useRef<HTMLInputElement>(null);
+  /** Which side a picture is for. */
+  const side = useRef<'cover' | 'back'>('cover');
   const [link, setLink] = useState<string | null>(null);
+  const [backLink, setBackLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const mine = (cover: Cover | null) => { if (cover) { setCover(cover); setLink(null); if (cover.height < 500) say('It is on, but the picture is small: it will look soft'); } else say('That picture can’t be a cover. Try a larger JPG or PNG.'); };
-  const fromLink = async () => {
+  const behind = (cover: Cover | null) => { if (cover) { setBack(cover); setBackLink(null); } else say('That picture can’t be a back. Try a larger JPG or PNG.'); };
+  const pick = (which: 'cover' | 'back') => { side.current = which; file.current?.click(); };
+  const fromLink = async (which: 'cover' | 'back') => {
     setBusy(true);
-    try { mine(await fetchCover((link ?? '').trim(), book.title, true)); } catch (e) { say((e as Error).message); } finally { setBusy(false); }
+    try { (which === 'back' ? behind : mine)(await fetchCover(((which === 'back' ? backLink : link) ?? '').trim(), book.title, true)); } catch (e) { say((e as Error).message); } finally { setBusy(false); }
   };
   const fromCover = async () => { const blob = await fetch(book.cover!).then((res) => (res.ok ? res.blob() : null), () => null), cover = blob && (await readCover(blob, book.title, true)); if (cover) change({ spine: cover.spine }); else say('The cover didn’t load. Try again in a minute.'); };
   // (The words are kept as they are typed; the file ends with one line's end.)
@@ -68,21 +73,36 @@ export function BookForm({ book, record, shelves, groups, wrong, say, place: [at
           ) : <p className="desk-hint" role="status">The catalogues have no cover for it. Give it a picture of your own, or leave it plain: it gets a cloth one.</p>)}
         <div className="room-line">
           <button type="button" className="desk-plain" disabled={covers === null} onClick={() => void look()}>Look for covers</button>
-          <button type="button" className="desk-plain" onClick={() => file.current?.click()}>Use a picture</button>
+          <button type="button" className="desk-plain" onClick={() => pick('cover')}>Use a picture</button>
           <button type="button" className="desk-plain" aria-expanded={link !== null} onClick={() => setLink(link === null ? 'https://' : null)}>From a link</button>
           {book.cover && <button type="button" className="desk-plain" onClick={() => change({ cover: undefined, aspect: undefined })}>Leave it plain</button>}
-          <input ref={file} type="file" accept="image/*" hidden onChange={(event) => { const picked = event.target.files?.[0]; event.target.value = ''; if (picked) void readCover(picked, book.title, true).then(mine); }} />
+          <input ref={file} type="file" accept="image/*" hidden onChange={(event) => { const picked = event.target.files?.[0]; event.target.value = ''; if (picked) void readCover(picked, book.title, true).then(side.current === 'back' ? behind : mine); }} />
         </div>
         {link !== null && (
           <div className="room-line">
-            <input value={link} type="url" dir="ltr" aria-label="The picture’s address" autoFocus onChange={(event) => setLink(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void fromLink(); } if (event.key === 'Escape') setLink(null); }} />
-            <button type="button" className="desk-plain" disabled={busy} onClick={() => void fromLink()}>{busy ? 'Fetching…' : 'Use it'}</button>
+            <input value={link} type="url" dir="ltr" aria-label="The picture’s address" autoFocus onChange={(event) => setLink(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void fromLink('cover'); } if (event.key === 'Escape') setLink(null); }} />
+            <button type="button" className="desk-plain" disabled={busy} onClick={() => void fromLink('cover')}>{busy ? 'Fetching…' : 'Use it'}</button>
           </div>
         )}
         <div className="room-line book-spine">
           <label><input type="color" value={spineOf(book)} onChange={(event) => change({ spine: event.target.value })} />The spine’s colour</label>
           {book.cover && <button type="button" className="desk-plain" onClick={() => void fromCover()}>The cover’s own</button>}
         </div>
+      </fieldset>
+      <fieldset className="room-kept">
+        <legend>Its back</legend>
+        {!book.back && <p className="desk-hint">A cloth one for now: your line about the book{book.isbn ? ', and the barcode of its ISBN' : ''}. A photo of the real one can take its place.</p>}
+        <div className="room-line">
+          <button type="button" className="desk-plain" onClick={() => pick('back')}>Use a picture of it</button>
+          <button type="button" className="desk-plain" aria-expanded={backLink !== null} onClick={() => setBackLink(backLink === null ? 'https://' : null)}>From a link</button>
+          {book.back && <button type="button" className="desk-plain" onClick={() => change({ back: undefined })}>The cloth one again</button>}
+        </div>
+        {backLink !== null && (
+          <div className="room-line">
+            <input value={backLink} type="url" dir="ltr" aria-label="The address of the picture of its back" autoFocus onChange={(event) => setBackLink(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void fromLink('back'); } if (event.key === 'Escape') setBackLink(null); }} />
+            <button type="button" className="desk-plain" disabled={busy} onClick={() => void fromLink('back')}>{busy ? 'Fetching…' : 'Use it'}</button>
+          </div>
+        )}
       </fieldset>
       <div className="room-form" onFocus={() => onPage(true)}>
         <label className="room-label">A line about it, beside it on the shelf and on its page<textarea rows={2} value={book.notes ?? ''} dir="auto" onChange={(event) => change({ notes: event.target.value.replace(/\n/g, ' ') || undefined })} /></label>

@@ -78,12 +78,14 @@
   .library-row > li:hover .library-pose:not([data-out]) { transform: translateZ(calc(var(--w) / -2 + 18px)) rotateY(90deg); }
   .library-row > li[data-rtl]:hover .library-pose:not([data-out]) { transform: translateZ(calc(var(--w) / -2 + 18px)) rotateY(-90deg); }
 }
+/* Turned by hand: how far, LibraryShelf.tsx says. Dragged, it is the book's; the shelf is taken beside it. */
+.library-turn { display: block; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(var(--tip, 0deg)) rotateY(var(--spin, 0deg)); }
+.library-row > li.is-out .library-book { cursor: grab; }
 /* The one that is out leans towards the pointer and floats. */
 .library-row > li.is-out .library-book { transform: rotateY(calc(var(--px, 0) * 9deg)) rotateX(calc(var(--py, 0) * -6deg)); transition: transform 700ms cubic-bezier(.2, .8, .2, 1); }
 .library-row > li.is-out .book3d { animation: library-float 6s ease-in-out infinite; }
 @keyframes library-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
 .library-book:focus-visible .book3d-cover { outline: 3px solid var(--focus, #f0a76c); outline-offset: 4px; }
-/* Books outside the chosen shelf stay in their places, in the shade. */
 /* At this size the spine lettering is a little larger. */
 .library-row .book3d-spine span { font-size: clamp(0.62rem, 1.2svh, 0.82rem); }
 .library-row .is-rtl .book3d-spine span { font-size: clamp(0.7rem, 1.45svh, 0.95rem); }
@@ -102,17 +104,23 @@
 .library-card { animation: library-in 520ms cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes library-in { from { opacity: 0; translate: 0 10px; } }
 .library-card h2 { margin: 0 0 16px; text-align: left; font: 600 clamp(1.8rem, 3.2vw, 2.8rem)/1.02 'Cormorant Garamond', 'Aref Ruqaa', Georgia, serif; text-transform: uppercase; text-wrap: balance; color: var(--ink); }
+.library-card h2 small { display: block; margin-top: 4px; font-size: 0.55em; line-height: 1.15; }
 .library-card dl { margin: 0; border-top: 1px solid var(--ink); }
 .library-card dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 50%, transparent); }
 .library-card dt { font: 600 0.62rem/1.6 system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 .library-card dd { margin: 0; text-align: right; font-size: 0.95rem; }
 .library-card blockquote { margin: 16px 0 0; font: italic 500 1.15rem/1.35 'Cormorant Garamond', Georgia, serif; }
 .library-open { display: inline-flex; align-items: center; min-height: 24px; gap: 8px; margin-top: 16px; font-size: 0.9rem; color: var(--ink); text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+/* What can be done with the book that is out: open its page, turn it over. */
+.library-do { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.library-over { min-height: 24px; margin-top: 16px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.9rem; text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
 .library-open span { transition: translate 300ms ease; }
 .library-empty { margin: 8px 0 0; font: italic 500 1.4rem/1.3 'Cormorant Garamond', Georgia, serif; color: var(--muted); }
 
 /* ——— The index ——— */
-.library-index { touch-action: pan-y; overscroll-behavior: contain; position: absolute; z-index: 700; left: 50%; bottom: 84px; width: min(520px, calc(100vw - 32px)); max-height: min(56svh, 520px); overflow-y: auto; translate: -50% 0; padding: 8px; border-radius: 14px; background: color-mix(in srgb, var(--page) 97%, var(--ink)); box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.45), inset 0 0 0 1px var(--line); animation: library-in 300ms cubic-bezier(.2, .8, .2, 1) both; }
+.library-index { touch-action: pan-y; overscroll-behavior: contain; position: absolute; z-index: 700; left: 50%; bottom: 84px; width: min(520px, calc(100vw - 32px)); max-height: min(56svh, 520px); overflow-y: auto; translate: -50% 0; padding: 8px; border-radius: 14px; background: color-mix(in srgb, var(--page) 97%, var(--ink)); box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.45), inset 0 0 0 1px var(--line); animation: library-up 300ms cubic-bezier(.2, .8, .2, 1) both; }
+/* (Up from the bar. It is centred by its translate, so that has to be in every step.) */
+@keyframes library-up { from { opacity: 0; translate: -50% 10px; } }
 .library-index ol { margin: 0; padding: 0; list-style: none; }
 .library-index button { display: grid; grid-template-columns: 2.4em 1fr auto; align-items: baseline; gap: 8px; width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .library-index button[aria-current] { background: var(--soft-accent); }
@@ -147,18 +155,19 @@
 :root[data-theme="dark"] .site[data-room="library"]::before { display: none; }
 
 /* A laptop's screen is short: with a long title, the details would reach down into the books. */
-@media (min-width: 761px) and (max-height: 880px) {
-  .library-details { top: 24px; }
+@media (min-width: 761px) and (max-height: 960px) {
+  .library-details { top: 20px; }
   .library-heading { margin-bottom: 12px; }
   .library-card h2 { margin-bottom: 12px; font-size: clamp(1.5rem, 4.2svh, 2.2rem); }
-  .library-card dl > div { padding: 4px 0; } .library-open { margin-top: 8px; }
+  .library-card dl > div { padding: 4px 0; } .library-card blockquote { display: -webkit-box; margin-top: 8px; overflow: hidden; font-size: 1.05rem; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  :is(.library-open, .library-over) { margin-top: 8px; }
 }
 @media (max-width: 760px) {
   .library-stage { --h: min(24svh, 190px); --ts: 1.1; perspective-origin: 50% 46%; }
   .library-details { top: max(110px, 14svh); left: 20px; right: 20px; width: auto; }
   .library-card h2 { font-size: clamp(1.4rem, 7vw, 2rem); margin-bottom: 8px; }
   .library-card dl > div:nth-child(n + 3), .library-card blockquote { display: none; }
-  .library-open { margin-top: 8px; }
+  :is(.library-open, .library-over) { margin-top: 8px; }
   .library-lamp { left: 26%; height: 4svh; }
   .library-lamp-shade { width: 100px; height: 32px; margin-left: -50px; }
   .library-wainscot { height: 12svh; }

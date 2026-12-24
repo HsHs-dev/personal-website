@@ -32,7 +32,7 @@ async function validate(kind, slug, data) {
     requireField(isAddress(slug), 'choose another file name (small letters, numbers and dashes, and not "browse", the Library\'s own page)');
     const [wrong] = bookFaults(data, library.shelves);
     requireField(!wrong, wrong);
-    if (data.cover) requireField((await stat(join('public', data.cover)).catch(() => undefined))?.isFile(), 'there is no ' + data.cover);
+    for (const picture of [data.cover, data.back]) if (picture) requireField((await stat(join('public', picture)).catch(() => undefined))?.isFile(), 'there is no ' + picture);
   }
 }
 

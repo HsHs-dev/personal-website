@@ -99,7 +99,7 @@ test('what is written is kept when the page is left, and can be thrown away, and
 
 test('a stop is taken by its handle and put elsewhere, or moved with the arrow keys; where the path goes on stays last', async ({ page }) => {
   await desk(page);
-  const stops = page.locator('.room-stops > li h2 button[aria-expanded]'), before = await stops.allTextContents(), count = before.length - 1;
+  const stops = page.locator('.room-stops > li h2 button[aria-expanded] > span:first-child'), before = await stops.allTextContents(), count = before.length - 1;
   await expect(page.getByRole('button', { name: /^Move / })).toHaveCount(count);
   const handle = (await page.getByRole('button', { name: /^Move / }).first().boundingBox())!;
   await page.mouse.move(handle.x + 20, handle.y + 30); await page.mouse.down();

@@ -1,4 +1,4 @@
-import { bookFaults, coversOf, isAddress, roomFaults, whatChanges, type BookRecord, type LibraryRoom } from '../src/content/libraryModel';
+import { bookFaults, coversOf, isAddress, picturesOf, roomFaults, whatChanges, type BookRecord, type LibraryRoom } from '../src/content/libraryModel';
 import { coverFrom, findBooks } from './catalogue';
 import { BRANCH, commit, decode, encode, fileAt, github, GitHubError, listing, pictureKind, versionsOf, type Change } from './github';
 import type { Log } from './rooms';
@@ -53,11 +53,12 @@ async function publish(request: Request, env: Env, log: Log) {
     const out: Change[] = [], coversThere = [...there.keys()].filter((path) => path.startsWith(COVERS)).map((path) => path.slice(COVERS.length));
     for (const [slug, book] of books) {
       if (book) {
-        const [wrong] = bookFaults(book, shelves), cover = book.cover?.slice('/covers/'.length);
+        const [wrong] = bookFaults(book, shelves);
         if (wrong) return fail(400, `${book.title || slug}: ${wrong}`);
-        if (cover && !covers.has(cover) && !coversThere.includes(cover)) return fail(400, `${book.title}: there is no picture ${cover}`);
-        if (cover && covers.has(cover)) out.push({ path: COVERS + cover, picture: covers.get(cover)! });
-        for (const old of coversOf(slug, coversThere)) if (old !== cover) out.push({ path: COVERS + old, gone: true });
+        const wanted = picturesOf(book), missing = wanted.find((name) => !covers.has(name) && !coversThere.includes(name));
+        if (missing) return fail(400, `${book.title}: there is no picture ${missing}`);
+        for (const name of new Set(wanted)) if (covers.has(name)) out.push({ path: COVERS + name, picture: covers.get(name)! });
+        for (const old of coversOf(slug, coversThere)) if (!wanted.includes(old)) out.push({ path: COVERS + old, gone: true });
       } else {
         // What I thought of it goes with it.
         const page = `books/${slug}.md`;
@@ -101,11 +102,13 @@ export async function library([what]: (string | undefined)[], request: Request, 
     }
     const [text, words] = await Promise.all([asItWas(env, record, at), asItWas(env, page, at)]);
     if (text === null) return fail(404, 'The book wasn’t on the shelves then');
-    // Its cover may have been changed since: then the old picture comes along.
-    const cover = (JSON.parse(text) as BookRecord).cover, path = 'public' + cover;
-    const gone = cover && /^\/covers\/[\w.-]+$/.test(cover) && !(await listing(env, BRANCH)).has(path);
-    const picture = gone ? await github<{ content: string }>(env, `contents/${path}?ref=${at}`).then(({ content }) => content.replace(/\s/g, ''), () => null) : null;
-    return json({ text, words, picture });
+    // Its pictures may have been changed since: then the old ones come along.
+    const there = await listing(env, BRANCH), pictures: Record<string, string> = {};
+    for (const name of picturesOf(JSON.parse(text) as BookRecord)) if (/^[\w.-]+$/.test(name) && !there.has(COVERS + name)) {
+      const old = await github<{ content: string }>(env, `contents/${COVERS}${name}?ref=${at}`).catch(() => null);
+      if (old) pictures[name] = old.content.replace(/\s/g, '');
+    }
+    return json({ text, words, pictures });
   }
   return null;
 }
