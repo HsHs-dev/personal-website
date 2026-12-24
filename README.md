@@ -23,7 +23,7 @@ Rooms use ordinary paths such as `/work/gitlet` and `/library/deep-work`. The pr
 - `src/content/` and `content/` — published content index and the records it reads.
 - `server/` — the backend: the guest book, the letterbox, and the back office’s API (`functions/` are the Cloudflare Pages Functions that lead to it).
 - `src/guestbook/` — what the guest book’s pages are made of, shared by the site and the server.
-- `src/site/admin/` — the back office, at `/admin`.
+- `src/site/admin/` — the back office, at `/admin`. A guest page deleted there can be restored for 30 days; then everything of it is erased.
 - `scripts/` — what the `npm run` commands do; `.github/workflows/` — the checks and the publishing from GitHub.
 - `src/index.css` — site palette, typography, and layout in plain CSS with custom properties.
 - `docs/design/` — identity research and studies from before the redesign.

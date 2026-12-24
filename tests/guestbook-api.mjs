@@ -126,6 +126,27 @@ test('the back office still opens with more than a hundred pages in the book', a
   assert.ok((await res.json()).pages.length > 100);
 });
 
+test('a deleted page comes back from the bin, and an erased one never does', async () => {
+  const picture = [{ type: 'image', t: 900, image: 'mine123', x: 100, y: 100, w: 200, h: 150, rotate: 0, frame: 'polaroid', caption: 'me' }];
+  const { body: { id } } = await sign({ name: 'Going', page: doc(picture), images: { mine123: png() } }), { body: other } = await sign({ name: 'Staying' });
+  const image = (await (await fetch(`${base}/api/guestbook/pages/${id}`)).json()).doc.items.find((it) => it.type === 'image').image;
+  const login = await fetch(`${base}/api/guestbook/admin/login`, { method: 'POST', body: JSON.stringify({ password: 'local-test-password-123' }), headers: { origin, 'content-type': 'application/json', 'cf-connecting-ip': freshIp() } });
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const act = async (action) => (await fetch(`${base}/api/guestbook/admin/pages/${id}`, { method: 'POST', body: JSON.stringify({ action }), headers: { origin, cookie, 'content-type': 'application/json' } })).status;
+  const open = async (path) => (await fetch(base + '/api/guestbook/' + path, { headers: { cookie } })).status;
+  assert.equal(await act('erase'), 409, 'only from the bin');
+  assert.equal(await act('delete'), 200);
+  assert.equal(await open('pages/' + id), 404);
+  assert.equal(await open(`admin/pages/${id}/thumb`), 200, 'he can still see what it was');
+  assert.equal(await act('restore'), 200);
+  assert.equal(await open('pages/' + id), 200);
+  assert.equal(await act('delete'), 200);
+  assert.equal(await act('erase'), 200);
+  for (const path of ['pages/' + id, `admin/pages/${id}/thumb`, 'images/' + image]) assert.equal(await open(path), 404, path);
+  assert.equal(await act('restore'), 404);
+  assert.equal(await open('pages/' + other.id), 200);
+});
+
 test('a report needs the person check, and one network counts as one person', async () => {
   const { body } = await sign();
   const report = (ip, turnstile = TOKEN) => fetch(`${base}/api/guestbook/pages/${body.id}/report`, { method: 'POST', body: JSON.stringify({ reason: 'test', turnstile }), headers: { origin, 'content-type': 'application/json', 'cf-connecting-ip': ip } });

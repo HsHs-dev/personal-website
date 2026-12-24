@@ -121,6 +121,65 @@ test('a page is put back as a whole or not at all', async (t) => {
   assert.equal((await desk({ action: 'show' })).status, 200);
   assert.ok(await shown());
 });
+/** Fills in what a page leaves behind it, for page01 and for another that nobody touches. */
+async function furnish(env, deleted = null) {
+  const run = (sql, ...values) => env.GUESTBOOK.prepare(sql).bind(...values).run();
+  await run('INSERT INTO pages (id, number, name, paper, doc, ip, created) VALUES (?, ?, ?, ?, ?, ?, ?)', 'page02', 2, 'Kim', 'lined', '{}', 'y', 2);
+  for (const page of ['page01', 'page02']) {
+    await run('INSERT INTO images (id, page, type, data) VALUES (?, ?, ?, ?)', 'img-' + page, page, 'image/png', new Uint8Array([1]));
+    await run('INSERT INTO stamps (page, kind, ip, created) VALUES (?, ?, ?, ?)', page, 'heart', 'z', 1);
+    await run('INSERT INTO reports (page, ip, reason, created) VALUES (?, ?, ?, ?)', page, 'z', 'spam', 1);
+    await run('INSERT INTO modlog (at, actor, action, page, detail) VALUES (?, ?, ?, ?, ?)', 1, 'hassan', 'reply', page, 'Thank you, ' + page);
+  }
+  await run('UPDATE pages SET deleted = ? WHERE id = ?', deleted, 'page01');
+}
+/** What the whole database still holds of a page. */
+async function traces(env, page) {
+  const found = {};
+  for (const [table, column] of [['pages', 'id'], ['images', 'page'], ['stamps', 'page'], ['reports', 'page']]) found[table] = (await env.GUESTBOOK.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column} = ?`).bind(page).first()).n;
+  found.quoted = (await env.GUESTBOOK.prepare('SELECT COUNT(*) AS n FROM modlog WHERE page = ? AND detail IS NOT NULL').bind(page).first()).n;
+  return found;
+}
+const nothing = { pages: 0, images: 0, stamps: 0, reports: 0, quoted: 0 }, whole = { pages: 1, images: 1, stamps: 1, reports: 1, quoted: 1 };
+const DAY = 86_400_000;
+
+test('a deleted page can be restored for 30 days, and then nothing of it is left', async () => {
+  const { env, desk, shown } = await book();
+  await furnish(env, Date.now() - 29 * DAY);
+  await desk();
+  assert.deepEqual(await traces(env, 'page01'), whole, 'still in the bin');
+  assert.equal((await desk({ action: 'restore' })).status, 200);
+  assert.ok(await shown());
+  await env.GUESTBOOK.prepare('UPDATE pages SET deleted = ? WHERE id = ?').bind(Date.now() - 31 * DAY, 'page01').run();
+  await desk();
+  assert.deepEqual(await traces(env, 'page01'), nothing);
+  assert.deepEqual(await traces(env, 'page02'), whole, 'nobody else’s page is touched');
+  assert.equal((await desk({ action: 'restore' })).status, 404);
+});
+test('the bin is emptied without the desk being opened, and trouble with it does not shut the book', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const { env } = await book();
+  await furnish(env, Date.now() - 31 * DAY);
+  const read = async () => (await (await load('server/guestbook.ts')).handle(new Request(site + '/api/guestbook/pages'), env)).status;
+  const mend = breaks(env, 'DELETE ON pages');
+  assert.equal(await read(), 200);
+  assert.deepEqual(await traces(env, 'page01'), whole, 'all of it or none');
+  mend();
+  assert.equal(await read(), 200);
+  assert.deepEqual(await traces(env, 'page01'), nothing);
+});
+test('a page is erased at once only when it is in the bin already', async () => {
+  const { env, desk } = await book();
+  await furnish(env);
+  assert.equal((await desk({ action: 'erase' })).status, 409);
+  assert.deepEqual(await traces(env, 'page01'), whole);
+  await desk({ action: 'delete' });
+  assert.equal((await desk({ action: 'erase' })).status, 200);
+  assert.deepEqual(await traces(env, 'page01'), nothing);
+  assert.deepEqual(await traces(env, 'page02'), whole);
+  const { results } = await env.GUESTBOOK.prepare("SELECT action FROM modlog WHERE page = 'page01' ORDER BY id").all();
+  assert.deepEqual(results.map((row) => row.action), ['reply', 'delete', 'erase'], 'the history still says what was done');
+});
 test('no part of the back office answers without the password', async () => {
   const { call } = await book();
   const forged = `hds_admin=${Date.now() + 60_000}.${'0'.repeat(64)}`;

@@ -72,7 +72,7 @@ div.letter-answer { padding: 20px 24px; border-radius: 10px; background: var(--s
 .letter-open :is(footer, .letter-asked, div.letter-answer) button:not(.desk-main), .book-do :is(button, a):not(.desk-main) { display: inline-flex; align-items: center; justify-self: start; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.95rem; text-decoration: none; }
 @media (hover: hover) { .letter-open :is(footer, .letter-asked, div.letter-answer) button:not(.desk-main):hover, .book-do :is(button, a):not(.desk-main):hover { border-color: var(--muted); } }
 .letter-open footer span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.letter-open footer .is-danger { border-color: var(--danger) !important; color: var(--danger) !important; }
+.letter-open footer .is-danger, .book-do .is-danger { border-color: var(--danger) !important; color: var(--danger) !important; }
 
 /* ---------- the guest book ---------- */
 .book { display: grid; gap: 20px; }
@@ -82,6 +82,7 @@ div.letter-answer { padding: 20px 24px; border-radius: 10px; background: var(--s
 .book h2 { margin: 4px 0 0; font-size: 1.15rem; line-height: 1.3; } .book li p { margin: 0; color: var(--muted); font-size: 0.95rem; }
 .book li .book-reported { color: var(--danger); font-weight: 600; }
 .book li .book-note { padding: 12px; border-radius: 2px; background: #fff3a8; color: #3d3508; }
+.book-do > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .book-do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; }
 
 /* ---------- history ---------- */

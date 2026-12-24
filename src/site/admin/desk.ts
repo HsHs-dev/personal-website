@@ -43,19 +43,22 @@ export function ago(at: number, now = Date.now()) {
   if (minutes > -60) return relative.format(minutes, 'minute');
   if (minutes > -60 * 24) return relative.format(Math.round(minutes / 60), 'hour');
   if (minutes > -60 * 24 * 7) return relative.format(Math.round(minutes / 1440), 'day');
-  return new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return day(at);
 }
+export const day = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 export const exactly = (at: number) => new Date(at).toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' });
 
 /** One line of the history, in words. */
 export function told({ actor, action, name, detail }: LogEntry) {
+  // (A page that has been erased has no name any more, and what was written on it is not repeated.)
   const page = name ? `${name}’s page` : 'a page', who = actor === 'reports' ? 'The book' : 'You';
   switch (action) {
     case 'hide': return actor === 'reports' ? `${page} was hidden by itself: three people reported it` : `${who} hid ${page}`;
     case 'show': return `${who} put ${page} back in the book`;
     case 'delete': return `${who} deleted ${page}`;
     case 'restore': return `${who} restored ${page}`;
-    case 'reply': return detail?.trim() ? `${who} left a note on ${page}: “${detail.trim()}”` : `${who} took the note off ${page}`;
+    case 'erase': return `${who} erased a page for good`;
+    case 'reply': return !name && !detail ? `${who} changed the note on ${page}` : detail?.trim() ? `${who} left a note on ${page}: “${detail.trim()}”` : `${who} took the note off ${page}`;
     case 'letter:answer': return `${who} answered ${detail ?? 'somebody'}’s letter`;
     case 'letter:delete': return `${who} deleted ${detail ?? 'somebody'}’s letter`;
     default: return `${who}: ${action} ${page}`;

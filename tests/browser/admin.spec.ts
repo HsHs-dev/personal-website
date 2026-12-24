@@ -23,6 +23,9 @@ async function open(page: Page, { canSend = false, signedIn = true, hash = '', r
       if (letter && body.action === 'answer') { letter.answered = now; letter.answer = body.text as string; }
       if (letter && body.action === 'delete') letters.splice(letters.indexOf(letter), 1);
       if (guest && body.action === 'hide') guest.hidden = true;
+      if (guest && body.action === 'delete') guest.deleted = now;
+      if (guest && body.action === 'restore') guest.deleted = null;
+      if (guest && body.action === 'erase') pages.splice(pages.indexOf(guest), 1);
       if (guest && body.action === 'show') { guest.hidden = false; guest.reports = 0; }
       return r.fulfill({ json: { ok: true } });
     }
@@ -171,4 +174,23 @@ test('a guest book longer than one reading is read further', async ({ page }) =>
   await page.getByRole('button', { name: 'Hide', exact: true }).last().click();
   await expect(page.locator('.book li')).toHaveCount(230);
   await expect(page.getByRole('button', { name: /^In the book/ })).toHaveText('In the book 230');
+});
+
+test('a deleted page waits in the bin, can be restored, and is erased only after being asked twice', async ({ page }) => {
+  const told = await open(page, { hash: '#guestbook', others: 1 });
+  const card = page.locator('.book li', { hasText: 'Sam' });
+  await card.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: /^Deleted/ }).click();
+  await expect(card).toContainText('Erased for good after');
+  await card.getByRole('button', { name: 'Erase now' }).click();
+  await expect(card.getByRole('button', { name: 'Yes, erase it' })).toBeFocused();
+  expect((await new AxeBuilder({ page }).include('.desk').analyze()).violations.map((v) => v.id)).toEqual([]);
+  await card.getByRole('button', { name: 'Keep it' }).click();
+  expect(told.some((t) => t.body.action === 'erase')).toBe(false);
+  await expect(card.getByRole('button', { name: 'Restore' })).toBeVisible();
+  await card.getByRole('button', { name: 'Erase now' }).click();
+  await card.getByRole('button', { name: 'Yes, erase it' }).click();
+  await expect(page.getByRole('status')).toContainText('Sam’s page is erased');
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole('status').getByRole('button', { name: 'Undo' })).toHaveCount(0);
 });

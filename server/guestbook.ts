@@ -11,11 +11,12 @@
  *   - The admin routes only answer to Hassan's password (a signed, script-proof cookie once given; five
  *     wrong guesses and it stops listening), and every admin or automatic action is written to a log
  *     that can undo it.
+ *   - A page he deletes can be restored for 30 days. Then, or as soon as he says so, everything of it is erased.
  * Guests are told apart by a salted hash of their address, never the address itself.
  */
 import { actOnMessage, listMessages } from './contact';
 import { fail, fromHere, guest, HOUR, human, id, json, sitekey, type Env } from './visitor';
-import { cleanName, imagesOf, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_THUMB_BYTES, MAX_DOC_BYTES, validate, type Doc } from '../src/guestbook/doc';
+import { BIN_DAYS, cleanName, imagesOf, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_THUMB_BYTES, MAX_DOC_BYTES, validate, type Doc } from '../src/guestbook/doc';
 
 const STAMPS = ['heart', 'star', 'plus'] as const;
 
@@ -33,7 +34,21 @@ const schema = [
   `CREATE TABLE IF NOT EXISTS modlog (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, page TEXT NOT NULL, detail TEXT)`,
 ];
 let ready: Promise<unknown> | null = null;
-const ensure = (db: D1Database) => (ready ??= db.batch(schema.map((s) => db.prepare(s))).catch((e) => { ready = null; throw e; }));
+const ensure = (db: D1Database) => (ready ??= db.batch(schema.map((s) => db.prepare(s))).then(() => empty(db)).catch((e) => { ready = null; throw e; }));
+
+/** How long a deleted page can still be restored. */
+const BIN = BIN_DAYS * 24 * HOUR;
+/** What it takes to leave nothing of the pages that `which` picks: their pictures, stamps and reports, what the log quotes, and they themselves. */
+const erase = (db: D1Database, which: string, value: string | number) => [
+  ...['images', 'stamps', 'reports'].map((table) => `DELETE FROM ${table} WHERE page IN (SELECT id FROM pages WHERE ${which})`),
+  `UPDATE modlog SET detail = NULL WHERE page IN (SELECT id FROM pages WHERE ${which})`,
+  `DELETE FROM pages WHERE ${which}`,
+].map((sql) => db.prepare(sql).bind(value));
+/**
+ * Erases what has been in the bin long enough. Nothing here runs by the clock, so it is done whenever a copy of
+ * this server starts (many times a day) and when the desk is opened. It never stands in the way of the book.
+ */
+const empty = (db: D1Database) => db.batch(erase(db, 'deleted < ?', Date.now() - BIN)).catch((error) => console.error('guestbook bin', error));
 
 /** What a file really is, by its first bytes (never by what the browser claims). */
 function sniff(bytes: Uint8Array): string | null {
@@ -282,6 +297,7 @@ async function report(pageId: string, request: Request, env: Env) {
 /** The newest pages, those that wait for a decision first; the desk asks for more (`limit`) to see older ones. */
 async function adminList(url: URL, env: Env) {
   const db = env.GUESTBOOK;
+  await empty(db);
   const { results } = await db.prepare(`SELECT ${fields} FROM pages ORDER BY (deleted IS NULL AND (reports > 0 OR hidden = 1)) DESC, number DESC LIMIT ?`).bind(Math.min(whole(url, 'limit', 200), 5000)).all<Row>();
   const total = await db.prepare('SELECT COUNT(*) AS n FROM pages').first<{ n: number }>();
   const stamps = await stampsFor(db, results.map((r) => r.id));
@@ -293,6 +309,14 @@ async function adminAct(pageId: string, request: Request, env: Env, actor: strin
   const db = env.GUESTBOOK;
   const now = Date.now();
   const action = body?.action;
+  if (action === 'erase') {
+    // Only what is in the bin: a page is never lost at the first press. The log says so before the page is gone.
+    const [written] = await db.batch([
+      db.prepare("INSERT INTO modlog (at, actor, action, page) SELECT ?, ?, 'erase', id FROM pages WHERE id = ? AND deleted IS NOT NULL").bind(now, actor, pageId),
+      ...erase(db, 'deleted IS NOT NULL AND id = ?', pageId),
+    ]);
+    return written.meta.changes ? json({ ok: true }) : fail(409, 'Only a deleted page can be erased');
+  }
   const statements: Record<string, D1PreparedStatement> = {
     hide: db.prepare('UPDATE pages SET hidden = 1 WHERE id = ?').bind(pageId),
     show: db.prepare('UPDATE pages SET hidden = 0, reports = 0 WHERE id = ?').bind(pageId),

@@ -39,6 +39,8 @@ export type Item = Stroke | Shape | Text | StickerItem | ImageItem;
 
 export type Doc = { v: typeof VERSION; paper: Paper; frame: boolean; items: Item[] };
 
+/** A page Hassan deletes can be restored for this many days; then it is erased. */
+export const BIN_DAYS = 30;
 export const MAX_ITEMS = 4000;
 export const MAX_POINTS = 150_000;
 export const MAX_DOC_BYTES = 1_500_000;

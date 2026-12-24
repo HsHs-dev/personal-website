@@ -26,6 +26,8 @@ test('the history is told in words', () => {
   assert.equal(say({ action: 'hide', actor: 'reports' }), 'Sam’s page was hidden by itself: three people reported it');
   assert.equal(say({ action: 'reply', detail: 'Thanks!' }), 'You left a note on Sam’s page: “Thanks!”');
   assert.equal(say({ action: 'letter:delete', name: null, detail: 'Omar' }), 'You deleted Omar’s letter');
+  assert.equal(say({ action: 'erase', name: null }), 'You erased a page for good');
+  assert.equal(say({ action: 'reply', name: null }), 'You changed the note on a page');
   assert.equal(ago(1000, 31_000), 'just now'); assert.equal(ago(0, 86_400_000), 'yesterday');
 });
 
