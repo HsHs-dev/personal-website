@@ -32,7 +32,7 @@ async function desk(page: Page, files = shelves()) {
     }
     if (path === 'rooms/library') return route.fulfill({ json: { files: Object.fromEntries(Object.entries(server.files).map(([file, text]) => [file, git(text)])) } });
     if (path === 'rooms/library/file') return route.fulfill({ json: { text: server.files[url.searchParams.get('name')!] } });
-    if (path === 'rooms/library/find') { server.asked.push(url.searchParams.get('q')!); return route.fulfill({ json: { books: server.found, asleep: false } }); }
+    if (path === 'rooms/library/find') { server.asked.push(url.searchParams.get('q')!); return route.fulfill({ json: { books: server.found, silent: server.found.length ? [] : ['Google Books'], asleep: false } }); }
     if (path === 'rooms/library/cover') { const which = url.searchParams.get('url')!.at(-1); return which === 'a' || which === 'b' ? route.fulfill({ body: which === 'a' ? a : b, contentType: 'image/webp' }) : route.fulfill({ status: 502, json: { error: 'That picture didn’t arrive' } }); }
     if (path === 'rooms/library/versions') return route.fulfill({ json: url.searchParams.get('at') ? { text: record('Alpha, once', 'want'), words: 'Older thoughts.\n', picture: null } : { versions: [{ id: 'a'.repeat(40), at: Date.now(), words: 'Library: changed Alpha' }, { id: 'b'.repeat(40), at: 1, words: 'First' }] } });
     return route.fulfill({ json: { messages: [], canSend: false, pages: [], total: 0, reports: [], log: [] } });
@@ -90,8 +90,11 @@ test('a book none of the catalogues knows is added by hand, with a picture of my
   const server = await desk(page);
   server.found = [];
   await page.getByRole('button', { name: 'Add a book' }).click();
+  await page.getByLabel('The book’s name or ISBN').fill('978-0-441-01359-7');
+  await expect(page.getByText('That ISBN has a slip in it')).toBeVisible();
   await page.getByLabel('The book’s name or ISBN').fill('978-0-441-01359-3');
-  await expect(page.getByText('No catalogue knows that one.')).toBeVisible();
+  await expect(page.getByText('No catalogue knows that number.')).toBeVisible();
+  await expect(page.getByText('(Google Books didn’t answer.)')).toBeVisible();
   await page.getByRole('button', { name: 'Add it by hand' }).click();
   await expect(page.getByLabel('ISBN')).toHaveValue('9780441013593');
   await expect(page.getByText('Not ready to publish')).toBeVisible();

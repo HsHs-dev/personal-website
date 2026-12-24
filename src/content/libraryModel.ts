@@ -94,6 +94,11 @@ export async function gitName(text: string) {
 // ---------- titles and names ----------
 /** The ISBN in some words, without its dashes, if there is one. */
 export const isbnOf = (words: string) => /(?<![\dX])(97[89]\d{10}|\d{9}[\dX])(?![\dX])/i.exec(words.replace(/(?<=\d)[-\s](?=[\dX])/gi, ''))?.[1].toUpperCase();
+/** Whether an ISBN's last digit fits the others, as it does unless one was mistyped. */
+export const isbnHolds = (isbn: string) => {
+  const digits = [...isbn].map((digit) => (digit === 'X' ? 10 : Number(digit)));
+  return isbn.length === 13 ? digits.reduce((sum, digit, i) => sum + digit * (i % 2 ? 3 : 1), 0) % 10 === 0 : digits.reduce((sum, digit, i) => sum + digit * (10 - i), 0) % 11 === 0;
+};
 /** A title or name, folded for comparing: no accents or tashkeel, the alef, yaa and taa marbuta forms
  *  made one, lower case, punctuation as spaces. */
 export function fold(text = '') {

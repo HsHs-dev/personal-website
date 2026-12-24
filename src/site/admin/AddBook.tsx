@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Book } from '../../content/house';
-import { isbnOf, sameBook, type Shelf } from '../../content/libraryModel';
+import { isbnHolds, isbnOf, sameBook, type Shelf } from '../../content/libraryModel';
 import { coverAt } from './covers';
 import { ask } from './desk';
 
@@ -13,7 +13,7 @@ export function AddBook({ books, shelves, shelf, groups, add, show, onSignedOut,
   const [words, setWords] = useState('');
   const [to, setTo] = useState(shelf);
   const [group, setGroup] = useState('General');
-  const [answer, setAnswer] = useState<{ words: string; books: Found[]; asleep: boolean } | null>(null);
+  const [answer, setAnswer] = useState<{ words: string; books: Found[]; silent: string[]; asleep: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const asked = words.trim(), waiting = asked.length > 1 && answer?.words !== asked && !error;
   useEffect(() => { dialog.current?.showModal(); }, []);
@@ -22,10 +22,12 @@ export function AddBook({ books, shelves, shelf, groups, add, show, onSignedOut,
     if (asked.length < 2) return;
     let here = true;
     const rest = window.setTimeout(() => {
-      ask<{ books: Found[]; asleep: boolean }>('rooms/library/find?q=' + encodeURIComponent(asked)).then((found) => { if (here) setAnswer({ words: asked, ...found }); }, (e: Error & { status?: number }) => { if (!here) return; if (e.status === 401) onSignedOut(); else setError(e.message); });
+      ask<{ books: Found[]; silent: string[]; asleep: boolean }>('rooms/library/find?q=' + encodeURIComponent(asked)).then((found) => { if (here) setAnswer({ words: asked, ...found }); }, (e: Error & { status?: number }) => { if (!here) return; if (e.status === 401) onSignedOut(); else setError(e.message); });
     }, 500);
     return () => { here = false; clearTimeout(rest); };
   }, [asked, onSignedOut]);
+  const isbn = isbnOf(asked), silent = answer?.silent.join(' and ');
+  const none = (isbn && !isbnHolds(isbn) ? 'That ISBN has a slip in it: its last digit doesn’t fit the others.' : isbn ? 'No catalogue knows that number. E-books often have one of their own: try the book’s name.' : 'No catalogue knows that one. Try fewer words, or add it by hand.') + (silent ? ` (${silent} didn’t answer.)` : '');
   const found = asked.length > 1 ? answer?.books ?? [] : [];
   return (
     <dialog ref={dialog} className="draw" aria-label="Add a book" onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
@@ -37,7 +39,7 @@ export function AddBook({ books, shelves, shelf, groups, add, show, onSignedOut,
           <label className="room-label">Category<select value={group} onChange={(event) => setGroup(event.target.value)}>{[...new Set(['General', ...groups])].map((name) => <option key={name}>{name}</option>)}</select></label>
         </div>
         <p className="desk-hint" role="status">
-          {error ?? (asked.length < 2 ? 'In English or Arabic. The author’s name beside it helps with a common title.' : waiting ? 'Asking the catalogues…' : answer?.asleep ? 'None of the catalogues is answering right now. Add it by hand, and look for its cover later.' : found.length ? 'Which one is it?' : 'No catalogue knows that one. Try fewer words, or add it by hand.')}
+          {error ?? (asked.length < 2 ? 'In English or Arabic. The author’s name beside it helps with a common title.' : waiting ? 'Asking the catalogues…' : answer?.asleep ? 'None of the catalogues is answering right now. Add it by hand, and look for its cover later.' : found.length ? 'Which one is it?' : none)}
         </p>
         {found.length > 0 && (
           <ol className="books-found" data-waiting={waiting || undefined}>

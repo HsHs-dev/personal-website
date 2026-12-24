@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { build } from 'esbuild';
-import { addressFor, bookFaults, gitName, isbnOf, onShelf, roomFaults, spineColour, whatChanges, written } from '../src/content/libraryModel.ts';
+import { addressFor, bookFaults, gitName, isbnHolds, isbnOf, onShelf, roomFaults, spineColour, whatChanges, written } from '../src/content/libraryModel.ts';
 import { fakeD1 } from './fixtures/d1.mjs';
 import { fakeGitHub } from './fixtures/github.mjs';
 // The Library's files (src/content/libraryModel.ts), and changing them from the back office (server/library.ts, server/catalogue.ts).
@@ -44,6 +44,7 @@ test('an ISBN is found in what was typed; a new book gets an address of its own'
   assert.deepEqual(at('كتاب تجريبي', 'مؤلف'), { slug: 'ktab-tjryby' });
   assert.deepEqual(at('吾輩は猫である', '夏目漱石', '9784101010014'), { slug: 'isbn-9784101010014' });
   assert.deepEqual(at('Browse', 'Ada Writer'), { slug: 'browse-writer' });
+  for (const [isbn, holds] of [['9781492043447', true], ['9781492043448', false], ['080442957X', true], ['0804429570', false]]) assert.equal(isbnHolds(isbn), holds, isbn);
   assert.equal(spineColour(1, 1, 1), '#9e9e9e');
   const did = (file, isNew, text) => ({ file, isNew, text });
   assert.equal(whatChanges([did('books/a.json', true, '{"title":"A"}'), did('books/a.md', true, 'x'), did('books/b.md', false, 'x'), did('books/c.json', false, null), did('library.json', false, '{}')]), 'added A; took out c; changed b; arranged the shelves');
@@ -148,7 +149,19 @@ test('the catalogues are asked together: the same book from two of them is one; 
   await call('/find?q=' + encodeURIComponent('978-0-441-01359-3'));
   assert.ok(asked.some((url) => url.includes('isbn=9780441013593')) && asked.some((url) => decodeURIComponent(url).includes('isbn:9780441013593')));
   answers['www.goodreads.com'] = answers['openlibrary.org'] = undefined;
-  assert.deepEqual((await call('/find?q=dune')).body, { books: [], asleep: true });
+  assert.deepEqual((await call('/find?q=dune')).body, { books: [], silent: ['Goodreads', 'Open Library', 'Google Books'], asleep: true });
+});
+
+test('the ISBN of an e-book leads to the printed book, and to what the others know of it', async (t) => {
+  const printed = '9781492043454', page = '<head><script type="application/ld+json">' + JSON.stringify({ '@type': 'Book', name: 'Fundamentals of Software Architecture', isbn: printed, numberOfPages: 432, datePublished: '2020-01-29', author: [{ name: 'Mark Richards' }, { name: 'Neal Ford' }] }) + '</script></head>';
+  const web = async (url) => {
+    if (url.host === 'www.oreilly.com') return url.pathname.endsWith('/9781492043447/') ? new Response(page, { headers: { 'content-type': 'text/html' } }) : new Response('', { status: 404 });
+    if (url.host === 'www.goodreads.com') return Response.json(url.searchParams.get('q') === printed ? [{ bookTitleBare: 'Fundamentals of Software Architecture: An Engineering Approach', author: { name: 'Mark Richards' }, numPages: 422, imageUrl: 'https://i.gr-assets.com/books/44._SX50_.jpg' }] : []);
+    return url.host === 'openlibrary.org' ? Response.json({ docs: [] }) : new Response('busy', { status: 429 });
+  };
+  const { call } = await desk(t, { web });
+  assert.deepEqual((await call('/find?q=9781492043447')).body, { books: [{ title: 'Fundamentals of Software Architecture', author: 'Mark Richards, Neal Ford', pages: 432, year: 2020, isbn: '9781492043447', covers: ['https://www.oreilly.com/library/cover/9781492043447/1000w/', 'https://i.gr-assets.com/books/44.jpg'] }], silent: ['Google Books'], asleep: false });
+  assert.deepEqual((await call('/find?q=9780441013593')).body, { books: [], silent: ['Google Books'], asleep: false });
 });
 
 test('a picture comes through the desk only if it is one, and can do nothing there', async (t) => {
