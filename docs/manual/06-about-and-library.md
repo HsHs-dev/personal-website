@@ -65,6 +65,16 @@ Three ideas in it are worth keeping:
 2. **Nothing it makes is kept.** The drawings are made at each build and never committed, so they cannot be out of date. Compare the CV, whose `cv.json` *is* in git and has to be remembered.
 3. **The layout computes what it used to be told.** Where a stop stands follows from its number and how many there are. A list that must always be as long as another list is a mistake waiting for its day.
 
+### A sheet larger than the screen
+
+The path used to run down the middle of the screen. Now the sheet is about one and a half screens wide (two on a phone), and `plan` lets the path wander over it. Three problems came with that, each with a small answer:
+
+1. **Nothing may lie over anything else**, whatever you write and on any screen. `plan` tries: it draws the next line and puts the next story at the nearest place, looks whether ink or writing touches other writing, and if so moves 24 pixels down and looks again. Simple, and always right, because the page can grow downwards for ever.
+2. **Two things want to move the sheet**: the walk, and your hand. If both wrote to the same number, they would fight. So there are two elements, one inside the other: the walk moves `.journey-map`, the hand moves `.journey-sheet` around it. Neither knows of the other, and "back to the walk" is only: hand, go to zero.
+3. **A finger can mean two things.** The sheet follows it from the first moment, and what was meant is decided at the end: quick and short was a flick, and walks on; anything else has moved the sheet. Deciding late costs nothing, because following the finger was right in both cases.
+
+With reduced motion there is no sheet: the calm page of before, no wider than the screen.
+
 ## Pieces
 
 ### `src/site/about/AboutJourney.tsx`
@@ -120,7 +130,7 @@ Commit. That is all: on GitHub, from a phone, too. Or do it without the file, in
 Edit it, or delete it from its `##` to the next. Nothing else knows how many there are.
 
 ### Change the look of all of them
-The outlines take turns: `SHAPES` and `shapeAt` in `aboutModel.ts`, drawn in `ink.ts`. A new one is a name in `SHAPES`, its strokes in `shapeStrokes`, and where the walker stands on it (`shapeTop`, `shapeBottom`); TypeScript asks for all of them, and the form offers it by itself. The highlighters: `SUNRISE`. The ink of the keepsakes: `inks` in `scripts/about.ts`. The width of the walk: `across` in `plan`.
+The outlines take turns: `SHAPES` and `shapeAt` in `aboutModel.ts`, drawn in `ink.ts`. A new one is a name in `SHAPES`, its strokes in `shapeStrokes`, and where the walker stands on it (`shapeTop`, `shapeBottom`); TypeScript asks for all of them, and the form offers it by itself. The highlighters: `SUNRISE`. The ink of the keepsakes: `inks` in `scripts/about.ts`. Where the walk wanders: `WANDER`, one number for each stop from the left of the sheet (0) to its right (1). How it gets there: `way` in `plan`, a swing, waves or a loop.
 
 ### Give a keepsake a new way to be written
 One more case in `keepsakesIn` and in `writeDraft`, both in `aboutModel.ts`, one test in `tests/about.test.mjs`, one row in the content guide.

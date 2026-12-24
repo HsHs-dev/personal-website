@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { readDraft, shapeAt } from '../../src/content/aboutModel';
 
@@ -111,6 +111,81 @@ test('a long life fits too: twenty stops, each with its place on the path and it
       await expect(page.locator('.journey-stop').nth(i)).toBeInViewport({ ratio: 0.9, timeout: 10_000 });
       await expect(tabs.nth(i)).toBeInViewport({ ratio: 0.8 });
     }
+    await context.close();
+  }
+});
+
+const where = (page: Page) => page.locator('.journey-map').evaluate((map) => { const { left, top } = map.getBoundingClientRect(); return { x: Math.round(left), y: Math.round(top) }; });
+
+test('the sheet is taken in the hand and pulled anywhere, stops at its edges, and goes back to the walk', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/about');
+  await expect(page.locator('.journey[data-ready]')).toBeAttached();
+  const start = await where(page), stops = page.locator('.journey-stop');
+  const pull = async (dx: number, dy: number) => { await page.mouse.move(700, 560); await page.mouse.down(); await page.mouse.move(700 + dx / 2, 560 + dy / 2, { steps: 4 }); await page.mouse.move(700 + dx, 560 + dy, { steps: 4 }); await page.waitForTimeout(150); };
+  await pull(-300, -200);
+  // It is under the hand, to the pixel.
+  expect(await where(page)).toEqual({ x: start.x - 300, y: start.y - 200 });
+  await page.mouse.up();
+  await expect(page.getByRole('button', { name: 'Back to the walk' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to the walk' }).click();
+  await expect.poll(() => where(page)).toEqual(start);
+  await expect(page.getByRole('button', { name: 'Back to the walk' })).toHaveCount(0);
+  // Past the edge it only stretches, and comes back.
+  await pull(400, 0);
+  const past = (await where(page)).x;
+  expect(past).toBeGreaterThan(start.x);
+  expect(past).toBeLessThan(start.x + 130);
+  await page.mouse.up();
+  await expect.poll(async () => (await where(page)).x).toBe(start.x);
+  // The walk goes on from wherever one was looking.
+  await pull(-500, -300);
+  await page.mouse.up();
+  await page.keyboard.press('ArrowDown');
+  await expect(stops.first()).toBeInViewport({ ratio: 0.9, timeout: 10_000 });
+  await expect(page.locator('.journey:not([data-moving])')).toBeAttached({ timeout: 10_000 });
+  await expect(page.locator('.journey-tabs [aria-current="step"]')).toHaveAccessibleName(names[0]);
+  // A story is still text, to be selected.
+  const words = (await stops.first().locator('.md p').first().boundingBox())!;
+  await page.mouse.move(words.x + 10, words.y + 14); await page.mouse.down(); await page.mouse.move(words.x + 160, words.y + 14, { steps: 4 }); await page.mouse.up();
+  expect(await page.evaluate(() => getSelection()!.toString().trim().length)).toBeGreaterThan(0);
+  // Where the path goes stands there in pencil: a tap on a year walks to it.
+  await pull(-600, -60);
+  await page.mouse.up();
+  await page.waitForTimeout(1200);
+  const year = (await page.locator('.journey-pencil-year').first().boundingBox())!;
+  await page.mouse.click(year.x + 20, year.y + year.height / 2);
+  await expect(page.locator('.journey-tabs [aria-current="step"]')).toHaveAccessibleName(names[1]);
+  await expect(stops.nth(1)).toBeInViewport({ ratio: 0.9, timeout: 10_000 });
+});
+
+test('on a phone a slow finger moves the sheet and a flick walks on; no story lies over another, or under the path', async ({ browser }) => {
+  test.skip(browser.browserType().name() === 'webkit', 'WebKit on Linux cannot construct Touch events');
+  for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 640 }, { width: 820, height: 1180 }, { width: 1440, height: 900 }, { width: 2560, height: 1300 }]) {
+    const context = await browser.newContext({ viewport, hasTouch: true });
+    const page = await context.newPage();
+    await page.goto('/about');
+    await expect(page.locator('.journey[data-ready]')).toBeAttached();
+    await page.evaluate(() => document.fonts.ready);
+    const start = await where(page);
+    const touch = (type: string, x: number, y: number) => page.evaluate(([kind, cx, cy]) => { const at = [new Touch({ identifier: 1, target: document.querySelector('.journey-map')!, clientX: Number(cx), clientY: Number(cy) })]; document.querySelector('.journey-map')!.dispatchEvent(new TouchEvent(String(kind), { touches: kind === 'touchend' ? [] : at, changedTouches: at, bubbles: true, cancelable: true })); }, [type, x, y]);
+    await touch('touchstart', 250, 500);
+    await touch('touchmove', 200, 440);
+    await page.waitForTimeout(400);
+    await touch('touchmove', 150, 400);
+    expect(await where(page)).toEqual({ x: start.x - 100, y: start.y - 100 });
+    await page.waitForTimeout(150);
+    await touch('touchend', 150, 400);
+    await expect(page.locator('.journey-tabs [aria-current="step"]')).toHaveCount(0);
+    // Every story clear of the others and of the ink.
+    const trouble = await page.evaluate(() => {
+      const map = document.querySelector('.journey-map')!.getBoundingClientRect(), found: string[] = [];
+      const boxes = [...document.querySelectorAll('.journey-stop')].map((stop) => stop.getBoundingClientRect()).map((b) => ({ left: b.left - map.left, right: b.right - map.left, top: b.top - map.top, bottom: b.bottom - map.top }));
+      boxes.forEach((a, i) => { if (a.left < 0 || a.right > map.width) found.push(`${i} is off the sheet`); boxes.slice(i + 1).forEach((b, k) => { if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) found.push(`${i} over ${i + 1 + k}`); }); });
+      document.querySelectorAll<SVGPathElement>('.journey-trail').forEach((path, i) => { const long = path.getTotalLength(); for (let at = 0; at < long; at += 6) { const p = path.getPointAtLength(at), k = boxes.findIndex((b) => p.x > b.left && p.x < b.right && p.y > b.top && p.y < b.bottom); if (k >= 0) { found.push(`path ${i} through ${k}`); break; } } });
+      return found;
+    });
+    expect(trouble, JSON.stringify(viewport)).toEqual([]);
     await context.close();
   }
 });

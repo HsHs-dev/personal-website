@@ -11,8 +11,8 @@ import about from '../../../content/about.md';
 import type { About, Keepsake, Stop } from '../../content/aboutModel';
 import { garden } from '../../content/house';
 import { Markdown } from '../Markdown';
-import { bottomOf, shapeStrokes, topOf, trail } from './ink';
-import type { P } from './ink';
+import { bottomOf, shapeStrokes, topOf, toPath, trail } from './ink';
+import type { P, Way } from './ink';
 import { pen, preloadPen } from '../sound';
 
 gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
@@ -22,8 +22,12 @@ type Entry = Stop;
 const SUNRISE = ['#ffcf6e', '#ff9f7a', '#f6a6c1', '#a9c8ff', '#9fe0b4'];
 const PHONE = 760;
 
+/** A hand that moves faster than this when it lets go (px/ms), and soon after it took hold, walks on instead. */
+const FLICK = 0.45;
+
 type Frame = { w: number; h: number };
 type Layout = {
+  frame: Frame;
   /** What was laid out: the next edition of the room may already be on its way. */
   entries: Entry[];
   w: number;
@@ -32,8 +36,8 @@ type Layout = {
   cards: { left: number; top: number }[];
   trails: string[];
   shapes: string[][];
-  /** Where the map sits (its y) when each step comes to rest; step 0 is the title. */
-  cameras: number[];
+  /** Where the sheet lies when each step comes to rest; step 0 is the title. */
+  cameras: P[];
 };
 
 /** Card width follows the frame, so heights can be measured before anything is placed. */
@@ -41,48 +45,65 @@ function cardWidth(frame: Frame) {
   return frame.w < PHONE ? frame.w - 100 : Math.min(380, Math.min(frame.w - 120, 1060) * 0.36);
 }
 
-function plan(entries: Entry[], frame: Frame, titleBottom: number, heights: number[]): Layout {
-  const phone = frame.w < PHONE;
-  // The paper spans the screen; the walk keeps to a column in its middle.
-  const column = phone ? frame.w : Math.min(frame.w - 120, 1060);
-  const inset = phone ? 0 : (frame.w - column) / 2;
-  const width = cardWidth(frame);
-  // Desktop: the path winds down the middle of the page, each story on the outer side of its
-  // checkpoint, so the ink never crosses the writing. Phone: the path wanders down the margin.
-  const end = entries.length - 1;
+/** Where the walk goes next across the sheet, from its left (0) to its right (1): far, near, back over the middle. */
+const WANDER = [0.5, 0.92, 0.34, 0.04, 0.66, 1, 0.42, 0.14, 0.8, 0.26];
+
+/**
+ * The sheet: larger than the screen, the path wandering over it from side to side, each story beside its
+ * checkpoint and clear of the ink. `calm` is the page for reduced motion, which is scrolled and not walked: no
+ * wider than the screen, the path straight down the middle of it (on a phone, down the margin).
+ */
+function plan(entries: Entry[], frame: Frame, titleBottom: number, heights: number[], calm: boolean): Layout {
+  const phone = frame.w < PHONE, end = entries.length - 1;
+  const width = cardWidth(frame), beside = phone ? 46 : 78, above = phone ? 30 : 34;
+  const w = calm ? frame.w : phone ? Math.round(frame.w * 2.1) : Math.max(2200, frame.w + 760);
+  const column = phone ? frame.w : Math.min(frame.w - 120, 1060), span = phone ? w - 88 : Math.min(1560, w - 640);
   const across = (i: number) => {
-    const side = i % 2 ? -1 : 1;
-    if (phone) return i === 0 || i === end ? 44 : 42.5 + side * 3.5;
-    return inset + (i === 0 ? 0.5 : 0.5 + side * (i === end ? 0.08 : 0.11)) * column;
+    if (calm && phone) return i === 0 || i === end ? 44 : 42.5 + (i % 2 ? -3.5 : 3.5);
+    if (calm) return frame.w / 2 + (i === 0 ? 0 : (i % 2 ? -1 : 1) * (i === end ? 0.08 : 0.11)) * column;
+    return i === 0 ? (phone ? 44 : frame.w / 2) : w / 2 + (WANDER[i % WANDER.length] - 0.5) * span;
   };
-  const points: P[] = [];
-  const cards: Layout['cards'] = [];
-  let y = titleBottom + (phone ? 110 : 120);
-  entries.forEach((_, i) => {
-    const x = across(i);
-    points.push({ x, y });
-    const left = phone ? 84 : x < frame.w / 2 - 1 ? x - 78 - width : x + 78;
-    const top = y - (phone ? 30 : 34);
-    cards.push({ left, top });
-    // Stories alternate sides, so the next one only has to clear the story two back on its side.
-    const clear = phone ? top + heights[i] + 96 : i > 0 ? cards[i - 1].top + heights[i - 1] + 84 : 0;
-    y = Math.max(y + (phone ? 150 : 210), clear, phone ? 0 : top + heights[i] * 0.55);
+  const points: P[] = [], cards: Layout['cards'] = [], lines: P[][] = [];
+  const boxes = () => cards.map(({ left, top }, k) => ({ left: left - 14, top: top - 14, right: left + width + 14, bottom: top + heights[k] + 14 }));
+  entries.forEach((entry, i) => {
+    const x = across(i), next = i < end ? across(i + 1) : x;
+    // The story stands on the side the path does not leave by, where there is room for it.
+    const rightFits = x + beside + width + (phone ? 8 : 100) <= w, leftFits = x - beside - width >= (phone ? 80 : 72);
+    const right = calm ? phone || x >= frame.w / 2 - 1 : rightFits && (!leftFits || next < x);
+    const place = (y: number) => ({ left: right ? x + beside : x - beside - width, top: y - above });
+    if (!i) { const y = titleBottom + (phone ? 110 : 120); points.push({ x, y }); cards.push(place(y)); return; }
+    const from = { x: points[i - 1].x, y: points[i - 1].y + bottomOf(entries[i - 1].shape) + 5 }, last = cards[i - 1];
+    // Beside a story it would otherwise cross, the path first drops straight down.
+    const over = !calm && (last.left > from.x) === (x > from.x) && Math.abs(x - from.x) > beside, drop = over ? last.top + heights[i - 1] + 18 : from.y;
+    const far = Math.abs(x - from.x), side = x > from.x ? -1 : 1;
+    // Now a swing, now waves, now once round itself: never the same twice in a row.
+    const way: Way = calm || far < (phone ? 200 : 380) ? { kind: 'swing', size: 0 } : i % 3 === 2 ? { kind: 'loop', size: (phone ? 27 : 50) * side } : i % 3 === 0 ? { kind: 'wave', size: phone ? 13 : 24 } : { kind: 'swing', size: 0 };
+    const lean = over ? (last.left > from.x ? -1 : 1) * (phone ? 14 : 30) : 0;
+    const others = boxes();
+    // As near as it can be with neither ink nor writing over other writing.
+    let y = calm ? Math.max(from.y + (phone ? 130 : 190), phone ? last.top + heights[i - 1] + 96 + above : i > 1 ? cards[i - 2].top + heights[i - 2] + 84 : 0) : Math.max(drop + (phone ? 130 : 170), from.y + (phone ? 150 : 210) + far * 0.12);
+    for (let tries = 0; ; tries++, y += 24) {
+      const line = trail(from, { x, y: y + topOf(entry.shape) - 6 }, (i - 1) * 2.1 + 1, drop, lean, way), card = place(y);
+      const clear = calm || tries > 120 || (others.every((box) => card.left > box.right || card.left + width < box.left || card.top - 24 > box.bottom || card.top + heights[i] < box.top)
+        && others.every((box) => line.every((p) => p.x < box.left || p.x > box.right || p.y < box.top || p.y > box.bottom))
+        && line.every((p) => p.x < card.left - 8 || p.x > card.left + width + 8 || p.y < card.top - 8)
+        && others.every((box) => x + 44 < box.left || x - 44 > box.right || y - 60 > box.bottom || y + 30 < box.top));
+      if (!clear) continue;
+      points.push({ x, y }); cards.push(card); lines.push(line);
+      return;
+    }
   });
-  const last = cards.length - 1;
-  const h = cards[last].top + heights[last] + frame.h * 0.55;
-  const trails = points.slice(1).map((to, i) => {
-    const from = points[i];
-    return trail({ x: from.x, y: from.y + bottomOf(entries[i].shape) + 5 }, { x: to.x, y: to.y + topOf(entries[i + 1].shape) - 6 }, i * 2.1 + 1);
-  });
+  const h = Math.max(...cards.map(({ top }, i) => top + heights[i])) + frame.h * (calm ? 0.55 : 0.4);
   const shapes = entries.map((entry, i) => shapeStrokes(entry.shape, points[i], i * 3.3));
-  const clamp = gsap.utils.clamp(-(h - frame.h), 0);
-  const cameras = [0, ...points.map((p, i) => {
+  const clampX = gsap.utils.clamp(-(w - frame.w), 0), clampY = gsap.utils.clamp(-(h - frame.h), 0);
+  const cameras = [{ x: 0, y: 0 }, ...points.map((p, i) => {
     const top = Math.min(p.y + topOf(entries[i].shape) - 80, cards[i].top - 12);
     const bottom = Math.max(p.y + 40, cards[i].top + heights[i] + 12);
+    const left = Math.min(p.x - 40, cards[i].left), right = Math.max(p.x + 40, cards[i].left + width);
     // Centre the stop; if it is taller than the screen, show its top.
-    return clamp(bottom - top > frame.h - 40 ? 24 - top : frame.h / 2 - (top + bottom) / 2 + 10);
+    return { x: clampX((frame.w - left - right) / 2), y: clampY(bottom - top > frame.h - 40 ? 24 - top : frame.h / 2 - (top + bottom) / 2 + 10) };
   })];
-  return { entries, w: frame.w, h, points, cards, trails, shapes, cameras };
+  return { entries, frame, w, h, points, cards, trails: lines.map(toPath), shapes, cameras };
 }
 
 function KeepsakeArt({ keepsake, index }: { keepsake: Keepsake; index: number }) {
@@ -94,7 +115,7 @@ function KeepsakeArt({ keepsake, index }: { keepsake: Keepsake; index: number })
         {keepsake.crossed && <svg viewBox="0 0 100 30" aria-hidden="true"><path d="M4 18 C 26 10, 52 22, 96 12" /></svg>}
       </span>
     );
-  return <img className="journey-keepsake" src={keepsake.art} alt={keepsake.label} width="72" height="72" style={{ '--tilt': `${tilt}deg` } as CSSProperties} />;
+  return <img className="journey-keepsake" src={keepsake.art} alt={keepsake.label} draggable={false} width="72" height="72" style={{ '--tilt': `${tilt}deg` } as CSSProperties} />;
 }
 
 /**
@@ -108,6 +129,7 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
   const entries = edition.stops;
   const room = useRef<HTMLElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
   const map = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLElement>(null);
   const walker = useRef<HTMLDivElement>(null);
@@ -117,7 +139,18 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
   const [still, setStill] = useState(false);
   const [step, setStep] = useState(0);
   const current = useRef(0);
-  const control = useRef<{ step(dir: 1 | -1): void; jump(i: number): void } | null>(null);
+  const [roaming, setRoaming] = useState(false);
+  const control = useRef<{
+    step(dir: 1 | -1): void; jump(i: number): void;
+    /** The sheet taken in hand, moved with it, and let go with the speed it had (px/ms). */
+    hold(): void; pull(dx: number, dy: number, at: P): void; release(vx: number, vy: number): void;
+    /** Where the hand is while one looks around: by night the light is in it. */
+    light(at: P): void;
+    /** A tap on the sheet: the checkpoint there, or the one whose story will stand there, is walked to. */
+    tap(at: P): void;
+    /** Back to where the walk is. */
+    home(): void;
+  } | null>(null);
 
   useLayoutEffect(() => {
     const el = viewport.current!;
@@ -143,14 +176,14 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
     const lay = () => {
       if (gone || !map.current || !title.current) return;
       const heights = [...map.current.querySelectorAll<HTMLElement>('.journey-stop')].map((card) => card.offsetHeight);
-      setLayout(plan(entries, frame, title.current.offsetTop + title.current.offsetHeight, heights));
+      setLayout(plan(entries, frame, title.current.offsetTop + title.current.offsetHeight, heights, still));
     };
     lay();
     document.fonts?.ready.then(lay);
     return () => {
       gone = true;
     };
-  }, [frame, entries]);
+  }, [frame, entries, still]);
 
   // The walk itself: one paused timeline, a label at every rest.
   useLayoutEffect(() => {
@@ -170,12 +203,12 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
 
       gsap.set(head, { xPercent: -50, yPercent: -100, transformOrigin: '50% 100%' });
       if (still) {
-        gsap.set(map.current, { y: 0 });
+        gsap.set(map.current, { x: 0, y: 0 });
         gsap.set(head, { ...stand(last), scale: scale(last) });
         return;
       }
 
-      gsap.set(map.current, { y: layout.cameras[0] });
+      gsap.set(map.current, layout.cameras[0]);
       gsap.set([...trails.filter((t) => !t.classList.contains('journey-trail--ahead')), ...q('.journey-trail-mask')], { drawSVG: '0%' });
       for (let i = 1; i <= last; i++) gsap.set(shapeOf(i), { drawSVG: '0%' });
       gsap.set(cards, { autoAlpha: 0 });
@@ -199,6 +232,8 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
       const lantern = () => {
         const box = room.current?.getBoundingClientRect();
         if (!box || !tl) return;
+        // Looking around, the light is in the hand that moves the sheet.
+        if (hand) { room.current!.style.setProperty('--lx', `${hand.x - box.left}px`); room.current!.style.setProperty('--ly', `${hand.y - box.top}px`); return; }
         // Where the light rests at step k: the mascot, and the story written at that step.
         const restAt = (k: number) => (k > 0 ? cards[Math.min(k, cards.length) - 1].getBoundingClientRect() : head.getBoundingClientRect());
         // Between two rests it slides from one story to the next with the walk, never jumping.
@@ -220,6 +255,7 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
         style.setProperty('--lry', `${Math.max(220, (bottom - top) / 2 + 150)}px`);
       };
       let tl: gsap.core.Timeline | null = null;
+      let hand: P | null = null;
       let rests: number[] = [];
 
       tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
@@ -228,7 +264,7 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
       const marks: { t: number; kind: 'line' | 'stroke'; length: number }[] = [];
       tl.addLabel('s0');
       tl.to(q('.journey-hint'), { autoAlpha: 0, duration: 0.3 }, 0)
-        .to(map.current, { y: layout.cameras[1], duration: 0.8, ease: 'power2.inOut' }, 0);
+        .to(map.current, { ...layout.cameras[1], duration: 0.8, ease: 'power2.inOut' }, 0);
       reveal(tl, 0, 0.45);
       marks.push({ t: 0.45, kind: 'stroke', length: 0.38 });
       tl.addLabel('s1', '+=0.05');
@@ -236,7 +272,7 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
       for (let i = 1; i <= last; i++) {
         const path = trails[i - 1] as unknown as SVGPathElement;
         const length = path.getTotalLength();
-        const walk = gsap.utils.clamp(0.75, 1.25, length / 700);
+        const walk = gsap.utils.clamp(0.75, 1.9, length / 640);
         const from = stand(i - 1);
         const start = layout.points[i - 1];
         const off = { x: start.x, y: start.y + bottomOf(entries[i - 1].shape) + 5 };
@@ -251,7 +287,7 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
           .to(head, { scale: scale(i), duration: walk, ease: 'power1.inOut' }, '<')
           .to(head.firstElementChild, { y: -7, duration: walk / Math.max(2, Math.round(walk * 6)), ease: 'sine.inOut', yoyo: true, repeat: Math.max(2, Math.round(walk * 6)) * 2 - 1 }, '<')
           .to(path.classList.contains('journey-trail--ahead') ? q(`.journey-trail-mask[data-index="${i - 1}"]`) : path, { drawSVG: '100%', duration: walk * 0.92, ease: 'power1.inOut' }, '<')
-          .to(map.current, { y: layout.cameras[i + 1], duration: walk + 0.3, ease: 'power2.inOut' }, begin + 0.05)
+          .to(map.current, { ...layout.cameras[i + 1], duration: walk + 0.3, ease: 'power2.inOut' }, begin + 0.05)
           .to(shapeOf(i), { drawSVG: '100%', duration: 0.22, stagger: 0.1, ease: 'power1.inOut' }, '>-0.3');
         marks.push({ t: begin + 0.26, kind: 'line', length: walk }, { t: (tl.recent() as gsap.core.Tween).startTime(), kind: 'stroke', length: 0.4 });
         tl
@@ -265,6 +301,19 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
       rests = Array.from({ length: entries.length + 1 }, (_, i) => tl!.labels['s' + i]);
       let tween: gsap.core.Tween | null = null;
       let tweenDir = 0;
+      // Moving the sheet by hand is on top of the walk's own camera, so the walk never has to know of it.
+      const off = { x: 0, y: 0 }, least = { x: layout.frame.w - layout.w, y: layout.frame.h - layout.h };
+      const camera = (axis: 'x' | 'y') => Number(gsap.getProperty(map.current, axis));
+      const inside = (axis: 'x' | 'y', value: number) => gsap.utils.clamp(least[axis] - camera(axis), -camera(axis), value);
+      // Past the edge of the paper it follows less and less.
+      const stretch = (axis: 'x' | 'y') => { const edge = inside(axis, off[axis]), past = off[axis] - edge; return edge + Math.sign(past) * (1 - 1 / (Math.abs(past) / 260 + 1)) * 120; };
+      const lay = () => { gsap.set(sheet.current, { x: stretch('x'), y: stretch('y') }); lantern(); };
+      const back = (gently: boolean) => {
+        gsap.killTweensOf(off);
+        hand = null;
+        setRoaming(false);
+        if (gently && (off.x || off.y)) gsap.to(off, { x: 0, y: 0, duration: 0.7, ease: 'power2.inOut', onUpdate: lay }); else { off.x = off.y = 0; lay(); }
+      };
       const go = (i: number, from?: number) => {
         i = gsap.utils.clamp(0, rests.length - 1, i);
         tween?.kill();
@@ -272,6 +321,7 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
         delete room.current?.dataset.moving;
         if (from !== undefined) tl.seek(from, false);
         const dir = Math.sign(rests[i] - tl.time());
+        back(from === undefined);
         current.current = i;
         setStep(i);
         if (!dir) return;
@@ -312,6 +362,26 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
         jump(i) {
           go(i, Math.abs(i - current.current) > 1 ? rests[Math.max(0, i - 1)] : undefined);
         },
+        hold() {
+          gsap.killTweensOf(off);
+          off.x = stretch('x'); off.y = stretch('y');
+        },
+        pull(dx, dy, at) {
+          off.x += dx; off.y += dy; hand = at;
+          setRoaming(true);
+          lay();
+        },
+        release(vx, vy) {
+          // It glides on from the speed of the hand, and comes back if it was pulled past the edge.
+          gsap.to(off, { x: inside('x', off.x + vx * 260), y: inside('y', off.y + vy * 260), duration: 1.04, ease: 'power3.out', onUpdate: lay });
+        },
+        light(at) { if (hand) { hand = at; lantern(); } },
+        tap(at) {
+          const box = map.current!.getBoundingClientRect(), x = at.x - box.left, y = at.y - box.top;
+          const near = layout.points.findIndex((p, i) => Math.hypot(p.x - x, p.y - y) < 48 || (i >= current.current && x > layout.cards[i].left && x < layout.cards[i].left + 150 && Math.abs(y - layout.cards[i].top - 24) < 34));
+          if (near >= 0) control.current!.jump(near + 1);
+        },
+        home() { back(true); },
       };
       // A new layout (a resize, another edition) picks up where the walk was.
       current.current = Math.min(current.current, entries.length);
@@ -347,23 +417,67 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
       lastFire = now;
       control.current?.step(d > 0 ? 1 : -1);
     };
-    let touchY: number | null = null;
-    let touchX = 0;
+    // The sheet in the hand: a finger, or a mouse that holds it. It follows from the first moment, and what was
+    // meant is decided when it is let go: a flick of a finger walks on, anything slower has moved the sheet.
+    let held: { at: P; from: P; since: number; moved: boolean; trace: { x: number; y: number; t: number }[] } | null = null;
+    const not = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('a, button, .house-corner, .room-exit, .room-chain, .journey-tabs, dialog');
+    const take = (at: P) => { held = { at, from: at, since: performance.now(), moved: false, trace: [{ ...at, t: performance.now() }] }; };
+    const drag = (at: P) => {
+      if (!held) return;
+      if (!held.moved) {
+        if (Math.hypot(at.x - held.from.x, at.y - held.from.y) < 5) return;
+        held.moved = true;
+        control.current?.hold();
+      }
+      control.current?.pull(at.x - held.at.x, at.y - held.at.y, at);
+      held.at = at;
+      held.trace = [...held.trace.filter(({ t }) => performance.now() - t < 100), { ...at, t: performance.now() }];
+    };
+    const letGo = (finger: boolean) => {
+      const was = held;
+      held = null;
+      if (!was) return;
+      if (!was.moved) { control.current?.tap(was.at); return; }
+      const first = was.trace[0], now = performance.now(), time = Math.max(16, now - first.t);
+      const vx = (was.at.x - first.x) / time, vy = (was.at.y - first.y) / time, dx = was.from.x - was.at.x, dy = was.from.y - was.at.y;
+      const d = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+      if (finger && now - was.since < 350 && Math.abs(d) > 40 && Math.hypot(vx, vy) > FLICK) control.current?.step(d > 0 ? 1 : -1);
+      else control.current?.release(vx, vy);
+    };
     const touchStart = (event: TouchEvent) => {
-      touchY = event.touches.length > 1 || zoomed() || (event.target as Element).closest?.('.house-corner, .room-exit, .room-chain, .journey-tabs, dialog') ? null : event.touches[0].clientY;
-      touchX = event.touches[0].clientX;
+      held = null;
+      if (event.touches.length === 1 && !zoomed() && !not(event.target)) take({ x: event.touches[0].clientX, y: event.touches[0].clientY });
     };
     const touchMove = (event: TouchEvent) => {
-      if (touchY !== null) event.preventDefault();
+      if (!held || event.touches.length > 1) return;
+      event.preventDefault();
+      drag({ x: event.touches[0].clientX, y: event.touches[0].clientY });
     };
     const touchEnd = (event: TouchEvent) => {
-      if (touchY === null) return;
-      const dy = touchY - event.changedTouches[0].clientY;
-      const dx = touchX - event.changedTouches[0].clientX;
-      touchY = null;
-      const d = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
-      if (Math.abs(d) > 40) control.current?.step(d > 0 ? 1 : -1);
+      if (held && event.changedTouches[0]) drag({ x: event.changedTouches[0].clientX, y: event.changedTouches[0].clientY });
+      letGo(true);
     };
+    const touchCancel = () => { if (held?.moved) control.current?.release(0, 0); held = null; };
+    const el = viewport.current!;
+    const down = (event: PointerEvent) => {
+      // The stories can still be selected and copied: there the mouse is a text cursor.
+      if (event.pointerType === 'touch' || event.button || zoomed() || not(event.target) || (event.target as Element).closest('.journey-story .md')) return;
+      event.preventDefault();
+      getSelection()?.removeAllRanges();
+      el.setPointerCapture(event.pointerId);
+      el.dataset.held = '';
+      take({ x: event.clientX, y: event.clientY });
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      const at = { x: event.clientX, y: event.clientY };
+      if (held) drag(at); else control.current?.light(at);
+    };
+    const up = (event: PointerEvent) => { if (event.pointerType !== 'touch') { delete el.dataset.held; letGo(false); } };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
     const key = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       if (event.altKey || event.ctrlKey || event.metaKey || target.closest('input, textarea, select, [contenteditable], dialog')) return;
@@ -383,12 +497,18 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
     addEventListener('touchstart', touchStart, { passive: true });
     addEventListener('touchmove', touchMove, { passive: false });
     addEventListener('touchend', touchEnd);
+    addEventListener('touchcancel', touchCancel);
     addEventListener('keydown', key);
     return () => {
       removeEventListener('wheel', wheel);
       removeEventListener('touchstart', touchStart);
       removeEventListener('touchmove', touchMove);
       removeEventListener('touchend', touchEnd);
+      removeEventListener('touchcancel', touchCancel);
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
       removeEventListener('keydown', key);
     };
   }, [still]);
@@ -412,10 +532,11 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
 
   const width = frame ? cardWidth(frame) : undefined;
   return (
-    <section ref={room} className="journey" data-ready={layout ? '' : undefined} data-still={still ? '' : undefined} aria-labelledby="journey-title">
+    <section ref={room} className="journey" data-ready={layout ? '' : undefined} data-still={still ? '' : undefined} data-roaming={roaming || undefined} aria-labelledby="journey-title">
       <div ref={viewport} className="journey-viewport">
+        <div ref={sheet} className="journey-sheet">
         <div ref={map} className="journey-map" style={layout ? { width: layout.w, height: layout.h } : undefined}>
-          <header ref={title} className="journey-title">
+          <header ref={title} className="journey-title" style={frame ? { width: frame.w, '--frame': `${frame.w}px` } as CSSProperties : undefined}>
             <h1 id="journey-title" tabIndex={-1}>{edition.greeting}</h1>
             {edition.intro && <p>{edition.intro}</p>}
           </header>
@@ -428,6 +549,9 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
                   </mask>
                 ))}
               </defs>
+              {/* Sketched in pencil first; the walk goes over it in ink. */}
+              {!still && <path className="journey-pencil" d={[...layout.trails, ...layout.shapes.flat()].join('')} />}
+              {!still && entries.map((entry, i) => i >= step && layout.cards[i] && <text key={i} className="journey-pencil-year" x={layout.cards[i].left + 8} y={layout.cards[i].top + 38}>{entry.year ?? '?'}</text>)}
               {layout.trails.map((d, i) =>
                 i === layout.trails.length - 1 ? (
                   <g key={i} mask="url(#journey-ahead)">
@@ -479,9 +603,11 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
             <img src="/brand/mark-120.webp" alt="" width="60" height="60" />
           </div>
         </div>
+        </div>
       </div>
       <div className="journey-dark" aria-hidden="true" />
-      <p className="journey-hint" aria-hidden="true">Scroll, swipe or press ↓ to walk</p>
+      <p className="journey-hint" aria-hidden="true">Scroll or swipe to walk, drag to look around</p>
+      {roaming && <button type="button" className="journey-hint journey-home" data-press="hi75-soft" onClick={() => control.current?.home()}>Back to the walk</button>}
       <nav ref={tabs} className="journey-tabs" style={{ '--stops': entries.length } as CSSProperties} aria-label="Years on the path">
         {entries.map((entry, i) => (
           <button key={i} type="button" data-press="hi75-soft" aria-current={step === i + 1 ? 'step' : undefined} aria-label={entry.year ? `${entry.year}, ${entry.place}` : entry.place} onClick={() => jumpTo(i + 1)}>

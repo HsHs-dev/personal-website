@@ -24,6 +24,13 @@
   font-family: 'Caveat Variable', 'Segoe Print', cursive;
 }
 .journey-viewport { position: absolute; inset: 0; overflow: hidden; }
+/* The sheet is in the hand: take it anywhere, and pull it about. */
+.journey[data-ready]:not([data-still]) .journey-viewport { cursor: grab; }
+.journey[data-ready]:not([data-still]) .journey-viewport[data-held] { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.journey-sheet { min-height: 100%; will-change: transform; }
+.journey-story .md { cursor: text; }
+/* Looking around, everything already told can be read again. */
+.journey[data-roaming] .journey-stop { opacity: 1 !important; transition: opacity 0.3s ease; }
 
 /* The page itself moves, rules and all, like sliding a notebook up the desk. */
 .journey-map {
@@ -39,7 +46,7 @@
 @media (min-width: 760px) { .journey-map { --margin-x: 56px; } }
 @media (max-width: 759px) { .journey-map { --margin-x: 72px; background: linear-gradient(90deg, transparent 0 71px, var(--margin) 0 73px, transparent 0), repeating-linear-gradient(transparent 0 33px, var(--rule) 33px 34px), var(--paper); } }
 
-.journey-title { position: relative; z-index: 1; padding: 44px 24px 0 max(calc(var(--margin-x, 40px) + 28px), calc((100% - 1060px) / 2)); }
+.journey-title { position: relative; z-index: 1; padding: 44px 24px 0 max(calc(var(--margin-x, 40px) + 28px), calc((var(--frame, 100%) - 1060px) / 2)); }
 .journey-title h1 { margin: 0; font: 400 clamp(2.4rem, 5vw, 3.6rem)/1 'Lilita One', 'Caveat Variable', cursive; color: #e2725b; letter-spacing: 0.01em; text-shadow: 2px 2px 0 #ffd9a8; outline: none; }
 .journey-title p { margin: 8px 0 0; font-size: clamp(1.45rem, 2.4vw, 1.8rem); font-weight: 600; color: var(--ink-soft); }
 /* Clear of the corner's door (the last 74px) and lamp chain (90 to 134px from the right edge): beside them
@@ -49,6 +56,8 @@
 
 .journey-ink { position: absolute; inset: 0 auto auto 0; overflow: visible; pointer-events: none; }
 .journey-ink path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.journey-ink .journey-pencil { stroke: #8f96bd; stroke-width: 1.5; opacity: 0.38; }
+.journey-pencil-year { fill: #6f77a8; opacity: 0.5; font: 600 2.4rem/1 'Caveat Variable', cursive; }
 .journey-trail--ahead { stroke-dasharray: 10 12; }
 .journey-trail-mask { stroke: #fff !important; stroke-width: 14 !important; }
 .journey-shape path { stroke-width: 3.2; }
@@ -88,6 +97,8 @@
 @media (max-width: 759px) { .journey-walker img { width: 48px; height: 48px; } }
 
 .journey-hint { z-index: 3; position: absolute; left: 50%; bottom: 18px; translate: -50% 0; margin: 0; padding: 4px 16px; border-radius: 999px; background: rgb(251 248 239 / 0.9); font-size: 1.35rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; animation: journey-nudge 1.8s ease-in-out infinite; }
+.journey-home { min-height: 44px; border: 0; color: var(--ink); font-family: inherit; box-shadow: 0 2px 0 rgb(37 48 122 / 0.15); cursor: pointer; animation: none; }
+.journey-home:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @keyframes journey-nudge { 50% { translate: -50% 5px; } }
 
 /* Index tabs down the page edge: jump to any year. */

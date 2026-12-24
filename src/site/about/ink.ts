@@ -4,7 +4,7 @@ import type { Outline, Shape } from '../../content/aboutModel';
 export type P = { x: number; y: number };
 
 const round = (n: number) => Math.round(n * 10) / 10;
-const toPath = (points: P[]) => 'M' + points.map((p) => `${round(p.x)} ${round(p.y)}`).join('L');
+export const toPath = (points: P[]) => 'M' + points.map((p) => `${round(p.x)} ${round(p.y)}`).join('L');
 
 /** A gentle, repeatable tremble (no randomness, so a re-layout draws the same line). */
 function tremble(t: number, seed: number) {
@@ -27,28 +27,37 @@ function shaky(points: P[], amplitude: number, seed: number): P[] {
   });
 }
 
+/** How a path gets where it is going: in one swing, in waves, or once round itself; how large, and to which side. */
+export type Way = { kind: 'swing' | 'wave' | 'loop'; size: number };
+
 /**
- * The path between two checkpoints: it drops straight down beside a story until it is clear of
- * it (`drop`), swings across, and comes down onto the next checkpoint.
+ * The path between two checkpoints. Beside a story that is in its way it first goes down until it is clear of it
+ * (`drop`), leaning away from it by `lean`; then it swings across, and comes down onto the next checkpoint.
  */
-export function trail(from: P, to: P, seed: number, drop = from.y) {
+export function trail(from: P, to: P, seed: number, drop = from.y, lean = 0, way: Way = { kind: 'swing', size: 0 }): P[] {
   const points: P[] = [];
   const fall = drop - from.y;
-  for (let i = 0, n = Math.round(fall / 10); i < n; i++) points.push({ x: from.x, y: from.y + (fall * i) / n });
+  for (let i = 0, n = Math.round(fall / 8); i < n; i++) points.push({ x: from.x + lean * Math.sin((Math.PI * i) / n) ** 2, y: from.y + (fall * i) / n });
   const start = { x: from.x, y: drop };
   const dy = to.y - start.y;
   const c1 = { x: start.x, y: start.y + dy * 0.55 };
   const c2 = { x: to.x, y: to.y - dy * 0.55 };
-  const steps = Math.max(16, Math.round((Math.abs(dy) + Math.abs(to.x - start.x)) / 9));
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
+  const at = (t: number): P => {
     const u = 1 - t;
-    points.push({
-      x: u * u * u * start.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * to.x,
-      y: u * u * u * start.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * to.y,
-    });
+    return { x: u * u * u * start.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * to.x, y: u * u * u * start.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * to.y };
+  };
+  const long = Math.hypot(to.x - start.x, dy), steps = Math.max(24, Math.round(long / (way.kind === 'loop' ? 2 : 5))), r = Math.abs(way.size), turn = Math.sign(way.size);
+  // The loop takes up so much of the way that the pen goes on while it goes round, as a hand does it.
+  const part = way.kind === 'loop' ? Math.min(0.5, (1.7 * r) / long) : 0;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, p = at(t), a = at(Math.max(0, t - 0.01)), b = at(Math.min(1, t + 0.01));
+    const n = Math.hypot(b.x - a.x, b.y - a.y) || 1, dir = { x: (b.x - a.x) / n, y: (b.y - a.y) / n };
+    let along = 0, aside = 0;
+    if (way.kind === 'wave') aside = way.size * Math.sin(t * Math.PI) ** 2 * Math.sin(t * Math.PI * 2 * Math.max(2, Math.round(long / 260)));
+    if (part && Math.abs(t - 0.5) < part / 2) { const round = ((t - 0.5) / part + 0.5) * Math.PI * 2; along = Math.sin(round) * r; aside = (1 - Math.cos(round)) * r * turn; }
+    points.push({ x: p.x + dir.x * along - dir.y * aside, y: p.y + dir.y * along + dir.x * aside });
   }
-  return toPath(shaky(points, 1.7, seed));
+  return shaky(points, 1.7, seed);
 }
 
 const line = (a: P, b: P, steps = 10): P[] =>
