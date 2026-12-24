@@ -9,7 +9,7 @@ import { fakeGitHub } from './fixtures/github.mjs';
 
 const site = 'https://hshsdev.pages.dev', PASSWORD = 'correct horse battery staple';
 const { outputFiles } = await build({ entryPoints: ['server/guestbook.ts'], bundle: true, format: 'esm', platform: 'neutral', write: false, logLevel: 'silent' });
-const ABOUT = readFileSync('content/about.md', 'utf8').replaceAll('\r\n', '\n');
+const ABOUT = readFileSync('tests/fixtures/about.md', 'utf8').replaceAll('\r\n', '\n');
 const WEBP = Buffer.from('RIFF\0\0\0\0WEBPVP8 ').toString('base64');
 let copies = 0;
 async function desk(t, { key = 'the-key' } = {}) {

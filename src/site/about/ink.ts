@@ -1,5 +1,4 @@
-/** A checkpoint's outline on the path. */
-export type Shape = 'flag' | 'dome' | 'circle' | 'triangle' | 'square' | 'diamond' | 'x';
+import type { Outline, Shape } from '../../content/aboutModel';
 
 /** Pen strokes for the About path: smooth curves with a slight tremble, the way a hand draws them. */
 export type P = { x: number; y: number };
@@ -63,12 +62,22 @@ const arc = (cx: number, cy: number, rx: number, ry: number, from: number, to: n
   });
 
 /** Where the walker stands on each shape, and where the path leaves it, relative to its centre. */
-export const shapeTop: Record<Shape, number> = { flag: -17, dome: -13, circle: -21, triangle: -25, square: -15, diamond: -25, x: -24 };
-export const shapeBottom: Record<Shape, number> = { flag: 15, dome: 15, circle: 17, triangle: 15, square: 17, diamond: 21, x: 22 };
+const shapeTop: Record<Shape, number> = { flag: -17, dome: -13, circle: -21, triangle: -25, square: -15, diamond: -25, star: -29, heart: -21, house: -30, cloud: -21, x: -24 };
+const shapeBottom: Record<Shape, number> = { flag: 15, dome: 15, circle: 17, triangle: 15, square: 17, diamond: 21, star: 12, heart: 22, house: 17, cloud: 15, x: 22 };
+
+/** Where a drawing crosses its own middle, highest or lowest; its edge, where it has nothing in the middle. */
+function edge(strokes: [number, number][][], most: typeof Math.max) {
+  const across = strokes.flatMap((points) => points.slice(1).flatMap(([x2, y2], i) => { const [x1, y1] = points[i]; return x1 * x2 > 0 ? [] : x1 === x2 ? [y1, y2] : [y1 + ((y2 - y1) * -x1) / (x2 - x1)]; }));
+  return most(...(across.length ? across : strokes.flat().map(([, y]) => y)));
+}
+export const topOf = (shape: Outline) => (typeof shape === 'string' ? shapeTop[shape] : edge(shape, Math.min));
+export const bottomOf = (shape: Outline) => (typeof shape === 'string' ? shapeBottom[shape] : edge(shape, Math.max) + 1);
 
 /** Each checkpoint outline as separate pen strokes, so they can be drawn one after another. */
-export function shapeStrokes(shape: Shape, c: P, seed: number): string[] {
+export function shapeStrokes(shape: Outline, c: P, seed: number): string[] {
   const at = (points: P[]) => points.map((p) => ({ x: c.x + p.x, y: c.y + p.y }));
+  // (A hand drew it: it trembles enough.)
+  if (typeof shape !== 'string') return shape.map((points) => toPath(at(points.map(([x, y]) => ({ x, y })))));
   const strokes: P[][] = {
     flag: [
       arc(0, 14, 24, 31, 180, 360),
@@ -81,6 +90,10 @@ export function shapeStrokes(shape: Shape, c: P, seed: number): string[] {
     triangle: [polyline([{ x: -25, y: 14 }, { x: 0, y: -25 }, { x: 25, y: 14 }]), line({ x: -32, y: 14 }, { x: 31, y: 14 })],
     square: [polyline([{ x: -31, y: -15 }, { x: 30, y: -14 }, { x: 31, y: 16 }, { x: -30, y: 17 }, { x: -31, y: -15 }])],
     diamond: [polyline([{ x: 0, y: -25 }, { x: 27, y: -2 }, { x: 0, y: 21 }, { x: -27, y: -2 }, { x: 1, y: -24 }])],
+    star: [polyline(Array.from({ length: 11 }, (_, i) => { const a = (i * 36 - 90) * (Math.PI / 180), r = i % 2 ? 12 : 28; return { x: Math.cos(a) * r, y: Math.sin(a) * r }; }))],
+    heart: [Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return { x: 26 * Math.sin(a) ** 3, y: 1.62 * -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) - 4 }; })],
+    house: [polyline([{ x: -22, y: -6 }, { x: -22, y: 17 }, { x: 22, y: 17 }, { x: 22, y: -6 }]), polyline([{ x: -31, y: -3 }, { x: 0, y: -30 }, { x: 31, y: -3 }]), polyline([{ x: -6, y: 17 }, { x: -6, y: 3 }, { x: 6, y: 3 }, { x: 6, y: 17 }])],
+    cloud: [[...arc(-21, 4, 10, 10, 90, 255, 12), ...arc(-7, -7, 14, 14, 195, 325, 16), ...arc(14, -2, 12, 12, 245, 370, 14), ...arc(23, 7, 8, 7, 290, 450, 10), ...line({ x: 23, y: 14 }, { x: -21, y: 14 })]],
     x: [line({ x: -22, y: -22 }, { x: 22, y: 22 }), line({ x: 22, y: -22 }, { x: -22, y: 22 })],
   }[shape];
   return strokes.map((points, i) => toPath(shaky(at(points), 0.9, seed + i * 1.7)));

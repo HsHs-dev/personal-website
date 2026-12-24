@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 // The rooms, changed from the back office with a form (src/site/admin/Rooms.tsx), over a made-up server.
-const ABOUT = readFileSync('content/about.md', 'utf8').replaceAll('\r\n', '\n');
+const ABOUT = readFileSync('tests/fixtures/about.md', 'utf8').replaceAll('\r\n', '\n');
 type Sent = { text: string; base: string; pictures: { name: string; data: string }[] };
 async function desk(page: Page, { key = true, text = ABOUT } = {}) {
   const server = { key, text, base: 'base-1', sent: [] as Sent[], built: 'before' };
@@ -24,7 +24,7 @@ async function desk(page: Page, { key = true, text = ABOUT } = {}) {
     return route.fulfill({ json: { log: [] } });
   });
   await page.goto('/admin#rooms');
-  await expect(page.getByRole('button', { name: '2023 Code' })).toBeVisible();
+  await expect(page.getByLabel('Greeting')).toBeVisible();
   return server;
 }
 const publish = (page: Page) => page.getByRole('button', { name: 'Publish', exact: true });
@@ -92,6 +92,62 @@ test('what is written is kept when the page is left, and can be thrown away, and
   await expect(page.getByText('Not online yet: changed 2018 Sudan.')).toBeVisible();
 });
 
+test('a stop gets another shape on the path, and a keepsake another drawing, in its place', async ({ page }) => {
+  const server = await desk(page);
+  await page.getByRole('button', { name: '2018 Sudan' }).click();
+  await expect(page.getByRole('button', { name: 'Triangle' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Heart' }).click();
+  await page.getByRole('button', { name: 'Change A suitcase' }).click();
+  await page.getByLabel('Find a drawing').fill('camel');
+  await page.getByRole('button', { name: 'Camel', exact: true }).click();
+  await page.getByRole('button', { name: 'Move A plane taking off up' }).click();
+  await publish(page).click();
+  await expect.poll(() => server.sent.length).toBe(1);
+  expect(server.sent[0].text).toContain('## 2018: Sudan {heart}\n\n🛫 A plane taking off\n🐪\n\n');
+  // Its own shape again: nothing to write down.
+  await page.getByRole('button', { name: 'Triangle' }).click();
+  await publish(page).click();
+  await expect.poll(() => server.sent.length).toBe(2);
+  expect(server.sent[1].text).toContain('## 2018: Sudan\n');
+});
+
+test('a shape for the path and a keepsake are drawn by hand', async ({ page }) => {
+  const server = await desk(page);
+  const stroke = async (...points: [number, number][]) => {
+    const box = (await page.locator('.pad canvas').boundingBox())!;
+    for (const [i, [x, y]] of points.entries()) { await page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: i ? 8 : 1 }); if (!i) await page.mouse.down(); }
+    await page.mouse.up();
+  };
+  await page.getByRole('button', { name: '2018 Sudan' }).click();
+  await page.getByRole('group', { name: 'Its shape on the path' }).getByRole('button', { name: 'Draw one' }).click();
+  await expect(page.getByRole('button', { name: 'Put it on the path' })).toBeDisabled();
+  // The whole sheet is in sight, also on a phone.
+  for (const viewport of [{ width: 390, height: 700 }, { width: 1440, height: 900 }]) { await page.setViewportSize(viewport); await expect(page.locator('.pad canvas')).toBeInViewport({ ratio: 1 }); await expect(page.getByRole('button', { name: 'Put it on the path' })).toBeInViewport({ ratio: 1 }); }
+  await stroke([0.2, 0.2], [0.8, 0.2], [0.5, 0.8], [0.2, 0.2]);
+  await stroke([0.1, 0.9], [0.9, 0.9]);
+  await page.keyboard.press('Control+z');
+  await page.getByRole('button', { name: 'Put it on the path' }).click();
+  await expect(page.getByRole('button', { name: 'The one I drew' })).toBeVisible();
+  await page.getByRole('group', { name: 'Keepsakes' }).getByRole('button', { name: 'Draw one' }).click();
+  await page.getByRole('button', { name: 'Red' }).click();
+  await page.setViewportSize({ width: 390, height: 700 });
+  await expect(page.locator('.pad canvas')).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stroke([0.3, 0.3], [0.7, 0.7]);
+  expect((await new AxeBuilder({ page }).include('.pad').analyze()).violations.map(({ id }) => id)).toEqual([]);
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await expect(publish(page)).toBeDisabled();
+  await page.getByRole('textbox', { name: 'What the picture is' }).fill('A red line');
+  await publish(page).click();
+  await expect.poll(() => server.sent.length).toBe(1);
+  const [{ text, pictures }] = server.sent;
+  const outline = /## 2018: Sudan \{([^}]+)\}/.exec(text)![1];
+  expect(outline.split(';')).toHaveLength(1);
+  expect(outline.trim().split(' ')).toHaveLength(4);
+  expect(pictures.map(({ name }) => name)).toEqual([expect.stringMatching(/^drawn-[a-z0-9]+\.webp$/)]);
+  expect(text).toContain(pictures[0].name + ' A red line');
+});
+
 test('a room changed elsewhere meanwhile is not written over without asking', async ({ page }) => {
   const server = await desk(page);
   await page.getByLabel('Greeting').fill('Hello.');
@@ -124,7 +180,8 @@ test('with no key everything can be tried, and the desk says how to get one', as
 });
 
 test('what was written before the key came can be published once it is there', async ({ page }) => {
-  const server = await desk(page, { key: false });
+  // (Online is what the site was built from.)
+  const server = await desk(page, { key: false, text: readFileSync('content/about.md', 'utf8').replaceAll('\r\n', '\n') });
   await page.getByLabel('Greeting').fill('Hello.');
   await page.waitForTimeout(500);
   server.key = true;

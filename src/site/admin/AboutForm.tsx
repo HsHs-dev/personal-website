@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
-import { LONGEST_LABEL, type Fault, type KeepsakeDraft, type StopDraft } from '../../content/aboutModel';
+import { LONGEST_LABEL, readOutline, shapeAt, SHAPES, type Fault, type KeepsakeDraft, type StopDraft } from '../../content/aboutModel';
 import { books, garden } from '../../content/house';
 import { KEEPSAKES } from '../../content/ink';
+import { shapeStrokes } from '../about/ink';
 import type { Say } from './Admin';
 import { artOf, nameOf, spoken, tinyPicture } from './drawings';
+import { DrawingPad } from './DrawingPad';
 import { DrawingPicker } from './DrawingPicker';
 import { key, type FormDraft, type FormStop, type Kept } from './formDraft';
 
@@ -53,6 +55,7 @@ export function AboutForm({ draft, change, faults, pictures, addPicture, open, s
                     {i !== last && <label className="room-year">Year<input value={stop.year} inputMode="numeric" maxLength={4} onChange={(event) => setStop(i, { year: event.target.value.replace(/\D/g, '') })} /></label>}
                     <label>{i === last ? 'The last words on the path' : 'What it is called'}<input value={stop.place} dir="auto" maxLength={60} autoFocus={!stop.place} onChange={(event) => setStop(i, { place: event.target.value })} /></label>
                   </div>
+                  <Outline chosen={stop.shape} itself={shapeAt(i, stops.length)} change={(shape) => setStop(i, { shape })} />
                   <Keepsakes stop={stop} pictures={pictures} addPicture={addPicture} change={(keepsakes) => setStop(i, { keepsakes })} say={say} />
                   <Story value={stop.story} change={(story) => setStop(i, { story })} />
                   {wrong.length > 0 && <ul className="room-wrong">{wrong.map(({ words }) => <li key={words}>{words}</li>)}</ul>}
@@ -76,6 +79,26 @@ export function AboutForm({ draft, change, faults, pictures, addPicture, open, s
   );
 }
 
+/** The outline of a stop on the path: the one that follows from its place, or any other. */
+function Outline({ chosen, itself, change }: { chosen?: string; itself: string; change: (shape?: string) => void }) {
+  const [drawing, setDrawing] = useState(false);
+  const drawn = chosen ? readOutline(chosen) : undefined, mine = typeof drawn === 'object' ? drawn : undefined;
+  const picture = (outline: Parameters<typeof shapeStrokes>[0]) => <svg viewBox={outline === 'flag' ? '-46 -54 92 74' : '-40 -38 80 64'} aria-hidden="true">{shapeStrokes(outline, { x: 0, y: 0 }, 2).map((d) => <path key={d} d={d} />)}</svg>;
+  return (
+    <fieldset className="room-kept">
+      <legend>Its shape on the path</legend>
+      <div className="room-shapes">
+        {SHAPES.map((shape) => (
+          <button key={shape} type="button" aria-pressed={(chosen || itself) === shape} aria-label={shape === 'x' ? 'An X' : spoken(shape)} title={shape === 'x' ? 'An X' : spoken(shape)} onClick={() => change(shape === itself ? undefined : shape)}>{picture(shape)}</button>
+        ))}
+        {mine && <button type="button" aria-pressed="true" aria-label="The one I drew" title="The one I drew" onClick={() => setDrawing(true)}>{picture(mine)}</button>}
+        <button type="button" className="desk-plain" onClick={() => setDrawing(true)}>{mine ? 'Draw it again' : 'Draw one'}</button>
+      </div>
+      {drawing && <DrawingPad onOutline={change} onClose={() => setDrawing(false)} />}
+    </fieldset>
+  );
+}
+
 function Drawing({ keepsake, pictures, small = false }: { keepsake: KeepsakeDraft; pictures: Record<string, string>; small?: boolean }) {
   const { kind, what } = keepsake;
   if (kind === 'note' || kind === 'crossed') return small ? null : <span className="room-note" data-crossed={kind === 'crossed' || undefined} aria-hidden="true">{what || '…'}</span>;
@@ -84,17 +107,26 @@ function Drawing({ keepsake, pictures, small = false }: { keepsake: KeepsakeDraf
 }
 
 function Keepsakes({ stop, pictures, addPicture, change, say }: { stop: FormStop; pictures: Record<string, string>; addPicture: (name: string, data: string) => void; change: (keepsakes: Kept[]) => void; say: Say }) {
-  const [choosing, setChoosing] = useState(false);
+  /** What is being chosen: a new keepsake, or another drawing or picture for one that is there. */
+  const [choosing, setChoosing] = useState<{ instead?: string } | null>(null);
+  const instead = useRef<string | undefined>(undefined);
+  const [drawing, setDrawing] = useState<{ instead?: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const { keepsakes } = stop;
-  const add = (keepsake: Omit<KeepsakeDraft, 'label'>) => change([...keepsakes, { ...keepsake, label: '', key: key() }]);
+  /** (Another drawing is another thing: the old words don't fit it.) */
+  const put = (keepsake: Omit<KeepsakeDraft, 'label'>, over?: string) => change(over ? keepsakes.map((old) => (old.key === over ? { ...keepsake, label: '', key: over } : old)) : [...keepsakes, { ...keepsake, label: '', key: key() }]);
   const set = (i: number, next: Partial<KeepsakeDraft>) => change(keepsakes.map((keepsake, at) => (at === i ? { ...keepsake, ...next } : keepsake)));
   const upload = async (picked: File) => {
     const data = await tinyPicture(picked);
     if (!data) return say('That picture can’t be read. Try a JPG or a PNG.');
     const name = (picked.name.replace(/\.[^.]*$/, '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'picture') + '-' + key().slice(0, 4) + (data.startsWith('data:image/webp') ? '.webp' : '.png');
     addPicture(name, data);
-    add({ kind: 'file', what: name });
+    put({ kind: 'file', what: name }, instead.current);
+  };
+  const keepDrawing = (data: string) => {
+    const name = 'drawn-' + key() + (data.startsWith('data:image/webp') ? '.webp' : '.png');
+    addPicture(name, data);
+    put({ kind: 'file', what: name }, drawing?.instead);
   };
   return (
     <fieldset className="room-kept">
@@ -105,11 +137,13 @@ function Keepsakes({ stop, pictures, addPicture, change, say }: { stop: FormStop
             const { kind, what, label } = keepsake, note = kind === 'note' || kind === 'crossed', name = nameOf(keepsake), called = note ? 'the note' : label || (name ? spoken(name) : 'the picture');
             return (
               <li key={keepsake.key}>
-                <span className="room-art"><Drawing keepsake={keepsake} pictures={pictures} /></span>
+                {note ? <span className="room-art"><Drawing keepsake={keepsake} pictures={pictures} /></span>
+                  : <button type="button" className="room-art" aria-label={`Change ${called}`} title="Choose another" onClick={() => { if (kind === 'file' && what.startsWith('drawn-')) setDrawing({ instead: keepsake.key }); else if (kind === 'file') { instead.current = keepsake.key; file.current?.click(); } else setChoosing({ instead: keepsake.key }); }}><Drawing keepsake={keepsake} pictures={pictures} /></button>}
                 {note
                   ? <input value={what} dir="auto" maxLength={40} aria-label="The words on the note" placeholder="A few words" autoFocus={!what} onChange={(event) => set(i, { what: event.target.value.replace(/["“”~]/g, '') })} />
                   : <input value={label} dir="auto" maxLength={LONGEST_LABEL} aria-label={`What ${called} is, for those who cannot see it`} placeholder={name ? spoken(name) : 'What it shows, in a few words'} onChange={(event) => set(i, { label: event.target.value })} />}
                 {note && <label className="room-tick"><input type="checkbox" checked={kind === 'crossed'} onChange={(event) => set(i, { kind: event.target.checked ? 'crossed' : 'note' })} />Crossed out</label>}
+                {i > 0 && <button type="button" className="room-off" aria-label={`Move ${called} up`} title="Move up" onClick={() => change(keepsakes.toSpliced(i, 1).toSpliced(i - 1, 0, keepsake))}>↑</button>}
                 <button type="button" className="room-off" aria-label={`Take ${called} away`} onClick={() => change(keepsakes.toSpliced(i, 1))}>×</button>
               </li>
             );
@@ -117,12 +151,14 @@ function Keepsakes({ stop, pictures, addPicture, change, say }: { stop: FormStop
         </ul>
       )}
       <div className="room-line">
-        <button type="button" className="desk-plain" onClick={() => setChoosing(true)}>Add a drawing</button>
-        <button type="button" className="desk-plain" onClick={() => file.current?.click()}>Add a picture</button>
-        <button type="button" className="desk-plain" onClick={() => add({ kind: 'note', what: '' })}>Add a note</button>
+        <button type="button" className="desk-plain" onClick={() => setChoosing({})}>Add a drawing</button>
+        <button type="button" className="desk-plain" onClick={() => setDrawing({})}>Draw one</button>
+        <button type="button" className="desk-plain" onClick={() => { instead.current = undefined; file.current?.click(); }}>Add a picture</button>
+        <button type="button" className="desk-plain" onClick={() => put({ kind: 'note', what: '' })}>Add a note</button>
         <input ref={file} type="file" accept="image/*" hidden onChange={(event) => { const picked = event.target.files?.[0]; event.target.value = ''; if (picked) void upload(picked); }} />
       </div>
-      {choosing && <DrawingPicker onPick={add} onClose={() => setChoosing(false)} />}
+      {drawing && <DrawingPad onPicture={keepDrawing} onClose={() => setDrawing(null)} />}
+      {choosing && <DrawingPicker onPick={(keepsake) => put(keepsake, choosing.instead)} onClose={() => setChoosing(null)} />}
     </fieldset>
   );
 }

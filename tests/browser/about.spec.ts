@@ -1,32 +1,36 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { readDraft, shapeAt } from '../../src/content/aboutModel';
 
-// The About room walks one checkpoint per flick, swipe or arrow key, from 2003 to the X.
-const stories = ['2003', '2010', '2014', '2018', '2022', '2023', 'Where to next?'];
+// The About room walks one checkpoint per flick, swipe or arrow key, from the first year to the X.
+// (The words are the room's own, from its file: it may be changed any day, and these still hold.)
+const { draft } = readDraft(readFileSync('content/about.md', 'utf8'));
+const names = draft.stops.map(({ year, place }) => (year ? `${year}, ${place}` : place)), last = names.length - 1;
 
 test('arrow keys walk the About path one checkpoint at a time, to the X', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/about');
   await expect(page.locator('.journey[data-ready]')).toBeAttached();
-  await expect(page.getByRole('heading', { level: 1, name: 'Hi, I’m Hassan.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: draft.greeting })).toBeVisible();
   const stops = page.locator('.journey-stop');
   await expect(stops.first()).toBeHidden();
   const resting = page.locator('.journey:not([data-moving])');
-  for (const [i, year] of stories.entries()) {
+  for (const [i, name] of names.entries()) {
     // A press while a step is still playing hurries it along instead, so wait for each to finish.
     await expect(resting).toBeAttached({ timeout: 10_000 });
     await page.keyboard.press('ArrowDown');
-    await expect(page.locator('.journey-tabs [aria-current="step"]')).toHaveAccessibleName(new RegExp(year.replace('?', '\\?')));
+    await expect(page.locator('.journey-tabs [aria-current="step"]')).toHaveAccessibleName(name);
     // Each step finishes on its own; the story is written in and in view.
     await expect(stops.nth(i)).toHaveCSS('opacity', '1', { timeout: 10_000 });
     await expect(stops.nth(i)).toBeInViewport({ ratio: 0.6 });
   }
-  await expect(page.getByText('I don’t know, but let’s find out!')).toBeInViewport();
+  await expect(stops.nth(last)).toBeInViewport();
   // Back up one step, and jump straight to a year from the tabs.
   await expect(resting).toBeAttached({ timeout: 10_000 });
   await page.keyboard.press('ArrowUp');
-  await expect(page.locator('.journey-tabs [aria-current="step"]')).toHaveAccessibleName(/2023/);
-  await page.getByRole('button', { name: '2010, The first computer' }).click();
+  await expect(page.locator('.journey-tabs [aria-current="step"]')).toHaveAccessibleName(names[last - 1]);
+  await page.getByRole('button', { name: names[1], exact: true }).click();
   await expect(stops.nth(1)).toBeInViewport({ ratio: 0.6, timeout: 10_000 });
   expect(errors).toEqual([]);
 });
@@ -43,7 +47,7 @@ test('a swipe on a phone takes one step', async ({ browser }) => {
     document.body.dispatchEvent(new TouchEvent('touchstart', { touches: at(600), changedTouches: at(600), bubbles: true }));
     document.body.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: at(380), bubbles: true }));
   });
-  await expect(page.locator('.journey-tabs [aria-current="step"]')).toHaveAccessibleName(/2003/);
+  await expect(page.locator('.journey-tabs [aria-current="step"]')).toHaveAccessibleName(names[0]);
   await expect(page.locator('.journey-stop').first()).toBeInViewport({ ratio: 0.6, timeout: 10_000 });
   await context.close();
 });
@@ -53,9 +57,10 @@ test('with reduced motion, the About path is a finished page to scroll', async (
   const page = await context.newPage();
   await page.goto('/about');
   await expect(page.locator('.journey[data-still][data-ready]')).toBeAttached();
-  for (const year of stories) await expect(page.locator('.journey-stop', { hasText: year }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Where to next?' }).click();
-  await expect(page.getByText('I don’t know, but let’s find out!')).toBeInViewport({ timeout: 5_000 });
+  await expect(page.locator('.journey-stop')).toHaveCount(names.length);
+  for (const stop of await page.locator('.journey-stop').all()) await expect(stop).toBeVisible();
+  await page.getByRole('button', { name: names[last], exact: true }).click();
+  await expect(page.locator('.journey-stop').last()).toBeInViewport({ timeout: 5_000 });
   await context.close();
 });
 
@@ -87,7 +92,7 @@ test('zooming the About page is left to the browser: Ctrl and the wheel, two fin
 });
 
 test('a long life fits too: twenty stops, each with its place on the path and its tab within reach', async ({ browser }) => {
-  const stops = Array.from({ length: 20 }, (_, i) => ({ ...(i < 19 && { year: String(2003 + i) }), place: i < 19 ? 'Stop ' + i : 'And on', keepsakes: [], story: [{ kind: 'paragraph', lines: [[{ kind: 'text', text: 'What happened then. '.repeat(1 + (i % 4) * 3) }]] }] }));
+  const stops = Array.from({ length: 20 }, (_, i) => ({ ...(i < 19 && { year: String(2003 + i) }), place: i < 19 ? 'Stop ' + i : 'And on', shape: shapeAt(i, 20), keepsakes: [], story: [{ kind: 'paragraph', lines: [[{ kind: 'text', text: 'What happened then. '.repeat(1 + (i % 4) * 3) }]] }] }));
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     const context = await browser.newContext({ viewport });
     const page = await context.newPage();

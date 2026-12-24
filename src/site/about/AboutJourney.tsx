@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import gsap from 'gsap';
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
@@ -8,19 +8,16 @@ import '@fontsource/aref-ruqaa/arabic-400.css';
 import '@fontsource/lilita-one/400.css';
 import './about.css';
 import about from '../../../content/about.md';
-import type { About, Keepsake } from '../../content/aboutModel';
+import type { About, Keepsake, Stop } from '../../content/aboutModel';
 import { garden } from '../../content/house';
 import { Markdown } from '../Markdown';
-import { shapeBottom, shapeStrokes, shapeTop, trail } from './ink';
-import type { P, Shape } from './ink';
+import { bottomOf, shapeStrokes, topOf, trail } from './ink';
+import type { P } from './ink';
 import { pen, preloadPen } from '../sound';
 
 gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
 
-/** The outlines take turns, like the sketch they came from: a flag where it starts, an X where it goes on. */
-const SHAPES: Shape[] = ['flag', 'dome', 'circle', 'triangle', 'square', 'diamond'];
-const shaped = ({ stops }: About) => stops.map((stop, i) => ({ ...stop, shape: i === stops.length - 1 ? 'x' as const : i ? SHAPES[1 + (i - 1) % 5] : 'flag' as const }));
-type Entry = ReturnType<typeof shaped>[number];
+type Entry = Stop;
 /** Highlighter colours from the About door's sunrise fanlight. */
 const SUNRISE = ['#ffcf6e', '#ff9f7a', '#f6a6c1', '#a9c8ff', '#9fe0b4'];
 const PHONE = 760;
@@ -75,12 +72,12 @@ function plan(entries: Entry[], frame: Frame, titleBottom: number, heights: numb
   const h = cards[last].top + heights[last] + frame.h * 0.55;
   const trails = points.slice(1).map((to, i) => {
     const from = points[i];
-    return trail({ x: from.x, y: from.y + shapeBottom[entries[i].shape] + 5 }, { x: to.x, y: to.y + shapeTop[entries[i + 1].shape] - 6 }, i * 2.1 + 1);
+    return trail({ x: from.x, y: from.y + bottomOf(entries[i].shape) + 5 }, { x: to.x, y: to.y + topOf(entries[i + 1].shape) - 6 }, i * 2.1 + 1);
   });
   const shapes = entries.map((entry, i) => shapeStrokes(entry.shape, points[i], i * 3.3));
   const clamp = gsap.utils.clamp(-(h - frame.h), 0);
   const cameras = [0, ...points.map((p, i) => {
-    const top = Math.min(p.y + shapeTop[entries[i].shape] - 80, cards[i].top - 12);
+    const top = Math.min(p.y + topOf(entries[i].shape) - 80, cards[i].top - 12);
     const bottom = Math.max(p.y + 40, cards[i].top + heights[i] + 12);
     // Centre the stop; if it is taller than the screen, show its top.
     return clamp(bottom - top > frame.h - 40 ? 24 - top : frame.h / 2 - (top + bottom) / 2 + 10);
@@ -108,7 +105,7 @@ function KeepsakeArt({ keepsake, index }: { keepsake: Keepsake; index: number })
  * `room` is another edition of it, and `walkTo` a step to go to: the back office tries out what it writes.
  */
 export function AboutJourney({ room: edition = about, walkTo }: { room?: About; walkTo?: { step: number } }) {
-  const entries = useMemo(() => shaped(edition), [edition]);
+  const entries = edition.stops;
   const room = useRef<HTMLElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const map = useRef<HTMLDivElement>(null);
@@ -166,7 +163,7 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
       const shapeOf = (i: number) => q(`.journey-shape[data-index="${i}"] path`);
       const keepsakesOf = (i: number) => cards[i].querySelectorAll('.journey-keepsake');
       const head = walker.current!;
-      const stand = (i: number) => ({ x: layout.points[i].x, y: layout.points[i].y + shapeTop[entries[i].shape] + 2 });
+      const stand = (i: number) => ({ x: layout.points[i].x, y: layout.points[i].y + topOf(entries[i].shape) + 2 });
       const last = entries.length - 1;
       // It grows up on the way.
       const scale = (i: number) => 0.62 + 0.45 * (i / last);
@@ -242,7 +239,7 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
         const walk = gsap.utils.clamp(0.75, 1.25, length / 700);
         const from = stand(i - 1);
         const start = layout.points[i - 1];
-        const off = { x: start.x, y: start.y + shapeBottom[entries[i - 1].shape] + 5 };
+        const off = { x: start.x, y: start.y + bottomOf(entries[i - 1].shape) + 5 };
         // From the rest before it, not from where its last movement ended (a moment earlier): or every story
         // would rest a little faded, already on its way to the next.
         const begin = tl.labels['s' + i];

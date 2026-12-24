@@ -120,7 +120,7 @@ Commit. That is all: on GitHub, from a phone, too. Or do it without the file, in
 Edit it, or delete it from its `##` to the next. Nothing else knows how many there are.
 
 ### Change the look of all of them
-The outlines take turns: `SHAPES` in `AboutJourney.tsx`, drawn in `ink.ts`. The highlighters: `SUNRISE`. The ink of the keepsakes: `inks` in `scripts/about.ts`. The width of the walk: `across` in `plan`.
+The outlines take turns: `SHAPES` and `shapeAt` in `aboutModel.ts`, drawn in `ink.ts`. A new one is a name in `SHAPES`, its strokes in `shapeStrokes`, and where the walker stands on it (`shapeTop`, `shapeBottom`); TypeScript asks for all of them, and the form offers it by itself. The highlighters: `SUNRISE`. The ink of the keepsakes: `inks` in `scripts/about.ts`. The width of the walk: `across` in `plan`.
 
 ### Give a keepsake a new way to be written
 One more case in `keepsakesIn` and in `writeDraft`, both in `aboutModel.ts`, one test in `tests/about.test.mjs`, one row in the content guide.

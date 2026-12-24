@@ -39,6 +39,20 @@ section.room-card { display: grid; gap: 12px; }
 .room-kept { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; } .room-kept legend, .room-story > label { margin-bottom: 8px; padding: 0; color: var(--muted); font-size: 0.95rem; }
 .room-kept ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .room-kept li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+button.room-art { padding: 0; border: 2px solid transparent; }
+.room-shapes { display: flex; flex-wrap: wrap; gap: 8px; }
+.room-shapes .desk-plain { height: 52px; }
+.room-shapes button:not(.desk-plain) { width: 56px; height: 52px; padding: 4px; border: 2px solid transparent; border-radius: 8px; background: #fbf8ef; }
+.room-shapes button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.room-shapes svg { display: block; width: 100%; height: 100%; fill: none; stroke: #25307a; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { button.room-art:hover, .room-shapes button:not([aria-pressed="true"]):hover { border-color: var(--muted); } }
+/* A sheet of the notebook to draw on. */
+.draw.pad { width: min(480px, calc(100vw - 32px)); height: auto; max-height: calc(100svh - 32px); }
+.draw.pad .draw-in { height: auto; max-height: calc(100svh - 32px); gap: 12px; }
+.pad canvas { flex: none; align-self: center; width: min(100%, max(240px, calc(100svh - 344px))); aspect-ratio: 1; border-radius: 12px; background: #fbf8ef repeating-linear-gradient(transparent 0 33px, #d3ddef 33px 34px); box-shadow: 0 0 0 1px var(--line); cursor: crosshair; touch-action: none; }
+.pad footer { align-items: center; }
+.pad-colours { display: flex; flex-wrap: wrap; gap: 8px; } .pad-colours button { width: 36px; height: 36px; padding: 0; border: 1px solid rgb(21 48 74 / 0.4); border-radius: 50%; }
+.pad-colours button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Drawn in the ink of the notebook, so on its paper, by night too. */
 .room-art, .room-peek img, .draw li button { background: #fbf8ef; border-radius: 8px; }
 .room-art { display: grid; flex: none; place-items: center; width: 56px; height: 56px; overflow: hidden; } .room-art img { max-width: 48px; max-height: 48px; }

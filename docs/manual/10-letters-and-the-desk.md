@@ -84,6 +84,9 @@ The real room in a frame, at `/admin?room=about`. The form sends it each new edi
 ### `src/site/admin/DrawingPicker.tsx`, `src/site/admin/drawings.ts`
 The window with 4,500 drawings. The list comes first, the shapes a hundred at a time, only when they are to be seen.
 
+### `src/site/admin/DrawingPad.tsx`, `src/site/admin/pad.ts`
+A sheet to draw on, with the guest book's pens (`drawItems`, unchanged). A keepsake becomes a small picture. A shape for the path stays *lines*, so the pen can trace them: `asOutline` brings them to the usual size and drops every point that says nothing (the [Ramer-Douglas-Peucker algorithm](https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm), nine lines).
+
 ### `server/rooms.ts`
 Reads and publishes a room through GitHub's API, and lists its versions. When the site has been rebuilt the desk sees by itself: each build writes its commit into `/built.json`.
 

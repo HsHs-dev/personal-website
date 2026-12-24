@@ -74,7 +74,7 @@ I was born in Najran, a small town in Saudi Arabia…
 And the journey’s still going…
 ```
 
-- **A stop** is `## year: name`. Add one, take one out, or move it: its place on the path, its outline, its highlighter and its tab follow by themselves. The last heading has no year; that is the X the path runs on to.
+- **A stop** is `## year: name`. Add one, take one out, or move it: its place on the path, its outline, its highlighter and its tab follow by themselves. To choose the outline, write it after the name: `## 2018: Sudan {star}` (`flag`, `dome`, `circle`, `triangle`, `square`, `diamond`, `star`, `heart`, `house`, `cloud`, `x`). In the back office you can also draw one; it stands there as its points. The last heading has no year; that is the X the path runs on to.
 - **Keepsakes** come straight under the heading, one a line, with an empty line after them. The words are for those who cannot see the drawing; leave them out and the drawing's own name is said.
 
 | Write | For |

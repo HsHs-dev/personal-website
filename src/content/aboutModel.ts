@@ -6,7 +6,9 @@ import type { Block } from './markdown.ts';
  *
  *   # Hi, I’m Hassan.                 the greeting, and a line or two under it
  *
- *   ## 2003: Najran                   a stop on the path: its year and its name
+ *   ## 2003: Najran                   a stop on the path: its year and its name. Its outline follows from its
+ *                                     place, or is chosen: "## 2003: Najran {star}". One drawn by hand (in the
+ *                                     back office) stands there as its points: "{-20,14 0,-25 20,14; -9,2 9,2}"
  *
  *   🎮 A game controller              its keepsakes, one a line, straight under the heading: an emoji (drawn
  *   :desk-lamp: A reading lamp        in the notebook's ink), a drawing by its OpenMoji name, a picture of my
@@ -23,14 +25,33 @@ import type { Block } from './markdown.ts';
  * the server that publishes what is written there (server/rooms.ts).
  */
 
+/** The outlines a stop can have on the path (drawn in src/site/about/ink.ts). */
+export const SHAPES = ['flag', 'dome', 'circle', 'triangle', 'square', 'diamond', 'star', 'heart', 'house', 'cloud', 'x'] as const;
+export type Shape = (typeof SHAPES)[number];
+/** The outline of a stop that has none chosen: a flag where the path starts, an X where it goes on, and turns in between. */
+export const shapeAt = (i: number, stops: number): Shape => (i === stops - 1 ? 'x' : SHAPES[i && 1 + ((i - 1) % 5)]);
+
+/** An outline drawn by hand: its strokes, as points around the middle of the stop. */
+export type Drawn = [x: number, y: number][][];
+export type Outline = Shape | Drawn;
+/** An outline as it is written after a stop's name: one of the names, or the points of a drawing. */
+export function readOutline(text: string): Outline | undefined {
+  if (!/\d/.test(text)) return SHAPES.find((name) => name === text);
+  const strokes = text.split(';').map((stroke) => stroke.trim().split(/\s+/).map((point) => /^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(point) ? point.split(',').map(Number) as [number, number] : null));
+  // (Never larger than its place on the path, nor so fine that the pen has to follow it for long.)
+  const fits = strokes.length <= 20 && strokes.flat().length <= 400 && strokes.every((stroke) => stroke.length > 1 && stroke.every((point) => point && point.every((n) => Math.abs(n) <= 60)));
+  return fits ? strokes as Drawn : undefined;
+}
+export const writeOutline = (strokes: Drawn) => strokes.map((stroke) => stroke.map((point) => point.join(',')).join(' ')).join('; ');
+
 /** A drawing beside a story, or a little handwritten note. */
 export type Keepsake = { art: string; label: string } | { note: string; label: string; crossed: boolean };
-export type Stop = { year?: string; place: string; keepsakes: Keepsake[]; story: Block[] };
+export type Stop = { year?: string; place: string; shape: Outline; keepsakes: Keepsake[]; story: Block[] };
 export type About = { greeting: string; intro: string; stops: Stop[] };
 
 /** The same, as it is written: `what` is the emoji, the drawing's name, the file, or the note's words. */
 export type KeepsakeDraft = { kind: 'emoji' | 'name' | 'file' | 'note' | 'crossed'; what: string; label: string; line?: number };
-export type StopDraft = { year: string; place: string; keepsakes: KeepsakeDraft[]; story: string; line?: number };
+export type StopDraft = { year: string; place: string; shape?: string; keepsakes: KeepsakeDraft[]; story: string; line?: number };
 export type AboutDraft = { greeting: string; intro: string; stops: StopDraft[] };
 /** Something wrong: in which stop (none: at the top), on which line of the file, and what. */
 export type Fault = { stop?: number; line?: number; words: string };
@@ -73,7 +94,8 @@ export function readDraft(source: string): { draft: AboutDraft; faults: Fault[] 
   const greeting = /^#\s+(.+)$/.exec(top[0]?.text ?? '')?.[1] ?? '';
 
   const stops = parts.map(({ heading, line, body }, stop): StopDraft => {
-    const dated = /^(\d{4})\s*[:–—-]\s*(.+)$/.exec(heading);
+    const [, named, shape] = /^(.*?)\s*\{([^{}]*)\}$/.exec(heading) ?? ['', heading];
+    const dated = /^(\d{4})\s*[:–—-]\s*(.+)$/.exec(named!);
     while (body.length && !body[0].text) body.shift();
     const gap = body.findIndex(({ text }) => !text), first = gap < 0 ? body : body.slice(0, gap);
     const none = first.length === 1 && first[0].text === NONE;
@@ -82,7 +104,7 @@ export function readDraft(source: string): { draft: AboutDraft; faults: Fault[] 
       if (!found) faults.push({ stop, line: first[i].line, words: 'the keepsakes and the story need an empty line between them' });
       else if (found.some(({ label }) => label.length > LONGEST_LABEL)) faults.push({ stop, line: first[i].line, words: 'that is long for the name of a drawing. If the story starts here, put an empty line before it' });
     });
-    return { year: dated?.[1] ?? '', place: dated?.[2] ?? heading, keepsakes: read.flatMap((found) => found ?? []), story: (has ? body.slice(first.length) : body).map(({ text }) => text).join('\n').trim(), line };
+    return { year: dated?.[1] ?? '', place: dated?.[2] ?? named!, ...(shape !== undefined && { shape: shape.trim() }), keepsakes: read.flatMap((found) => found ?? []), story: (has ? body.slice(first.length) : body).map(({ text }) => text).join('\n').trim(), line };
   });
   return { draft: { greeting, intro: top.slice(greeting ? 1 : 0).map(({ text }) => text).join(' '), stops }, faults };
 }
@@ -97,11 +119,11 @@ export function writeDraft({ greeting, intro, stops }: AboutDraft): string {
   };
   return [
     '# ' + flat(greeting), flat(intro),
-    ...stops.flatMap(({ year, place, keepsakes, story }) => {
+    ...stops.flatMap(({ year, place, shape, keepsakes, story }) => {
       const words = story.split('\n').map((line) => line.trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
       // (A story that begins with an emoji is not a keepsake.)
       const under = keepsakes.length ? keepsakes.map(kept).join('\n') : keepsakesIn(words.split('\n')[0], 0) ? NONE : '';
-      return ['## ' + (year.trim() ? flat(year) + ': ' : '') + flat(place), under, words];
+      return ['## ' + (year.trim() ? flat(year) + ': ' : '') + flat(place) + (shape ? ` {${shape}}` : ''), under, words];
     }),
   ].filter(Boolean).join('\n\n') + '\n';
 }
@@ -111,11 +133,13 @@ export function finish(draft: AboutDraft, find: FindArt): { about: About; faults
   const faults: Fault[] = [], warnings: Fault[] = [];
   if (!draft.greeting.trim()) faults.push({ line: 0, words: 'the file begins with the greeting, as "# Hi, I’m Hassan."' });
   if (draft.stops.length < 2) faults.push({ words: 'the path needs a stop with a year, and one after it with none' });
-  const stops = draft.stops.map(({ year, place, keepsakes, story, line }, stop): Stop => {
+  const stops = draft.stops.map(({ year, place, shape, keepsakes, story, line }, stop): Stop => {
     const last = stop === draft.stops.length - 1, wrong = (words: string, at = line) => faults.push({ stop, line: at, words });
     if (!place.trim()) wrong('this stop has no name');
     if (year ? !/^\d{4}$/.test(year) : !last || /^\d/.test(place)) wrong('a stop is its year and its name, as "## 2003: Najran". Only the last one, where the path goes on, has no year');
     if (year && last) wrong('after the last year the path still goes on: end the file with a heading that has no year, as "## Where to next?"');
+    const chosen = shape ? readOutline(shape) : undefined;
+    if (shape && !chosen) wrong(/\d/.test(shape) ? 'its drawn outline cannot be read' : 'there is no outline called ' + shape + '. There are: ' + SHAPES.join(', '));
     const before = draft.stops[stop - 1]?.year;
     if (year && before && year < before) warnings.push({ stop, line, words: year + ' comes after ' + before });
     const found = keepsakes.flatMap((keepsake): Keepsake[] => {
@@ -134,7 +158,7 @@ export function finish(draft: AboutDraft, find: FindArt): { about: About; faults
     const blocks = parseMarkdown(story), words = plainText(blocks);
     if (!words) wrong('"' + place + '" has no story yet');
     if (words.length > 700) warnings.push({ stop, line, words: 'the story of "' + place + '" is long (' + words.length + ' letters): on a phone it may not fit the screen in one piece' });
-    return { ...(year && { year }), place, keepsakes: found, story: blocks };
+    return { ...(year && { year }), place, shape: chosen ?? shapeAt(stop, draft.stops.length), keepsakes: found, story: blocks };
   });
   return { about: { greeting: draft.greeting, intro: draft.intro, stops }, faults, warnings };
 }

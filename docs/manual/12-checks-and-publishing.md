@@ -67,8 +67,8 @@ Settings of the browser tests, of the linter, and of [knip](https://knip.dev/), 
 ### `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`
 TypeScript's settings: the site, and Vite's own config. The server has its own in `functions/`.
 
-### `tests/fixtures/d1.mjs`, `tests/fixtures/fake-catalogue.mjs`, `tests/fixtures/github.mjs`
-The stand-ins: the database, the book catalogues, and a GitHub with one repository in memory.
+### `tests/fixtures/d1.mjs`, `tests/fixtures/fake-catalogue.mjs`, `tests/fixtures/github.mjs`, `tests/fixtures/about.md`
+The stand-ins: the database, the book catalogues, a GitHub with one repository in memory, and an About room that never changes. The tests use that one, so what you publish can never make them fail.
 
 ### `scripts/manual.mjs`, `docs/manual/map.html`
 Builds the interactive version of this manual: reads these chapters and the real imports in the code, and puts both into the page `map.html`.

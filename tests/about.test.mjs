@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { finish, parseAbout, readDraft, whatChanged, writeDraft } from '../src/content/aboutModel.ts';
+import { finish, parseAbout, readDraft, readOutline, whatChanged, writeDraft, writeOutline } from '../src/content/aboutModel.ts';
+import { asOutline } from '../src/site/admin/pad.ts';
 import { drawingSet, drawKeepsake, findArt, readAbout } from '../scripts/about.ts';
 
 const page = (...stops) => ['# Hi.', '', 'Walk with me.', '', ...stops, '## Where to next?', '', '🧭', '', 'Who knows.'].join('\n');
@@ -67,8 +68,11 @@ test('a keepsake is drawn in blue ink, a little unsteady, and the same way every
 });
 
 test('the desk writes the file as it was: read and written again, nothing moves', () => {
-  const source = readFileSync('content/about.md', 'utf8').replaceAll('\r\n', '\n');
+  const source = readFileSync('tests/fixtures/about.md', 'utf8').replaceAll('\r\n', '\n');
   assert.equal(writeDraft(readDraft(source).draft), source);
+  // My own file may be written by hand, and less tidily; put in order once, it stays so.
+  const mine = writeDraft(readDraft(readFileSync('content/about.md', 'utf8')).draft);
+  assert.equal(writeDraft(readDraft(mine).draft), mine);
   // Whatever is typed in the form is read back as it was meant.
   const draft = { greeting: 'Hi\nthere', intro: '', stops: [
     { year: '2024', place: ' Riyadh ', keepsakes: [], story: '🎉 I graduated!\n\n\n\n- one\n- two' },
@@ -112,4 +116,31 @@ test('every drawing the desk offers can be written, and is found again', () => {
     assert.equal(keepsake.label, 'A label', name);
     assert.equal(findArt(keepsake)?.src, `/about/keepsakes/${name}.svg`, name);
   }
+});
+
+test('a stop has the outline of its place, or the one chosen for it', () => {
+  const { stops, problems } = parseAbout(page('## 2003: Najran', '', 'One.', '', '## 2010: Computer {star}', '', 'Two.', '', '## 2014: Sakaka', '', 'Three.', ''), findArt);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(stops.map(({ place, shape }) => [place, shape]), [['Najran', 'flag'], ['Computer', 'star'], ['Sakaka', 'circle'], ['Where to next?', 'x']]);
+  assert.match(writeDraft(readDraft(page('## 2003: Najran {heart}', '', 'One.', '')).draft), /^## 2003: Najran \{heart\}$/m);
+  assert.match(wrong(page('## 2003: Najran {banana}', '', 'One.', '')), /line 5: there is no outline called banana\. There are: flag, dome/);
+});
+
+test('an outline drawn by hand is written as its points, no larger or finer than its place on the path', () => {
+  const at = (points) => parseAbout(page(`## 2003: Najran {${points}}`, '', 'One.', ''), findArt);
+  assert.deepEqual(at('-20,14 0,-25.5 20,14; -9,2 9,2').stops[0].shape, [[[-20, 14], [0, -25.5], [20, 14]], [[-9, 2], [9, 2]]]);
+  const source = page('## 2003: Najran {-20,14 0,-25.5; -9,2 9,2}', '', 'One.', '');
+  assert.match(writeDraft(readDraft(source).draft), /\{-20,14 0,-25\.5; -9,2 9,2\}/);
+  for (const bad of ['1,2', '900,0 1,1', '1,2 3', Array(500).fill('1,2').join(' '), '1,1 2,2; <b>1</b>']) assert.match(at(bad).problems.join(), /drawn outline cannot be read/, bad);
+});
+
+test('what is drawn on the pad becomes an outline of the usual size, with its corners', () => {
+  const dense = (...corners) => ({ points: corners.slice(1).flatMap(([x2, y2], i) => Array.from({ length: 50 }, (_, k) => [corners[i][0] + ((x2 - corners[i][0]) * k) / 49, corners[i][1] + ((y2 - corners[i][1]) * k) / 49, 0.5, k])) });
+  const [square] = asOutline([dense([100, 100], [300, 100], [300, 300], [100, 300], [100, 100])]);
+  assert.deepEqual(square, [[-25, -32], [25, -32], [25, 18], [-25, 18], [-25, -32]]);
+  // As large when it was drawn small, and never more points than are read again.
+  assert.deepEqual(asOutline([dense([10, 10], [30, 10], [30, 30], [10, 30], [10, 10])]), [square]);
+  const scribble = { points: Array.from({ length: 4000 }, (_, i) => [200 + Math.sin(i) * 150, 200 + Math.cos(i * 1.7) * 150, 0.5, i]) };
+  assert.ok(readOutline(writeOutline(asOutline([scribble]))));
+  assert.equal(asOutline([{ points: [[5, 5, 0.5, 0]] }]), null);
 });

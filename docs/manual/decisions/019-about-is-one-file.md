@@ -13,7 +13,7 @@ We will write the whole room in `content/about.md`, and turn it into data while 
 - Nothing made from the file is kept in git, so nothing can be out of date.
 - One more package (9 MB) for building. Visitors get only the drawings in use.
 - A mistake stops the whole build until it is put right. The site online stays as it was.
-- The outline of a stop follows from its place, and cannot be chosen.
+- The outline of a stop follows from its place, unless one is chosen.
 
 ## Compliance
 “what is wrong in the file is said in words, with its line”, “my own file has nothing wrong in it, and every drawing it asks for can be drawn”, “a long life fits too”. `npm run content:check` runs before every build.
