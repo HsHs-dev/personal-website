@@ -19,4 +19,4 @@ We will write the whole room in `content/about.md`, and turn it into data while 
 “what is wrong in the file is said in words, with its line”, “my own file has nothing wrong in it, and every drawing it asks for can be drawn”, “a long life fits too”. `npm run content:check` runs before every build.
 
 ## Notes
-24 December 2026. Also considered: a form in the back office (it would need a key that can write to the repository, and a second place to store text), and a button on GitHub as for books (nothing has to be looked up here, so there is nothing for a button to do).
+24 December 2026. A form in the back office came the same day, on top of this file and not in its place ([20](020-rooms-through-github.md)). Also considered: a button on GitHub as for books (nothing has to be looked up here, so there is nothing for a button to do).

@@ -49,7 +49,7 @@ export const day = (at: number) => new Date(at).toLocaleDateString('en-GB', { da
 export const exactly = (at: number) => new Date(at).toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' });
 
 /** One line of the history, in words. */
-export function told({ actor, action, name, detail }: LogEntry) {
+export function told({ actor, action, page: room, name, detail }: LogEntry) {
   // (A page that has been erased has no name any more, and what was written on it is not repeated.)
   const page = name ? `${name}’s page` : 'a page', who = actor === 'reports' ? 'The book' : 'You';
   switch (action) {
@@ -59,6 +59,7 @@ export function told({ actor, action, name, detail }: LogEntry) {
     case 'restore': return `${who} restored ${page}`;
     case 'erase': return `${who} erased a page for good`;
     case 'reply': return !name && !detail ? `${who} changed the note on ${page}` : detail?.trim() ? `${who} left a note on ${page}: “${detail.trim()}”` : `${who} took the note off ${page}`;
+    case 'room': return `${who} published the ${room[0]?.toUpperCase()}${room.slice(1)} room: ${detail}`;
     case 'letter:answer': return `${who} answered ${detail ?? 'somebody'}’s letter`;
     case 'letter:delete': return `${who} deleted ${detail ?? 'somebody'}’s letter`;
     default: return `${who}: ${action} ${page}`;

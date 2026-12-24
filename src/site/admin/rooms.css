@@ -1,0 +1,72 @@
+/* The rooms, from behind: a form on the left, the room itself on the right. */
+.desk-plain { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 0.95rem; }
+.desk .desk-plain:disabled { opacity: 0.45; cursor: default; }
+.desk-plain.is-danger { border-color: var(--danger); color: var(--danger); }
+.desk:has(.rooms) { max-width: 1440px; }
+.rooms { display: grid; gap: 24px; }
+.rooms-bar { position: sticky; z-index: 5; top: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin: 0 -12px; padding: 12px; border-radius: 0 0 12px 12px; background: var(--page); }
+.rooms-bar .room-line { align-items: center; } .rooms-bar p { margin: 0; max-width: 70ch; } .rooms-bar a { color: var(--accent); }
+.rooms-both { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.rooms-look { position: sticky; top: 80px; display: grid; gap: 12px; min-width: 0; }
+.rooms-look ul { margin: 0; padding-left: 20px; }
+.rooms-look > .desk-filters { justify-content: center; }
+.rooms-frame { overflow: hidden; }
+.rooms-frame iframe { display: block; border: 0; border-radius: 16px; transform-origin: 0 0; background: #fbf8ef; box-shadow: 0 0 0 1px var(--line); }
+.desk-filters.rooms-switch { display: none; }
+.rooms-key ol { display: grid; gap: 8px; } .rooms-key a { color: var(--accent); } .rooms-key summary { cursor: pointer; font-weight: 600; }
+
+.room-form, .room-stops { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.room-card { padding: 16px 20px; border-radius: 12px; background: var(--surface); box-shadow: 0 1px 2px rgb(10 25 45 / 0.12); min-width: 0; }
+section.room-card { display: grid; gap: 12px; }
+.room-card label { display: grid; gap: 4px; flex: 1; min-width: 0; color: var(--muted); font-size: 0.95rem; }
+.desk .room-card :is(input:not([type]), input[type="url"]), .rooms .desk-find { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--page); color: var(--ink); font: inherit; font-size: 1rem; }
+.desk .room-card textarea { background: var(--page); font-size: 1rem; }
+.room-stops > .room-card { padding: 0; }
+.room-stops h2 { margin: 0; font-size: 1.1rem; }
+.room-stops h2 button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 60px; padding: 8px 20px; border: 0; border-radius: 12px; background: none; color: var(--ink); text-align: left; }
+.room-stops h2 b { margin-inline-end: 4px; font-variant-numeric: tabular-nums; }
+.room-stops h2 span:first-child { font-weight: 500; overflow-wrap: anywhere; }
+.room-peek { display: flex; flex: none; gap: 4px; } .room-peek :is(img, .room-blank) { width: 32px; height: 32px; }
+@media (hover: hover) { .room-stops h2 button:hover { background: var(--soft); } .desk-plain:not(:disabled):hover, .room-off:hover { border-color: var(--muted); } }
+.room-in { display: grid; gap: 20px; padding: 4px 20px 20px; }
+.room-in footer { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.room-add { margin: 0 20px 16px; }
+.room-line { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.room-line .room-year { flex: 0 0 88px; }
+.room-line > input[type="url"] { flex: 1; width: auto !important; }
+.room-line select { max-width: 176px; font-family: inherit; }
+.room-wrong { margin: 0; color: var(--danger); } .room-stops > li > .room-wrong { padding: 0 20px 12px; } ul.room-wrong { padding-left: 20px; }
+.room-kept { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; } .room-kept legend, .room-story > label { margin-bottom: 8px; padding: 0; color: var(--muted); font-size: 0.95rem; }
+.room-kept ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.room-kept li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* Drawn in the ink of the notebook, so on its paper, by night too. */
+.room-art, .room-peek img, .draw li button { background: #fbf8ef; border-radius: 8px; }
+.room-art { display: grid; flex: none; place-items: center; width: 56px; height: 56px; overflow: hidden; } .room-art img { max-width: 48px; max-height: 48px; }
+.room-blank { display: grid; place-items: center; width: 40px; height: 40px; }
+.room-note { max-width: 56px; padding: 4px; background: #fff3a6; color: #25307a; font-size: 0.7rem; line-height: 1.2; text-align: center; overflow-wrap: anywhere; } .room-note[data-crossed] { text-decoration: line-through; text-decoration-color: #d6453a; }
+.room-card .room-tick { display: flex; flex: none; align-items: center; gap: 8px; } .room-tick input { width: 20px; height: 20px; }
+.room-off { flex: none; width: 40px; height: 40px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--muted); font-size: 1.3rem !important; line-height: 1; }
+.room-story { display: grid; gap: 8px; } .room-story > label { margin: 0; }
+
+/* A window over the desk: the drawings to choose from, the older versions. */
+.draw { width: min(760px, calc(100vw - 32px)); max-width: none; height: min(720px, calc(100svh - 32px)); padding: 0; border: 0; border-radius: 16px; background: var(--page); color: var(--ink); overflow: hidden; }
+.draw::backdrop { background: rgb(8 16 30 / 0.55); }
+.draw-in { display: flex; flex-direction: column; align-items: stretch; gap: 16px; height: 100%; padding: 20px; overflow-y: auto; }
+.draw header { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .draw h2 { margin: 0; font-size: 1.3rem; }
+.draw-in > .desk-plain { align-self: center; flex: none; }
+.draw ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.draw li button:not(.desk-plain) { display: grid; place-items: center; width: 100%; height: 64px; padding: 0; border: 2px solid transparent; }
+@media (hover: hover) { .draw li button:not(.desk-plain):hover { border-color: var(--accent); } }
+.rooms-older { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rooms-older li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 12px 16px; border-radius: 10px; background: var(--surface); }
+.rooms-older span { flex: 1 1 280px; overflow-wrap: anywhere; } .rooms-older :is(time, em) { color: var(--muted); font-size: 0.95rem; font-style: normal; }
+
+@media (max-width: 899px) {
+  /* One at a time: the form, or the room. */
+  .rooms { gap: 16px; } .desk-filters.rooms-switch { display: flex; }
+  .rooms-both { grid-template-columns: minmax(0, 1fr); }
+  .rooms:not([data-looking]) .rooms-look, .rooms[data-looking] .room-form { display: none; }
+  .rooms-look { position: static; }
+  .rooms-bar { position: static; margin: 0; padding: 0; }
+  .room-in { padding: 4px 16px 16px; }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import gsap from 'gsap';
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
@@ -8,7 +8,7 @@ import '@fontsource/aref-ruqaa/arabic-400.css';
 import '@fontsource/lilita-one/400.css';
 import './about.css';
 import about from '../../../content/about.md';
-import type { Keepsake } from '../../content/aboutModel';
+import type { About, Keepsake } from '../../content/aboutModel';
 import { garden } from '../../content/house';
 import { Markdown } from '../Markdown';
 import { shapeBottom, shapeStrokes, shapeTop, trail } from './ink';
@@ -19,13 +19,16 @@ gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
 
 /** The outlines take turns, like the sketch they came from: a flag where it starts, an X where it goes on. */
 const SHAPES: Shape[] = ['flag', 'dome', 'circle', 'triangle', 'square', 'diamond'];
-const entries = about.stops.map((stop, i) => ({ ...stop, shape: i === about.stops.length - 1 ? 'x' as const : i ? SHAPES[1 + (i - 1) % 5] : 'flag' as const }));
+const shaped = ({ stops }: About) => stops.map((stop, i) => ({ ...stop, shape: i === stops.length - 1 ? 'x' as const : i ? SHAPES[1 + (i - 1) % 5] : 'flag' as const }));
+type Entry = ReturnType<typeof shaped>[number];
 /** Highlighter colours from the About door's sunrise fanlight. */
 const SUNRISE = ['#ffcf6e', '#ff9f7a', '#f6a6c1', '#a9c8ff', '#9fe0b4'];
 const PHONE = 760;
 
 type Frame = { w: number; h: number };
 type Layout = {
+  /** What was laid out: the next edition of the room may already be on its way. */
+  entries: Entry[];
   w: number;
   h: number;
   points: P[];
@@ -41,7 +44,7 @@ function cardWidth(frame: Frame) {
   return frame.w < PHONE ? frame.w - 100 : Math.min(380, Math.min(frame.w - 120, 1060) * 0.36);
 }
 
-function plan(frame: Frame, titleBottom: number, heights: number[]): Layout {
+function plan(entries: Entry[], frame: Frame, titleBottom: number, heights: number[]): Layout {
   const phone = frame.w < PHONE;
   // The paper spans the screen; the walk keeps to a column in its middle.
   const column = phone ? frame.w : Math.min(frame.w - 120, 1060);
@@ -82,7 +85,7 @@ function plan(frame: Frame, titleBottom: number, heights: number[]): Layout {
     // Centre the stop; if it is taller than the screen, show its top.
     return clamp(bottom - top > frame.h - 40 ? 24 - top : frame.h / 2 - (top + bottom) / 2 + 10);
   })];
-  return { w: frame.w, h, points, cards, trails, shapes, cameras };
+  return { entries, w: frame.w, h, points, cards, trails, shapes, cameras };
 }
 
 function KeepsakeArt({ keepsake, index }: { keepsake: Keepsake; index: number }) {
@@ -101,8 +104,11 @@ function KeepsakeArt({ keepsake, index }: { keepsake: Keepsake; index: number })
  * The About room: a page of a notebook with the path of a life drawn down it in blue ink.
  * One wheel flick, swipe or arrow key walks the pixel mascot on to the next checkpoint, and
  * its story is written in. With reduced motion it is simply the finished page, to read and scroll.
+ *
+ * `room` is another edition of it, and `walkTo` a step to go to: the back office tries out what it writes.
  */
-export function AboutJourney() {
+export function AboutJourney({ room: edition = about, walkTo }: { room?: About; walkTo?: { step: number } }) {
+  const entries = useMemo(() => shaped(edition), [edition]);
   const room = useRef<HTMLElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const map = useRef<HTMLDivElement>(null);
@@ -140,18 +146,19 @@ export function AboutJourney() {
     const lay = () => {
       if (gone || !map.current || !title.current) return;
       const heights = [...map.current.querySelectorAll<HTMLElement>('.journey-stop')].map((card) => card.offsetHeight);
-      setLayout(plan(frame, title.current.offsetTop + title.current.offsetHeight, heights));
+      setLayout(plan(entries, frame, title.current.offsetTop + title.current.offsetHeight, heights));
     };
     lay();
     document.fonts?.ready.then(lay);
     return () => {
       gone = true;
     };
-  }, [frame]);
+  }, [frame, entries]);
 
   // The walk itself: one paused timeline, a label at every rest.
   useLayoutEffect(() => {
     if (!layout || !room.current) return;
+    const { entries } = layout;
     const ctx = gsap.context(() => {
       const q = gsap.utils.selector(room);
       const cards = q('.journey-stop');
@@ -309,7 +316,8 @@ export function AboutJourney() {
           go(i, Math.abs(i - current.current) > 1 ? rests[Math.max(0, i - 1)] : undefined);
         },
       };
-      // A new layout (a resize) picks up where the walk was.
+      // A new layout (a resize, another edition) picks up where the walk was.
+      current.current = Math.min(current.current, entries.length);
       tl.seek(rests[current.current], false);
       lantern();
     }, room);
@@ -371,7 +379,7 @@ export function AboutJourney() {
         control.current?.step(-1);
       } else if (event.key === 'Home' || event.key === 'End') {
         event.preventDefault();
-        control.current?.jump(event.key === 'Home' ? 0 : entries.length);
+        control.current?.jump(event.key === 'Home' ? 0 : Infinity);
       }
     };
     addEventListener('wheel', wheel, { passive: false });
@@ -399,8 +407,11 @@ export function AboutJourney() {
       room.current?.querySelectorAll('.journey-stop')[i - 1]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
     }
-    control.current?.jump(i);
+    if (control.current) control.current.jump(i); else current.current = i;
   };
+  const jump = useRef(jumpTo);
+  useEffect(() => { jump.current = jumpTo; });
+  useEffect(() => { if (walkTo) jump.current(walkTo.step); }, [walkTo]);
 
   const width = frame ? cardWidth(frame) : undefined;
   return (
@@ -408,8 +419,8 @@ export function AboutJourney() {
       <div ref={viewport} className="journey-viewport">
         <div ref={map} className="journey-map" style={layout ? { width: layout.w, height: layout.h } : undefined}>
           <header ref={title} className="journey-title">
-            <h1 id="journey-title" tabIndex={-1}>{about.greeting}</h1>
-            {about.intro && <p>{about.intro}</p>}
+            <h1 id="journey-title" tabIndex={-1}>{edition.greeting}</h1>
+            {edition.intro && <p>{edition.intro}</p>}
           </header>
           {layout && (
             <svg className="journey-ink" width={layout.w} height={layout.h} viewBox={`0 0 ${layout.w} ${layout.h}`} aria-hidden="true">
@@ -438,12 +449,15 @@ export function AboutJourney() {
             </svg>
           )}
           <ol className="journey-stops">
-            {entries.map((entry, i) => (
+            {entries.map((entry, i) => {
+              // (A stop that was just added has no place yet: it is measured first.)
+              const card = layout?.cards[i], place = card && { ...card, x: layout.points[i].x };
+              return (
               <li
                 key={i}
                 className="journey-stop"
-                data-side={layout && layout.points[i].x > layout.cards[i].left ? 'left' : 'right'}
-                style={{ width, ...(layout ? { left: layout.cards[i].left, top: layout.cards[i].top } : {}) }}
+                data-side={place && place.x > place.left ? 'left' : 'right'}
+                style={{ width, ...(place && { left: place.left, top: place.top }) }}
               >
                 <h2 className="journey-year">
                   <span className="journey-year-ink">
@@ -461,7 +475,8 @@ export function AboutJourney() {
                   <Markdown blocks={entry.story} links={{ resolve: garden.resolve }} />
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ol>
           <div ref={walker} className="journey-walker" aria-hidden="true" hidden={!layout}>
             <img src="/brand/mark-120.webp" alt="" width="60" height="60" />

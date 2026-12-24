@@ -25,7 +25,7 @@ const keep = () => {
 void preloadRoute(location.pathname).then(start, keep);
 // Elsewhere than the hall, its code (and then its 3D scene) comes once the browser is idle, so going back
 // is quick; never on a data saver.
-if (location.pathname !== "/" && !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
+if (location.pathname !== "/" && window === window.top && !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
   const warm = () => { void HomeRoom.preload().catch(() => undefined); };
   window.addEventListener("load", () => ("requestIdleCallback" in window ? requestIdleCallback(warm, { timeout: 8000 }) : setTimeout(warm, 3000)), { once: true });
 }

@@ -8,7 +8,8 @@
 }
 .desk { max-width: 1200px; margin: 0 auto; padding: 32px 24px 96px; }
 .desk :is(button, a, input, textarea):focus-visible, .desk-door :is(button, input):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-/* (The little door and the lamp's chain hang on the right.) */
+/* (The little door and the lamp's chain hang on the right, and stay up there: below, there is work to do.) */
+.site[data-room="admin"] :is(.room-exit, .room-chain) { position: absolute; }
 .desk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding-right: 136px; margin-bottom: 32px; }
 .desk-head h1 { margin: 0; font-size: 1.6rem; line-height: 1.2; outline: none; }
 .desk-head nav { display: flex; gap: 4px; }

@@ -51,7 +51,9 @@ Entries without an order appear alphabetically before numbered entries. Set a nu
 
 ## The About room
 
-Everything in it is one file: `content/about.md`. Change it, commit it, and the site publishes itself. On GitHub, also from a phone: open the file, the pencil, **Commit changes**. On a computer, `npm run dev` shows each change as you save. There is no command to run.
+The easiest way is the back office: `/admin`, **Rooms**. It is a form, with the room beside it as you write, and **Publish** puts it online in about three minutes. **Older versions** brings any earlier one back.
+
+Underneath, everything in it is one file: `content/about.md`. It can be changed directly, too. Change it, commit it, and the site publishes itself. On GitHub, also from a phone: open the file, the pencil, **Commit changes**. On a computer, `npm run dev` shows each change as you save. There is no command to run.
 
 ```markdown
 # Hi, I’m Hassan.

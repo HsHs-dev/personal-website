@@ -4,21 +4,23 @@ import { ask, merge, PAGES, readDesk, type Desk } from './desk';
 import { GuestPages } from './GuestPages';
 import { History } from './History';
 import { Letters } from './Letters';
+import { Rooms } from './Rooms';
 import './admin.css';
 
 /**
  * The back office, for Hassan only: /admin, behind his password (the server checks it, and keeps him
  * signed in for a week in that browser). What comes through the letterbox is read and answered here,
- * and the guest book is looked after.
+ * the guest book is looked after, and the rooms are changed.
  */
-type Tab = 'letters' | 'guestbook' | 'history';
+type Tab = 'letters' | 'guestbook' | 'rooms' | 'history';
+const TABS: string[] = ['guestbook', 'rooms', 'history'];
 export type Say = (words: string, undo?: () => void) => void;
 
 export default function Admin() {
   const [desk, setDesk] = useState<Desk | null>(null);
   const [signedOut, setSignedOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>(() => (typeof location !== 'undefined' && (location.hash === '#guestbook' || location.hash === '#history') ? (location.hash.slice(1) as Tab) : 'letters'));
+  const [tab, setTab] = useState<Tab>(() => (typeof location !== 'undefined' && TABS.includes(location.hash.slice(1)) ? (location.hash.slice(1) as Tab) : 'letters'));
   const [note, setNote] = useState<{ words: string; undo?: () => void } | null>(null);
   const noteTimer = useRef(0);
   const pagesRead = useRef(PAGES);
@@ -51,13 +53,14 @@ export default function Admin() {
     catch (e) { if ((e as { status?: number }).status === 401) { setSignedOut(true); setDesk(null); } else say((e as Error).message); return false; }
   }, [refresh, say]);
 
+  const out = useCallback(() => { setSignedOut(true); setDesk(null); }, []);
   const unread = desk?.letters?.filter((l) => !l.seen).length ?? 0;
   const waiting = desk?.pages?.filter((p) => p.reports > 0 && !p.deleted).length ?? 0;
   useEffect(() => { document.title = (unread ? `(${unread}) ` : '') + 'Back office · Hassan’s Digital Space'; }, [unread]);
 
   // Once the password is right he is in, whether or not the desk can be read: it says so itself.
   if (signedOut) return <SignIn onIn={() => { setSignedOut(false); setError(null); void refresh(); }} />;
-  const tabs: [Tab, string, number][] = [['letters', 'Letters', unread], ['guestbook', 'Guest book', waiting], ['history', 'History', 0]];
+  const tabs: [Tab, string, number][] = [['letters', 'Letters', unread], ['guestbook', 'Guest book', waiting], ['rooms', 'Rooms', 0], ['history', 'History', 0]];
   const open = (to: Tab) => { setTab(to); history.replaceState(history.state, '', to === 'letters' ? location.pathname : '#' + to); };
   return (
     <div className="desk">
@@ -71,7 +74,8 @@ export default function Admin() {
         <button type="button" className="desk-out" onClick={() => void ask('logout', {}).catch(() => undefined).then(() => { setDesk(null); setSignedOut(true); })}>Sign out</button>
       </header>
       {error && <p className="desk-error" role="alert">{error} <button type="button" onClick={() => void refresh()}>Try again</button></p>}
-      {!desk ? !error && <p className="desk-wait">Fetching the post…</p>
+      {tab === 'rooms' ? <Rooms say={say} onSignedOut={out} />
+        : !desk ? !error && <p className="desk-wait">Fetching the post…</p>
         : tab === 'letters' ? desk.letters && <Letters letters={desk.letters} canSend={desk.canSend} act={act} say={say} />
         : tab === 'guestbook' ? desk.pages && <GuestPages pages={desk.pages} total={desk.total} more={() => { pagesRead.current += PAGES; void refresh(); }} reports={desk.reports} act={act} say={say} />
         : desk.log && <History log={desk.log} />}

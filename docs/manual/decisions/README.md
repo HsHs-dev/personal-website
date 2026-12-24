@@ -25,6 +25,7 @@ They were written on 24 December 2026, after the fact, from the commits, the com
 | 17 | [The simple site has the same addresses](017-the-simple-site.md) | Accepted |
 | 18 | [Push to main, and it is live](018-straight-to-main.md) | Accepted |
 | 19 | [The About room is one text file](019-about-is-one-file.md) | Accepted |
+| 20 | [The rooms are changed from the back office, through GitHub](020-rooms-through-github.md) | Accepted |
 
 ## Write one yourself
 
@@ -33,9 +34,9 @@ When? If you will ask yourself in a year “why on earth is it like this?”, wr
 Copy this, take the next number, and keep it under a page:
 
 ```md
-# 20. A short sentence that says what we do
+# 21. A short sentence that says what we do
 
-**Status:** Proposed | Accepted | Superseded by [21](021-….md)
+**Status:** Proposed | Accepted | Superseded by [22](022-….md)
 
 ## Context
 What is the situation? Which forces pull in different directions?

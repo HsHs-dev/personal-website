@@ -15,7 +15,8 @@
  * Guests are told apart by a salted hash of their address, never the address itself.
  */
 import { actOnMessage, listMessages } from './contact';
-import { fail, fromHere, guest, HOUR, human, id, json, sitekey, type Env } from './visitor';
+import { fail, fromHere, guest, HOUR, human, id, json, sitekey, small, type Env } from './visitor';
+import { rooms } from './rooms';
 import { BIN_DAYS, cleanName, imagesOf, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_THUMB_BYTES, MAX_DOC_BYTES, validate, type Doc } from '../src/guestbook/doc';
 
 const STAMPS = ['heart', 'star', 'plus'] as const;
@@ -65,8 +66,6 @@ const picture = (data: ArrayBuffer, type: string, cache: string) =>
 // with the password itself, so changing the password signs everyone out. Five wrong guesses from one
 // place in 15 minutes and it stops listening for a while.
 const COOKIE = 'hds_admin';
-/** A guess, a stamp or a report with its person check: the longest is the check itself, 2 KB. */
-const MAX_SMALL_BYTES = 4096;
 const WEEK = 7 * 24 * HOUR;
 const enc = new TextEncoder();
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -92,23 +91,6 @@ export async function admin(request: Request, env: Env): Promise<string | null> 
   const [exp, sig] = (cookie?.slice(COOKIE.length + 1) ?? '').split('.');
   if (!exp || !sig || !/^\d+$/.test(exp) || Number(exp) < Date.now()) return null;
   return same(sig, await signature(exp, secret)) ? 'hassan' : null;
-}
-
-/** What a small request says (a guess, a stamp, a report). Null if that is nothing, or more than this site ever sends. */
-async function small<T>(request: Request): Promise<T | null> {
-  const parts: Uint8Array[] = [];
-  let size = 0;
-  try {
-    const reader = request.body?.getReader();
-    while (reader) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > MAX_SMALL_BYTES) { await reader.cancel(); return null; }
-      parts.push(value);
-    }
-    return JSON.parse(await new Blob(parts).text()) as T;
-  } catch { return null; }
 }
 
 async function login(request: Request, env: Env) {
@@ -358,7 +340,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     return fail(500, 'The guest book couldn’t do that just now. Try again in a minute');
   }
 }
-async function route(request: Request, env: Env, url: URL, [a, b, c, d]: string[], method: string): Promise<Response> {
+async function route(request: Request, env: Env, url: URL, [a, b, c, d, e]: string[], method: string): Promise<Response> {
   if (method === 'GET' && a === 'config' && !b) return json({ sitekey: sitekey(env) }, 200, 'public, max-age=300');
   if (method === 'GET' && a === 'pages' && !b) return list(url, env);
   if (method === 'GET' && a === 'pages' && b && !c) return one(b, env);
@@ -379,6 +361,9 @@ async function route(request: Request, env: Env, url: URL, [a, b, c, d]: string[
     if (method === 'GET' && b === 'messages') return listMessages(env);
     if (method === 'POST' && b === 'messages' && c) {
       return actOnMessage(c, request, env, (action, detail) => env.GUESTBOOK.prepare('INSERT INTO modlog (at, actor, action, page, detail) VALUES (?, ?, ?, ?, ?)').bind(Date.now(), actor, action, c, detail).run());
+    }
+    if (b === 'rooms' && c) {
+      return rooms([c, d, e], request, env, (detail) => env.GUESTBOOK.prepare("INSERT INTO modlog (at, actor, action, page, detail) VALUES (?, ?, 'room', ?, ?)").bind(Date.now(), actor, c, detail).run());
     }
   }
   return fail(404, 'Nothing here');

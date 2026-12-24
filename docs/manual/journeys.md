@@ -1,6 +1,6 @@
 # Journeys
 
-Eight walks through the code, in the order in which things really happen. The interactive map plays them step by step; here they are to read. Each step names one file.
+Nine walks through the code, in the order in which things really happen. The interactive map plays them step by step; here they are to read. Each step names one file.
 
 The quickest way to learn a codebase is not to read it file by file. It is to pick one thing that happens, and follow it.
 
@@ -82,6 +82,17 @@ The quickest way to learn a codebase is not to read it file by file. It is to pi
 6. `index.html` The same line as always asks: simple? This time yes, and the rest of the page is put into a `<template>`, where nothing is loaded.
 7. `src/simple/main.tsx` A much smaller app starts.
 8. `src/simple/Simple.tsx` The same content, without the house.
+
+## You change a room from the desk
+
+1. `src/site/admin/Rooms.tsx` The tab opens and asks for the room as it is in the repository now, not as it was when the site was built.
+2. `src/content/aboutModel.ts` `readDraft` turns the file's words into an object for the form.
+3. `src/site/admin/AboutForm.tsx` You write. Each change makes a new object.
+4. `src/site/admin/drawings.ts` A camel, please: the shapes of its hundred are fetched and drawn in ink.
+5. `src/site/admin/RoomPreview.tsx` A moment after you stop typing, the room in the frame is told, and walks to your stop.
+6. `src/content/aboutModel.ts` *Publish*: `writeDraft` makes the file's words again. Only what you changed is different.
+7. `server/rooms.ts` Signed in? Is it still the version you opened? Is it a room? Then: one commit, and `main` is moved.
+8. `.github/workflows/ci.yml` From here it is an ordinary push: the next journey.
 
 ## You push to main
 

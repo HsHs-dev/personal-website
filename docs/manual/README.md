@@ -64,6 +64,7 @@ The **content pipelines** are being redesigned room by room. Done: [About](06-ab
 | find out why it is slow | [3](03-drawing-it-cheaply.md#find-out-why-it-is-slow) |
 | add a channel to the screen | [4](04-things-in-the-hall.md#add-a-channel) |
 | give a button a sound | [5](05-sound.md#give-a-new-button-its-sound) |
+| change a room with a form | [10](10-letters-and-the-desk.md#step-7-changing-a-room-without-touching-a-file) |
 | add a year to my story | [6](06-about-and-library.md#add-a-stop-to-your-story) |
 | add a drawing to a project's page | [7](07-rooms-of-words.md#add-a-drawing-to-a-projects-page) |
 | add a sticker, a pen, a tool | [8](08-the-guest-book.md#do-it-yourself) |

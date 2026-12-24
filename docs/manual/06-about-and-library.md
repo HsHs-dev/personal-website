@@ -73,6 +73,9 @@ The room: measuring, the timeline, the input, the lantern at night. With reduced
 ### `src/content/aboutModel.ts`
 Reads `content/about.md`, **your story**, and says in words what is wrong in it, with the line. It knows nothing of files or drawings: whoever calls it hands it a function that finds them. That is why its tests need no setup.
 
+### `src/content/ink.ts`
+The blue ink: how a drawing of the set becomes one of the notebook. Shared by the build and the back office.
+
 ### `scripts/about.ts`
 The pipeline ([below](#how-your-story-gets-in)): finds and draws the keepsakes, and lets the site `import` the finished room.
 
@@ -111,7 +114,7 @@ Write it in `content/about.md`:
 I wrote my own TCP, and nothing worked for a month.
 ```
 
-Commit. That is all: on GitHub, from a phone, too. Everything that can be written there is in the [content guide](../../content/README.md#the-about-room).
+Commit. That is all: on GitHub, from a phone, too. Or do it without the file, in the form at `/admin` ([chapter 10](10-letters-and-the-desk.md#step-7-changing-a-room-without-touching-a-file)), which writes the same words. Everything that can be written there is in the [content guide](../../content/README.md#the-about-room).
 
 ### Change or remove a stop
 Edit it, or delete it from its `##` to the next. Nothing else knows how many there are.
@@ -120,7 +123,7 @@ Edit it, or delete it from its `##` to the next. Nothing else knows how many the
 The outlines take turns: `SHAPES` in `AboutJourney.tsx`, drawn in `ink.ts`. The highlighters: `SUNRISE`. The ink of the keepsakes: `inks` in `scripts/about.ts`. The width of the walk: `across` in `plan`.
 
 ### Give a keepsake a new way to be written
-One more case in `keepsakes()` in `aboutModel.ts`, one test in `tests/about.test.mjs`, one row in the content guide.
+One more case in `keepsakesIn` and in `writeDraft`, both in `aboutModel.ts`, one test in `tests/about.test.mjs`, one row in the content guide.
 
 ### Change the feel of the shelf
 `SPRING_BOOK = 9` and `SPRING_PAN = 6.5`. Higher is quicker. Change one, by one or two, and use it for a minute before judging.

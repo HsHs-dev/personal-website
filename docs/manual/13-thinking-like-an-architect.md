@@ -49,7 +49,7 @@ Chapter 20 rates risk as *impact* times *likelihood*, each from 1 to 3. An hones
 | `scene.ts` (1040 lines) can only be changed by someone who knows it | 2 | 2 | **4** | chapters 2 and 3; split off `placeMovers` and `setMood` first |
 | the guest book fills with rubbish overnight | 2 | 2 | **4** | person check, limits, three reports hide a page |
 | a bad push is live before the checks finish | 2 | 2 | **4** | run them before pushing; rollback in seconds |
-| the back office's password leaks | 3 | 1 | 3 | long, only in Cloudflare; changing it signs everyone out |
+| the back office's password leaks | 3 | 1 | 3 | long, only in Cloudflare; changing it signs everyone out. Whoever has it can change the words of a room, never code, and every version can be brought back |
 | Cloudflare ends the free plan or closes the account | 3 | 1 | 3 | all but the backend are plain files: any host will do |
 | the database is lost | 2 | 1 | 2 | 7 days of time travel; an export once a month would make it 1 |
 

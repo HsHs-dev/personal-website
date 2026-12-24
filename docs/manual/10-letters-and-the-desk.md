@@ -34,6 +34,21 @@ What the visitor sees is a letter folding itself into an envelope. The order in 
 
 `/admin` reads three things: letters, guest pages, history. `Promise.allSettled` instead of `Promise.all`: if one fails, the other two are still shown, and the missing one is *named*. An empty list and a list that could not be read look the same on screen and mean opposite things, so the code keeps them apart (`[]` and `null`).
 
+### Step 7: changing a room without touching a file
+
+The *Rooms* tab is a form over `content/about.md`. You could store what is written there in the database, and let the page read it from there. Then every visitor would wait for a query, search engines would see an empty page, and the room would be gone when the database is ([chapter 9](09-the-server.md#the-idea-from-the-book) calls this tying two quanta together).
+
+So the form does what you would do by hand: it makes a **commit**. GitHub has an API for that, and the server asks it six small questions:
+
+```
+where is main?  →  is the file still the one you opened?  →  here are the new pictures
+→  here is the new tree  →  here is the commit  →  move main to it, if nobody moved it meanwhile
+```
+
+The last one is step 5 of chapter 9 again. *Check, then act* would lose somebody's push. "Move main only from here to there" is one step, done by GitHub.
+
+Three things keep it safe. The key can write to this repository and to nothing else. The server writes one file of words and small pictures, and never code, whatever it is sent. And the text is checked with the same function as in the form and in the build, so nothing goes out that the site could not be built from. [Decision 20](decisions/020-rooms-through-github.md).
+
 ## Pieces
 
 ### `src/site/contact/Contact.tsx`, `src/site/contact/contact.css`
@@ -55,9 +70,33 @@ Fetch each scan once from Wikimedia, cut the stamp out along its perforations, a
 The desk's frame and password; what it reads and does, without any React, so it has fast tests; its look.
 
 ### `src/site/admin/Letters.tsx`, `src/site/admin/GuestPages.tsx`, `src/site/admin/History.tsx`
-The three tabs. A deleted guest page waits 30 days in the bin, then nothing of it is left ([decision 12](decisions/012-the-bin.md)).
+Three of the tabs. A deleted guest page waits 30 days in the bin, then nothing of it is left ([decision 12](decisions/012-the-bin.md)).
+
+### `src/site/admin/Rooms.tsx`, `src/site/admin/rooms.css`
+The fourth tab: what is online, what you are writing, what is wrong with it, Publish, the older versions. What you write is kept in the browser until it is published.
+
+### `src/site/admin/AboutForm.tsx`, `src/site/admin/formDraft.ts`
+The About room as a form. It changes a plain object (`AboutDraft`) and knows nothing of files or GitHub.
+
+### `src/site/admin/RoomPreview.tsx`
+The real room in a frame, at `/admin?room=about`. The form sends it each new edition with `postMessage`. It is a frame because the room listens to the whole window: scroll, keys, screen width. In a frame it has a window of its own, as wide as a phone.
+
+### `src/site/admin/DrawingPicker.tsx`, `src/site/admin/drawings.ts`
+The window with 4,500 drawings. The list comes first, the shapes a hundred at a time, only when they are to be seen.
+
+### `server/rooms.ts`
+Reads and publishes a room through GitHub's API, lists its versions, and follows the rebuilding.
 
 ## Do it yourself
+
+### Give another room its form
+1. A model like `aboutModel.ts`: read the file, write it back **letter for letter** (test that first), and say what is wrong.
+2. An entry in `ROOMS` in `server/rooms.ts`: its file, its folder of pictures, and `read`, which refuses or says what changed.
+3. A form like `AboutForm.tsx`. Publishing, versions, drafts and the frame are in `Rooms.tsx` and can be shared; pull them apart when the second room arrives, not before.
+4. Tests: the round trip, and what the server must refuse.
+
+### Renew the key to GitHub
+When it has run out, the desk says so. Make a new one with the same rights ([fine-grained tokens](https://github.com/settings/personal-access-tokens)), replace `GITHUB_KEY` on Cloudflare, and retry the newest deployment.
 
 ### Change what the email looks like
 `letter()` in `contact.ts`. Everything a visitor wrote goes through `escape`. Keep it that way.

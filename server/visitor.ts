@@ -16,6 +16,11 @@ export interface Env {
    * ("Hassan Siddig <hello@…>"). Without it Resend may write only to himself, so answers go through Gmail.
    */
   MAIL_FROM?: string;
+  /**
+   * GitHub's key (a secret; a fine-grained token that can write the contents of this one repository, and nothing
+   * else): what is written in the back office's rooms is published with it. Without it the rooms can only be tried.
+   */
+  GITHUB_KEY?: string;
   /** "1" only in local development: allows Cloudflare's test Turnstile keys. */
   GUESTBOOK_DEV?: string;
 }
@@ -92,4 +97,23 @@ export async function human(token: unknown, request: Request, env: Env): Promise
 export function fromHere(request: Request) {
   const origin = request.headers.get('origin');
   return !!origin && URL.canParse(origin) && new URL(origin).host === new URL(request.url).host;
+}
+
+/** A guess, a stamp or a report with its person check: the longest is the check itself, 2 KB. */
+const MAX_SMALL_BYTES = 4096;
+/** What a request says, as JSON. Null if that is nothing, or more than this site ever sends (a small one, unless said otherwise). */
+export async function small<T>(request: Request, most = MAX_SMALL_BYTES): Promise<T | null> {
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  try {
+    const reader = request.body?.getReader();
+    while (reader) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > most) { await reader.cancel(); return null; }
+      parts.push(value);
+    }
+    return JSON.parse(await new Blob(parts).text()) as T;
+  } catch { return null; }
 }

@@ -38,6 +38,7 @@ Cloudflare Pages runs the Functions, over one D1 database (its tables are made t
 |---|---|
 | `GUESTBOOK` | the D1 database (a binding) |
 | `ADMIN_PASSWORD` | the back office's password, at least 11 characters; without it the back office is shut |
+| `GITHUB_KEY` | publishes what is written in the back office's rooms: a fine-grained GitHub token for this repository only, with **Contents: read and write** and nothing else. Without it the rooms can only be tried there |
 | `TURNSTILE_SITEKEY`, `TURNSTILE_SECRET` | the person check; without them nobody can sign, write or report |
 | `RESEND_API_KEY` | sends each letter on as an email; without it letters are only kept in the back office |
 | `MAIL_FROM` | optional: who answers from the back office are from, once Resend knows a domain of mine |
