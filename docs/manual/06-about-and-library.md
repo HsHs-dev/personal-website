@@ -49,13 +49,32 @@ React does not take part in this. It knows *which* book is chosen. Where each bo
 
 `Book3D` is CSS, not Three.js. A cover, a spine, pages, a top and a back, each a flat element, turned and pushed into place with `transform-style: preserve-3d`. For a hundred boxes this is enough, the text stays real text, and the browser does the drawing. Choosing the smaller tool here saved a second 3D scene.
 
+### How your story gets in
+
+It used to be TypeScript: an array of objects with JSX in them, drawings that had to be fetched and recoloured by hand, and two lists of positions that had to grow with it. You could forget a step, and nothing said so. Now:
+
+```
+content/about.md ──► aboutModel.ts ──► about.ts ──► the About room
+   what you write      is it right?     draws the     and the simple site
+                       which line?      keepsakes
+```
+
+Three ideas in it are worth keeping:
+
+1. **It runs while the site is built, not in the browser.** `scripts/about.ts` is a [Vite plugin](https://vite.dev/guide/api-plugin). When the room says `import about from '…/about.md'`, the plugin answers with finished data. The visitor never downloads the parser, nor the 4,500 drawings that it chooses from.
+2. **Nothing it makes is kept.** The drawings are made at each build and never committed, so they cannot be out of date. Compare the CV, whose `cv.json` *is* in git and has to be remembered.
+3. **The layout computes what it used to be told.** Where a stop stands follows from its number and how many there are. A list that must always be as long as another list is a mistake waiting for its day.
+
 ## Pieces
 
 ### `src/site/about/AboutJourney.tsx`
 The room: measuring, the timeline, the input, the lantern at night. With reduced motion it is one finished page that scrolls.
 
-### `src/site/about/journey.tsx`
-**Your story.** The stops: year, place, shape, text, keepsakes. This is the file to edit.
+### `src/content/aboutModel.ts`
+Reads `content/about.md`, **your story**, and says in words what is wrong in it, with the line. It knows nothing of files or drawings: whoever calls it hands it a function that finds them. That is why its tests need no setup.
+
+### `scripts/about.ts`
+The pipeline ([below](#how-your-story-gets-in)): finds and draws the keepsakes, and lets the site `import` the finished room.
 
 ### `src/site/about/ink.ts`
 Geometry of the pen: the path, the shapes, the tremble. Pure functions.
@@ -81,7 +100,27 @@ Your essay on a book, shown on its page.
 ## Do it yourself
 
 ### Add a stop to your story
-Add an object to `stops` in `journey.tsx`. Pick a `shape` from the type `Shape` and icons that exist in `public/about/keepsakes`. In `plan`, the two lists `xs` hold one horizontal place per stop, for phones and for wide screens: **give both one more number**. Nothing warns you if you forget; the new stop then has no place to stand. That is a weak spot worth fixing: see *Try it*.
+Write it in `content/about.md`:
+
+```markdown
+## 2027: Networks
+
+🌐 The internet
+"it's just packets"
+
+I wrote my own TCP, and nothing worked for a month.
+```
+
+Commit. That is all: on GitHub, from a phone, too. Everything that can be written there is in the [content guide](../../content/README.md#the-about-room).
+
+### Change or remove a stop
+Edit it, or delete it from its `##` to the next. Nothing else knows how many there are.
+
+### Change the look of all of them
+The outlines take turns: `SHAPES` in `AboutJourney.tsx`, drawn in `ink.ts`. The highlighters: `SUNRISE`. The ink of the keepsakes: `inks` in `scripts/about.ts`. The width of the walk: `across` in `plan`.
+
+### Give a keepsake a new way to be written
+One more case in `keepsakes()` in `aboutModel.ts`, one test in `tests/about.test.mjs`, one row in the content guide.
 
 ### Change the feel of the shelf
 `SPRING_BOOK = 9` and `SPRING_PAN = 6.5`. Higher is quicker. Change one, by one or two, and use it for a minute before judging.
@@ -102,7 +141,7 @@ Chapter 4 separates characteristics you were asked for from *implicit* ones: thi
 ## Try it
 
 1. Set `SPRING_BOOK` to 9 and replace `- 2 * k * s.v` with `- 0.4 * k * s.v`. What is this called?
-2. Make the forgotten number in `xs` impossible: compute the places from `entries.length` instead of listing them. Even stops left, odd stops right, first and last near the middle.
+2. Run `npm run dev`, open `/about`, and write a stop in `content/about.md` with a mistake in it: no year, or an emoji line glued to the story. Read what the page says. Then find the line in `aboutModel.ts` that said it.
 3. In the Library's draw loop, replace the spring with `s.x += (s.to - s.x) * 0.1`. Then set your screen to 144 Hz, or slow the CPU down in DevTools. What changed, and why does the spring not have that problem?
 
 ## Check yourself

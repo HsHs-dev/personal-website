@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import { existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { aboutRoom } from './scripts/about.ts'
 
 /**
  * The Garden's drawings, by name: every picture in public/garden/covers (a note's header, named like
@@ -47,7 +48,7 @@ const simpleSite = (): Plugin => ({
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), gardenFiles(), simpleSite()],
+  plugins: [react(), gardenFiles(), aboutRoom(), simpleSite()],
   // The guest book’s API runs in Cloudflare’s local runtime alongside (see the README)
   server: { proxy: { '/api': { target: 'http://127.0.0.1:8788', changeOrigin: false } } },
   build: {

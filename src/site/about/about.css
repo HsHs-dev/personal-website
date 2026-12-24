@@ -61,7 +61,17 @@
 .journey-year-number { font-size: clamp(2.8rem, 4.2vw, 3.6rem); font-weight: 700; }
 .journey-place { font-size: clamp(1.6rem, 2.3vw, 2rem); font-weight: 600; color: var(--ink-soft); }
 .journey-story p { margin: 0; font-size: clamp(1.4rem, 1.75vw, 1.6rem); font-weight: 500; line-height: 1.22; text-wrap: pretty; }
-.journey-arabic { font-family: 'Aref Ruqaa', 'Caveat Variable', serif; font-size: 0.92em; white-space: nowrap; unicode-bidi: isolate; }
+.journey-story :is(p, ul, ol) + :is(p, ul, ol) { margin-top: 0.5em; }
+.journey-story :is(ul, ol) { margin: 0; padding-inline-start: 1.2em; font-size: clamp(1.4rem, 1.75vw, 1.6rem); font-weight: 500; line-height: 1.22; }
+.journey-story a { color: inherit; }
+/* A link into the house looks like any other here, whatever the Garden makes of it. */
+.journey-story .wiki-link { border: 0; color: inherit; text-decoration: underline; }
+.journey-story .wiki-link.is-missing { text-decoration-style: dotted; }
+.journey-story .wiki-link::before, .journey-story .wiki-link::after { content: none; }
+/* Arabic in its own hand. Words inside an English sentence stay in one piece, if they fit on a line. */
+.journey-story [lang="ar"] { display: inline-block; max-width: 100%; font-family: 'Aref Ruqaa', 'Caveat Variable', serif; font-size: 0.92em; }
+.journey-story :is(p, li):dir(rtl), .journey-place:dir(rtl) { font-family: 'Aref Ruqaa', 'Caveat Variable', serif; }
+.journey-story :is(p, li):dir(rtl) { line-height: 1.5; }
 
 .journey-keepsakes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 8px; margin: 2px 0 8px; }
 .journey-keepsake { width: 66px; height: 66px; display: block; rotate: var(--tilt, 0deg); }
@@ -81,8 +91,9 @@
 @keyframes journey-nudge { 50% { translate: -50% 5px; } }
 
 /* Index tabs down the page edge: jump to any year. */
-.journey-tabs { position: absolute; right: 0; top: 50%; translate: 0 -50%; display: flex; flex-direction: column; gap: 8px; z-index: 3; }
-.journey-tabs button { min-width: 64px; min-height: 44px; padding: 4px 12px 4px 16px; border: 0; border-radius: 12px 0 0 12px; background: var(--tab, #ffe6c2); color: var(--ink); font: 700 1.35rem/1 'Caveat Variable', cursive; cursor: pointer; translate: 10px 0; transition: translate 0.2s ease, background-color 0.2s ease; box-shadow: -2px 2px 0 rgb(37 48 122 / 0.12); }
+/* With many years they come closer together, never thinner than a fingertip can find. */
+.journey-tabs { position: absolute; right: 0; top: 50%; translate: 0 -50%; max-height: calc(100% - 288px); display: flex; flex-direction: column; gap: clamp(2px, (100svh - 288px) / var(--stops) - 24px, 8px); z-index: 3; }
+.journey-tabs button { flex: 0 1 44px; min-width: 64px; min-height: 24px; padding: 0 12px 0 16px; border: 0; border-radius: 12px 0 0 12px; background: var(--tab, #ffe6c2); color: var(--ink); font: 700 1.35rem/1 'Caveat Variable', cursive; cursor: pointer; translate: 10px 0; transition: translate 0.2s ease, background-color 0.2s ease; box-shadow: -2px 2px 0 rgb(37 48 122 / 0.12); }
 .journey-tabs button:nth-child(5n + 1) { --tab: #ffe6b0; }
 .journey-tabs button:nth-child(5n + 2) { --tab: #ffd3c2; }
 .journey-tabs button:nth-child(5n + 3) { --tab: #fcd6e4; }
@@ -93,8 +104,8 @@
 .journey-tabs button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (max-width: 759px) {
   /* Along the bottom, stopping short of the sound key in the corner. */
-  .journey-tabs { top: auto; bottom: 0; right: 66px; left: 4px; translate: none; flex-direction: row; justify-content: flex-start; gap: 4px; padding: 0 8px 0 0; }
-  .journey-tabs button { min-width: 34px; flex: 1 1 0; max-width: 48px; padding: 8px 2px; border-radius: 12px 12px 0 0; translate: 0 8px; font-size: 1.05rem; }
+  .journey-tabs { top: auto; bottom: 0; right: 66px; left: 4px; translate: none; flex-direction: row; justify-content: flex-start; gap: 4px; padding: 8px 8px 0 0; max-height: none; overflow-x: auto; scrollbar-width: none; }
+  .journey-tabs button { min-width: 34px; min-height: 44px; flex: 1 0 34px; max-width: 48px; padding: 8px 2px; border-radius: 12px 12px 0 0; translate: 0 8px; font-size: 1.05rem; }
   .journey-hint { bottom: 60px; }
 }
 

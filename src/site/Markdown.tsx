@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { FocusEvent, PointerEvent, ReactNode } from 'react';
 import type { Block, Inline } from '../content/markdown';
 import type { LinkTarget } from '../content/gardenModel';
@@ -11,12 +12,17 @@ export type Links = {
 /** A picture named in a note: a file in public/garden/images, or a full address. */
 const pictureSrc = (src: string) => (/^(https?:)?\/|^\//.test(src) ? src : '/garden/images/' + src);
 
+const arabic = /(\p{Script=Arabic}(?:[\p{Script=Arabic}\p{M}\d\s،؛.,:!-]*[\p{Script=Arabic}؟])?)/u;
+/** Arabic words inside a Latin sentence, marked as such: they read right to left, and are read aloud in Arabic. */
+const withArabic = (text: string): ReactNode => (/\p{Script=Latin}/u.exec(text)?.index ?? Infinity) < text.search(arabic)
+  ? text.split(arabic).map((part, i) => (i % 2 ? <span key={i} lang="ar" dir="rtl">{part}</span> : part)) : text;
+
 export function Pieces({ pieces, links }: { pieces: Inline[]; links?: Links }) {
   return (
     <>
       {pieces.map((piece, i) => {
         switch (piece.kind) {
-          case 'text': return piece.text;
+          case 'text': return <Fragment key={i}>{withArabic(piece.text)}</Fragment>;
           case 'strong': return <strong key={i}>{piece.text}</strong>;
           case 'em': return <em key={i}>{piece.text}</em>;
           case 'code': return <code key={i}>{piece.text}</code>;

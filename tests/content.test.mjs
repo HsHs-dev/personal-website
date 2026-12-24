@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -20,6 +20,7 @@ test('authoring books and garden notes uses independent files', async (t) => {
   t.after(() => rm(cwd, { recursive: true, force: true }));
   for (const type of ['books', 'projects', 'garden'])
     await mkdir(join(cwd, 'content', type), { recursive: true });
+  await copyFile('content/about.md', join(cwd, 'content/about.md'));
   const script = resolve('scripts/content.mjs');
   const run = (...args) =>
     spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8', env: { ...process.env, BOOK_OFFLINE: '1' } });
@@ -51,6 +52,10 @@ test('authoring books and garden notes uses independent files', async (t) => {
   assert.notEqual(broken.status, 0);
   assert.match(broken.stderr, /broken\.md: stage is seedling, budding or evergreen/);
   assert.match(broken.stderr, /broken\.md: planted needs a date/);
+  // So does one in the About room.
+  await rm(join(cwd, 'content/garden/broken.md'));
+  await writeFile(join(cwd, 'content/about.md'), '# Hi.\n\n## 2003 Najran\n\nA story.\n');
+  assert.match(run('check').stderr, /content\/about\.md, line 3: a stop is its year and its name/);
   // The old kinds point to the new way.
   assert.match(run('post', 'Old', 'x').stderr, /npm run plant/);
   assert.match(run('project', 'Old', 'x').stderr, /npm run projects/);
@@ -61,6 +66,7 @@ test('a book added by ISBN gets its title, author, pages, shelf, the sharpest co
   t.after(() => rm(cwd, { recursive: true, force: true }));
   for (const type of ['books', 'projects', 'categories', 'posts'])
     await mkdir(join(cwd, 'content', type), { recursive: true });
+  await copyFile('content/about.md', join(cwd, 'content/about.md'));
   const run = (...args) =>
     spawnSync(process.execPath, ['--import', pathToFileURL(resolve('tests/fixtures/fake-catalogue.mjs')).href, resolve('scripts/content.mjs'), ...args], { cwd, encoding: 'utf8' });
   const sharp = (await import('sharp')).default;

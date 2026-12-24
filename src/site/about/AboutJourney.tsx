@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import gsap from 'gsap';
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
@@ -7,16 +7,19 @@ import '@fontsource-variable/caveat';
 import '@fontsource/aref-ruqaa/arabic-400.css';
 import '@fontsource/lilita-one/400.css';
 import './about.css';
-import { ending, stops } from './journey';
-import type { Keepsake, Shape } from './journey';
+import about from '../../../content/about.md';
+import type { Keepsake } from '../../content/aboutModel';
+import { garden } from '../../content/house';
+import { Markdown } from '../Markdown';
 import { shapeBottom, shapeStrokes, shapeTop, trail } from './ink';
-import type { P } from './ink';
+import type { P, Shape } from './ink';
 import { pen, preloadPen } from '../sound';
 
 gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
 
-type Entry = { year?: string; place: string; shape: Shape; story: ReactNode; keepsakes: Keepsake[] };
-const entries: Entry[] = [...stops, { place: ending.title, shape: ending.shape, story: ending.story, keepsakes: ending.keepsakes }];
+/** The outlines take turns, like the sketch they came from: a flag where it starts, an X where it goes on. */
+const SHAPES: Shape[] = ['flag', 'dome', 'circle', 'triangle', 'square', 'diamond'];
+const entries = about.stops.map((stop, i) => ({ ...stop, shape: i === about.stops.length - 1 ? 'x' as const : i ? SHAPES[1 + (i - 1) % 5] : 'flag' as const }));
 /** Highlighter colours from the About door's sunrise fanlight. */
 const SUNRISE = ['#ffcf6e', '#ff9f7a', '#f6a6c1', '#a9c8ff', '#9fe0b4'];
 const PHONE = 760;
@@ -46,12 +49,17 @@ function plan(frame: Frame, titleBottom: number, heights: number[]): Layout {
   const width = cardWidth(frame);
   // Desktop: the path winds down the middle of the page, each story on the outer side of its
   // checkpoint, so the ink never crosses the writing. Phone: the path wanders down the margin.
-  const xs = phone ? [44, 39, 46, 39, 46, 39, 44] : [0.5, 0.39, 0.61, 0.39, 0.61, 0.39, 0.58].map((f) => inset + f * column);
+  const end = entries.length - 1;
+  const across = (i: number) => {
+    const side = i % 2 ? -1 : 1;
+    if (phone) return i === 0 || i === end ? 44 : 42.5 + side * 3.5;
+    return inset + (i === 0 ? 0.5 : 0.5 + side * (i === end ? 0.08 : 0.11)) * column;
+  };
   const points: P[] = [];
   const cards: Layout['cards'] = [];
   let y = titleBottom + (phone ? 110 : 120);
   entries.forEach((_, i) => {
-    const x = xs[i];
+    const x = across(i);
     points.push({ x, y });
     const left = phone ? 84 : x < frame.w / 2 - 1 ? x - 78 - width : x + 78;
     const top = y - (phone ? 30 : 34);
@@ -83,10 +91,10 @@ function KeepsakeArt({ keepsake, index }: { keepsake: Keepsake; index: number })
     return (
       <span className="journey-keepsake journey-note" role="img" aria-label={keepsake.label} style={{ '--tilt': `${tilt}deg` } as CSSProperties}>
         <span>{keepsake.note}</span>
-        <svg viewBox="0 0 100 30" aria-hidden="true"><path d="M4 18 C 26 10, 52 22, 96 12" /></svg>
+        {keepsake.crossed && <svg viewBox="0 0 100 30" aria-hidden="true"><path d="M4 18 C 26 10, 52 22, 96 12" /></svg>}
       </span>
     );
-  return <img className="journey-keepsake" src={`/about/keepsakes/${keepsake.icon}.svg`} alt={keepsake.label} width="72" height="72" style={{ '--tilt': `${tilt}deg` } as CSSProperties} />;
+  return <img className="journey-keepsake" src={keepsake.art} alt={keepsake.label} width="72" height="72" style={{ '--tilt': `${tilt}deg` } as CSSProperties} />;
 }
 
 /**
@@ -100,6 +108,7 @@ export function AboutJourney() {
   const map = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLElement>(null);
   const walker = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLElement>(null);
   const [frame, setFrame] = useState<Frame | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
   const [still, setStill] = useState(false);
@@ -151,8 +160,9 @@ export function AboutJourney() {
       const keepsakesOf = (i: number) => cards[i].querySelectorAll('.journey-keepsake');
       const head = walker.current!;
       const stand = (i: number) => ({ x: layout.points[i].x, y: layout.points[i].y + shapeTop[entries[i].shape] + 2 });
-      const scale = (i: number) => Math.min(1.08, 0.62 + i * 0.075);
       const last = entries.length - 1;
+      // It grows up on the way.
+      const scale = (i: number) => 0.62 + 0.45 * (i / last);
 
       gsap.set(head, { xPercent: -50, yPercent: -100, transformOrigin: '50% 100%' });
       if (still) {
@@ -378,6 +388,12 @@ export function AboutJourney() {
     };
   }, [still]);
 
+  // The tabs scroll when there are more years than room for them (a long life on a phone).
+  useEffect(() => {
+    const row = tabs.current, tab = row?.querySelector<HTMLElement>('[aria-current]');
+    if (row && tab) row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' });
+  }, [step, still]);
+
   const jumpTo = (i: number) => {
     if (still) {
       room.current?.querySelectorAll('.journey-stop')[i - 1]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -392,8 +408,8 @@ export function AboutJourney() {
       <div ref={viewport} className="journey-viewport">
         <div ref={map} className="journey-map" style={layout ? { width: layout.w, height: layout.h } : undefined}>
           <header ref={title} className="journey-title">
-            <h1 id="journey-title" tabIndex={-1}>Hi, I’m Hassan.</h1>
-            <p>Here’s how I got here. Walk it with me.</p>
+            <h1 id="journey-title" tabIndex={-1}>{about.greeting}</h1>
+            {about.intro && <p>{about.intro}</p>}
           </header>
           {layout && (
             <svg className="journey-ink" width={layout.w} height={layout.h} viewBox={`0 0 ${layout.w} ${layout.h}`} aria-hidden="true">
@@ -424,7 +440,7 @@ export function AboutJourney() {
           <ol className="journey-stops">
             {entries.map((entry, i) => (
               <li
-                key={entry.place}
+                key={i}
                 className="journey-stop"
                 data-side={layout && layout.points[i].x > layout.cards[i].left ? 'left' : 'right'}
                 style={{ width, ...(layout ? { left: layout.cards[i].left, top: layout.cards[i].top } : {}) }}
@@ -433,14 +449,16 @@ export function AboutJourney() {
                   <span className="journey-year-ink">
                     <span className="journey-swash" style={{ background: SUNRISE[i % SUNRISE.length] }} aria-hidden="true" />
                     {entry.year && <span className="journey-year-number">{entry.year}</span>}
-                    <span className="journey-place">{entry.place}</span>
+                    <span className="journey-place" dir="auto">{entry.place}</span>
                   </span>
                 </h2>
                 <div className="journey-story">
-                  <div className="journey-keepsakes">
-                    {entry.keepsakes.map((keepsake, k) => <KeepsakeArt key={k} keepsake={keepsake} index={k + i} />)}
-                  </div>
-                  <p>{entry.story}</p>
+                  {entry.keepsakes.length > 0 && (
+                    <div className="journey-keepsakes">
+                      {entry.keepsakes.map((keepsake, k) => <KeepsakeArt key={k} keepsake={keepsake} index={k + i} />)}
+                    </div>
+                  )}
+                  <Markdown blocks={entry.story} links={{ resolve: garden.resolve }} />
                 </div>
               </li>
             ))}
@@ -452,9 +470,9 @@ export function AboutJourney() {
       </div>
       <div className="journey-dark" aria-hidden="true" />
       <p className="journey-hint" aria-hidden="true">Scroll, swipe or press ↓ to walk</p>
-      <nav className="journey-tabs" aria-label="Years on the path">
+      <nav ref={tabs} className="journey-tabs" style={{ '--stops': entries.length } as CSSProperties} aria-label="Years on the path">
         {entries.map((entry, i) => (
-          <button key={entry.place} type="button" data-press="hi75-soft" aria-current={step === i + 1 ? 'step' : undefined} aria-label={entry.year ? `${entry.year}, ${entry.place}` : entry.place} onClick={() => jumpTo(i + 1)}>
+          <button key={i} type="button" data-press="hi75-soft" aria-current={step === i + 1 ? 'step' : undefined} aria-label={entry.year ? `${entry.year}, ${entry.place}` : entry.place} onClick={() => jumpTo(i + 1)}>
             {entry.year ?? '?'}
           </button>
         ))}

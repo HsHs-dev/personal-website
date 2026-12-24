@@ -85,3 +85,27 @@ test('zooming the About page is left to the browser: Ctrl and the wheel, two fin
   expect(await here.count() ? await here.getAttribute('aria-label') : null).toBe(start);
   await context.close();
 });
+
+test('a long life fits too: twenty stops, each with its place on the path and its tab within reach', async ({ browser }) => {
+  const stops = Array.from({ length: 20 }, (_, i) => ({ ...(i < 19 && { year: String(2003 + i) }), place: i < 19 ? 'Stop ' + i : 'And on', keepsakes: [], story: [{ kind: 'paragraph', lines: [[{ kind: 'text', text: 'What happened then. '.repeat(1 + (i % 4) * 3) }]] }] }));
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const context = await browser.newContext({ viewport });
+    const page = await context.newPage();
+    await page.route(/\/content\/about\.md/, (route) => route.fulfill({ contentType: 'text/javascript', body: 'export default ' + JSON.stringify({ greeting: 'Hi.', intro: '', stops }) }));
+    await page.goto('/about');
+    await expect(page.locator('.journey[data-ready]')).toBeAttached();
+    const tabs = page.locator('.journey-tabs button');
+    await expect(tabs).toHaveCount(20);
+    // Fingertips find each of them, and none lies over another.
+    const boxes = await tabs.evaluateAll((all) => all.map((tab) => { const { left, top, width, height } = tab.getBoundingClientRect(); return { left, top, width, height }; }));
+    for (const box of boxes) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+    for (const [i, box] of boxes.entries()) if (i) expect(viewport.width > 760 ? box.top - boxes[i - 1].top - boxes[i - 1].height : box.left - boxes[i - 1].left - boxes[i - 1].width).toBeGreaterThanOrEqual(0);
+    for (const i of [11, 19]) {
+      await expect(page.locator('.journey:not([data-moving])')).toBeAttached({ timeout: 10_000 });
+      await page.evaluate((n) => document.querySelectorAll<HTMLElement>('.journey-tabs button')[n].click(), i);
+      await expect(page.locator('.journey-stop').nth(i)).toBeInViewport({ ratio: 0.9, timeout: 10_000 });
+      await expect(tabs.nth(i)).toBeInViewport({ ratio: 0.8 });
+    }
+    await context.close();
+  }
+});

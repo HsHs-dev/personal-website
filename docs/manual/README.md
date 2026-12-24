@@ -53,7 +53,7 @@ Three facts explain most of the rest. The pages are **files**, made before anyon
 | 14 | [Build it apart](14-build-it-apart.md) | eight projects to make from pieces of this one |
 | | [The decisions](decisions/README.md) | what was decided, why, and what it cost |
 
-Not here yet: the **content pipelines** (adding books, importing projects). They will be redesigned room by room first.
+The **content pipelines** are being redesigned room by room. Done: [About](06-about-and-library.md#how-your-story-gets-in). Not described yet: adding books, importing projects.
 
 ## I want to…
 

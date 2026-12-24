@@ -24,6 +24,7 @@ They were written on 24 December 2026, after the fact, from the commits, the com
 | 16 | [A letter is saved before it is emailed](016-save-the-letter-first.md) | Accepted |
 | 17 | [The simple site has the same addresses](017-the-simple-site.md) | Accepted |
 | 18 | [Push to main, and it is live](018-straight-to-main.md) | Accepted |
+| 19 | [The About room is one text file](019-about-is-one-file.md) | Accepted |
 
 ## Write one yourself
 
@@ -32,9 +33,9 @@ When? If you will ask yourself in a year “why on earth is it like this?”, wr
 Copy this, take the next number, and keep it under a page:
 
 ```md
-# 19. A short sentence that says what we do
+# 20. A short sentence that says what we do
 
-**Status:** Proposed | Accepted | Superseded by [20](020-….md)
+**Status:** Proposed | Accepted | Superseded by [21](021-….md)
 
 ## Context
 What is the situation? Which forces pull in different directions?

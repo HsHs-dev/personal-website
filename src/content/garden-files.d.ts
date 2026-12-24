@@ -4,3 +4,8 @@ declare module 'virtual:garden-files' {
   const files: { covers: Record<string, string>; images: string[]; previews: Record<string, string> };
   export default files;
 }
+declare module '*/content/about.md' {
+  /** The About room, read from its file (scripts/about.ts). */
+  const about: import('./aboutModel').About;
+  export default about;
+}

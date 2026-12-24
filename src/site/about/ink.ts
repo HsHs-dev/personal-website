@@ -1,4 +1,5 @@
-import type { Shape } from './journey';
+/** A checkpoint's outline on the path. */
+export type Shape = 'flag' | 'dome' | 'circle' | 'triangle' | 'square' | 'diamond' | 'x';
 
 /** Pen strokes for the About path: smooth curves with a slight tremble, the way a hand draws them. */
 export type P = { x: number; y: number };

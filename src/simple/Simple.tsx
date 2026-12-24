@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import about from '../../content/about.md';
 import { books, cvFile, garden, now, projects, rooms, workGroups, type Project as ProjectItem } from '../content/house';
 import { kindNames, longDate, stageNames, type GardenNote } from '../content/gardenModel';
 import { langOf, me } from '../content/me';
 import { metadata } from '../content/metadata';
 import { countryName, getPage, listPages, longDay, thumbUrl, type PageSummary } from '../guestbook/api';
-import { ending, stops } from '../site/about/journey';
 import { checkCard, MAX_EMAIL, MAX_MESSAGE, MAX_NAME, type Card } from '../site/contact/card';
 import { Markdown } from '../site/Markdown';
 import { toggleTheme, useTheme } from '../site/theme';
@@ -37,8 +37,7 @@ function About() {
     <>
       <Title>About</Title>
       <p>{rooms[0].caption}</p>
-      {stops.map((stop) => <section key={stop.year}><h2>{stop.year}, {stop.place}</h2><p>{stop.story}</p></section>)}
-      <h2>{ending.title}</h2><p>{ending.story}</p>
+      {about.stops.map((stop, i) => <section key={i}><h2 dir="auto">{stop.year && stop.year + ', '}{stop.place}</h2><Markdown blocks={stop.story} links={{ resolve: garden.resolve }} /></section>)}
       <p><a href="/cv">My CV</a></p>
     </>
   );

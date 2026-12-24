@@ -61,10 +61,9 @@ Nothing here is broken. These are places where the code is more tangled than it 
 
 1. **Search reloads the page.** `SearchDialog.tsx` uses `location.assign`; the router offers `navigate` ([chapter 7](07-rooms-of-words.md#a-good-first-change)).
 2. **Two lists that must agree** about which addresses have no simple version: `index.html` and `simple/mode.ts`. A test that compares them would turn a silent rule into a loud one.
-3. **Number of stops in About** is hidden in two lists of positions ([chapter 6](06-about-and-library.md#try-it)).
-4. **The desk lives in the guest book.** Login, history and the routes for letters are in `server/guestbook.ts`. Give them `server/desk.ts`.
-5. **`Editor.tsx`, 906 lines.** The pointer logic (what does a touch mean?) could be a hook with its own tests. It is the hard part, and it is buried between buttons.
-6. **`scene.ts`, 1040 lines.** Judge, movers and mood are three separate subjects sharing one function's variables. Untying them means first deciding what each needs to know. That is real design work, so do it last.
+3. **The desk lives in the guest book.** Login, history and the routes for letters are in `server/guestbook.ts`. Give them `server/desk.ts`.
+4. **`Editor.tsx`, 906 lines.** The pointer logic (what does a touch mean?) could be a hook with its own tests. It is the hard part, and it is buried between buttons.
+5. **`scene.ts`, 1040 lines.** Judge, movers and mood are three separate subjects sharing one function's variables. Untying them means first deciding what each needs to know. That is real design work, so do it last.
 
 Before each, write one paragraph: context, decision, consequences. If you cannot name a consequence you dislike, you have not understood the decision yet.
 

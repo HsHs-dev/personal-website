@@ -165,6 +165,16 @@ async function gardenFiles() {
   return { sources, covers, books };
 }
 
+/** The About room's file (content/about.md), read as the site reads it. */
+async function checkAbout(garden) {
+  const { wikiLinks } = await import('../src/content/markdown.ts');
+  const { readAbout } = await import('./about.ts');
+  const about = readAbout();
+  for (const { story } of about.stops) for (const { target } of wikiLinks(story)) if (!garden.resolve(target)) about.warnings.push('content/about.md: [[' + target + ']] is not planted yet');
+  for (const warning of about.warnings) console.warn('Note: ' + warning);
+  if (about.problems.length) throw new Error('The About room has ' + about.problems.length + ' problem' + (about.problems.length === 1 ? '' : 's') + ':\n  ' + about.problems.join('\n  '));
+}
+
 async function checkGarden() {
   const { sources, covers, books } = await gardenFiles();
   if (sources.follow !== undefined) throw new Error('content/garden/follow.md: "follow" is the Garden\'s own page (how to follow it): choose another file name');
@@ -187,6 +197,7 @@ async function checkGarden() {
     if (size > 600_000) console.warn('Note: ' + path + ' is ' + Math.round(size / 1000) + ' KB: WhatsApp leaves out preview pictures over about 600 KB; save it as a .jpg');
   }
   if (garden.problems.length) throw new Error('The garden has ' + garden.problems.length + ' problem' + (garden.problems.length === 1 ? '' : 's') + ':\n  ' + garden.problems.join('\n  '));
+  return garden;
 }
 
 /**
@@ -239,7 +250,7 @@ async function run() {
         await validate(kind, name.slice(0, -5), JSON.parse(raw));
       }
     }
-    await checkGarden();
+    await checkAbout(await checkGarden());
     return;
   }
   if (operation === 'plant') return plant(args);

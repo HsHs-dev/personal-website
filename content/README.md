@@ -49,6 +49,44 @@ It is written in the same Markdown as the Garden's notes (below): `content/books
 
 Entries without an order appear alphabetically before numbered entries. Set a numeric `order` field to curate a list.
 
+## The About room
+
+Everything in it is one file: `content/about.md`. Change it, commit it, and the site publishes itself. On GitHub, also from a phone: open the file, the pencil, **Commit changes**. On a computer, `npm run dev` shows each change as you save. There is no command to run.
+
+```markdown
+# Hi, I’m Hassan.
+
+Here’s how I got here. Walk it with me.
+
+## 2003: Najran
+
+🎮 A game controller
+⚽ A football
+
+I was born in Najran, a small town in Saudi Arabia…
+
+## Where to next?
+
+🧭 A compass
+
+And the journey’s still going…
+```
+
+- **A stop** is `## year: name`. Add one, take one out, or move it: its place on the path, its outline, its highlighter and its tab follow by themselves. The last heading has no year; that is the X the path runs on to.
+- **Keepsakes** come straight under the heading, one a line, with an empty line after them. The words are for those who cannot see the drawing; leave them out and the drawing's own name is said.
+
+| Write | For |
+|---|---|
+| `🎮 A game controller` | any emoji, flags too, drawn in the notebook's blue ink |
+| `🎮 ⚽ 🎒` | several at once |
+| `:desk-lamp: A reading lamp` | a drawing that is no emoji, by its name on [openmoji.org](https://openmoji.org/library) |
+| `camel.png My uncle’s camel` | a picture of my own, in `public/about/keepsakes` |
+| `~~done in 2 years~~`, `"again"` | a handwritten note, crossed out or not |
+
+- **The story** is written like a Garden note: paragraphs, `**bold**`, lists, links, and `[[links]]` to notes and books. Arabic takes its own lettering by itself, a few words or a whole story. Long stories work, but a short one reads better on a phone.
+
+A mistake stops the build and says its line (`content/about.md, line 31: a stop is its year and its name…`); the site online stays as it was until it is put right. The simple site shows the same stories.
+
 ## The Work room
 
 The Work room is my GitHub profile, brought home. To add a project:

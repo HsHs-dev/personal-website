@@ -78,6 +78,7 @@ Builds the interactive version of this manual: reads these chapters and the real
 | File | What it looks after |
 |---|---|
 | `tests/content.test.mjs`, `tests/garden.test.mjs`, `tests/projects.test.mjs`, `tests/book-lookup.test.mjs` | the content: records, the Markdown parser, importing projects, finding a book's details |
+| `tests/about.test.mjs` | the About room's file: what can be written in it, and what it says about a mistake |
 | `tests/doors-transition.test.mjs` | the timing of the walk through a door, without any 3D |
 | `tests/guestbook-doc.test.mjs` | what a guest's page may contain |
 | `tests/guestbook-server.test.mjs`, `tests/guestbook-admin.test.mjs`, `tests/guestbook-many.test.mjs` | the guest book's rules, the password, and a book of hundreds of pages |
