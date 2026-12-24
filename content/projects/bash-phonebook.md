@@ -1,7 +1,3 @@
----
-readme: true
----
-
 A simple phonebook manager written in Bash, using plain text file storage.
 
 ## Features

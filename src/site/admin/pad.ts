@@ -42,3 +42,20 @@ export function trimmed(canvas: HTMLCanvasElement): HTMLCanvasElement | null {
   out.getContext('2d')!.drawImage(canvas, Math.round(side / 2 - (left + right) / 2), Math.round(side / 2 - (top + bottom) / 2));
   return out;
 }
+
+/** What is behind the drawing of an icon: its colour, a little darker towards the bottom as the drawn ones are, and the letters on it. */
+export function iconGround(c: CanvasRenderingContext2D, colour: string, letters: string) {
+  const { width: side } = c.canvas, [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16)), shade = c.createLinearGradient(0, 0, 0, side);
+  shade.addColorStop(0, colour); shade.addColorStop(1, `rgb(${[r, g, b].map((v, i) => Math.round(v * 0.74 + [16, 18, 42][i] * 0.26)).join(' ')})`);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = shade; c.fillRect(0, 0, side, side);
+  if (!letters) return;
+  c.font = `700 ${side * 0.54}px "Inter Variable", Inter, system-ui, sans-serif`;
+  c.textAlign = 'center';
+  const { width, actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = c.measureText(letters), k = Math.min(1, (side * 0.76) / width);
+  // (Whichever can be read on it.)
+  c.fillStyle = (r * 299 + g * 587 + b * 114) / 1000 > 186 ? '#15171c' : '#ffffff';
+  c.setTransform(k, 0, 0, k, side / 2, side / 2 + ((up - down) / 2) * k);
+  c.fillText(letters, 0, 0);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+}

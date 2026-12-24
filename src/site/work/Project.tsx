@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import '@fontsource-variable/inter/opsz.css';
-import { workGroups, type Project as Item } from '../../content/house';
+import { garden, workGroups, type Project as Item } from '../../content/house';
+import type { Block } from '../../content/markdown';
+import type { Sections } from '../../content/workModel';
 import { Markdown } from '../Markdown';
 import { AppIcon } from './AppIcon';
 import { Figure } from './Figure';
 import { Glass } from './Glass';
-import { anchorOf, pages, span } from './pages';
+import { pages, span } from './pages';
 import { Rows } from './Rows';
 import './work.css';
 
@@ -28,30 +30,30 @@ function ProductBar({ project, heading }: { project: Item; heading: React.RefObj
   );
 }
 
-export function Project({ project }: { project: Item }) {
-  const { slug, title, description, group, tech, live, open, source, first, last, commits } = project;
+export function Project({ project, groups = workGroups, blocks = pages[project.slug] }: { project: Item; groups?: Sections; blocks?: Block[] }) {
+  const { slug, title, description, group, section, tech, live, open, source, first, last, commits } = project;
   const heading = useRef<HTMLHeadingElement>(null);
-  const others = workGroups.find((g) => g.name === group)!.projects.filter((p) => p.slug !== slug);
-  const facts: [string, React.ReactNode][] = [['Written in', tech.join(', ')]];
+  const others = groups.find(({ id }) => id === section)!.projects.filter((p) => p.slug !== slug);
+  const facts: [string, React.ReactNode][] = tech.length ? [['Written in', tech.join(', ')]] : [];
   if (first && last) facts.push(['Made', span(first, last)]);
   if (commits && commits > 1) facts.push(['Commits', commits]);
-  facts.push(['Part of', <a key="g" href={'/work#' + anchorOf(group)}>{group}</a>]);
+  facts.push(['Part of', <a key="g" href={'/work#' + section}>{group}</a>]);
   return (
     <article className="work product">
       <ProductBar project={project} heading={heading} />
       <header className="product-top">
-        <AppIcon slug={slug} title={title} group={group} size={128} />
+        <AppIcon project={project} size={128} />
         <div>
           <h1 ref={heading} tabIndex={-1}>{title}</h1>
           <p>{description}</p>
           <div className="product-actions">
             {live && <a className="pill" data-press="hi75-soft" href={live}>{open ?? 'Open'}</a>}
-            <a className={'pill' + (live ? ' pill--quiet' : '')} data-press="hi75-soft" href={source}>Source</a>
+            {source && <a className={'pill' + (live ? ' pill--quiet' : '')} data-press="hi75-soft" href={source}>Source</a>}
           </div>
         </div>
       </header>
       <dl className="product-facts">{facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
-      {pages[slug] && <Markdown className="product-text" blocks={pages[slug].blocks} picture={(block) => <Figure block={block} project={project} />} />}
+      {blocks && <Markdown className="product-text" blocks={blocks} links={{ resolve: garden.resolve }} picture={(block) => <Figure block={block} project={project} />} />}
       {others.length > 0 && <section className="group product-more"><header><h2>More in {group}</h2></header><Rows projects={others.slice(0, 6)} /></section>}
     </article>
   );

@@ -1,0 +1,12 @@
+{
+  "name": "Hack assembler and VM translator",
+  "line": "Follow a stack instruction through translation into machine code.",
+  "tech": [
+    "Java",
+    "Nand to Tetris"
+  ],
+  "source": "https://github.com/HsHs-dev/From-Nand-to-Tetris",
+  "commits": 1,
+  "first": "2025-11-26",
+  "last": "2025-11-26"
+}

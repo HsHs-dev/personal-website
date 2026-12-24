@@ -2,7 +2,7 @@
 
 **In short:** these rooms turn text files into pages. In all of them, content and code are strictly apart, and small interactive drawings are placed into the text by name.
 
-*How the content gets here (planting notes, importing projects) has no chapter yet; only [About's](06-about-and-library.md#how-your-story-gets-in) and [the Library's](06-about-and-library.md#how-a-book-gets-in) are finished. The others are going to be redesigned room by room, and documenting them now would be documenting something about to change. The commands that exist today are at the end of this page.*
+*How the content gets in: projects [below](#how-a-project-gets-in), [About](06-about-and-library.md#how-your-story-gets-in) and [the Library](06-about-and-library.md#how-a-book-gets-in) in chapter 6. The Garden's way will be redesigned, so it has no chapter yet; the commands that exist today are at the end of this page.*
 
 ## Build it up
 
@@ -46,6 +46,25 @@ A project's page is Markdown too. A picture whose address starts with `figure:` 
 
 `Figure.tsx` looks the name up in one object, `figures`, and renders a React component there. The text does not know React, and the component does not know which page it is on. Add a name to the object, and every page can use it.
 
+### How a project gets in
+
+A project is a record (`content/projects/pytri.json`), a page beside it if it has something to say (`pytri.md`), and a folder of pictures. `content/work.json` holds the room: the sections, what is in each, the cards at the top, and the words around them. It is the Library's shape again, for the Library's reasons.
+
+```
+content/work.json ────────┐
+content/projects/*.json ──┼─ workModel.ts: is it right? in which section? ─→ house.ts ─→ the room, the CV, the previews
+content/projects/*.md ────┘                                        └─────→ work/pages.ts ─→ the pages
+public/work/**  ─→ scripts/work.ts: how large is each? ─→ pictures.ts
+```
+
+It was not always so. The room used to be *generated* from your GitHub profile, and every run wrote the list anew. That is pleasant until you want something GitHub has no place for: another order, a client's project without a public source, a better line. Two owners for one text means that one of them loses. Now the site owns the room, and GitHub is something you *bring from*, when you ask: a new project with its README, or the new dates of an old one. [Decision 22](decisions/022-the-site-owns-the-work-room.md).
+
+One thing still follows. A page with `"readme": true` in its record is its README, and is brought up to date with it. Change one word at the desk and the mark goes, because now it is yours.
+
+`readme.ts` turns a README into a page: practical sections stay on GitHub, tables become lists, badges and emoji go. It is plain text in and out, so the test for it is one long string.
+
+And why does a script measure the pictures? A browser that knows the size of a picture keeps the place free for it, so nothing jumps when it arrives. Written by hand such numbers go wrong; measured while the site is built, they can't.
+
 ### Step 5: a PDF that is also a page
 
 The CV exists once, as a PDF. `scripts/cv.mjs` reads out of it every line with its exact place, size, weight and link. The page draws the same sheet from that. Then `model.ts` searches the *words* for claims it can prove: where the CV says "finite state machine", a click opens a playable one. If a new CV no longer says it, the mark is simply gone. The PDF stays the single source, and nothing has to be kept in step by hand.
@@ -76,8 +95,17 @@ The dialog, shared by Library and Garden. It is generic: it takes a `run` functi
 ### `src/site/work/Work.tsx`, `src/site/work/Project.tsx`, `src/site/work/Rows.tsx`
 The room, a project's page, and the list of projects as apps.
 
+### `src/content/workModel.ts`
+A project's record and the room's file: their types, everything that can be wrong with them in words (`projectFaults`, `workFaults`), and the room put together (`assembled`). Used by the site, the desk, the server and the commands.
+
+### `src/content/readme.ts`
+A README as a page of this site (`cleanReadme`), and an address from a name (`slugOf`).
+
 ### `src/site/work/pages.ts`
 Loads the project pages with the Work room's code, not with the whole site.
+
+### `scripts/work.ts`, `src/site/work/pictures.ts`
+The size of every picture in `public/work`, and its recording if it has one, measured while the site is built; and where the room asks for them. The desk puts pictures there that are not online yet (`Borrowed`).
 
 ### `src/site/work/Figure.tsx`
 The registry of drawings (step 4), plus recordings with a pause button.
@@ -114,10 +142,16 @@ How the keypad's photographs were made in Blender, and cut to size.
 
 ## Do it yourself
 
+### Add, change or delete a project
+At the desk: `/admin`, **Rooms**, **Work**. By hand: the files above, as the [content guide](../../content/README.md#the-work-room) says.
+
+### Give projects a new field
+In `workModel.ts`: the type `ProjectRecord`, `KEYS`, and one line in `projectFaults`. In `workFiles.ts`: `KEYS` again (the order in the file). Then a field in `ProjectForm.tsx`, and wherever it should show: `Rows.tsx`, `Project.tsx`.
+
 ### Add a drawing to a project's page
 1. Write `src/site/work/figures/Mine.tsx`, exporting `Mine`. Take colours from `colours.ts`. Real buttons, real labels.
-2. Add `mine: () => <Mine />` to `figures` in `Figure.tsx`.
-3. In `content/projects/<project>.md` write `![What to do with it](figure:mine)`.
+2. In `Figure.tsx`, add `mine: () => <Mine />` to `figures`, and what it is to `FIGURES`: now the desk offers it too.
+3. At the desk: the project, *Drawing…*. Or in `content/projects/<project>.md`: `![What to do with it](figure:mine)`.
 
 ### Teach the CV a new proof
 Add `['name', /the words on the CV/]` to `claims` in `model.ts`, and a case for `name` in `proofs.tsx`.
@@ -129,7 +163,7 @@ Say, `==highlight==`. One alternative in `inlinePattern`, one kind in the type `
 Its page ([chapter 1](01-a-page.md#remove-a-page)), its door (`DOOR_IDS` in `doors/catalog.ts`, `rooms` in `content/catalog.ts`, `DOORS` in `placeHall.ts`), and its folder. The hall lays out any number of doors. Keep the order: a door's looks come from its place in `DOOR_IDS`. Then take new photographs.
 
 ### Change a project's icon
-A few SVG shapes in `AppIcon.tsx`.
+At the desk: a picture, or **Make one** (a colour, a letter or an emoji, and whatever you draw over them). Or a few SVG shapes in `AppIcon.tsx`, sharp at every size.
 
 ## A good first change
 
@@ -145,9 +179,9 @@ The price is some repetition. The Library and the Garden each wire up `Ctrl K` i
 
 ## The commands that exist today
 
-This part will change. Until then: `npm run book` (one book), `npm run books` (a list), `npm run cover` (a new cover), `npm run plant` (a note), `npm run projects` (projects from GitHub), `npm run cv` (after replacing the PDF). Each is explained in [content/README.md](../../content/README.md).
+This part will change. Until then: `npm run book` (one book), `npm run books` (a list), `npm run cover` (a new cover), `npm run plant` (a note), `npm run cv` (to see a new CV before it is published). Each is explained in [content/README.md](../../content/README.md).
 
-### `scripts/content.mjs`, `scripts/add-books.mjs`, `scripts/book-lookup.mjs`, `scripts/cover.mjs`, `scripts/projects.mjs`, `scripts/readme.mjs`
+### `scripts/content.mjs`, `scripts/add-books.mjs`, `scripts/book-lookup.mjs`, `scripts/cover.mjs`
 The content commands. Not documented further here on purpose.
 
 ## Check yourself

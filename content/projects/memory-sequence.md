@@ -1,8 +1,3 @@
----
-featured: 1
-card: notes
----
-
 After my first React course I wanted a capstone that was not another to-do list. So I built a game. It shows you a sequence, you play it back, and it grows by one key each round.
 
 ![](figure:keypad)

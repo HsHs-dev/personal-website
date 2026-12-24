@@ -1,8 +1,3 @@
----
-featured: 3
-card: triangle
----
-
 A graphics card fills triangles without being asked. I wanted to do it by hand: one triangle, turning, with every pixel decided in Python. No drawing functions.
 
 ## Three weights for every pixel

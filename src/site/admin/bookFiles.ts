@@ -1,13 +1,9 @@
 import type { Book } from '../../content/house';
-import { addressFor, arranged, bookFaults, gitName, onShelf, roomFaults, written, type BookRecord, type LibraryRoom } from '../../content/libraryModel';
+import { written } from '../../content/files';
+import { addressFor, arranged, bookFaults, onShelf, picturesOf, roomFaults, type BookRecord, type LibraryRoom } from '../../content/libraryModel';
+import { filesOf, textOf, type Edits, type Online, type RoomOfFiles } from './roomFiles';
 
-/**
- * The Library's files at the desk. `online` is what is published; `edits` is what was changed here, each with
- * what it was made from. Everything the form shows follows from these two, and only files are ever changed:
- * so a change is thrown away, undone or kept in this browser file by file, and nothing else is touched.
- */
-export type Online = Record<string, { sha: string; text: string }>;
-export type Edits = Record<string, { was: string | null; text: string | null }>;
+/** The Library's files at the desk, and what can be done to them (roomFiles.ts has what every room of files shares). */
 export const ROOM = 'library.json';
 export const recordOf = (slug: string) => `books/${slug}.json`, pageOf = (slug: string) => `books/${slug}.md`;
 
@@ -17,16 +13,11 @@ const built = {
   ...import.meta.glob<string>('../../../content/library.json', { eager: true, query: '?raw', import: 'default' }),
 };
 let mine: Promise<Online> | undefined;
-export const builtFiles = () => (mine ??= Promise.all(Object.entries(built).map(async ([path, raw]) => { const text = raw.replaceAll('\r\n', '\n'); return [path.replace(/^.*\/content\//, ''), { sha: await gitName(text), text }] as const; })).then(Object.fromEntries<{ sha: string; text: string }>));
+export const LIBRARY: RoomOfFiles = {
+  id: 'library', room: ROOM, things: 'books', said: { many: 'books', room: 'arranged the shelves' }, built: () => (mine ??= filesOf(built)),
+  wants: (record) => (record ? picturesOf(JSON.parse(record) as BookRecord) : []), ownerOf: (picture) => picture.split('--')[0], wrongs: (online, edits) => wrongs(online, edits),
+};
 
-/** A file as it stands here: changed, or as it is online. Null if there is none. */
-export const textOf = (file: string, online: Online, edits: Edits) => (Object.hasOwn(edits, file) ? edits[file].text : online[file]?.text ?? null);
-/** The edits with one more. One that ends where it began is none. */
-export function edit(edits: Edits, online: Online, file: string, text: string | null): Edits {
-  const now = online[file], before = edits[file], others = Object.fromEntries(Object.entries(edits).filter(([name]) => name !== file));
-  if ((now?.text ?? null) === text) return others;
-  return { ...others, [file]: { was: before ? before.was : now?.sha ?? null, text } };
-}
 /** Everything as it stands here. */
 export function stands(online: Online, edits: Edits): { room: LibraryRoom; books: Book[] } {
   const room = JSON.parse(textOf(ROOM, online, edits)!) as LibraryRoom, books: Book[] = [];

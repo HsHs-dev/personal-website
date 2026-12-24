@@ -126,6 +126,33 @@ async function gardenFiles() {
   return { sources, covers, books };
 }
 
+/** The Work room's files: the room, every project's record, and that what a page or a card asks for is there. */
+async function checkWork(garden) {
+  const { projectFaults, workFaults } = await import('../src/content/workModel.ts'), { parseMarkdown, wikiLinks } = await import('../src/content/markdown.ts');
+  const read = async (file) => { try { return JSON.parse(await readFile(join(base, file), 'utf8')); } catch (error) { throw new Error('content/' + file + ': ' + error.message, { cause: error }); } };
+  const say = (file, [wrong]) => { if (wrong) throw new Error('content/' + file + ': ' + wrong); };
+  // (The drawings there are: src/site/work/Figure.tsx lists them.)
+  const list = /const figures: [^{]*\{([\s\S]*?)\n\};/.exec(await readFile(new URL('../src/site/work/Figure.tsx', import.meta.url), 'utf8'))[1], figures = [...list.matchAll(/(\w+): \(\) =>/g)].map(([, name]) => name);
+  const files = await readdir(join(base, 'projects')), slugs = files.filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5));
+  for (const slug of slugs) {
+    const file = 'projects/' + slug + '.json', project = await read(file);
+    say(file, [...projectFaults(project, figures)]);
+    for (const picture of [project.card, project.icon, project.still]) if (picture?.startsWith('/')) await stat(join('public', picture)).catch(() => say(file, ['there is no public' + picture]));
+  }
+  for (const name of files.filter((file) => file.endsWith('.md'))) {
+    const file = 'projects/' + name, text = await readFile(join(base, file), 'utf8');
+    if (!slugs.includes(name.slice(0, -3))) say(file, ['a page for a project that has no record (no ' + name.slice(0, -3) + '.json)']);
+    for (const [, src] of text.matchAll(/^!\[[^\]\n]*\]\(([^)\s]+)/gm)) {
+      const figure = /^figure:(.*)$/.exec(src)?.[1];
+      if (figure !== undefined) { if (figure !== 'live' && !figures.includes(figure)) say(file, ['there is no drawing ' + figure + ' (there are ' + figures.join(', ') + ')']); }
+      else if (src.startsWith('/')) await stat(join('public', src)).catch(() => say(file, ['there is no public' + src]));
+      else if (!/^https:\/\//.test(src)) say(file, ['a picture is in public/work/<project>/, and written /work/<project>/its-name.webp: ' + src]);
+    }
+    for (const { target } of wikiLinks(parseMarkdown(text))) if (!garden.resolve(target)) console.warn('Note: content/' + file + ': [[' + target + ']] is not planted yet');
+  }
+  say('work.json', workFaults(await read('work.json'), slugs));
+}
+
 /** The About room's file (content/about.md), read as the site reads it. */
 async function checkAbout(garden) {
   const { wikiLinks } = await import('../src/content/markdown.ts');
@@ -214,7 +241,9 @@ async function run() {
         await validate(kind, name.slice(0, -5), JSON.parse(raw));
       }
     }
-    await checkAbout(await checkGarden());
+    const garden = await checkGarden();
+    await checkAbout(garden);
+    await checkWork(garden);
     return;
   }
   if (operation === 'plant') return plant(args);
@@ -222,7 +251,7 @@ async function run() {
     throw new Error('Garden notes are Markdown files now: npm run plant -- "Title" [essay|note|log|trail]. See content/README.md.');
   }
   if (operation === 'project') {
-    throw new Error('Projects come from GitHub now: add a row to the profile README, then npm run projects. See content/README.md.');
+    throw new Error('A project is added in the back office (/admin, Rooms, Work), or as a file in content/projects. See content/README.md.');
   }
   const terminal = process.stdin.isTTY
     ? createInterface({ input: process.stdin, output: process.stdout })
@@ -243,7 +272,7 @@ async function run() {
       operation || 'book';
     if (!Object.hasOwn(folders, kind))
       throw new Error(
-        'Use npm run add for a book (garden notes: npm run plant; projects: npm run projects). See content/README.md.',
+        'Use npm run add for a book (garden notes: npm run plant; projects: in the back office). See content/README.md.',
       );
     // A book's author, group and shelf can be given by name, in any order.
     const named = {};

@@ -1,0 +1,15 @@
+{
+  "name": "Phonebook",
+  "line": "A REST API and MongoDB-backed address book served alongside its frontend.",
+  "tech": [
+    "Node.js",
+    "Express",
+    "MongoDB"
+  ],
+  "source": "https://github.com/HsHs-dev/phonebook-app",
+  "live": "https://phonebook-app-05ao.onrender.com/",
+  "open": "Demo",
+  "commits": 17,
+  "first": "2025-10-18",
+  "last": "2026-11-14"
+}

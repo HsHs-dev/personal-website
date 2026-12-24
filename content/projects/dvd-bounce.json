@@ -1,0 +1,13 @@
+{
+  "name": "DVD bounce",
+  "line": "The familiar bouncing logo.",
+  "tech": [
+    "Lua",
+    "LÖVE2D"
+  ],
+  "source": "https://github.com/HsHs-dev/dvd-bouncing-logo",
+  "commits": 11,
+  "first": "2026-06-23",
+  "last": "2026-06-23",
+  "readme": true
+}

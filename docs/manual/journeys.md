@@ -105,6 +105,18 @@ The quickest way to learn a codebase is not to read it file by file. It is to pi
 7. `server/library.ts` *Publish*: is every record right? Is every cover there? Then one commit.
 8. `src/content/house.ts` In the next build, the book is one of the books.
 
+## You add a project from GitHub
+
+1. `src/site/admin/AddProject.tsx` The window opens and asks for your public projects. You pick one.
+2. `server/repos.ts` What is it, how long did it take, and what does its README say?
+3. `src/content/readme.ts` The README without what is only for somebody at a terminal.
+4. `src/site/admin/workPictures.ts` Its pictures, one by one, no larger than a page shows them.
+5. `src/site/admin/WorkRoom.tsx` It stands first in its section, not online yet. The frame shows its page.
+6. `src/site/admin/useRoomFiles.tsx` *Publish*: the pictures go first, each by itself.
+7. `server/filesRoom.ts` Is every file still the one you started from?
+8. `server/work.ts` Is the room right with it? Is every picture there? Then one commit.
+9. `scripts/work.ts` In the next build its pictures are measured, so nothing jumps when they load.
+
 ## You push to main
 
 1. `.github/workflows/ci.yml` GitHub starts the checks. *At the same time* Cloudflare starts to build.

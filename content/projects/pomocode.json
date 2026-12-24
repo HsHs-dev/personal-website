@@ -1,0 +1,12 @@
+{
+  "name": "Pomocode",
+  "line": "A focus timer inside the editor, with status-bar controls and break reminders.",
+  "tech": [
+    "JavaScript",
+    "VS Code API"
+  ],
+  "source": "https://github.com/HsHs-dev/pomocode",
+  "commits": 12,
+  "first": "2025-11-22",
+  "last": "2025-12-20"
+}

@@ -4,15 +4,8 @@ import { rooms } from './catalog';
 import work from '../../content/work.json';
 import shelving from '../../content/library.json';
 import { arranged, type BookRecord, type LibraryRoom } from './libraryModel';
+import { assembled, type ProjectRecord, type WorkRoom } from './workModel';
 export { rooms };
-/** A project, from content/work.json (written by `npm run projects` from my GitHub profile). */
-export type Project = {
-  slug: string; title: string; description: string; group: string; tech: string[]; source: string;
-  live?: string; open?: string; commits?: number; first?: string; last?: string;
-  /** It has a page here (content/projects/<slug>.md). Without one, its name leads to GitHub. */
-  page: boolean;
-};
-
 // The Library: a record for each book, my reflections beside it if I wrote them (Markdown), and the shelves.
 export type Book = BookRecord & { slug: string; reflection?: string };
 const reflections = import.meta.glob<string>('../../content/books/*.md', { eager: true, query: '?raw', import: 'default' });
@@ -22,14 +15,13 @@ export const books: Book[] = arranged(Object.entries(import.meta.glob<BookRecord
   .map(([path, record]) => ({ ...record, slug: path.split('/').pop()!.replace(/\.json$/, ''), reflection: reflections[path.replace(/json$/, 'md')] })), libraryRoom);
 /** What is said of a book that stands on a shelf. */
 export const shelfLabel = (status: string) => libraryRoom.shelves.find(({ id }) => id === status)!.label;
-type Listed = Omit<Project, 'slug' | 'title' | 'description' | 'group'> & { name: string; line: string };
-const listed = work.projects as Record<string, Listed>;
-/** The Work room's sections, in my profile's order, with their projects. */
-export const workGroups = work.groups.map((group) => ({
-  ...group,
-  projects: group.projects.map((slug): Project => { const { name, line, ...rest } = listed[slug]; return { slug, title: name, description: line, group: group.name, ...rest }; }),
-}));
-export const workBuilding = work.building;
+// The Work room: a record for each project, its page beside it if it has one, and the room with its sections.
+export type { Project } from './workModel';
+const projectAt = (path: string) => path.split('/').pop()!.replace(/\.\w+$/, '');
+const pagesThere = new Set(Object.keys(import.meta.glob('../../content/projects/*.md', { query: '?url' })).map(projectAt));
+export const workRoom: WorkRoom = work;
+/** The Work room's sections, with their projects. */
+export const workGroups = assembled(workRoom, Object.fromEntries(Object.entries(import.meta.glob<ProjectRecord>('../../content/projects/*.json', { eager: true, import: 'default' })).map(([path, record]) => [projectAt(path), record])), (slug) => pagesThere.has(slug));
 /** Every project with a page of its own. */
 export const projects = workGroups.flatMap((group) => group.projects).filter((project) => project.page);
 // The Garden: content/garden/*.md (see gardenModel.ts for what a note's header holds).

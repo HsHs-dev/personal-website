@@ -1,0 +1,11 @@
+{
+  "name": "Neovim configuration",
+  "line": "Language servers, debugging and the editor setup behind the work.",
+  "tech": [
+    "Lua"
+  ],
+  "source": "https://github.com/HsHs-dev/nvim-config",
+  "commits": 10,
+  "first": "2026-05-16",
+  "last": "2026-12-05"
+}

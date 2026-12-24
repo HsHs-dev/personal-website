@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 
 // The Library, changed from the back office (src/site/admin/LibraryRoom.tsx), over a made-up server and catalogues.
-type Sent = { changes: { file: string; was: string | null; text: string | null }[]; covers: { name: string; data: string }[] };
+type Sent = { changes: { file: string; was: string | null; text: string | null }[]; pictures: { name: string; sha: string }[] };
 const git = (text: string) => createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0${text}`).digest('hex');
 const record = (title: string, status: string, more = {}) => JSON.stringify({ title, author: 'Ada Writer', group: 'General', status, ...more }, null, 2) + '\n';
 /** Three shelves of made-up books: what is published on the real ones, or done to them, cannot break this. */
@@ -23,6 +23,7 @@ async function desk(page: Page, files = shelves()) {
   await page.route('**/built.json', (route) => route.fulfill({ json: { commit: server.built } }));
   await page.route('**/api/guestbook/admin/**', async (route) => {
     const url = new URL(route.request().url()), path = url.pathname.replace('/api/guestbook/admin/', '');
+    if (path === 'rooms/library/picture') return route.fulfill({ json: { sha: createHash('sha1').update((route.request().postDataJSON() as { data: string }).data).digest('hex') } });
     if (path === 'rooms/library' && route.request().method() === 'POST') {
       const sent = route.request().postDataJSON() as Sent, clash = sent.changes.filter(({ file, was }) => (server.files[file] ? git(server.files[file]) : null) !== was);
       if (clash.length) return route.fulfill({ status: 409, json: { error: 'changed' } });
@@ -75,7 +76,7 @@ test('a book is found by its name, comes with its cover and spine, can be turned
   await expect(room.locator('.library-row li.is-current img')).toHaveAttribute('src', /^data:image\/webp/);
   await publish(page).click();
   await expect(page.getByText('The site is rebuilding itself')).toBeVisible();
-  const [{ changes, covers: pictures }] = server.sent;
+  const [{ changes, pictures }] = server.sent;
   expect(changes.map(({ file, was }) => [file, was])).toEqual([['books/dune.json', null]]);
   const book = JSON.parse(changes[0].text!) as Record<string, unknown>;
   expect(book).toMatchObject({ title: 'Dune', isbn: '9780441013593', author: 'Frank Herbert', group: 'Fiction', status: 'want', pages: 658, cover: '/covers/' + pictures[0].name, spine: expect.stringMatching(/^#[0-9a-f]{6}$/) });
@@ -113,7 +114,7 @@ test('a book none of the catalogues knows is added by hand, with a picture of my
   await expect.poll(() => server.sent.length).toBe(1);
   expect(server.sent[0].changes[0]).toMatchObject({ file: 'books/isbn-9780441013593.json', text: expect.stringContaining('"title": "كتاب"') });
   const { cover, back } = JSON.parse(server.sent[0].changes[0].text!) as Record<string, string>;
-  expect(server.sent[0].covers.map(({ name }) => '/covers/' + name)).toEqual([cover, back]);
+  expect(server.sent[0].pictures.map(({ name }) => '/covers/' + name)).toEqual([cover, back]);
 });
 
 test('a book moves on its shelf by hand and by key, to another shelf and category, and its page is written', async ({ page }) => {

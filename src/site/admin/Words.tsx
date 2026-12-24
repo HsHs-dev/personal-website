@@ -1,11 +1,11 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { books, garden } from '../../content/house';
 
 /**
  * Words with some shape to them (Markdown), with buttons for what would otherwise have to be remembered. A whole
- * page of them (`page`) has headings, quotes and lists too.
+ * page of them (`page`) has headings, quotes and lists too, and what a room adds to them (`more`): a picture, a drawing.
  */
-export function Words({ label, hint, value, change, page = false }: { label: string; hint: string; value: string; change: (words: string) => void; page?: boolean }) {
+export function Words({ label, hint, value, change, page = false, more }: { label: string; hint: string; value: string; change: (words: string) => void; page?: boolean; more?: (put: (line: string) => void) => ReactNode }) {
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
   /** Puts marks around the chosen words (or around some to write over), and keeps them chosen. */
@@ -21,6 +21,12 @@ export function Words({ label, hint, value, change, page = false }: { label: str
     const text = (has ? '' : before) + lines.map((line) => (has ? line.slice(mark.length) : mark + line.replace(/^(#{1,6} |> |- )/, ''))).join('\n');
     change(value.slice(0, from) + text + value.slice(to));
     requestAnimationFrame(() => { at.focus(); at.setSelectionRange(from + text.length, from + text.length); });
+  };
+  /** Puts a line of its own after the paragraph that is being written. */
+  const put = (line: string) => {
+    const at = box.current!, end = value.indexOf('\n\n', Math.max(0, at.selectionEnd - 1)), before = value.slice(0, end < 0 ? value.length : end).trimEnd(), text = (before && before + '\n\n') + line;
+    change(text + (value.slice(before.length).replace(/^\n*/, '\n\n').trimEnd() || '') + '\n');
+    requestAnimationFrame(() => { at.focus(); at.setSelectionRange(text.length, text.length); });
   };
   const [linking, setLinking] = useState<string | null>(null);
   const link = () => {
@@ -44,6 +50,8 @@ export function Words({ label, hint, value, change, page = false }: { label: str
           <optgroup label="Garden">{garden.notes.map(({ slug, title }) => <option key={slug} value={title}>{title}</option>)}</optgroup>
           <optgroup label="Library">{books.map(({ slug, title }) => <option key={slug} value={title}>{title}</option>)}</optgroup>
         </select>
+        {/* eslint-disable-next-line react-hooks/refs -- it is called when something is chosen, never while drawing. */}
+        {more?.(put)}
       </div>
       {linking !== null && (
         <div className="room-line">

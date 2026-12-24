@@ -3,8 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 const paths = ['/', '/about', '/work', '/library', '/garden', '/contact', '/accessibility', '/colophon'];
 // Every project that has a page of its own.
-const { projects } = JSON.parse(readFileSync('content/work.json', 'utf8')) as { projects: Record<string, { page: boolean }> };
-for (const [slug, project] of Object.entries(projects)) if (project.page) paths.push('/work/' + slug);
+for (const file of readdirSync('content/projects')) if (file.endsWith('.md')) paths.push('/work/' + file.slice(0, -3));
 // Every garden note, and each topic once.
 const topics = new Set<string>();
 for (const file of readdirSync('content/garden').filter((name) => name.endsWith('.md'))) {

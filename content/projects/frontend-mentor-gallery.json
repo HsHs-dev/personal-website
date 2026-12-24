@@ -1,0 +1,16 @@
+{
+  "name": "Frontend Mentor gallery",
+  "line": "Responsive web interfaces built from real-world design challenges.",
+  "tech": [
+    "HTML",
+    "CSS",
+    "JavaScript"
+  ],
+  "source": "https://github.com/HsHs-dev/frontend-mentors-challenges-gallery",
+  "live": "https://hshs-dev.github.io/frontend-mentors-challenges-gallery/",
+  "open": "Open",
+  "commits": 36,
+  "first": "2026-06-26",
+  "last": "2026-11-01",
+  "still": "/project-images/frontend-mentor-gallery.webp"
+}

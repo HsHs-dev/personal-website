@@ -1,0 +1,13 @@
+{
+  "name": "Pytri",
+  "line": "A rotating RGB triangle rasterized pixel by pixel.",
+  "tech": [
+    "Python",
+    "Pygame"
+  ],
+  "source": "https://github.com/HsHs-dev/pytri",
+  "commits": 3,
+  "first": "2026-12-13",
+  "last": "2026-12-22",
+  "card": "figure:triangle"
+}

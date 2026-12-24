@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 /** The real thing, running inside the page. It loads only when asked for; until then, a picture of it. */
-export function LiveFrame({ slug, title, url }: { slug: string; title: string; url: string }) {
+export function LiveFrame({ still, title, url }: { still?: string; title: string; url: string }) {
   const [running, setRunning] = useState(false);
   return (
     <figure className="live">
@@ -10,7 +10,7 @@ export function LiveFrame({ slug, title, url }: { slug: string; title: string; u
           ? <iframe src={url} title={title + ', running'} allow="autoplay; clipboard-write" />
           : (
             <>
-              <img src={`/project-images/${slug}.webp`} alt="" loading="lazy" width={1280} height={800} />
+              {still && <img src={still} alt="" loading="lazy" width={1280} height={800} />}
               <button type="button" className="pill pill--big" data-press="hi75-soft" onClick={() => setRunning(true)}>Run it here</button>
             </>
           )}

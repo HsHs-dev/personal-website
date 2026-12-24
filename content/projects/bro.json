@@ -1,0 +1,9 @@
+{
+  "name": "bro",
+  "line": "My merged pull request, which gave this CLI its colors and progress spinner.",
+  "tech": [
+    "JavaScript",
+    "open source"
+  ],
+  "source": "https://github.com/oovaa/bro/pull/12"
+}

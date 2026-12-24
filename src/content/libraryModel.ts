@@ -29,7 +29,6 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const isAddress = (slug: string) => SLUG.test(slug) && slug.length <= 80 && slug !== 'browse';
 
 // ---------- reading and writing ----------
-export const written = (value: BookRecord | LibraryRoom) => JSON.stringify(value, null, 2) + '\n';
 /** What is wrong with a book's record, in words. */
 export function bookFaults(book: BookRecord, shelves: Shelf[]): string[] {
   const said = (value: unknown) => typeof value === 'string' && value.trim().length > 0, faults: string[] = [];
@@ -69,29 +68,6 @@ export function onShelf<T extends Standing>(id: string, books: T[], order: Libra
 }
 /** Every book, shelf by shelf. */
 export const arranged = <T extends Standing>(books: T[], { shelves, order }: LibraryRoom) => shelves.flatMap(({ id }) => onShelf(id, books, order));
-
-/** What a change does, for the history. A book whose record is not in it is called by its address, unless `nameOf` knows better. */
-export function whatChanges(changes: { file: string; isNew: boolean; text: string | null }[], nameOf = (slug: string) => slug) {
-  const books = new Map<string, { did: 'added' | 'took out' | 'changed'; name: string }>();
-  for (const { file, isNew, text } of changes) {
-    const [, slug, kind] = /^books\/(.+)\.(json|md)$/.exec(file) ?? [];
-    if (!slug || (kind === 'md' && books.has(slug))) continue;
-    if (kind === 'md') { books.set(slug, { did: 'changed', name: nameOf(slug) }); continue; }
-    books.set(slug, text === null ? { did: 'took out', name: nameOf(slug) } : { did: isNew ? 'added' : 'changed', name: (JSON.parse(text) as BookRecord).title });
-  }
-  const parts = (['added', 'took out', 'changed'] as const).flatMap((did) => {
-    const names = [...books.values()].filter((book) => book.did === did).map(({ name }) => name);
-    return names.length ? [did + ' ' + (names.length > 3 ? names.length + ' books' : names.join(', '))] : [];
-  });
-  if (changes.some(({ file }) => file === 'library.json')) parts.push('arranged the shelves');
-  return parts.join('; ');
-}
-/** What git calls a file with these words: the same for the same words, so two copies are compared without fetching either. */
-export async function gitName(text: string) {
-  const bytes = new TextEncoder().encode(text), head = new TextEncoder().encode(`blob ${bytes.length}\0`), whole = new Uint8Array(head.length + bytes.length);
-  whole.set(head); whole.set(bytes, head.length);
-  return [...new Uint8Array(await crypto.subtle.digest('SHA-1', whole))].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
 
 // ---------- titles and names ----------
 /** The ISBN in some words, without its dashes, if there is one. */

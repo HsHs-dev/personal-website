@@ -14,7 +14,7 @@ export const decode = (base64: string) => Uint8Array.from(atob(base64.replace(/\
 /** A picture is what its first bytes say, not its name. */
 export const pictureKind = (bytes: Uint8Array) => {
   const first = String.fromCharCode(...bytes.subarray(0, 12));
-  return first.startsWith('RIFF') && first.slice(8) === 'WEBP' ? 'webp' : first.startsWith('\x89PNG\r\n\x1a\n') ? 'png' : null;
+  return first.startsWith('RIFF') && first.slice(8) === 'WEBP' ? 'webp' : first.startsWith('\x89PNG\r\n\x1a\n') ? 'png' : /^GIF8[79]a/.test(first) ? 'gif' : null;
 };
 
 export class GitHubError extends Error { status: number; constructor(status: number, words: string) { super(words); this.status = status; } }
@@ -36,8 +36,8 @@ export const there = (env: Env, file: string, ref: string) => github<File>(env, 
 /** Everything there is at a commit: each file's path, and what git calls its contents. */
 export const listing = async (env: Env, commit: string) => new Map((await github<{ tree: { path: string; type: string; sha: string }[] }>(env, `git/trees/${commit}?recursive=1`)).tree.flatMap(({ path, type, sha }) => (type === 'blob' ? [[path, sha] as const] : [])));
 
-/** A file as it will be: its words, or a picture (base64), or nothing any more. */
-export type Change = { path: string } & ({ text: string } | { picture: string } | { gone: true });
+/** A file as it will be: its words, or a picture (base64, or what git calls it if git has it already), or nothing any more. */
+export type Change = { path: string } & ({ text: string } | { picture: string } | { sha: string } | { gone: true });
 /**
  * Puts one commit on main. `make` looks at main as it is and says what to change, or why not. Somebody else's
  * commit may come in between (a book added on GitHub, say): then once more, on top of it.
@@ -50,7 +50,7 @@ export async function commit(env: Env, make: (head: string) => Promise<{ message
     const { tree: old } = await github<{ tree: { sha: string } }>(env, 'git/commits/' + head.sha);
     const entries = await Promise.all(made.changes.map(async (change) => ({
       path: change.path, mode: '100644', type: 'blob',
-      ...('text' in change ? { content: change.text } : { sha: 'gone' in change ? null : (await github<{ sha: string }>(env, 'git/blobs', { content: change.picture, encoding: 'base64' })).sha }),
+      ...('text' in change ? { content: change.text } : { sha: 'gone' in change ? null : 'sha' in change ? change.sha : (await github<{ sha: string }>(env, 'git/blobs', { content: change.picture, encoding: 'base64' })).sha }),
     })));
     const tree = await github<{ sha: string }>(env, 'git/trees', { base_tree: old.sha, tree: entries });
     const { sha } = await github<{ sha: string }>(env, 'git/commits', { message: made.message, tree: tree.sha, parents: [head.sha], author: AUTHOR });

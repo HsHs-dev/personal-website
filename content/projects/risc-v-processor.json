@@ -1,0 +1,12 @@
+{
+  "name": "RISC-V processor",
+  "line": "A two-stage pipelined CPU with an ALU, register file, immediate generation and control logic.",
+  "tech": [
+    "Logisim",
+    "CS61C"
+  ],
+  "source": "https://github.com/HsHs-dev/UCB-CS61C/tree/main/Project/proj3",
+  "commits": 15,
+  "first": "2025-02-26",
+  "last": "2026-03-02"
+}

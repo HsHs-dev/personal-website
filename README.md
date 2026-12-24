@@ -11,7 +11,7 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 5175
 ```
 
-The Work room (`src/site/work`) shows each project as an app: an icon, a name and a line. Its list comes from my GitHub profile and each page from the project's README, brought over by `npm run projects` ([how](content/README.md#the-work-room)).
+The Work room (`src/site/work`) shows each project as an app: an icon, a name and a line. Projects, their pages and the sections are changed in the back office, which can bring one over from GitHub with its README ([how](content/README.md#the-work-room)).
 
 Rooms use ordinary paths such as `/work/gitlet` and `/library/deep-work`. The production build renders each published route to its own HTML file and supplies a 404 document.
 
@@ -74,4 +74,4 @@ Font licenses live beside their assets. Journals under `docs/STORY.md` and `docs
 
 ## Publishing
 
-Books, garden notes, projects and the CV each have their own way in: `npm run add` asks about a book, `npm run plant` starts a note, `npm run projects` brings the projects from GitHub. [Content guide](content/README.md)
+Books, garden notes, projects and the CV each have their own way in: `npm run add` asks about a book, `npm run plant` starts a note, projects are added in the back office, as books can be. [Content guide](content/README.md)

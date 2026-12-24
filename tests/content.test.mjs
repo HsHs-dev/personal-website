@@ -8,11 +8,19 @@ import { pathToFileURL } from 'node:url';
 import { sameBook } from '../src/content/libraryModel.ts';
 
 /** An empty project to add things to, gone after the test. */
+/** A Work room with one project in it. */
+async function work(cwd) {
+  await mkdir(join(cwd, 'content/projects'), { recursive: true });
+  await writeFile(join(cwd, 'content/projects/thing.json'), JSON.stringify({ name: 'Thing', line: 'A thing.', tech: ['C'], source: 'https://github.com/me/thing' }));
+  await writeFile(join(cwd, 'content/work.json'), JSON.stringify({ lead: 'Things.', cards: [], sections: [{ id: 'things', name: 'Things', line: 'All of them.', colour: '#5a92e8', projects: ['thing'], courses: [] }], building: '', end: { title: 'End', line: 'Bye.' } }));
+}
+
 async function shelves(t) {
   const cwd = await mkdtemp(join(tmpdir(), 'hds-content-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   for (const folder of ['content/books', 'content/garden', 'public/covers']) await mkdir(join(cwd, folder), { recursive: true });
   await copyFile('content/library.json', join(cwd, 'content/library.json'));
+  await work(cwd);
   return cwd;
 }
 
@@ -23,6 +31,7 @@ test('authoring books and garden notes uses independent files', async (t) => {
     await mkdir(join(cwd, 'content', type), { recursive: true });
   await copyFile('content/about.md', join(cwd, 'content/about.md'));
   await copyFile('content/library.json', join(cwd, 'content/library.json'));
+  await work(cwd);
   const script = resolve('scripts/content.mjs');
   const run = (...args) =>
     spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8', env: { ...process.env, BOOK_OFFLINE: '1' } });
@@ -58,9 +67,18 @@ test('authoring books and garden notes uses independent files', async (t) => {
   await rm(join(cwd, 'content/garden/broken.md'));
   await writeFile(join(cwd, 'content/about.md'), '# Hi.\n\n## 2003 Najran\n\nA story.\n');
   assert.match(run('check').stderr, /content\/about\.md, line 3: a stop is its year and its name/);
+  await copyFile('content/about.md', join(cwd, 'content/about.md'));
+  // And in the Work room: a page that asks for a drawing nobody made, a picture that is not there, a project in no section.
+  await writeFile(join(cwd, 'content/projects/thing.md'), 'Words.\n\n![](figure:unicorn)\n');
+  assert.match(run('check').stderr, /projects\/thing\.md: there is no drawing unicorn/);
+  await writeFile(join(cwd, 'content/projects/thing.md'), 'Words.\n\n![](/work/thing/shot.webp)\n');
+  assert.match(run('check').stderr, /there is no public\/work\/thing\/shot\.webp/);
+  await rm(join(cwd, 'content/projects/thing.md'));
+  await copyFile(join(cwd, 'content/projects/thing.json'), join(cwd, 'content/projects/other.json'));
+  assert.match(run('check').stderr, /work\.json: other is in no section/);
   // The old kinds point to the new way.
   assert.match(run('post', 'Old', 'x').stderr, /npm run plant/);
-  assert.match(run('project', 'Old', 'x').stderr, /npm run projects/);
+  assert.match(run('project', 'Old', 'x').stderr, /back office/);
 });
 
 test('a book added by ISBN gets its title, author, pages, shelf, the sharpest cover and a spine colour', async (t) => {
@@ -70,6 +88,7 @@ test('a book added by ISBN gets its title, author, pages, shelf, the sharpest co
     await mkdir(join(cwd, 'content', type), { recursive: true });
   await copyFile('content/about.md', join(cwd, 'content/about.md'));
   await copyFile('content/library.json', join(cwd, 'content/library.json'));
+  await work(cwd);
   const run = (...args) =>
     spawnSync(process.execPath, ['--import', pathToFileURL(resolve('tests/fixtures/fake-catalogue.mjs')).href, resolve('scripts/content.mjs'), ...args], { cwd, encoding: 'utf8' });
   const sharp = (await import('sharp')).default;

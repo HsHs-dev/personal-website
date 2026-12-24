@@ -1,0 +1,12 @@
+{
+  "name": "Shader studies",
+  "line": "Small experiments from The Book of Shaders.",
+  "tech": [
+    "GLSL",
+    "Lua"
+  ],
+  "source": "https://github.com/HsHs-dev/shaders",
+  "commits": 2,
+  "first": "2026-10-23",
+  "last": "2026-10-23"
+}

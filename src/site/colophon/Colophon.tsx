@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import tokens from '../../../docs/design/tokens.json';
-import { garden, workGroups } from '../../content/house';
+import { garden, workGroups, workRoom } from '../../content/house';
 import { longDate } from '../../content/gardenModel';
 import { countries, smallPicture, stampsOf } from '../contact/stamps';
 import pictures from '../home/hall-pictures.json';
@@ -142,9 +142,9 @@ export function Colophon() {
 
         <Poster kind="work" tilt={-1.2} hold="tape" label="The Work room">
           <h2>Work</h2>
-          <p className="poster-sub">From the pixels down to the system calls.</p>
-          <div className="work-icons">{shown.map((p) => <AppIcon key={p.slug} slug={p.slug} title={p.title} group={p.group} size={56} />)}</div>
-          <p>All {made.length} projects on my GitHub profile, brought over by a script: an icon each, drawn in SVG, and a page made from its README for {made.filter((p) => p.page).length} of them. Some can be used right there.</p>
+          <p className="poster-sub">{workRoom.lead}</p>
+          <div className="work-icons">{shown.map((p) => <AppIcon key={p.slug} project={p} size={56} />)}</div>
+          <p>{made.length} projects, most of them brought in from my GitHub: an icon each, and a page of their own for {made.filter((p) => p.page).length} of them. Some can be used right there.</p>
           <p>The bar is glass that takes its colour from what is near it, after {link('https://www.joshwcomeau.com/css/backdrop-filter/', 'Josh W. Comeau')}. {link('/cv', 'My CV')} is a PDF, and the same sheet awake.</p>
         </Poster>
 

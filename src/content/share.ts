@@ -63,10 +63,9 @@ function build(): Card[] {
     const door = room.id as 'about' | 'work' | 'library' | 'garden';
     cards.push(card({ path: '/' + room.id, palette: door, eyebrow: 'Room ' + room.number, title: room.name, text: room.caption, picture: { kind: 'door', door } }));
   }
-  const shots = new Set(['assembly-server', 'brutal-tomato', 'frontend-mentor-gallery', 'memory-sequence']);
   for (const p of projects)
     cards.push(card({ path: '/work/' + p.slug, palette: 'work', eyebrow: 'Work · ' + p.group, title: p.title, text: p.description,
-      picture: shots.has(p.slug) ? { kind: 'shot', src: '/project-images/' + p.slug + '.webp' } : { kind: 'door', door: 'work' } }));
+      picture: p.still ? { kind: 'shot', src: p.still } : { kind: 'door', door: 'work' } }));
   for (const b of books)
     cards.push(card({ path: '/library/' + b.slug, palette: 'library', eyebrow: 'Library · ' + shelfLabel(b.status), title: b.title, text: 'by ' + b.author,
       picture: { kind: 'cover', src: b.cover, aspect: b.aspect ?? 0.66, spine: b.spine ?? '#6b4a2e', title: b.title } }));

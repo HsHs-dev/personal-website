@@ -4,7 +4,8 @@ import { createHmac } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { build } from 'esbuild';
-import { addressFor, bookFaults, gitName, isbnForms, isbnHolds, isbnOf, onShelf, roomFaults, spineColour, whatChanges, written } from '../src/content/libraryModel.ts';
+import { gitName, whatChanges, written } from '../src/content/files.ts';
+import { addressFor, bookFaults, isbnForms, isbnHolds, isbnOf, onShelf, roomFaults, spineColour } from '../src/content/libraryModel.ts';
 import { fakeD1 } from './fixtures/d1.mjs';
 import { fakeGitHub } from './fixtures/github.mjs';
 // The Library's files (src/content/libraryModel.ts), and changing them from the back office (server/library.ts, server/catalogue.ts).
@@ -48,7 +49,7 @@ test('an ISBN is found in what was typed; a new book gets an address of its own'
   assert.deepEqual([isbnForms('1492043451'), isbnForms('978-1-492-04345-4'), isbnForms('9791032305690'), isbnForms()], [['1492043451', '9781492043454'], ['1492043451', '9781492043454'], ['9791032305690'], []]);
   assert.equal(spineColour(1, 1, 1), '#9e9e9e');
   const did = (file, isNew, text) => ({ file, isNew, text });
-  assert.equal(whatChanges([did('books/a.json', true, '{"title":"A"}'), did('books/a.md', true, 'x'), did('books/b.md', false, 'x'), did('books/c.json', false, null), did('library.json', false, '{}')]), 'added A; took out c; changed b; arranged the shelves');
+  assert.equal(whatChanges([did('books/a.json', true, '{"title":"A"}'), did('books/a.md', true, 'x'), did('books/b.md', false, 'x'), did('books/c.json', false, null), did('library.json', false, '{}')], { many: 'books', room: 'arranged the shelves' }), 'added A; took out c; changed b; arranged the shelves');
 });
 
 const site = 'https://hshsdev.pages.dev', PASSWORD = 'correct horse battery staple';
@@ -63,14 +64,20 @@ async function desk(t, { key = 'the-key', web } = {}) {
   const env = { GUESTBOOK_DEV: '1', ADMIN_PASSWORD: PASSWORD, GUESTBOOK: fakeD1(), GITHUB_KEY: key };
   const until = String(Date.now() + 60_000), cookie = `hds_admin=${until}.${createHmac('sha256', 'hds-guestbook-admin|' + PASSWORD).update(until).digest('hex')}`;
   const raw = (path, body, headers = { cookie }) => handle(new Request(site + '/api/guestbook/admin/rooms/library' + path, { method: body ? 'POST' : 'GET', headers: { origin: site, ...headers }, body: body && JSON.stringify(body) }), env);
-  const call = async (...args) => { const res = await raw(...args); return { status: res.status, body: await res.json() }; };
+  const once = async (...args) => { const res = await raw(...args); return { status: res.status, body: await res.json() }; };
+  // (Covers are sent one by one, before the change that uses them.)
+  const call = async (path, { covers, ...body } = {}, ...more) => {
+    const pictures = [];
+    for (const { name, data } of covers ?? []) { const sent = await once('/picture', { data }); if (sent.status !== 200) return sent; pictures.push({ name, sha: sent.body.sha }); }
+    return once(path, 'changes' in body ? { ...body, ...(covers && { pictures }) } : undefined, ...more);
+  };
   return { git, call, raw, asked, env, files: (await call('')).body.files };
 }
 
 test('only whoever is signed in gets in, for the catalogues too', async (t) => {
   const { call, asked } = await desk(t);
   asked.length = 0;
-  for (const [path, body] of [[''], ['', { changes: [] }], ['/find?q=dune'], ['/cover?url=https://x.example/a.jpg'], ['/file?name=library.json'], ['/versions?book=dune']]) assert.equal((await call(path, body, {})).status, 401, path);
+  for (const [path, body] of [[''], ['', { changes: [] }], ['/find?q=dune'], ['/cover?url=https://x.example/a.jpg'], ['/file?name=library.json'], ['/versions?of=dune']]) assert.equal((await call(path, body, {})).status, 401, path);
   assert.deepEqual(asked, []);
 });
 
@@ -101,10 +108,10 @@ test('a deleted book takes its page and its cover with it, and can be brought ba
   assert.equal((await call('', { changes: [{ file: 'books/dune.json', was: files['books/dune.json'], text: null }] })).status, 200);
   for (const path of ['content/books/dune.json', 'content/books/dune.md', 'public/covers/dune.webp']) assert.equal(git.read(path), undefined, path);
   assert.ok(git.read('content/books/dune-two.json') && git.read('public/covers/dune-two.webp'));
-  const { body: { versions } } = await call('/versions?book=dune');
+  const { body: { versions } } = await call('/versions?of=dune');
   assert.deepEqual(versions.map(({ words }) => words), ['Library: took out dune', 'First']);
-  assert.equal((await call(`/versions?book=dune&at=${versions[0].id}`)).status, 404);
-  const { body: old } = await call(`/versions?book=dune&at=${versions[1].id}`);
+  assert.equal((await call(`/versions?of=dune&at=${versions[0].id}`)).status, 404);
+  const { body: old } = await call(`/versions?of=dune&at=${versions[1].id}`);
   assert.equal(JSON.parse(old.text).title, 'Dune');
   assert.deepEqual([old.words, Object.entries(old.pictures).map(([name, data]) => [name, Buffer.from(data, 'base64').toString()])], ['Sand.\n', [['dune.webp', 'old']]]);
 });
@@ -148,18 +155,18 @@ test('a file changed elsewhere is not written over; another one changed meanwhil
 test('what is no book is refused, in words, and nothing else can be written', async (t) => {
   const { git, call, files } = await desk(t);
   const said = async (changes, covers) => { const { status, body } = await call('', { changes, covers }); assert.equal(status, 400, JSON.stringify(changes)); return body.error; };
-  for (const file of ['about.md', '../src/App.tsx', 'books/../../src/App.tsx', 'books/browse.json', 'books/A.json', 'books/a.tsx', undefined]) assert.match(await said([{ file, was: null, text: '{}' }]), /no book/);
-  assert.match(await said([{ file: 'library.json', was: files['library.json'], text: null }]), /no shelf/);
+  for (const file of ['about.md', '../src/App.tsx', 'books/../../src/App.tsx', 'books/browse.json', 'books/A.json', 'books/a.tsx', undefined]) assert.match(await said([{ file, was: null, text: '{}' }]), /no file of the Library room/);
+  assert.match(await said([{ file: 'library.json', was: files['library.json'], text: null }]), /no file of the Library room/);
   assert.match(await said([{ file: 'books/a.json', was: null, text: '{' }]), /damaged/);
   assert.match(await said([{ file: 'books/a.json', was: null, text: written(book('A', { status: 'lost' })) }]), /^A: It stands on no shelf/);
   assert.match(await said([{ file: 'books/a.json', was: null, text: written(book('A', { cover: '/covers/none.webp' })) }]), /there is no picture none\.webp/);
   assert.match(await said([{ file: 'books/ghost.md', was: null, text: 'Boo' }]), /no book ghost/);
   assert.match(await said([{ file: 'library.json', was: files['library.json'], text: written({ ...ROOM, shelves: [] }) }]), /shelves/);
-  assert.match(await said([{ file: 'books/a.json', was: null, text: written(book('A')) }], [{ name: 'a--x.webp', data: Buffer.from('<svg>').toString('base64') }]), /WebP or a PNG/);
+  assert.match(await said([{ file: 'books/a.json', was: null, text: written(book('A')) }], [{ name: 'a--x.webp', data: Buffer.from('<svg>').toString('base64') }]), /a WebP, a PNG or a GIF/);
   assert.match(await said([]), /nothing/);
   assert.deepEqual(git.log(), ['First']);
   assert.equal((await call('/file?name=../src/App.tsx')).status, 404);
-  assert.equal((await call('/versions?book=../about')).status, 404);
+  assert.equal((await call('/versions?of=../about')).status, 404);
 });
 
 test('the catalogues are asked together: the same book from two of them is one; asleep ones do not matter', async (t) => {

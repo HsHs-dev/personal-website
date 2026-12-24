@@ -1,14 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { About } from '../../content/aboutModel';
 import type { Book as BookItem } from '../../content/house';
 import type { Shelf } from '../../content/libraryModel';
+import { parseMarkdown } from '../../content/markdown';
+import { wayTo, type Sections, type WorkRoom } from '../../content/workModel';
 import { AboutJourney } from '../about/AboutJourney';
 import { LibraryShelf } from '../library/LibraryShelf';
 import { Book } from '../Rooms';
 import { setTheme, type Theme } from '../theme';
+import { Borrowed, type Shown } from '../work/pictures';
+import { Project } from '../work/Project';
+import { Work } from '../work/Work';
 
 /** What the form tells the room in the frame: how it would look now, and which step to walk to. */
-export type Tell = { room?: About; walkTo?: { step: number }; library?: { books: BookItem[]; shelves: Shelf[]; /** The book in the form: drawn out, or its page. */ show: string | null; page: boolean }; theme?: Theme };
+export type Tell = {
+  room?: About; walkTo?: { step: number };
+  library?: { books: BookItem[]; shelves: Shelf[]; /** The book in the form: drawn out, or its page. */ show: string | null; page: boolean };
+  work?: { room: WorkRoom; groups: Sections; /** Pictures that are only at the desk yet. */ pictures: Record<string, Shown>; /** The project in the form: its row, or its page. */ show: string | null; page: string | null };
+  theme?: Theme;
+};
+
+function WorkPreview({ room, groups, pictures, show, page }: NonNullable<Tell['work']>) {
+  const project = groups.flatMap(({ projects }) => projects).find(({ slug }) => slug === show), way = project && wayTo(project), blocks = useMemo(() => (page === null ? undefined : parseMarkdown(page)), [page]);
+  const isPage = page !== null && !!project;
+  // Its row, where it is now.
+  useEffect(() => {
+    if (isPage || !way) return;
+    const timer = window.setTimeout(() => document.querySelector(`.apps h3 a[href="${CSS.escape(way)}"]`)?.closest('li')?.scrollIntoView({ block: 'center', behavior: 'instant' }), 50);
+    return () => clearTimeout(timer);
+  }, [way, isPage, groups]);
+  useEffect(() => { if (isPage) window.scrollTo({ top: 0, behavior: 'instant' }); }, [isPage, show]);
+  return <Borrowed value={pictures}>{isPage ? <Project key={show} project={project} groups={groups} blocks={blocks} /> : <Work room={room} groups={groups} />}</Borrowed>;
+}
 
 /** The room itself, in a frame beside the form (roomParts.tsx), showing what is written there before it is published. */
 export default function RoomPreview() {
@@ -27,6 +50,7 @@ export default function RoomPreview() {
     window.parent.postMessage('ready', location.origin);
     return () => { window.removeEventListener('message', listen); document.removeEventListener('click', stay, { capture: true }); };
   }, []);
+  if (told.work) return <WorkPreview {...told.work} />;
   if (told.library) {
     const { books, shelves, show, page } = told.library, book = page && books.find(({ slug }) => slug === show);
     if (book) return <div className="page-shell"><Book book={book} shelves={shelves} /></div>;

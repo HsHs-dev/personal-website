@@ -1,0 +1,17 @@
+{
+  "name": "Memory Sequence",
+  "line": "A small game about paying attention, one illuminated square at a time.",
+  "tech": [
+    "React",
+    "Motion",
+    "Web Audio"
+  ],
+  "source": "https://github.com/HsHs-dev/react-memory-game",
+  "live": "https://hshs-dev.github.io/react-memory-game/",
+  "open": "Play",
+  "commits": 55,
+  "first": "2026-08-30",
+  "last": "2026-10-14",
+  "card": "figure:notes",
+  "still": "/project-images/memory-sequence.webp"
+}

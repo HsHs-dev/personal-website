@@ -1,0 +1,12 @@
+{
+  "name": "Gitlet",
+  "line": "A Git-like version-control system with snapshots, branches and merging.",
+  "tech": [
+    "Java",
+    "CS61B"
+  ],
+  "source": "https://github.com/HsHs-dev/gitlet",
+  "commits": 13,
+  "first": "2026-03-20",
+  "last": "2026-03-27"
+}

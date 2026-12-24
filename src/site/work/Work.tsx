@@ -1,23 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import '@fontsource-variable/inter/opsz.css';
-import { cvFile, projects, workBuilding, workGroups } from '../../content/house';
+import { cvFile, workGroups, workRoom } from '../../content/house';
+import { wayTo, type Sections as Groups, type WorkRoom } from '../../content/workModel';
 import { AppIcon } from './AppIcon';
-import { Drawing } from './Figure';
+import { CardArt } from './Figure';
 import { Glass } from './Glass';
 import { GlassStrip } from './GlassStrip';
-import { anchorOf, pages } from './pages';
 import { Rows } from './Rows';
 import './work.css';
 
-const featured = projects.filter((project) => pages[project.slug]?.featured).sort((a, b) => pages[a.slug].featured! - pages[b.slug].featured!);
-
 /** The sections, always one tap away. The one being read lies under a drop of glass, which flows to the next. */
-function Sections() {
+function Sections({ groups }: { groups: Groups }) {
   const [here, setHere] = useState<string | null>(null);
   // Where a tap is taking the page. Until it gets there, the sections flying past are not marked.
   const aim = useRef<string | null>(null);
   useEffect(() => {
-    const sections = workGroups.map((group) => document.getElementById(anchorOf(group.name))!);
+    const sections = groups.map((group) => document.getElementById(group.id)!);
     let frame = 0, still = 0;
     const look = () => {
       frame = 0;
@@ -44,7 +42,7 @@ function Sections() {
     addEventListener('wheel', take, { passive: true });
     addEventListener('touchmove', take, { passive: true });
     return () => { removeEventListener('scroll', onScroll); removeEventListener('wheel', take); removeEventListener('touchmove', take); cancelAnimationFrame(frame); window.clearTimeout(still); };
-  }, []);
+  }, [groups]);
 
 
   function go(id: string) {
@@ -59,51 +57,52 @@ function Sections() {
     <nav className="work-bar work-bar--glass work-bar--sections" aria-label="Sections">
       <Glass />
       <GlassStrip marked={here}>
-        {workGroups.map((group) => { const id = anchorOf(group.name); return <a key={id} href={'#' + id} onClick={() => go(id)} aria-current={here === id ? 'true' : undefined}>{group.name}</a>; })}
+        {groups.map((group) => { const id = group.id; return <a key={id} href={'#' + id} onClick={() => go(id)} aria-current={here === id ? 'true' : undefined}>{group.name}</a>; })}
       </GlassStrip>
     </nav>
   );
 }
 
-export function Work() {
+export function Work({ room = workRoom, groups = workGroups }: { room?: WorkRoom; groups?: Groups }) {
+  const all = groups.flatMap(({ projects }) => projects), cards = room.cards.flatMap((slug) => all.find((project) => project.slug === slug) ?? []);
   // Arriving from a project's page at its section (/work#systems); coming back to it, it is found as it was left.
   useEffect(() => { if (location.hash && history.state?.scroll === undefined) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' }); }, []);
   return (
     <div className="work">
-      <Sections />
+      <Sections groups={groups} />
       <header className="work-top">
         <h1 tabIndex={-1}>Work</h1>
         <div>
-          <p>From the pixels down to the system calls.</p>
+          <p dir="auto">{room.lead}</p>
           <div className="work-top-cv"><a className="pill" data-press="hi75-soft" href="/cv">See my CV</a><a className="pill pill--quiet" data-press="hi75-soft" href="/cv.pdf" download={cvFile}>Download PDF</a></div>
         </div>
       </header>
 
-      <section className="cards" aria-label="Start here">
-        {featured.map((project) => (
+      {cards.length > 0 && <section className="cards" aria-label="Start here">
+        {cards.map((project) => (
           <article key={project.slug} className="card">
             <header>
-              <AppIcon slug={project.slug} title={project.title} group={project.group} size={56} />
-              <div><h2><a href={'/work/' + project.slug}>{project.title}</a></h2><p>{project.description}</p></div>
+              <AppIcon project={project} size={56} />
+              <div><h2><a href={wayTo(project)}>{project.title}</a></h2><p>{project.description}</p></div>
             </header>
-            <Drawing name={pages[project.slug].card!} />
+            <CardArt project={project} />
           </article>
         ))}
-      </section>
+      </section>}
 
-      {workGroups.map((group) => (
-        <section key={group.name} className="group" id={anchorOf(group.name)}>
+      {groups.map((group) => (
+        <section key={group.id} className="group" id={group.id}>
           <header><h2>{group.name}</h2><p>{group.line}</p></header>
-          <Rows projects={group.projects} />
+          {group.projects.length > 0 && <Rows projects={group.projects} />}
           {group.courses.length > 0 && <p className="courses">Studied in {group.courses.map((course, i) => <span key={course.href}>{i > 0 && (i === group.courses.length - 1 ? ' and ' : ', ')}<a href={course.href}>{course.name}</a></span>)}.</p>}
         </section>
       ))}
 
-      {workBuilding && <section className="group group--next"><header><h2>Being built</h2><p>{workBuilding}</p></header></section>}
+      {room.building && <section className="group group--next"><header><h2>Being built</h2><p>{room.building}</p></header></section>}
 
       <section className="work-end">
-        <h2>Yours could be next.</h2>
-        <p>I’m looking for a frontend role, remote, in any arrangement.</p>
+        <h2>{room.end.title}</h2>
+        <p>{room.end.line}</p>
         <div className="work-end-actions"><a className="pill pill--big" data-press="hi75-soft" href="/cv">See my CV</a><a className="pill pill--big pill--quiet" data-press="hi75-soft" href="/contact">Write me a letter</a></div>
       </section>
     </div>

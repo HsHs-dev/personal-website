@@ -27,6 +27,7 @@ They were written on 24 December 2026, after the fact, from the commits, the com
 | 19 | [The About room is one text file](019-about-is-one-file.md) | Accepted |
 | 20 | [The rooms are changed from the back office, through GitHub](020-rooms-through-github.md) | Accepted |
 | 21 | [The Library keeps a file for each book, and one for the shelves](021-a-file-for-each-book.md) | Accepted |
+| 22 | [The site owns the Work room, and brings from GitHub what it is asked for](022-the-site-owns-the-work-room.md) | Accepted |
 
 ## Write one yourself
 
@@ -35,7 +36,7 @@ When? If you will ask yourself in a year “why on earth is it like this?”, wr
 Copy this, take the next number, and keep it under a page:
 
 ```md
-# 21. A short sentence that says what we do
+# 23. A short sentence that says what we do
 
 **Status:** Proposed | Accepted | Superseded by [22](022-….md)
 

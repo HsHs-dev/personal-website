@@ -1,0 +1,12 @@
+{
+  "name": "RISC-V digit classifier",
+  "line": "Matrix multiplication, ReLU and argmax classify handwritten digits using pretrained weights.",
+  "tech": [
+    "RISC-V assembly",
+    "CS61C"
+  ],
+  "source": "https://github.com/HsHs-dev/RISCV-ANN",
+  "commits": 10,
+  "first": "2025-11-20",
+  "last": "2026-04-05"
+}

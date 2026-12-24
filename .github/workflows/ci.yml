@@ -33,8 +33,9 @@ jobs:
       - run: npm run test:api
       - run: npm run build
 
-      # The build writes a few files that are kept in the project as well (the CV's sheet, the stamps' list,
+      # The build writes a few files that are kept in the project as well (the stamps' list,
       # the hall's first paint). A difference means one was forgotten when its source changed.
+      # (Not the CV's sheet: a CV published from the back office is only its PDF, and every build reads it anew.)
       - name: What the build writes is up to date
         run: |
-          git diff --exit-code || { echo "::error::The build changed the files above. Run npm run build and commit them."; exit 1; }
+          git diff --exit-code -- . ':!src/site/cv/cv.json' || { echo "::error::The build changed the files above. Run npm run build and commit them."; exit 1; }

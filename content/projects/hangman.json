@@ -1,0 +1,11 @@
+{
+  "name": "Hangman",
+  "line": "A simple game from my early programming days.",
+  "tech": [
+    "Java"
+  ],
+  "source": "https://github.com/HsHs-dev/java-hangman",
+  "commits": 4,
+  "first": "2025-11-16",
+  "last": "2025-11-16"
+}

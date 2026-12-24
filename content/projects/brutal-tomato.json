@@ -1,0 +1,16 @@
+{
+  "name": "Brutal Tomato",
+  "line": "A neo-brutalist Pomodoro timer with adjustable sessions and breaks.",
+  "tech": [
+    "React",
+    "Tailwind CSS"
+  ],
+  "source": "https://github.com/HsHs-dev/brutal-tomato",
+  "live": "https://brutal-tomato.netlify.app/",
+  "open": "Open",
+  "commits": 34,
+  "first": "2026-10-11",
+  "last": "2026-11-12",
+  "card": "figure:moods",
+  "still": "/project-images/brutal-tomato.webp"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Hassan's Digital Space",
+  "line": "My website, with four rooms behind Three.js doors.",
+  "tech": [
+    "React",
+    "TypeScript",
+    "Three.js"
+  ],
+  "source": "https://github.com/HsHs-dev/personal-website",
+  "live": "https://hshsdev.pages.dev/",
+  "open": "Visit",
+  "commits": 186,
+  "first": "2026-11-11",
+  "last": "2026-12-23"
+}

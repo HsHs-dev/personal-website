@@ -1,16 +1,18 @@
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
-const work = JSON.parse(readFileSync('content/work.json', 'utf8')) as { groups: { name: string; projects: string[] }[]; projects: Record<string, { name: string; page: boolean; source: string }> };
+const read = (file: string) => JSON.parse(readFileSync('content/' + file, 'utf8')) as unknown;
+const { sections } = read('work.json') as { sections: { name: string; projects: string[] }[] };
+const projects = sections.flatMap((section) => section.projects.map((slug) => ({ slug, section: section.name, page: existsSync(`content/projects/${slug}.md`), ...(read(`projects/${slug}.json`) as { name: string; source: string; live?: string }) })));
 
-test('every project from the profile is in the Work room, with a page or a way to GitHub', async ({ page }) => {
+test('every project is in the Work room, in its section, with a page or a way to where it is', async ({ page }) => {
   await page.goto('/work');
-  for (const group of work.groups) {
-    const section = page.locator('.group', { has: page.getByRole('heading', { level: 2, name: group.name, exact: true }) });
-    await expect(section.locator('.apps li')).toHaveCount(group.projects.length);
-    for (const slug of group.projects) {
-      const { name, page: own, source } = work.projects[slug];
-      await expect(section.getByRole('heading', { name, exact: true }).getByRole('link')).toHaveAttribute('href', own ? '/work/' + slug : source);
+  for (const { name: title } of sections) {
+    const section = page.locator('.group', { has: page.getByRole('heading', { level: 2, name: title, exact: true }) });
+    const its = projects.filter((project) => project.section === title);
+    await expect(section.locator('.apps li')).toHaveCount(its.length);
+    for (const { slug, name, page: own, source, live } of its) {
+      await expect(section.getByRole('heading', { name, exact: true }).getByRole('link')).toHaveAttribute('href', own ? '/work/' + slug : source ?? live!);
     }
   }
   // The CV is there before any project, to read or to take.
@@ -28,7 +30,7 @@ test('every project page opens cleanly, with all its pictures and no sideways sc
   page.on('response', (response) => { if (response.url().includes('/work/') && response.status() >= 400) wrong.push(response.url()); });
   page.on('pageerror', (error) => wrong.push(error.message));
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const [slug, project] of Object.entries(work.projects)) if (project.page) {
+  for (const { slug, ...project } of projects) if (project.page) {
     await page.goto('/work/' + slug);
     await expect(page.locator('main:not([hidden]) h1')).toHaveText(project.name);
     expect(await page.locator('.product-text > *').count(), slug).toBeGreaterThan(0);

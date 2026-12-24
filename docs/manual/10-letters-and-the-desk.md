@@ -61,6 +61,14 @@ The Library is a hundred files. Three questions come up that About never asked.
 
 Covers come from other sites, and a browser may show such a picture but not read its pixels ([CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)). The desk needs the pixels: for a smaller copy, and for the colour of the spine. So the server fetches it and hands it on. Something that fetches any address it is given deserves care: only for whoever is signed in, only `https`, only pictures, only so large, and marked so that nothing in it can run. [Decision 21](decisions/021-a-file-for-each-book.md).
 
+### Step 9: the second one is the general one
+
+Work is a room of many files as well. The first plan was to copy the Library's desk and change the names. But the second time you write something, you can see which part of it was never about books: what is online, what is edited, clash, undo, publish. That part moved into `useRoomFiles.tsx` and, on the server, `filesRoom.ts`. A room now says only what is its own: where its files are, which pictures they ask for, what may be wrong.
+
+Why not write the general one first? Because with one example you guess what will vary, and guess wrong. Two real ones tell you. (Some wait for [the third](https://en.wikipedia.org/wiki/Rule_of_three_(computer_programming)); here the common part was large, and a mistake in a copy of it would lose your work.)
+
+Work also brought large pictures: a recording can be 4 MB, and a README may show ten. In one request that is too much. So each picture goes by itself, before the change that uses it, and GitHub answers with its fingerprint. The commit then only names fingerprints. A picture that was sent and never used belongs to no commit, and git throws it away in time.
+
 ## Pieces
 
 ### `src/site/contact/Contact.tsx`, `src/site/contact/contact.css`
@@ -96,8 +104,26 @@ About at the desk: what is online, what you are writing, what is wrong with it, 
 ### `src/site/admin/AboutForm.tsx`, `src/site/admin/formDraft.ts`
 The About room as a form. It changes a plain object (`AboutDraft`) and knows nothing of files or GitHub.
 
+### `src/content/files.ts`
+How a record is written, what git calls it (`gitName`), and what a change does, in words for the history.
+
+### `src/site/admin/roomFiles.ts`, `src/site/admin/useRoomFiles.tsx`
+What every room of many files does at the desk (step 9): `online`, `edits`, and all that follows from the two; reading, keeping in the browser, clash, undo, publish, and the bar that says how it stands. Words are kept in `localStorage`; pictures are too large for it, so they are in [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API).
+
 ### `src/site/admin/LibraryRoom.tsx`, `src/site/admin/bookFiles.ts`
-The Library at the desk, and its files: what is online, what is edited, and everything that follows from the two. `bookFiles.ts` has no React in it.
+The Library at the desk, and what can be done to its files. `bookFiles.ts` has no React in it.
+
+### `src/site/admin/WorkRoom.tsx`, `src/site/admin/workFiles.ts`
+The Work room at the desk, and what can be done to its files: a project into a section, the whole room as one list to drag in, a new address.
+
+### `src/site/admin/ProjectRows.tsx`, `src/site/admin/ProjectForm.tsx`, `src/site/admin/WorkForms.tsx`
+The list with its headings; one project as a form; and the two windows for the rest: the sections, and the page itself with the cards and the CV.
+
+### `src/site/admin/AddProject.tsx`, `src/site/admin/fromGitHub.ts`
+Your projects on GitHub to choose from, and one of them made into a record and a page. A picture that the page has already keeps its address, so a README that did not change changes nothing.
+
+### `src/site/admin/PictureTools.tsx`, `src/site/admin/workPictures.ts`
+A picture from this computer or a link, made no larger than a page shows it. One that moves stays as it is and gets a still.
 
 ### `src/site/admin/BookRows.tsx`, `src/site/admin/BookForm.tsx`, `src/site/admin/BookTurn.tsx`
 A shelf as a list; one book as a form; and the book itself, to turn in the hand.
@@ -106,19 +132,28 @@ A shelf as a list; one book as a form; and the book itself, to turn in the hand.
 Finding a book by its name or ISBN; making a picture into a cover, with the colour of its spine; and the shelves themselves.
 
 ### `src/site/admin/RoomPreview.tsx`
-The real room in a frame, at `/admin?room=about` or `?room=library`. The form sends it each new edition with `postMessage`. It is a frame because the room listens to the whole window: scroll, keys, screen width. In a frame it has a window of its own, as wide as a phone.
+The real room in a frame, at `/admin?room=about`, `?room=library` or `?room=work`. The form sends it each new edition with `postMessage`. It is a frame because the room listens to the whole window: scroll, keys, screen width. In a frame it has a window of its own, as wide as a phone.
 
 ### `src/site/admin/DrawingPicker.tsx`, `src/site/admin/drawings.ts`
 The window with 4,500 drawings. The list comes first, the shapes a hundred at a time, only when they are to be seen.
 
 ### `src/site/admin/DrawingPad.tsx`, `src/site/admin/pad.ts`
-A sheet to draw on, with the guest book's pens (`drawItems`, unchanged). A keepsake becomes a small picture. A shape for the path stays *lines*, so the pen can trace them: `asOutline` brings them to the usual size and drops every point that says nothing (the [Ramer-Douglas-Peucker algorithm](https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm), nine lines).
+A sheet to draw on, with the guest book's pens (`drawItems`, unchanged). A keepsake becomes a small picture, and so does a project's icon, on a colour and with a letter behind it. A shape for the path stays *lines*, so the pen can trace them: `asOutline` brings them to the usual size and drops every point that says nothing (the [Ramer-Douglas-Peucker algorithm](https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm), nine lines).
 
-### `server/rooms.ts`, `server/about.ts`, `server/library.ts`
+### `server/filesRoom.ts`
+What the rooms of many files are asked, whichever they are: the list of fingerprints, one file, the older versions, a picture, and a change. It says no to every file that is not the room's.
+
+### `server/repos.ts`
+Reads your public projects from GitHub: which there are, and one with its README, its languages, its first commit and its last. (GitHub gives commits in pages. Asked for one on each page, the number of the last page is how many there are, and what is on it is the first.) A private project is never shown, even to you: what is chosen here ends up online.
+
+### `server/picture.ts`
+A picture from somewhere else on the web, through here.
+
+### `server/rooms.ts`, `server/about.ts`, `server/library.ts`, `server/work.ts`
 The door to all of them, then one for each room: what may be read, what is refused, what changes.
 
 ### `server/catalogue.ts`
-Asks Goodreads, Open Library and Google Books together, makes one list of their answers, and brings covers here. Any of them may be asleep. An e-book has an ISBN of its own that they rarely know; O'Reilly's page for it says which printed book it is, and then they are asked again.
+Asks Goodreads, Open Library and Google Books together, and makes one list of their answers. Any of them may be asleep. An e-book has an ISBN of its own that they rarely know; O'Reilly's page for it says which printed book it is, and then they are asked again.
 
 ### `server/github.ts`
 Reads this project on GitHub and puts one commit on `main`, whole or not at all. When the site has been rebuilt the desk sees by itself: each build writes its commit into `/built.json`. It has to be *your* commit, or a later one. The first version of this only asked whether anything had changed, and took somebody else's build for yours.
@@ -127,8 +162,8 @@ Reads this project on GitHub and puts one commit on `main`, whole or not at all.
 
 ### Give another room its form
 1. A model like `aboutModel.ts` or `libraryModel.ts`: read the files, write them back **letter for letter** (test that first), and say what is wrong.
-2. A file like `server/library.ts`, and its name in `ROOMS` in `server/rooms.ts`. Everything it writes goes through `commit` in `server/github.ts`; it only says what to change, or why not.
-3. A form, and its name in `ROOMS` in `src/site/admin/Rooms.tsx`. The frame, the older versions, the dragging and the box for words are there already. The room itself needs to accept what is being written as a prop, and a line in `RoomPreview.tsx`.
+2. A file like `server/work.ts`, and its name in `ROOMS` in `server/rooms.ts`. For a room of many files that is a description (a `FilesRoom`) and its `check`: what else changes with it, or why not.
+3. The same for the desk: a `RoomOfFiles`, given to `useRoomFiles`. Then a form, and its name in `ROOMS` in `src/site/admin/Rooms.tsx`. The frame, the older versions, the dragging and the box for words are there already. The room itself needs to accept what is being written as a prop, and a line in `RoomPreview.tsx`.
 4. Tests: the round trip, and what the server must refuse.
 
 ### Renew the key to GitHub

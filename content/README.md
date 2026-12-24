@@ -95,31 +95,44 @@ A mistake stops the build and says its line (`content/about.md, line 31: a stop 
 
 ## The Work room
 
-The Work room is my GitHub profile, brought home. To add a project:
+The quick way is the back office: `/admin`, **Rooms**, **Work**. There you add a project from GitHub or by hand, change it, move it, delete it, and change the sections, the cards at the top, the words of the page and the CV. By hand it is these files:
 
-1. Write its README on GitHub, as always.
-2. Add a row for it to the profile README (`HsHs-dev/HsHs-dev`), in the section it belongs to. The sections, their order, each project's name, line, technologies and link all come from there.
-3. On GitHub: **Actions → Update the projects → Run workflow**. On a computer: `npm run projects`, then commit.
+| File | What |
+|---|---|
+| `content/projects/<project>.json` | what a project is |
+| `content/projects/<project>.md` | its page. No file, no page: its name leads to its source |
+| `content/work.json` | the sections, what is in each and in which order, the cards, the words of the room |
+| `public/work/<project>/` | its pictures |
 
-It appears in its section with an icon (its section's colour and its first letter), and gets a page made from its README. Installing, building and licence sections stay on GitHub, tables become lists, and pictures and GIFs come along. A README with too little to say gets a row that leads to GitHub.
+```json
+{
+  "name": "Pytri",
+  "line": "A rotating RGB triangle rasterized pixel by pixel.",
+  "tech": ["Python", "Pygame"],
+  "source": "https://github.com/HsHs-dev/pytri",
+  "commits": 3,
+  "first": "2026-12-13",
+  "last": "2026-12-22",
+  "card": "figure:triangle"
+}
+```
 
-**Writing a page yourself.** Each page is `content/projects/<name>.md`. While its header says `readme: true` it is rewritten from the README every time. Take that line out and it is yours. In the header:
+It needs a `name`, a `line`, `tech` (it may be empty), and a `source` or a `live` link. The rest is up to you: `open` (the word on the button to `live`; it is “Open” otherwise), `commits` with `first` and `last`, `icon` (a picture), `still` (a picture of it running), `card` (a drawing or a picture, for when its name is in `cards` in `work.json`), and `readme: true` (its page is its README, and is brought up to date with it).
 
-- `featured: 1` puts it among the cards at the top (1 is first), and `card: notes` names the drawing on its card.
-- `page: false` means no page, only the row.
-
-The first paragraph is set large. A picture from the README is `![What it shows](readme:triangle.gif)`; run `npm run projects` once and it is fetched and fitted.
+**Its page** is Markdown. The first paragraph is set large. A picture is `![What it shows](/work/pytri/triangle.webp)`. If there is a `triangle-moving.webp` (or `.gif`) beside it, that one plays, and the still is for those who asked for less motion.
 
 **Drawings** go on a line of their own, with a caption or without: `![Press them.](figure:notes)`. There are `notes`, `keypad`, `moods`, `triangle`, `projection`, `digits`, `serial`, `instruction`, `history`, `request`, `files`, `challenges`, and `live` (the project itself, running in the page). They live in `src/site/work/figures` and share one set of colours.
 
-**An icon of its own** is a few shapes in `src/site/work/AppIcon.tsx`.
+**From a README** come its text without the parts for somebody at a terminal (installing, building, the licence), its tables as lists, and its pictures. One with too little to say makes no page.
+
+A mistake stops the build and says where: `content/projects/pytri.json: Its source is a link that begins with https://`.
 
 ## The CV
 
-`public/cv.pdf` is the only source. To update it, replace that file (same name), run `npm run cv`, and commit both it and `src/site/cv/cv.json`. (With only the PDF replaced the site is still right, but the Checks on GitHub will say that `cv.json` is old.) The site reads the text, places and links out of it, and `/cv` draws the same sheet again: `/cv` is the interactive one, `/cv?view=pdf` the file itself. To look at it first, run `npm run dev`.
+`public/cv.pdf` is the only source. Replace it in the back office (**Work**, **The page itself**), or replace that file (same name). Every build reads the text, places and links out of it into `src/site/cv/cv.json`, and `/cv` draws the same sheet again: `/cv` is the interactive one, `/cv?view=pdf` the file itself. To look at it first, run `npm run dev`.
 
 - The PDF is served exactly as it is, **phone number included**. The page leaves the number out.
-- A skill gets a line under it only when a project in the Work room uses it. It is matched by name with the technologies listed there.
+- A skill gets a line under it only when a project in the Work room uses it. It is matched by name with what the projects are written in.
 - The coloured lines (the keypad, the request, the hours we share) look for their own words in the CV, such as "finite state machine". If a new CV doesn't say them, the line is simply not there. The words are in `src/site/cv/model.ts`.
 
 ## The Garden

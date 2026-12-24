@@ -1,42 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { cleanReadme, parseProfile, slugOf } from '../scripts/readme.mjs';
-
-test('the profile README becomes sections, projects and courses', () => {
-  const { groups, building } = parseProfile(`# Hi
-
-## Explore by domain <img src="x.svg" />
-
-### Graphics and games
-
-Drawing with math.
-
-| Project | What it is |
-| :-- | :-- |
-| **[Pytri](https://github.com/HsHs-dev/pytri)**<br><sub>Python, Pygame</sub> | A rotating triangle. [Play](https://example.com/) |
-| **[Hassan's thing](https://github.com/HsHs-dev/thing)** | A thing. |
-
-**Courses:** [CS50](https://github.com/HsHs-dev/cs50-games) · [Other](https://example.com)
-
-### Empty
-
-Nothing yet.
-
-## On my workbench
-
-- **Building:** Figmouse, an app.
-`);
-  assert.deepEqual(groups.map((g) => [g.name, g.line, g.projects.length, g.courses.length]), [['Graphics and games', 'Drawing with math.', 2, 2], ['Empty', 'Nothing yet.', 0, 0]]);
-  assert.deepEqual(groups[0].projects[0], { name: 'Pytri', line: 'A rotating triangle.', tech: ['Python', 'Pygame'], source: 'https://github.com/HsHs-dev/pytri', live: 'https://example.com/', open: 'Play' });
-  assert.equal(slugOf("Hassan's thing"), 'hassans-thing');
-  assert.equal(building, 'Figmouse, an app.');
-  assert.throws(() => parseProfile('# Nothing here'), /Explore by domain/);
-});
+import { readdirSync, readFileSync } from 'node:fs';
+import { written } from '../src/content/files.ts';
+import { cleanReadme, slugOf } from '../src/content/readme.ts';
+import { assembled, projectFaults, repositoryOf, wayTo, workFaults } from '../src/content/workModel.ts';
 
 test('a README becomes a page: practical sections, badges, markup and emoji stay on GitHub', () => {
   const { body, images } = cleanReadme(`# 🚀 Tool
@@ -99,71 +66,28 @@ $ tool
   assert.deepEqual(images, ['shot.png']);
 });
 
-for (const name of Object.keys(process.env)) if (name.startsWith('GIT_')) delete process.env[name]; // (run from a git hook, these would point at this project)
-process.env.GIT_ALLOW_PROTOCOL = 'file'; // (git no longer fetches from a folder by itself; the test's GitHub is one)
-test('a page is only taken away when its README is really gone, not when GitHub cannot be reached', () => {
-  const here = mkdtempSync(join(tmpdir(), 'projects-')), github = join(here, 'github'), clones = join(here, 'clones'), site = join(here, 'site');
-  const git = (folder, ...args) => execFileSync('git', ['-C', folder, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], { stdio: 'pipe' });
-  const commit = (name, files) => {
-    const folder = join(github, name);
-    if (!existsSync(folder)) { mkdirSync(folder, { recursive: true }); git(folder, 'init', '-q'); git(folder, 'config', 'uploadpack.allowFilter', 'true'); }
-    for (const file of readdirSync(folder)) if (file !== '.git') rmSync(join(folder, file));
-    for (const [file, content] of Object.entries(files)) writeFileSync(join(folder, file), content);
-    git(folder, 'add', '-A'); git(folder, 'commit', '-q', '-m', 'A change');
-  };
-  // As the script clones: the history and the names of the files, but each file only when it is asked for.
-  const clone = (name) => { rmSync(join(clones, name), { recursive: true, force: true, maxRetries: 5 }); mkdirSync(clones, { recursive: true }); execFileSync('git', ['clone', '-q', '--filter=blob:none', '--no-checkout', pathToFileURL(join(github, name)).href, join(clones, name)], { stdio: 'pipe' }); };
-  const gone = (name) => git(join(clones, name), 'remote', 'set-url', 'origin', pathToFileURL(join(here, 'unreachable')).href);
-  const run = () => spawnSync(process.execPath, [resolve('scripts/projects.mjs'), '--from', clones], { cwd: site, encoding: 'utf8' });
-  const page = join(site, 'content/projects/thing.md'), picture = join(site, 'public/work/thing/shot.webp');
-  const readme = `# Thing\n\n${'A thing that does what it says. '.repeat(8)}\n\n![Thing](shot.png)\n\n![Elsewhere](../elsewhere.png)\n`, shot = readFileSync('public/apple-touch-icon.png');
-  try {
-    mkdirSync(join(site, 'content'), { recursive: true });
-    commit('HsHs-dev', { 'README.md': '# Hi\n\n## Explore by domain\n\n### Things\n\nThings.\n\n| Project | What it is |\n| :-- | :-- |\n| **[Thing](https://github.com/HsHs-dev/thing)** | A thing. |\n' });
-    commit('thing', { 'README.md': readme, 'shot.png': shot });
-    clone('HsHs-dev'); clone('thing');
-    const first = run();
-    assert.equal(first.status, 0, first.stderr);
-    assert.ok(existsSync(page) && existsSync(picture), 'a page and its picture');
+const THING = { name: 'Thing', line: 'A thing.', tech: ['C'], source: 'https://github.com/me/thing' };
+const ROOM = { lead: 'Things.', cards: ['thing'], sections: [{ id: 'things', name: 'Things', line: 'All.', colour: '#5a92e8', projects: ['thing'], courses: [] }], building: '', end: { title: 'End', line: 'Bye.' } };
 
-    // GitHub goes away before the README could be read; and then, before the picture could be.
-    clone('thing'); gone('thing');
-    const stopped = run();
-    assert.notEqual(stopped.status, 0, 'no README: said, not guessed');
-    assert.match(stopped.stderr, /unreachable/, 'and why');
-    assert.match(stopped.stderr, /Run it again/);
-    assert.ok(existsSync(page) && existsSync(picture), 'nothing was taken away');
-    clone('thing'); git(join(clones, 'thing'), 'show', 'HEAD:README.md'); gone('thing');
-    assert.notEqual(run().status, 0, 'no picture: said, not guessed');
-    assert.ok(existsSync(page) && existsSync(picture), 'nothing was taken away');
-
-    // On Windows git may hand the page out with other line endings; it is still a README's page, and follows it.
-    writeFileSync(page, readFileSync(page, 'utf8').replaceAll('\n', '\r\n'));
-    commit('thing', { 'README.md': readme + '\n\nA new last line.\n', 'shot.png': shot }); clone('thing');
-    assert.equal(run().status, 0);
-    assert.match(readFileSync(page, 'utf8'), /A new last line\./);
-
-    // The README was really deleted: the project is a row that leads to GitHub.
-    commit('thing', { 'main.c': 'int main;' }); clone('thing');
-    const last = run();
-    assert.equal(last.status, 0, last.stderr);
-    assert.ok(!existsSync(page) && !existsSync(picture));
-    assert.equal(JSON.parse(readFileSync(join(site, 'content/work.json'), 'utf8')).projects.thing.page, false);
-  } finally { rmSync(here, { recursive: true, force: true, maxRetries: 5 }); }
+test('every project is written as the desk would write it, and stands in one section', () => {
+  const files = readdirSync('content/projects'), slugs = files.filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5)), plain = (file) => readFileSync('content/' + file, 'utf8').replaceAll('\r\n', '\n');
+  for (const slug of slugs) { const text = plain(`projects/${slug}.json`); assert.equal(written(JSON.parse(text)), text, slug); assert.deepEqual(projectFaults(JSON.parse(text)), [], slug); }
+  const room = JSON.parse(plain('work.json'));
+  assert.equal(written(room), plain('work.json'));
+  assert.deepEqual(workFaults(room, slugs), []);
 });
 
-test('the list, the pages and the pictures agree', () => {
-  const work = JSON.parse(readFileSync('content/work.json', 'utf8'));
-  const slugs = work.groups.flatMap((g) => g.projects);
-  assert.deepEqual([...slugs].sort(), Object.keys(work.projects).sort());
-  const files = readdirSync('content/projects').map((f) => f.slice(0, -3));
-  for (const slug of files) assert.ok(work.projects[slug], `content/projects/${slug}.md has no row in the profile`);
-  const known = readFileSync('src/site/work/Figure.tsx', 'utf8');
-  for (const [slug, project] of Object.entries(work.projects)) {
-    if (!project.page) continue;
-    const text = readFileSync(`content/projects/${slug}.md`, 'utf8');
-    assert.doesNotMatch(text, /\]\((readme|picture):/, `${slug} still waits for a picture: npm run projects`);
-    for (const [, src] of text.matchAll(/!\[[^\]]*\]\((\/work\/[^)\s]+)/g)) { assert.ok(existsSync('public' + src), src); assert.ok(work.pictures[src], src + ' has no size'); }
-    for (const [, name] of text.matchAll(/(?:figure:|^card: )([\w-]+)/gm)) assert.ok(name === 'live' ? project.live : new RegExp(`\\b${name}: \\(\\)`).test(known), `${slug} asks for a drawing called ${name}`);
-  }
+test('what is wrong with a project or with the room is said in words', () => {
+  assert.deepEqual([projectFaults(THING), workFaults(ROOM, ['thing'])], [[], []]);
+  for (const [more, says] of [[{ name: ' ' }, /name/], [{ source: undefined }, /somewhere to look/], [{ source: 'http://x.example' }, /https/], [{ live: 'javascript:alert(1)' }, /https/], [{ first: '2026-01-01' }, /one day to another/], [{ first: '2026-02-01', last: '2026-01-01' }, /ends before/], [{ card: 'figure:unicorn' }, /drawing/], [{ icon: '../x.png' }, /icon/], [{ onclick: 'x' }, /onclick/]]) assert.match(projectFaults({ ...THING, ...more }, ['notes']).join(), says, JSON.stringify(more));
+  assert.deepEqual(projectFaults({ ...THING, source: undefined, live: 'https://thing.example/' }), []);
+  const [section] = ROOM.sections;
+  for (const [room, there, says] of [[{}, [], /sections/], [ROOM, [], /no project thing/], [ROOM, ['thing', 'lost'], /lost is in no section/], [{ ...ROOM, sections: [section, { ...section, id: 'more' }] }, ['thing'], /two places/], [{ ...ROOM, sections: [section, { ...section, projects: [] }] }, ['thing'], /id of its own/], [{ ...ROOM, cards: ['gone'] }, ['thing'], /card/], [{ ...ROOM, sections: [{ ...section, courses: [{ name: 'X', href: 'x' }] }] }, ['thing'], /course/]]) assert.match(workFaults(room, there).join(), says);
+});
+
+test('a project leads to its page, or to its source, or to where it runs', () => {
+  const [{ projects: [thing] }] = assembled(ROOM, { thing: THING }, () => true);
+  assert.deepEqual([thing.title, thing.group, thing.section, wayTo(thing), wayTo({ ...thing, page: false }), wayTo({ ...thing, page: false, source: undefined, live: 'https://x.example/' })], ['Thing', 'Things', 'things', '/work/thing', 'https://github.com/me/thing', 'https://x.example/']);
+  assert.deepEqual([repositoryOf('https://github.com/me/thing.git'), repositoryOf('https://github.com/me/thing/tree/main/a/b'), repositoryOf('https://x.example/me/thing')], [{ name: 'me/thing', path: '' }, { name: 'me/thing', path: 'a/b' }, null]);
+  assert.equal(slugOf('Hassan’s thing'), 'hassans-thing');
 });

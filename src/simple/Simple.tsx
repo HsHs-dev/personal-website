@@ -4,6 +4,7 @@ import { books, cvFile, garden, libraryRoom, now, projects, rooms, shelfLabel, w
 import { kindNames, longDate, stageNames, type GardenNote } from '../content/gardenModel';
 import { langOf, me } from '../content/me';
 import { metadata } from '../content/metadata';
+import { wayTo } from '../content/workModel';
 import { countryName, getPage, listPages, longDay, thumbUrl, type PageSummary } from '../guestbook/api';
 import { checkCard, MAX_EMAIL, MAX_MESSAGE, MAX_NAME, type Card } from '../site/contact/card';
 import { Markdown } from '../site/Markdown';
@@ -43,14 +44,14 @@ function About() {
   );
 }
 
-const nameOf = (p: ProjectItem) => <a href={p.page ? '/work/' + p.slug : p.source}>{p.title}</a>;
+const nameOf = (p: ProjectItem) => <a href={wayTo(p)}>{p.title}</a>;
 function Work() {
   return (
     <>
       <Title>Work</Title>
       <p>{rooms[1].caption} <a href="/cv">My CV</a> has the short version.</p>
       {workGroups.map((group) => (
-        <section key={group.name}>
+        <section key={group.id}>
           <h2>{group.name}</h2>
           <ul>{group.projects.map((p) => <li key={p.slug}>{nameOf(p)}: {p.description}</li>)}</ul>
         </section>
@@ -64,10 +65,10 @@ function Project({ project }: { project: ProjectItem }) {
     <>
       <Title>{title}</Title>
       <p>{description}</p>
-      <p>{live && <><a href={live}>{open ?? 'Open it'}</a>, </>}<a href={source}>{live ? 'source' : 'Source'}</a></p>
+      <p>{live && <a href={live}>{open ?? 'Open it'}</a>}{live && source && ', '}{source && <a href={source}>{live ? 'source' : 'Source'}</a>}</p>
       <p className="quiet">{tech.join(', ')}{first && last && <>. {span(first, last)}</>}</p>
       {/* (The working drawings stay with the full site; pictures are still pictures.) */}
-      {pages[slug] && <Markdown blocks={pages[slug].blocks} picture={(block) => (block.src.startsWith('figure:') ? <></> : undefined)} />}
+      {pages[slug] && <Markdown blocks={pages[slug]} links={{ resolve: garden.resolve }} picture={(block) => (block.src.startsWith('figure:') ? <></> : undefined)} />}
       <p><a href="/work">All work</a></p>
     </>
   );

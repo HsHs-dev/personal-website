@@ -1,0 +1,12 @@
+{
+  "name": "UART terminal",
+  "line": "Serial communication with termios, exercised through a virtual terminal.",
+  "tech": [
+    "C",
+    "Linux"
+  ],
+  "source": "https://github.com/HsHs-dev/riscv-uart-termios",
+  "commits": 15,
+  "first": "2026-04-19",
+  "last": "2026-05-10"
+}

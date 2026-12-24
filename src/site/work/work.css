@@ -113,7 +113,9 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 72px; }
 .card { min-width: 0; display: flex; flex-direction: column; gap: 32px; padding: 28px; border-radius: 28px; background: var(--stage); }
 .card:first-child { grid-column: 1 / -1; padding: 40px; }
+.card:last-child:nth-child(even) { grid-column: 1 / -1; }
 .card > header { display: flex; align-items: center; gap: 16px; }
+.card-picture { display: block; width: 100%; height: auto; max-height: 480px; border-radius: 16px; object-fit: cover; object-position: top; }
 .card h2 { font-size: 24px; letter-spacing: -0.03em; }
 .card h2 a, .apps h3 a { text-decoration: none; }
 .card header p { margin-top: 4px; color: var(--muted); line-height: 1.35; text-wrap: balance; }

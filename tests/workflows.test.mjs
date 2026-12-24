@@ -13,7 +13,7 @@ test('a workflow looks for its own changes only, not for what the build has rewr
 });
 
 test('a workflow publishes even when the build has rewritten a file, and somebody else has pushed meanwhile', () => {
-  assert.equal(publishing.length, 4);
+  assert.equal(publishing.length, 3);
   const here = mkdtempSync(join(tmpdir(), 'publishing-'));
   const git = (at, ...args) => execFileSync('git', ['-C', at, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', stdio: 'pipe' });
   try {

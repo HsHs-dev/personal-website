@@ -8,7 +8,7 @@
   },
   "scripts": {
     "typecheck": "tsc -b && tsc -p functions/tsconfig.json",
-    "dev": "vite",
+    "dev": "npm run cv && vite",
     "stamps": "node scripts/stamps.mjs",
     "build": "node scripts/hall-first-paint.mjs && npm run stamps -- --check && npm run cv && npm run typecheck && vite build",
     "lint": "eslint .",
@@ -21,7 +21,6 @@
     "book": "node scripts/content.mjs book",
     "books": "node scripts/add-books.mjs",
     "cover": "node scripts/content.mjs cover",
-    "projects": "node scripts/projects.mjs",
     "cv": "node scripts/cv.mjs",
     "plant": "node scripts/content.mjs plant",
     "manual": "node scripts/manual.mjs",

@@ -1,0 +1,13 @@
+{
+  "name": "x86-64 HTTP server",
+  "line": "A concurrent web server written in assembly, using Linux system calls directly, with no libc.",
+  "tech": [
+    "Assembly",
+    "Linux"
+  ],
+  "source": "https://github.com/HsHs-dev/x86-64-webserver",
+  "commits": 24,
+  "first": "2026-04-11",
+  "last": "2026-06-09",
+  "still": "/project-images/assembly-server.webp"
+}

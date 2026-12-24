@@ -1,0 +1,12 @@
+{
+  "name": "Arrows Combat docs",
+  "line": "A documentation site for an Unreal Engine plugin.",
+  "tech": [
+    "Astro",
+    "Starlight"
+  ],
+  "source": "https://github.com/HsHs-dev/arrows-combat-docs",
+  "commits": 1,
+  "first": "2026-12-19",
+  "last": "2026-12-19"
+}

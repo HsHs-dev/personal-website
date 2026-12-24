@@ -1,0 +1,12 @@
+{
+  "name": "3D projection",
+  "line": "A rotating wireframe cube on a two-dimensional screen.",
+  "tech": [
+    "Lua",
+    "LÖVE2D"
+  ],
+  "source": "https://github.com/HsHs-dev/tsoding-formula",
+  "commits": 3,
+  "first": "2026-05-29",
+  "last": "2026-05-29"
+}

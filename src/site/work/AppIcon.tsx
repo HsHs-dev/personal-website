@@ -1,8 +1,10 @@
 import { useId, type ReactNode } from 'react';
+import type { Project } from '../../content/house';
+import { usePicture } from './pictures';
 
 /**
- * Every project's icon: a rounded square with one idea on it. A project with none drawn here gets its
- * section's colour and its own first letter, so a new one is never left without.
+ * Every project's icon: a rounded square with one idea on it. It is drawn here, or a picture given at the desk; a
+ * project with neither gets its section's colour and its own first letter, so a new one is never left without.
  */
 type Icon = { from: string; to: string; art: ReactNode };
 const white = '#ffffff';
@@ -37,25 +39,23 @@ const icons: Record<string, Icon> = {
   bro: { from: '#ffc24d', to: '#f08a1d', art: <><path d="M14 18.500A5.500 5.500 0 0 1 19.500 13h25a5.500 5.500 0 0 1 5.500 5.500v17a5.500 5.500 0 0 1-5.500 5.500H31L20 50v-9h-.500a5.500 5.500 0 0 1-5.500-5.500z" fill="#ffffff" /><path d="M23 27l6 6 12-12" {...line} stroke="#f08a1d" strokeWidth="4.500" /></> },
 };
 
-const grounds: Record<string, [string, string]> = {
-  Frontend: ['#69a5f0', '#3d6fd0'], 'Graphics and games': ['#be82e8', '#8546c4'], 'Full stack': ['#78d769', '#3fa34a'], Algorithms: ['#faa050', '#e0701f'],
-  Systems: ['#50cdbe', '#1d9488'], 'Linux and security': ['#f26e64', '#c93b35'], Architecture: ['#8c8cf0', '#5353cc'], Tools: ['#8d93a6', '#575d72'],
-};
+/** (What is drawn here for a project, so the desk can say so.) */
+// eslint-disable-next-line react-refresh/only-export-components -- it belongs to the icons.
+export const isDrawn = (slug: string) => Object.hasOwn(icons, slug);
 
-export function AppIcon({ slug, title, group, size = 64 }: { slug: string; title: string; group: string; size?: number }) {
-  const id = useId();
-  const drawn = icons[slug];
-  const [from, to] = drawn ? [drawn.from, drawn.to] : (grounds[group] ?? ['#a9b4c6', '#6d7a92']);
+export function AppIcon({ project: { slug, title, colour, icon }, size = 64 }: { project: Pick<Project, 'slug' | 'title' | 'colour' | 'icon'>; size?: number }) {
+  const id = useId(), pictureAt = usePicture();
+  const drawn = icon || !isDrawn(slug) ? undefined : icons[slug];
   return (
     <svg className="app-icon" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id={id + 'g'} x1="0" y1="0" x2="0" y2="1"><stop stopColor={from} /><stop offset="1" stopColor={to} /></linearGradient>
+        <linearGradient id={id + 'g'} x1="0" y1="0" x2="0" y2="1">{drawn ? <><stop stopColor={drawn.from} /><stop offset="1" stopColor={drawn.to} /></> : <><stop stopColor={colour} /><stop offset="1" style={{ stopColor: `color-mix(in oklab, ${colour} 74%, #10122a)` }} /></>}</linearGradient>
         <clipPath id={id + 'c'}><rect width="64" height="64" rx="14.500" /></clipPath>
-        {slug === 'pytri' && <><linearGradient id={id + 'r'} x1="32" y1="12" x2="32" y2="48" gradientUnits="userSpaceOnUse"><stop stopColor="#ff3b30" /><stop offset="1" stopColor="#ff3b30" stopOpacity="0" /></linearGradient><linearGradient id={id + 'b'} x1="12" y1="48" x2="42" y2="30" gradientUnits="userSpaceOnUse"><stop stopColor="#3478f6" /><stop offset="1" stopColor="#34e06a" /></linearGradient></>}
+        {drawn && slug === 'pytri' && <><linearGradient id={id + 'r'} x1="32" y1="12" x2="32" y2="48" gradientUnits="userSpaceOnUse"><stop stopColor="#ff3b30" /><stop offset="1" stopColor="#ff3b30" stopOpacity="0" /></linearGradient><linearGradient id={id + 'b'} x1="12" y1="48" x2="42" y2="30" gradientUnits="userSpaceOnUse"><stop stopColor="#3478f6" /><stop offset="1" stopColor="#34e06a" /></linearGradient></>}
       </defs>
       <g clipPath={`url(#${id}c)`}>
         <rect width="64" height="64" fill={`url(#${id}g)`} />
-        {slug === 'pytri' ? <><path d="M32 12l20 36H12z" fill={`url(#${id}b)`} /><path d="M32 12l20 36H12z" fill={`url(#${id}r)`} /></>
+        {icon ? <image href={pictureAt(icon).src} width="64" height="64" preserveAspectRatio="xMidYMid slice" /> : slug === 'pytri' ? <><path d="M32 12l20 36H12z" fill={`url(#${id}b)`} /><path d="M32 12l20 36H12z" fill={`url(#${id}r)`} /></>
           : drawn ? drawn.art
             : <text x="32" y="44" textAnchor="middle" fill={white} fontSize="34" fontWeight="700">{[...title][0]?.toUpperCase()}</text>}
         <rect x=".5" y=".5" width="63" height="63" rx="14" fill="none" stroke="#000000" strokeOpacity=".1" />

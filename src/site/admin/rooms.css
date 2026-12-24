@@ -53,9 +53,9 @@ button.room-art { padding: 0; border: 2px solid transparent; }
 .room-shapes svg { display: block; width: 100%; height: 100%; fill: none; stroke: #25307a; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: hover) { button.room-art:hover, .room-shapes button:not([aria-pressed="true"]):hover { border-color: var(--muted); } }
 /* A sheet of the notebook to draw on. */
-.draw.pad { width: min(480px, calc(100vw - 32px)); height: auto; max-height: calc(100svh - 32px); }
+.draw.pad { width: min(480px, calc(100vw - 32px)); height: fit-content; max-height: calc(100svh - 32px); }
 .draw.pad .draw-in { height: auto; max-height: calc(100svh - 32px); gap: 12px; }
-.pad canvas { flex: none; align-self: center; width: min(100%, max(240px, calc(100svh - 344px))); aspect-ratio: 1; border-radius: 12px; background: #fbf8ef repeating-linear-gradient(transparent 0 33px, #d3ddef 33px 34px); box-shadow: 0 0 0 1px var(--line); cursor: crosshair; touch-action: none; }
+.pad canvas { flex: none; align-self: center; --side: min(440px, calc(100vw - 72px), max(240px, calc(100svh - 344px))); width: var(--side); height: var(--side); border-radius: 12px; background: #fbf8ef repeating-linear-gradient(transparent 0 33px, #d3ddef 33px 34px); box-shadow: 0 0 0 1px var(--line); cursor: crosshair; touch-action: none; }
 .pad footer { align-items: center; }
 .pad-colours { display: flex; flex-wrap: wrap; gap: 8px; } .pad-colours button { width: 36px; height: 36px; padding: 0; border: 1px solid rgb(21 48 74 / 0.4); border-radius: 50%; }
 .pad-colours button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -132,3 +132,21 @@ button.room-art { padding: 0; border: 2px solid transparent; }
   .book-first { grid-template-columns: minmax(0, 1fr); }
   .books-top .desk-find { order: 1; flex-basis: 100%; } .books-top .desk-main { flex: 1; }
 }
+
+/* ---------- Work ---------- */
+.project-section { display: flex; align-items: center; gap: 12px; padding: 20px 4px 4px; } .project-section h2 { align-items: center; } .project-section h2, .room-heading { margin: 0; font-size: 1.05rem; } .project-section:first-child { padding-top: 4px; }
+.section-dot { display: inline-block; width: 12px; height: 12px; margin-inline-end: 8px; border-radius: 4px; }
+.project-thumb, .project-thumb :is(img, svg) { display: block; flex: none; width: 40px; height: 40px; } .project-thumb img, .project-icon img { border-radius: 24%; }
+.books-one .project-card, .room-stops h2 button small { flex: none; color: var(--muted); font-size: 0.9rem; font-weight: 400; } .books-one .books-name small { flex: initial !important; }
+.project-icon { align-items: center; } .project-icon > :is(img, svg) { flex: none; width: 64px; height: 64px; }
+.project-shot { display: block; width: min(100%, 320px); height: auto; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); }
+.room-line .project-word { flex: 0 1 144px; } .picture-link { flex: 1 1 100%; }
+.desk .room-card input:is([type="date"], [inputmode]) { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--page); color: var(--ink); font: inherit; font-size: 1rem; }
+.project-found { white-space: normal; } .project-found small:first-of-type { white-space: normal; }
+.desk-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; }
+.card-row { flex: 1; align-self: center; padding: 0 16px; font-size: 1rem; font-weight: 600; } .room-stops h2 .room-off { display: block; width: 44px; min-height: 0; margin: auto 8px; padding: 0; text-align: center; }
+.section-colour { width: 48px !important; height: 44px !important; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
+@media (max-width: 559px) { .books-one .project-card { display: none; } .room-kept li:has(> input[type="url"]) { flex-wrap: wrap; } }
+.draw-in > .room-label { flex: none; } .books-found button:not(:has(.books-thumb)) { padding: 12px 16px; } .draw .desk-hint + .room-stops { margin-top: 12px; }
+.pad canvas[data-icon] { --side: min(440px, calc(100vw - 72px), max(240px, calc(100svh - 428px))); border-radius: 22.6%; background: none; } .pad-icon { align-items: end; } .pad-icon input[type="color"] { width: 48px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; } .pad-icon .room-label { flex: 1; }
+.desk .pad-icon .room-label input { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; }

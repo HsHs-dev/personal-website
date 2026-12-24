@@ -1,0 +1,12 @@
+{
+  "name": "Bash phonebook",
+  "line": "A simple phonebook script.",
+  "tech": [
+    "Bash"
+  ],
+  "source": "https://github.com/HsHs-dev/bash-phonebook",
+  "commits": 3,
+  "first": "2026-06-04",
+  "last": "2026-06-04",
+  "readme": true
+}
