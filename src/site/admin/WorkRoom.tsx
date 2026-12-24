@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { written } from '../../content/files';
 import { movingOf, type ProjectRecord, type WorkRoom as Room } from '../../content/workModel';
-import type { Shown } from '../work/pictures';
+import type { Shown } from '../pictures';
 import { AddProject } from './AddProject';
 import type { Say } from './Admin';
 import { broughtUpToDate, detailsOf, factsOf, pageFrom, titleOf } from './fromGitHub';
@@ -24,6 +24,8 @@ const asData = (name: string, base64: string) => `data:image/${name.split('.').p
 export function WorkRoom({ say, onSignedOut }: { say: Say; onSignedOut: () => void }) {
   const { work, setWork, error, failed, load, write, addPictures, back, forget, wrong, deleted, nameOf, bar } = useRoomFiles(WORK, say, onSignedOut);
   const [open, setOpen] = useState<string | null>(null);
+  /** Which opening of a form this is: a project that gets another address meanwhile is still the same one. */
+  const [visit, setVisit] = useState(0);
   const [looking, setLooking] = useState(false);
   const [page, setPage] = useState(false);
   const [dialog, setDialog] = useState<'add' | 'sections' | 'room' | 'older' | null>(null);
@@ -51,9 +53,19 @@ export function WorkRoom({ say, onSignedOut }: { say: Say; onSignedOut: () => vo
   const words = open === null ? null : textOf(pageOf(open), work.online, work.edits);
   const setRoom = (make: (room: Room) => Room) => write(ROOM, (text) => written(make(JSON.parse(text!) as Room)));
   const setProject = (slug: string, next: Partial<ProjectRecord>) => write(recordOf(slug), (text) => text && changed(text, next));
-  const show = (slug: string | null) => { setOpen(slug); setPage(false); setDialog(null); };
+  const show = (slug: string | null) => { setOpen(slug); setVisit((n) => n + 1); setPage(false); setDialog(null); };
   const start = (slug: string, record: ProjectRecord, section: string) => { write(recordOf(slug), () => changed(written(record), {})); setRoom((it) => into(it, slug, section, 0)); show(slug); };
 
+  /** One that began without a name has an address nobody would type; until it is online, its name can still give it a better one. */
+  const named = (slug: string) => {
+    const { name } = records[slug], to = newAddress([...slugs, ...deleted], name);
+    if (!/^project-[a-z0-9]{8}$/.test(slug) || to.startsWith('project-')) return;
+    const moved = (words: string) => words.replaceAll(`/work/${slug}/`, `/work/${to}/`), [record, its] = [recordOf(slug), pageOf(slug)].map((file) => textOf(file, work.online, work.edits));
+    setWork((w) => w && { ...w, pictures: Object.fromEntries(Object.entries(w.pictures).map(([picture, data]) => [moved('/work/' + picture).slice('/work/'.length), data])) });
+    write(recordOf(slug), () => null); write(pageOf(slug), () => null); write(recordOf(to), () => moved(record!)); write(pageOf(to), () => its && moved(its));
+    setRoom((it) => ({ ...it, cards: it.cards.map((one) => (one === slug ? to : one)), sections: it.sections.map((one) => ({ ...one, projects: one.projects.map((other) => (other === slug ? to : other)) })) }));
+    setOpen(to);
+  };
   const fromGitHub = async (name: string, section: string) => {
     setComing(name); setFailure(null);
     try {
@@ -106,11 +118,11 @@ export function WorkRoom({ say, onSignedOut }: { say: Say; onSignedOut: () => vo
             move={(from, to) => setRoom((it) => carried(it, from, to))} onAdd={() => { setFailure(null); setDialog('add'); }} onSections={() => setDialog('sections')} onRoom={() => setDialog('room')} onUpdate={() => void updateAll()}
             form={project && (
               <ProjectForm
-                key={project.slug} project={project} record={records[project.slug]} page={words} sections={room.sections} onCard={room.cards.includes(project.slug)} wrong={wrong.get(project.slug) ?? []} say={say}
+                key={visit} project={project} record={records[project.slug]} page={words} sections={room.sections} onCard={room.cards.includes(project.slug)} wrong={wrong.get(project.slug) ?? []} say={say}
                 change={(next) => setProject(project.slug, next)} setSection={(id) => setRoom((it) => into(it, project.slug, id))}
                 setCard={(on) => setRoom((it) => ({ ...it, cards: on ? [...it.cards.filter((slug) => slug !== project.slug), project.slug] : it.cards.filter((slug) => slug !== project.slug) }))}
                 write={(text) => { write(pageOf(project.slug), () => text); if (records[project.slug].readme) setProject(project.slug, { readme: undefined }); }}
-                addPictures={addPictures} pictureAt={(address) => pictures[address]?.src ?? address} onPage={setPage} update={() => updateOne(project.slug)}
+                addPictures={addPictures} pictureAt={(address) => pictures[address]?.src ?? address} onPage={setPage} onNamed={() => named(project.slug)} update={() => updateOne(project.slug)}
                 online={!!work.online[recordOf(project.slug)]} onOlder={work.noKey ? undefined : () => setDialog('older')} remove={() => remove(project.slug)}
               />
             )}

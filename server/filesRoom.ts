@@ -19,26 +19,27 @@ export type Look = {
 export type FilesRoom = {
   name: string; said: Said;
   /** Its own file, and the folder of its things (both in content/). */ room: string; things: string;
+  /** A thing is one file, its page (<slug>.md), and not a record with a page beside it. */ single?: boolean;
   isAddress: (slug: string) => boolean;
   /** Where its pictures are, what they may be called there, and how large one may be. */
   pictures: { folder: string; isName: (name: string) => boolean; most: number; /** (The CV comes the same way.) */ pdf?: boolean };
   /** What the site could not be built from, in words; or what else goes with the change. */
   check: (look: Look) => Promise<string | Change[]>;
-  /** The pictures a thing asks for, by name. */
+  /** The pictures a thing asks for, by name. (`record` is the page, where a thing is one file.) */
   wants: (record: string, page: string | null) => string[];
 };
 const MAX_BYTES = 2_000_000, MAX_CHANGES = 400, MAX_PICTURES = 200;
 
-export const slugIn = (spec: Pick<FilesRoom, 'things' | 'isAddress'>, file: unknown) => {
+export const slugIn = (spec: Pick<FilesRoom, 'things' | 'isAddress' | 'single'>, file: unknown) => {
   const [, folder, slug, kind] = /^([a-z]+)\/([a-z0-9-]+)\.(json|md)$/.exec(String(file)) ?? [];
-  return folder === spec.things && spec.isAddress(slug) ? { slug, kind } : null;
+  return folder === spec.things && spec.isAddress(slug) && !(spec.single && kind === 'json') ? { slug, kind } : null;
 };
 
 /** One picture, by itself: kept by git until a change uses it (or thrown away, if none ever does). */
 async function takePicture(spec: FilesRoom, request: Request, env: Env) {
   const body = await small<{ data?: string }>(request, spec.pictures.most * 1.4), data = body?.data;
   if (typeof data !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return fail(400, `That picture is too large, or arrived damaged (at most ${Math.round(spec.pictures.most / 1e5) / 10} MB)`);
-  if (!pictureKind(decode(data.slice(0, 64))) && !(spec.pictures.pdf && data.startsWith('JVBERi'))) return fail(400, 'A picture has to be a WebP, a PNG or a GIF');
+  if (!pictureKind(decode(data.slice(0, 64))) && !(spec.pictures.pdf && data.startsWith('JVBERi'))) return fail(400, 'A picture has to be a WebP, a PNG, a GIF or a JPEG');
   const { sha } = await github<{ sha: string }>(env, 'git/blobs', { content: data, encoding: 'base64' });
   return json({ sha });
 }
@@ -88,12 +89,12 @@ const asItWas = (env: Env, file: string, at: string) => fileAt(env, file, at).th
 /** A thing of the room and its page: when they changed, or how they were at a commit, with the pictures that are gone since. */
 async function versions(spec: FilesRoom, env: Env, slug: string, at: string | null) {
   if (!spec.isAddress(slug) || (at && !/^[0-9a-f]{40}$/.test(at))) return null;
-  const [record, page] = ['json', 'md'].map((kind) => `content/${spec.things}/${slug}.${kind}`), { folder, isName } = spec.pictures;
+  const file = `content/${spec.things}/${slug}.`, record = file + (spec.single ? 'md' : 'json'), page = spec.single ? null : file + 'md', { folder, isName } = spec.pictures;
   if (!at) {
-    const all = (await Promise.all([versionsOf(env, record), versionsOf(env, page)])).flat();
+    const all = (await Promise.all([record, page].flatMap((file) => file ?? []).map((file) => versionsOf(env, file)))).flat();
     return json({ versions: [...new Map(all.map((version) => [version.id, version])).values()].sort((a, b) => b.at - a.at) });
   }
-  const [text, words] = await Promise.all([asItWas(env, record, at), asItWas(env, page, at)]);
+  const [text, words] = await Promise.all([asItWas(env, record, at), page && asItWas(env, page, at)]);
   if (text === null) return fail(404, 'It wasn’t there then');
   const there = await listing(env, BRANCH), pictures: Record<string, string> = {};
   for (const name of spec.wants(text, words).slice(0, 20)) if (isName(name) && !there.has(folder + name)) {

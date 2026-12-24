@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { About } from '../../content/aboutModel';
-import type { Book as BookItem } from '../../content/house';
+import gardenFiles from 'virtual:garden-files';
+import { buildGarden, type GardenRoom } from '../../content/gardenModel';
+import { books as shelves, type Book as BookItem } from '../../content/house';
 import type { Shelf } from '../../content/libraryModel';
 import { parseMarkdown } from '../../content/markdown';
 import { wayTo, type Sections, type WorkRoom } from '../../content/workModel';
 import { AboutJourney } from '../about/AboutJourney';
+import { GardenIndex } from '../garden/GardenIndex';
+import { GardenNote } from '../garden/GardenNote';
 import { LibraryShelf } from '../library/LibraryShelf';
 import { Book } from '../Rooms';
 import { setTheme, type Theme } from '../theme';
-import { Borrowed, type Shown } from '../work/pictures';
+import { Borrowed, type Shown } from '../pictures';
 import { Project } from '../work/Project';
 import { Work } from '../work/Work';
 
@@ -17,8 +21,18 @@ export type Tell = {
   room?: About; walkTo?: { step: number };
   library?: { books: BookItem[]; shelves: Shelf[]; /** The book in the form: drawn out, or its page. */ show: string | null; page: boolean };
   work?: { room: WorkRoom; groups: Sections; /** Pictures that are only at the desk yet. */ pictures: Record<string, Shown>; /** The project in the form: its row, or its page. */ show: string | null; page: string | null };
+  garden?: { room: GardenRoom; /** Every note, as it is written. */ sources: Record<string, string>; pictures: Record<string, Shown>; show: string | null; page: boolean };
   theme?: Theme;
 };
+/** Shows where something is, once it is drawn. */
+const find = (selector: string) => { const timer = window.setTimeout(() => document.querySelector(selector)?.scrollIntoView({ block: 'center', behavior: 'instant' }), 50); return () => clearTimeout(timer); };
+
+function GardenPreview({ room, sources, pictures, show, page }: NonNullable<Tell['garden']>) {
+  const garden = useMemo(() => buildGarden(sources, { room, books: shelves, covers: gardenFiles.covers }), [room, sources]), note = garden.notes.find(({ slug }) => slug === show), isPage = page && !!note;
+  useEffect(() => { if (show && !isPage) return find(`.garden a[href="/garden/${CSS.escape(show)}"]`); }, [show, isPage]);
+  useEffect(() => { if (isPage) window.scrollTo({ top: 0, behavior: 'instant' }); }, [isPage, show]);
+  return <Borrowed value={pictures}>{isPage ? <GardenNote key={show} note={note} garden={garden} /> : <GardenIndex garden={garden} />}</Borrowed>;
+}
 
 function WorkPreview({ room, groups, pictures, show, page }: NonNullable<Tell['work']>) {
   const project = groups.flatMap(({ projects }) => projects).find(({ slug }) => slug === show), way = project && wayTo(project), blocks = useMemo(() => (page === null ? undefined : parseMarkdown(page)), [page]);
@@ -26,8 +40,7 @@ function WorkPreview({ room, groups, pictures, show, page }: NonNullable<Tell['w
   // Its row, where it is now.
   useEffect(() => {
     if (isPage || !way) return;
-    const timer = window.setTimeout(() => document.querySelector(`.apps h3 a[href="${CSS.escape(way)}"]`)?.closest('li')?.scrollIntoView({ block: 'center', behavior: 'instant' }), 50);
-    return () => clearTimeout(timer);
+    return find(`.apps li:has(h3 a[href="${CSS.escape(way)}"])`);
   }, [way, isPage, groups]);
   useEffect(() => { if (isPage) window.scrollTo({ top: 0, behavior: 'instant' }); }, [isPage, show]);
   return <Borrowed value={pictures}>{isPage ? <Project key={show} project={project} groups={groups} blocks={blocks} /> : <Work room={room} groups={groups} />}</Borrowed>;
@@ -50,6 +63,7 @@ export default function RoomPreview() {
     window.parent.postMessage('ready', location.origin);
     return () => { window.removeEventListener('message', listen); document.removeEventListener('click', stay, { capture: true }); };
   }, []);
+  if (told.garden) return <div className="page-shell"><GardenPreview {...told.garden} /></div>;
   if (told.work) return <WorkPreview {...told.work} />;
   if (told.library) {
     const { books, shelves, show, page } = told.library, book = page && books.find(({ slug }) => slug === show);

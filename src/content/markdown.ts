@@ -5,12 +5,13 @@
  * Blocks, separated by an empty line:
  *   ## Heading / ### Smaller heading
  *   > A quote            (a last line "> — Who said it" names who said it)
+ *   > [!A heading]     a first line like this makes it an aside: a slip of paper with that heading
  *   - a list / 1. a numbered list
  *   ```lang … ```        code, kept exactly as written (empty lines too)
  *   ![What it shows](drawing.png "A caption")   a picture on its own line
  *   ---                  a break
  *   anything else        a paragraph (single line breaks are kept)
- * Inline: **bold**, *italic* or _italic_, `code`, [a link](https://…), and [[Another note]] or
+ * Inline: **bold**, *italic* or _italic_, ==highlighted==, `code`, [a link](https://…), and [[Another note]] or
  * [[another-note|shown words]] for a link inside the house.
  *
  * Plain TypeScript with no imports, so the site and the Node scripts (the content check) share it.
@@ -18,7 +19,7 @@
 
 export type Inline =
   | { kind: 'text'; text: string }
-  | { kind: 'strong' | 'em' | 'code'; text: string }
+  | { kind: 'strong' | 'em' | 'code' | 'mark'; text: string }
   | { kind: 'link'; text: string; href: string }
   | { kind: 'wiki'; target: string; text: string };
 
@@ -26,13 +27,14 @@ export type Block =
   | { kind: 'heading'; level: 2 | 3; content: Inline[]; plain: string; id: string }
   | { kind: 'paragraph'; lines: Inline[][] }
   | { kind: 'quote'; lines: Inline[][]; by?: Inline[] }
+  | { kind: 'aside'; title: string; lines: Inline[][] }
   | { kind: 'list'; ordered: boolean; items: Inline[][] }
   | { kind: 'code'; lang: string; text: string }
   | { kind: 'image'; src: string; alt: string; caption?: string }
   | { kind: 'rule' };
 
 const inlinePattern =
-  /`([^`\n]+)`|\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]|\[([^\]\n]+)\]\(((?:https?:\/\/|\/(?!\/)|mailto:)[^()\s\\]+)\)|\*\*([^*\n]+)\*\*|(?<![\p{L}\p{N}*])\*([^*\s][^*\n]*?)\*(?![\p{L}\p{N}*])|(?<![\p{L}\p{N}])_([^_\s][^_\n]*)_(?![\p{L}\p{N}])/gu;
+  /`([^`\n]+)`|\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]|\[([^\]\n]+)\]\(((?:https?:\/\/|\/(?!\/)|mailto:)[^()\s\\]+)\)|\*\*([^*\n]+)\*\*|(?<![\p{L}\p{N}*])\*([^*\s][^*\n]*?)\*(?![\p{L}\p{N}*])|(?<![\p{L}\p{N}])_([^_\s][^_\n]*)_(?![\p{L}\p{N}])|==([^=\s](?:[^=\n]*[^=\s])?)==/gu;
 
 /** One line of text, as its inline pieces. */
 export function inline(text: string): Inline[] {
@@ -44,6 +46,7 @@ export function inline(text: string): Inline[] {
     else if (m[2] !== undefined) out.push({ kind: 'wiki', target: m[2].trim(), text: (m[3] ?? m[2]).trim() });
     else if (m[4] !== undefined) out.push({ kind: 'link', text: m[4], href: m[5] });
     else if (m[6] !== undefined) out.push({ kind: 'strong', text: m[6] });
+    else if (m[9] !== undefined) out.push({ kind: 'mark', text: m[9] });
     else out.push({ kind: 'em', text: m[7] ?? m[8] });
     start = m.index + m[0].length;
   }
@@ -75,6 +78,8 @@ function block(chunk: string[], ids: Map<string, number>): Block {
   if (image && chunk.length === 1) return { kind: 'image', alt: image[1], src: image[2], caption: image[3] };
   if (chunk.every((line) => line.startsWith('>'))) {
     const said = chunk.map((line) => line.replace(/^>\s?/, ''));
+    const aside = /^\[!([^\]\n]+)\]\s*(.*)$/.exec(said[0]);
+    if (aside) return { kind: 'aside', title: aside[1].trim(), lines: [...(aside[2] ? [aside[2]] : []), ...said.slice(1)].filter((line) => line.trim()).map(inline) };
     const last = said[said.length - 1];
     const by = said.length > 1 && /^[—–-]\s*\S/.test(last) ? inline(said.pop()!.replace(/^[—–-]\s*/, '')) : undefined;
     return { kind: 'quote', lines: said.map(inline), by };
@@ -118,7 +123,7 @@ export function wikiLinks(blocks: Block[]) {
     for (const piece of pieces) if (piece.kind === 'wiki') found.push({ target: piece.target, context: pieces });
   };
   for (const b of blocks) {
-    if (b.kind === 'paragraph' || b.kind === 'quote') b.lines.forEach(scan);
+    if (b.kind === 'paragraph' || b.kind === 'quote' || b.kind === 'aside') b.lines.forEach(scan);
     else if (b.kind === 'list') b.items.forEach(scan);
     else if (b.kind === 'heading') scan(b.content);
   }
@@ -130,6 +135,7 @@ export function plainText(blocks: Block[]) {
   return blocks
     .map((b) => {
       if (b.kind === 'paragraph' || b.kind === 'quote') return b.lines.map(plain).join(' ');
+      if (b.kind === 'aside') return [b.title, ...b.lines.map(plain)].join(' ');
       if (b.kind === 'list') return b.items.map(plain).join(' ');
       if (b.kind === 'heading') return b.plain;
       if (b.kind === 'code') return b.text;

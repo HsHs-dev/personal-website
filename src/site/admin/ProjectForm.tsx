@@ -10,12 +10,12 @@ import { Words } from './Words';
 import { named, readPicture } from './workPictures';
 
 /** A project as a form: what it is, where it is on the page, how it looks, and its own page. */
-export function ProjectForm({ project, record, page, sections, onCard, wrong, say, change, setSection, setCard, write, addPictures, pictureAt, onPage, update, online, onOlder, remove }: {
+export function ProjectForm({ project, record, page, sections, onCard, wrong, say, change, setSection, setCard, write, addPictures, pictureAt, onPage, onNamed, update, online, onOlder, remove }: {
   project: Project; record: ProjectRecord; /** What its page says; null if it has none. */ page: string | null;
   sections: Section[]; /** It has a large card at the top. */ onCard: boolean; wrong: string[]; say: Say;
   change: (next: Partial<ProjectRecord>) => void; setSection: (id: string) => void; setCard: (on: boolean) => void; write: (words: string | null) => void;
   addPictures: (files: Record<string, string>) => void; pictureAt: (address: string) => string; onPage: (page: boolean) => void;
-  update: () => Promise<void>; online: boolean; onOlder?: () => void; remove: () => void;
+  /** Its name is written: a project that began without one gets its address from it. */ onNamed: () => void; update: () => Promise<void>; online: boolean; onOlder?: () => void; remove: () => void;
 }) {
   const { slug } = project, [busy, setBusy] = useState(false), [making, setMaking] = useState(false), fromGitHub = repositoryOf(record.source ?? '');
   // (Kept as they are typed: the list and the file have them tidied.)
@@ -32,7 +32,7 @@ export function ProjectForm({ project, record, page, sections, onCard, wrong, sa
     <div className="room-in">
       <div className="room-form" onFocus={() => onPage(false)}>
         <div className="room-line">
-          <label className="room-label">Name<input value={record.name} dir="auto" autoFocus={!record.name} onChange={(event) => change({ name: event.target.value })} /></label>
+          <label className="room-label">Name<input value={record.name} dir="auto" autoFocus={!record.name} onChange={(event) => change({ name: event.target.value })} onBlur={() => { if (!online) onNamed(); }} /></label>
           <label className="room-label">Section<select value={project.section} onChange={(event) => setSection(event.target.value)}>{sections.map(({ id, name }) => <option key={id} value={id}>{name || 'No name yet'}</option>)}</select></label>
         </div>
         <label className="room-label">What it is, in a line<textarea rows={2} value={record.line} dir="auto" onChange={(event) => change({ line: event.target.value.replace(/\n/g, ' ') })} /></label>

@@ -35,7 +35,8 @@ export function ProjectRows({ room, groups, pictureAt, open, setOpen, wrong, upd
           const project = projects.get(slug), isOpen = open === slug, said = mark(slug);
           if (!project || !(fits(slug) || isOpen)) return null;
           return (
-            <li key={slug} className="room-card" data-open={isOpen || undefined}>
+            // (The open one keeps its place when it gets another address, and whoever is writing in it, theirs.)
+            <li key={isOpen ? ' open' : slug} className="room-card" data-open={isOpen || undefined}>
               <h2>
                 {!asked && !open && <Handle name={project.title} at={room.sections.find((section) => section.id === id)!.projects.indexOf(slug)} of={room.sections.find((section) => section.id === id)!.projects.length} {...handle(at)} />}
                 <button type="button" className="books-one" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : slug)}>

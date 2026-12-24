@@ -8,10 +8,11 @@ import { pathToFileURL } from 'node:url';
 import { sameBook } from '../src/content/libraryModel.ts';
 
 /** An empty project to add things to, gone after the test. */
-/** A Work room with one project in it. */
+/** A Work room with one project in it, and the Garden's room. */
 async function work(cwd) {
   await mkdir(join(cwd, 'content/projects'), { recursive: true });
   await writeFile(join(cwd, 'content/projects/thing.json'), JSON.stringify({ name: 'Thing', line: 'A thing.', tech: ['C'], source: 'https://github.com/me/thing' }));
+  await copyFile('content/garden.json', join(cwd, 'content/garden.json'));
   await writeFile(join(cwd, 'content/work.json'), JSON.stringify({ lead: 'Things.', cards: [], sections: [{ id: 'things', name: 'Things', line: 'All of them.', colour: '#5a92e8', projects: ['thing'], courses: [] }], building: '', end: { title: 'End', line: 'Bye.' } }));
 }
 
@@ -61,7 +62,7 @@ test('authoring books and garden notes uses independent files', async (t) => {
   await writeFile(join(cwd, 'content/garden/broken.md'), '---\ntitle: Broken\nstage: blooming\nplanted: yesterday\n---\nWords.\n');
   const broken = run('check');
   assert.notEqual(broken.status, 0);
-  assert.match(broken.stderr, /broken\.md: stage is seedling, budding or evergreen/);
+  assert.match(broken.stderr, /broken\.md: stage is one of seedling, budding, evergreen, not "blooming"/);
   assert.match(broken.stderr, /broken\.md: planted needs a date/);
   // So does one in the About room.
   await rm(join(cwd, 'content/garden/broken.md'));

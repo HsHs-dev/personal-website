@@ -26,7 +26,7 @@ function roomOf(path: string) {
 export default function App({ initialPath }: { initialPath?: string } = {}) {
   const place = useRoute(initialPath, preloadRoute);
   const [path] = place.url.split('?');
-  const trying = /^\/admin\?room=(about|library|work)$/.exec(place.url)?.[1];
+  const trying = /^\/admin\?room=(about|library|work|garden)$/.exec(place.url)?.[1];
   const main = useRef<HTMLElement>(null);
   const homeMain = useRef<HTMLElement>(null);
   const last = useRef(place);
@@ -100,8 +100,8 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
     if (book) return <Book book={book} />;
     const note = garden.notes.find((item) => path === '/garden/' + item.slug);
     if (note) return <GardenNote key={note.slug} note={note} />;
-    const topic = garden.topics.find((item) => path === '/garden/topics/' + item.slug);
-    return topic ? <GardenIndex key={topic.slug} topic={topic.slug} /> : <Lost />;
+    const topic = garden.topics.find((item) => path === '/garden/topics/' + item.id);
+    return topic ? <GardenIndex key={topic.id} topic={topic.id} /> : <Lost />;
   }
 
   // An address with no page behind it: the 404, on the hall's own wall.

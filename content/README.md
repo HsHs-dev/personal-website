@@ -137,25 +137,31 @@ A mistake stops the build and says where: `content/projects/pytri.json: Its sour
 
 ## The Garden
 
-Each note is one Markdown file in `content/garden`, named the way its web address will read: `content/garden/debugging-as-diagnosis.md` is `/garden/debugging-as-diagnosis`. Start one with
+The quick way is the back office: `/admin`, **Rooms**, **Garden**. There you plant a note (or open Markdown files from somewhere else), write it with its page beside you, let it grow into another phase, press stamps on it, draw its header; and change the phases, the stamps, the sections, the kinds, the topics and the words of the page. A note that isn’t ready can stay there while the others go online. By hand it is these files:
 
-```sh
-npm run plant -- "Debugging is a differential diagnosis" essay Medicine Systems
-```
+| File | What |
+|---|---|
+| `content/garden/<note>.md` | a note. Its name is its address: `debugging-as-diagnosis.md` is `/garden/debugging-as-diagnosis` |
+| `content/garden.json` | the Garden itself: phases, kinds, topics, stamps, sections, the *Now* card, its words |
+| `public/garden/covers`, `images`, `previews` | headers, pictures inside notes, and pictures for shared links |
 
-(on GitHub: **Add file → Create new file** in `content/garden`, and copy the header below). A note starts with a short header between two `---` lines; only `title` and `planted` are needed:
+`npm run plant -- "Debugging is a differential diagnosis" essay Medicine Systems` starts a note on a computer. It begins with a header between two `---` lines; only `title` and `planted` are needed:
 
 ```markdown
 ---
 title: Debugging is a differential diagnosis
-kind: essay              # essay, note, log or trail (note if left out)
-stage: budding           # seedling, budding or evergreen (seedling if left out)
+kind: essay              # the id of a kind (note if left out)
+stage: budding           # the id of a phase (the first if left out)
 topics: [Medicine, Systems]
+stamps: [exam-week]      # the ids of stamps
 planted: 2026-12-02
 tended: 2026-12-16       # the last time you worked on it (else the newest "grew" date, else planted)
 summary: One line for the index and for links (else the note's first lines).
-sure: How sure I am, and what it rests on. (Shown at the top as "How sure I am".)
-featured: true           # shown large at the top of the Garden
+sure: How sure I am, and what it rests on.
+cover: /garden/covers/debugging--a1b2c.webp
+preview: /garden/previews/debugging--a1b2c.jpg
+colour: #3f7a4a          # its own colour, for its links, marks and sketch
+paper: ruled             # plain, ruled, squared or dotted
 grew:
   - 2026-12-16 budding: Added the three habits
   - 2026-12-09: Linked the pathology note
@@ -164,30 +170,38 @@ grew:
 The note, in Markdown.
 ```
 
-Everything you see on a note's page comes from this: the stage's stamp, the kind and topics, the dates and reading time, *How sure I am*, *How it has grown* (from `grew`, ending where it was planted), *In this note* (from its `##` headings), and *Notes that link here* (found by itself, from the other notes' links). When a note grows, change `stage`, and add a `grew` line saying what changed.
-
 **Writing.** Plain paragraphs with an empty line between them, and:
 
 | Write | For |
 |---|---|
 | `## Heading`, `### Smaller heading` | sections (each `##` goes into *In this note*) |
 | `[[Another note]]` or `[[another-note\|its words]]` | a link to another note, by its title or file name; or to a book in the Library, by its title. Pointing at it shows a peek at the note. A link to a note not written yet shows as *not planted yet* |
+| `==worth remembering==` | a highlight |
+| `> [!By the way]`, then `> lines` | a slip of paper beside the thought, with any heading |
 | `> a quote` and a last line `> — Who said it` | a quote |
 | `- a list`, `1. a numbered list` | lists |
 | three backticks and a language (```` ```c ````), the code, three backticks | code, kept exactly as written |
 | `` `code` `` | code inside a sentence |
-| `![What it shows](drawing.png "A caption")` on its own line | a picture from `public/garden/images` |
+| `![What it shows](/garden/images/debugging/drawing.webp "A caption")` on its own line | a picture. One that moves has a `-moving` file beside its still |
 | `**bold**`, `*italic*`, `[a link](https://…)`, `---` | the usual |
 
 Arabic paragraphs and headings read right to left by themselves.
 
-**Drawings.** An essay's header is a drawing named like the note: `public/garden/covers/debugging-as-diagnosis.png` (or `.jpg`, `.webp`, `.svg`). Drop it in and it appears, on the note's page and on its card; until then the card shows a sketch saying a drawing is coming. Export drawings about 1600 px wide (the check warns about files over 900 KB). Pictures inside notes go in `public/garden/images`.
+**The Garden itself** (`content/garden.json`):
 
-**Link previews.** Every note gets its own picture for when its link is shared (WhatsApp, Telegram, iMessage, X): its title, summary, stage and the date it was last tended, beside its drawing (or the sketch, until it is drawn). The build draws them; adding a drawing in `public/garden/covers` puts it on the preview too. To design a note's preview yourself, draw it whole at 1200 x 630 px and save it as `public/garden/previews/<note>.png` (or `.jpg`): that note's link then shows your picture instead. Keep the important part in the middle 630 px, since some apps crop to a square. The other pages' previews are listed in `src/content/share.ts` and drawn by `scripts/share-cards.mjs`.
+- `stages`: the phases, from the youngest to the oldest. `plant` is a name from `src/site/garden/Plants.tsx` or an outline of points, `ink` is `dashed`, `soft` or `full`, `colour` is optional. Whatever colour you choose, the page makes it dark or light enough to be read.
+- `kinds` and `topics`: names, and what is said of them. A topic that isn’t listed works too; it goes after the others.
+- `stamps`: `words`, `colour`, `shape` (`box`, `oval`, `round`, `seal`, `ticket`), and maybe an emoji (`mark`) and what it `means`.
+- `sections`: the front page from the top. Each has a `look` (`cards`, `list`, `shelf`, `slips`) and either `notes` (chosen, in that order) or `of` (all that fit: `{ "kind": "essay", "stage": "evergreen" }`), and maybe a `line` and `most`. The one with the id `all` is every note, and has to stay.
+- `now`: the *Now* card. `reading` is the shelf of the Library whose books stand on it.
 
-**Now.** `content/now.md` is the *Now* card on the Garden's front page: an `updated: 2026-12-18` line, then one `Label: what` per line. What you're reading comes from the Library's *Reading* shelf by itself.
+An `id` never changes once notes use it; the name can, as often as you like.
 
-**Checks.** `npm run content:check` (it also runs before every build) stops on a mistake in a note's header, saying which file and line, and notes links to notes that don't exist yet. The Garden's feed is `/garden/feed.xml`.
+**Drawings.** A header can also be a file named like the note, `public/garden/covers/debugging-as-diagnosis.png` (or `.jpg`, `.webp`, `.svg`), without a `cover` line. Until there is one, its card shows a sketch. About 1600 px wide is enough (the check warns about files over 900 KB).
+
+**Link previews.** Every note gets its own picture for when its link is shared: its title, summary, phase and the date it was last tended, beside its drawing (or the sketch). To design one yourself, draw it whole at 1200 x 630 px: the desk takes it, or save it as `public/garden/previews/<note>.png` (or `.jpg`). Keep the important part in the middle 630 px, since some apps crop to a square. The other pages' previews are listed in `src/content/share.ts` and drawn by `scripts/share-cards.mjs`.
+
+**Checks.** `npm run content:check` (it also runs before every build) stops on a mistake in a header or in `garden.json`, saying which file and what, and mentions links to notes that don't exist yet. The Garden's feed is `/garden/feed.xml`.
 
 ## Preview and publish
 

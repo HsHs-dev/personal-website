@@ -1,11 +1,13 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { books, garden } from '../../content/house';
 
 /**
  * Words with some shape to them (Markdown), with buttons for what would otherwise have to be remembered. A whole
- * page of them (`page`) has headings, quotes and lists too, and what a room adds to them (`more`): a picture, a drawing.
+ * page of them (`page`) has headings, quotes and lists too, and what a room adds to them (`more`): a picture, a drawing. `rich` ones
+ * have what only the Garden can show: highlights, slips of paper, code. Ctrl B, I and K do what they do everywhere,
+ * and a picture that is pasted or dropped in is taken by `onPicture`, which says where it will be.
  */
-export function Words({ label, hint, value, change, page = false, more }: { label: string; hint: string; value: string; change: (words: string) => void; page?: boolean; more?: (put: (line: string) => void) => ReactNode }) {
+export function Words({ label, hint, value, change, page = false, rich = false, notes = garden.notes, onPicture, more }: { label: string; hint: string; value: string; change: (words: string) => void; page?: boolean; rich?: boolean; /** The notes that can be linked to. */ notes?: { slug: string; title: string }[]; onPicture?: (picture: File) => Promise<string | null>; more?: (put: (line: string) => void) => ReactNode }) {
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
   /** Puts marks around the chosen words (or around some to write over), and keeps them chosen. */
@@ -18,15 +20,26 @@ export function Words({ label, hint, value, change, page = false, more }: { labe
   const begin = (mark: string) => {
     const at = box.current!, from = value.lastIndexOf('\n', at.selectionStart - 1) + 1, next = value.indexOf('\n', at.selectionEnd), to = next < 0 ? value.length : next;
     const lines = value.slice(from, to).split('\n'), has = lines.every((line) => line.startsWith(mark)), before = from > 0 && !value.slice(0, from).endsWith('\n\n') ? '\n' : '';
-    const text = (has ? '' : before) + lines.map((line) => (has ? line.slice(mark.length) : mark + line.replace(/^(#{1,6} |> |- )/, ''))).join('\n');
+    const text = (has ? '' : before) + lines.map((line) => (has ? line.slice(mark.length) : mark + line.replace(/^(#{1,6} |> |- |\d+\. )/, ''))).join('\n');
     change(value.slice(0, from) + text + value.slice(to));
     requestAnimationFrame(() => { at.focus(); at.setSelectionRange(from + text.length, from + text.length); });
   };
-  /** Puts a line of its own after the paragraph that is being written. */
+  /** Puts a line of its own after the paragraph that is being written, and goes on under it. */
   const put = (line: string) => {
-    const at = box.current!, end = value.indexOf('\n\n', Math.max(0, at.selectionEnd - 1)), before = value.slice(0, end < 0 ? value.length : end).trimEnd(), text = (before && before + '\n\n') + line;
-    change(text + (value.slice(before.length).replace(/^\n*/, '\n\n').trimEnd() || '') + '\n');
+    const at = box.current!, end = value.indexOf('\n\n', Math.max(0, at.selectionEnd - 1)), before = value.slice(0, end < 0 ? value.length : end).trimEnd(), text = (before && before + '\n\n') + line + '\n\n';
+    change(text + value.slice(before.length).replace(/^\n+/, ''));
     requestAnimationFrame(() => { at.focus(); at.setSelectionRange(text.length, text.length); });
+  };
+  const pasted = async (files: FileList | null | undefined) => {
+    const pictures = [...(files ?? [])].filter((file) => file.type.startsWith('image/'));
+    const lines = (await Promise.all(pictures.map((file) => onPicture!(file)))).filter((src) => src !== null).map((src) => `![](${src})`);
+    if (lines.length) put(lines.join('\n\n'));
+  };
+  const takes = (files: FileList | null | undefined) => !!onPicture && [...(files ?? [])].some((file) => file.type.startsWith('image/'));
+  const keys = (event: KeyboardEvent) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    const does = { b: () => around('**', '**', 'bold words'), i: () => around('*', '*', 'words with a lean'), k: () => setLinking('https://') }[event.key.toLowerCase()];
+    if (does) { event.preventDefault(); does(); }
   };
   const [linking, setLinking] = useState<string | null>(null);
   const link = () => {
@@ -44,10 +57,16 @@ export function Words({ label, hint, value, change, page = false, more }: { labe
           <button type="button" className="desk-plain" onClick={() => begin('> ')}>Quote</button>
           <button type="button" className="desk-plain" onClick={() => begin('- ')}>List</button>
         </>}
+        {rich && <>
+          <button type="button" className="desk-plain" onClick={() => around('==', '==', 'worth remembering')}>Highlight</button>
+          <button type="button" className="desk-plain" onClick={() => put('> [!By the way]\n> What stands on the slip.')}>Slip</button>
+          <button type="button" className="desk-plain" onClick={() => { const { selectionStart, selectionEnd } = box.current!, chosen = value.slice(selectionStart, selectionEnd); if (chosen && !chosen.includes('\n')) around('`', '`', ''); else put('```c\nint main(void) { return 0; }\n```'); }}>Code</button>
+          <button type="button" className="desk-plain" onClick={() => put('---')}>Break</button>
+        </>}
         <button type="button" className="desk-plain" aria-expanded={linking !== null} onClick={() => setLinking(linking === null ? 'https://' : null)}>Link</button>
         <select className="desk-plain" aria-label="Link to a note or a book" value="" onChange={(event) => { if (event.target.value) around('[[', ']]', event.target.value); }}>
           <option value="">Note or book…</option>
-          <optgroup label="Garden">{garden.notes.map(({ slug, title }) => <option key={slug} value={title}>{title}</option>)}</optgroup>
+          <optgroup label="Garden">{notes.map(({ slug, title }) => <option key={slug} value={title}>{title}</option>)}</optgroup>
           <optgroup label="Library">{books.map(({ slug, title }) => <option key={slug} value={title}>{title}</option>)}</optgroup>
         </select>
         {/* eslint-disable-next-line react-hooks/refs -- it is called when something is chosen, never while drawing. */}
@@ -59,7 +78,8 @@ export function Words({ label, hint, value, change, page = false, more }: { labe
           <button type="button" className="desk-plain" onClick={link}>Put it in</button>
         </div>
       )}
-      <textarea ref={box} id={id} dir="auto" rows={Math.min(page ? 24 : 14, Math.max(page ? 8 : 5, Math.ceil(value.length / 60) + 1))} value={value} onChange={(event) => change(event.target.value)} placeholder={hint} />
+      <textarea ref={box} id={id} dir="auto" rows={Math.min(page ? 24 : 14, Math.max(page ? 8 : 5, Math.ceil(value.length / 60) + 1))} value={value} onChange={(event) => change(event.target.value)} placeholder={hint} onKeyDown={keys}
+        onPaste={(event: ClipboardEvent) => { if (takes(event.clipboardData.files)) { event.preventDefault(); void pasted(event.clipboardData.files); } }} onDragOver={(event: DragEvent) => { if (onPicture && event.dataTransfer.types.includes('Files')) event.preventDefault(); }} onDrop={(event: DragEvent) => { if (takes(event.dataTransfer.files)) { event.preventDefault(); void pasted(event.dataTransfer.files); } }} />
     </div>
   );
 }

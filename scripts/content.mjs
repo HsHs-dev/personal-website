@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { buildGarden, kinds, stages } from '../src/content/gardenModel.ts';
+import { buildGarden, gardenFaults, picturesOfNote } from '../src/content/gardenModel.ts';
 import {
   readFile,
   mkdir,
@@ -120,10 +120,11 @@ async function gardenFiles() {
   for (const name of await readdir(folder).catch(() => [])) if (name.endsWith('.md')) sources[name.slice(0, -3)] = await readFile(join(folder, name), 'utf8');
   const covers = {};
   for (const name of await readdir('public/garden/covers').catch(() => []))
-    if (/\.(png|jpe?g|webp|avif|gif|svg)$/i.test(name)) covers[name.replace(/\.[^.]+$/, '')] = '/garden/covers/' + name;
+    if (/\.(png|jpe?g|webp|avif|gif|svg)$/i.test(name) && !name.includes('--')) covers[name.replace(/\.[^.]+$/, '')] = '/garden/covers/' + name;
   const books = [];
   for (const name of await readdir(join(base, 'books'))) if (name.endsWith('.json')) books.push({ slug: name.slice(0, -5), title: JSON.parse(await readFile(join(base, 'books', name), 'utf8')).title });
-  return { sources, covers, books };
+  const room = JSON.parse(await readFile(join(base, 'garden.json'), 'utf8'));
+  return { sources, covers, books, room };
 }
 
 /** The Work room's files: the room, every project's record, and that what a page or a card asks for is there. */
@@ -164,19 +165,22 @@ async function checkAbout(garden) {
 }
 
 async function checkGarden() {
-  const { sources, covers, books } = await gardenFiles();
+  const { sources, covers, books, room } = await gardenFiles();
+  const [wrong] = gardenFaults(room);
+  if (wrong) throw new Error('content/garden.json: ' + wrong);
   if (sources.follow !== undefined) throw new Error('content/garden/follow.md: "follow" is the Garden\'s own page (how to follow it): choose another file name');
   for (const name of Object.keys(sources)) if (!slugPattern.test(name)) throw new Error('content/garden/' + name + '.md: name the file in lowercase letters, numbers and hyphens (it is the note\'s web address)');
-  const garden = buildGarden(sources, { covers, books });
+  const garden = buildGarden(sources, { covers, books, room });
+  for (const [name, source] of Object.entries(sources)) for (const picture of picturesOfNote(source)) await stat(join('public/garden', picture)).catch(() => garden.problems.push('content/garden/' + name + '.md: there is no public/garden/' + picture));
   for (const warning of garden.warnings) console.warn('Note: ' + warning);
   for (const folder of ['covers', 'images'])
-    for (const name of await readdir('public/garden/' + folder).catch(() => [])) {
+    for (const name of await readdir('public/garden/' + folder, { recursive: true }).catch(() => [])) {
       const { size } = await stat(join('public/garden', folder, name));
       if (size > 900_000) console.warn('Note: public/garden/' + folder + '/' + name + ' is ' + Math.round(size / 1000) + ' KB: export it smaller (about 1600 px wide) so the page opens quickly');
     }
   // Previews drawn by hand: a note's name, the size apps expect, and small enough that they show it.
   for (const name of await readdir('public/garden/previews').catch(() => [])) {
-    const path = join('public/garden/previews', name), note = name.replace(/\.[^.]+$/, '');
+    const path = join('public/garden/previews', name), note = name.replace(/(--\w+)?\.[^.]+$/, '');
     if (!/\.(png|jpe?g)$/i.test(name)) { console.warn('Note: ' + path + ': save a preview as .png or .jpg (apps do not show others)'); continue; }
     if (!(note in sources)) garden.problems.push(path + ': "' + note + '" is not the name of a note');
     const { width, height } = await sharp(path).metadata();
@@ -195,8 +199,9 @@ async function checkGarden() {
 async function plant(args) {
   const title = args.shift()?.trim();
   if (!title) throw new Error('What is it called? npm run plant -- "Title" [essay|note|log|trail]');
-  const kind = args.find((arg) => kinds.includes(arg)) ?? 'note';
-  const stage = args.find((arg) => stages.includes(arg)) ?? 'seedling';
+  const { room } = await gardenFiles(), kinds = room.kinds.map(({ id }) => id), stages = room.stages.map(({ id }) => id);
+  const kind = args.find((arg) => kinds.includes(arg)) ?? (kinds.includes('note') ? 'note' : kinds[0]);
+  const stage = args.find((arg) => stages.includes(arg)) ?? stages[0];
   const topics = args.filter((arg) => !kinds.includes(arg) && !stages.includes(arg)).flatMap((arg) => arg.split(',')).map((t) => t.trim()).filter(Boolean);
   const named = title.split(/\s*[:«(]|\s+[-–—]\s+/)[0].replace(/[.…\s]+$/, '').trim() || title;
   const slug = addressOf(named);

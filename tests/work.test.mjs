@@ -90,7 +90,7 @@ test('what the site could not be built from is refused, and nothing else can be 
   assert.match(await said({ changes: [{ file: 'projects/ghost.md', was: null, text: 'Boo' }] }), /no project ghost/);
   assert.match(await said({ changes: [{ file: 'work.json', was: files['work.json'], text: written({ ...ROOM, sections: [] }) }] }), /sections/);
   assert.match(await said({ changes: [{ file: 'projects/beta.json', was: files['projects/beta.json'], text: written(project('Beta', { live: 'javascript:alert(1)' })) }] }), /https/);
-  assert.match((await call('/picture', { data: Buffer.from('<svg onload="x">').toString('base64') })).body.error, /WebP, a PNG or a GIF/);
+  assert.match((await call('/picture', { data: Buffer.from('<svg onload="x">').toString('base64') })).body.error, /WebP, a PNG, a GIF or a JPEG/);
   assert.equal((await call('', { changes: [{ file: 'projects/beta.json', was: await gitName('older'), text: written(project('Beta')) }] })).status, 409);
   assert.deepEqual(git.log(), ['First']);
 });

@@ -1,19 +1,18 @@
 import { clickSound } from '../sound';
 import { useEffect, useState } from 'react';
 import { garden } from '../../content/house';
-import { kindNames, stageNames } from '../../content/gardenModel';
 import type { GardenNote } from '../../content/gardenModel';
 import { plainText } from '../../content/markdown';
 import { searcher } from '../search/search';
 import { SearchDialog } from '../search/SearchDialog';
-import { Plant } from './Plants';
+import { Pot } from './Plants';
 
 /** Every note, by its title, then its topics and summary, then every word in it. */
 const search = searcher<GardenNote>(garden.notes.map((note) => ({
   item: note,
   title: note.title,
   sub: [note.topics.map((t) => t.name).join(', '), note.summary].filter(Boolean).join(' · '),
-  other: kindNames[note.kind][0] + ' ' + note.stage + ' ' + plainText(note.blocks),
+  other: [note.kind.name, note.stage.name, ...note.stamps.map((stamp) => stamp.words), plainText(note.blocks)].join(' '),
 })));
 
 
@@ -48,10 +47,10 @@ export function useGardenSearch() {
       onClose={() => setSearching(false)}
       enterSays="to open it"
       row={(note) => ({
-        thumb: <span className={'garden-pot is-' + note.stage} aria-label={stageNames[note.stage]} role="img"><Plant stage={note.stage} size={18} /></span>,
+        thumb: <Pot stage={note.stage} size={18} />,
         title: note.title,
         sub: [note.topics.map((t) => t.name).join(', '), note.summary].filter(Boolean).join(' · '),
-        side: kindNames[note.kind][0],
+        side: note.kind.name,
       })}
     />
   ) : null;

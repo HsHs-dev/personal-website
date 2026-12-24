@@ -1,7 +1,8 @@
 import gardenFiles from 'virtual:garden-files';
-import { buildGarden, parseNow } from './gardenModel';
+import { buildGarden, type GardenRoom } from './gardenModel';
 import { rooms } from './catalog';
 import work from '../../content/work.json';
+import growing from '../../content/garden.json';
 import shelving from '../../content/library.json';
 import { arranged, type BookRecord, type LibraryRoom } from './libraryModel';
 import { assembled, type ProjectRecord, type WorkRoom } from './workModel';
@@ -24,13 +25,12 @@ export const workRoom: WorkRoom = work;
 export const workGroups = assembled(workRoom, Object.fromEntries(Object.entries(import.meta.glob<ProjectRecord>('../../content/projects/*.json', { eager: true, import: 'default' })).map(([path, record]) => [projectAt(path), record])), (slug) => pagesThere.has(slug));
 /** Every project with a page of its own. */
 export const projects = workGroups.flatMap((group) => group.projects).filter((project) => project.page);
-// The Garden: content/garden/*.md (see gardenModel.ts for what a note's header holds).
+// The Garden: content/garden/*.md (see gardenModel.ts for what a note's header holds), and content/garden.json for the room.
 const gardenSources = import.meta.glob<string>('../../content/garden/*.md', { eager: true, query: '?raw', import: 'default' });
 export const garden = buildGarden(
   Object.fromEntries(Object.entries(gardenSources).map(([path, text]) => [path.split('/').pop()!.replace(/\.md$/, ''), text])),
-  { covers: gardenFiles.covers, books: books.map(({ slug, title }) => ({ slug, title })) },
+  { room: growing as GardenRoom, covers: gardenFiles.covers, books: books.map(({ slug, title }) => ({ slug, title })) },
 );
-export const now = parseNow(Object.values(import.meta.glob<string>('../../content/now.md', { eager: true, query: '?raw', import: 'default' }))[0]);
 const roomEntries = rooms.map((room) => ({
   path: '/' + room.id,
   title: room.name,
@@ -64,9 +64,9 @@ export const entries = [
     type: 'Garden',
   },
   ...garden.topics.map((t) => ({
-    path: '/garden/topics/' + t.slug,
+    path: '/garden/topics/' + t.id,
     title: t.name,
-    description: 'Notes on ' + t.name + ' from my garden.',
+    description: t.words || 'Notes on ' + t.name + ' from my garden.',
     type: 'Garden',
   })),
   {

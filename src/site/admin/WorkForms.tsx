@@ -3,7 +3,8 @@ import type { Course, ProjectRecord, Section, WorkRoom } from '../../content/wor
 import { Handle, useReorder } from './Reorder';
 import { newSection } from './workFiles';
 
-function Dialog({ name, onClose, children }: { name: string; onClose: () => void; children: ReactNode }) {
+/** A window over the desk, for a part of the room. */
+export function Dialog({ name, onClose, children }: { name: string; onClose: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   return (
@@ -13,7 +14,7 @@ function Dialog({ name, onClose, children }: { name: string; onClose: () => void
   );
 }
 type Forms = { room: WorkRoom; change: (next: WorkRoom) => void; wrong: string[]; onClose: () => void };
-const Wrong = ({ wrong }: { wrong: string[] }) => wrong.length > 0 && <ul className="room-wrong">{wrong.map((words) => <li key={words}>{words}</li>)}</ul>;
+export const Wrong = ({ wrong }: { wrong: string[] }) => wrong.length > 0 && <ul className="room-wrong">{wrong.map((words) => <li key={words}>{words}</li>)}</ul>;
 
 /** The sections: what they are called, their order, the courses under them, a new one, and one less when it is empty. */
 export function SectionsForm({ room, change, wrong, onClose }: Forms) {

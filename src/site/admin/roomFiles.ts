@@ -11,6 +11,7 @@ export type Edits = Record<string, { was: string | null; text: string | null }>;
 export type RoomOfFiles = {
   /** Its name to the server (rooms/<id>) and on the site (/<id>). */ id: string;
   /** Its own file, and the folder of its things. */ room: string; things: string;
+  /** A thing is one file, its page (<slug>.md), and not a record with a page beside it. */ single?: boolean;
   said: Said;
   /** The files that this site was built from. */ built: () => Promise<Online>;
   /** The pictures a thing asks for, by name, from its record and its page. */ wants: (record: string | null, page: string | null) => string[];

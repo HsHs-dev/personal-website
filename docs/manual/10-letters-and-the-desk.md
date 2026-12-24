@@ -69,6 +69,8 @@ Why not write the general one first? Because with one example you guess what wil
 
 Work also brought large pictures: a recording can be 4 MB, and a README may show ten. In one request that is too much. So each picture goes by itself, before the change that uses it, and GitHub answers with its fingerprint. The commit then only names fingerprints. A picture that was sent and never used belongs to no commit, and git throws it away in time.
 
+The Garden was the third, and the rule held: `filesRoom.ts` needed one new word (`single`: a thing is one file here, not a record with a page beside it), and `useRoomFiles.tsx` one new idea, keeping something back. Writing is not like filing books. A note takes days, and while it waits, a spelling mistake in another one should not have to. So *ready* is what you see minus what you hold, and Publish, the checks and the summary all work on *ready*. One set, computed in one place, and four things agree.
+
 ## Pieces
 
 ### `src/site/contact/Contact.tsx`, `src/site/contact/contact.css`
@@ -119,6 +121,12 @@ The Work room at the desk, and what can be done to its files: a project into a s
 ### `src/site/admin/ProjectRows.tsx`, `src/site/admin/ProjectForm.tsx`, `src/site/admin/WorkForms.tsx`
 The list with its headings; one project as a form; and the two windows for the rest: the sections, and the page itself with the cards and the CV.
 
+### `src/site/admin/GardenRoom.tsx`, `src/site/admin/noteFiles.ts`
+The Garden at the desk, and what can be done to its files: a note that grows (which is written down, once a day), one from a Markdown file, new addresses and ids. An id follows its name only for as long as nothing uses it.
+
+### `src/site/admin/NoteRows.tsx`, `src/site/admin/NoteForm.tsx`, `src/site/admin/PlantNote.tsx`, `src/site/admin/GardenForms.tsx`
+The list; one note as a form; a new one; and the five windows for the rest of the room. `Things`, in the last, is any list of things with a form each: phases, stamps, sections, kinds and topics are all made of it.
+
 ### `src/site/admin/AddProject.tsx`, `src/site/admin/fromGitHub.ts`
 Your projects on GitHub to choose from, and one of them made into a record and a page. A picture that the page has already keeps its address, so a README that did not change changes nothing.
 
@@ -132,13 +140,13 @@ A shelf as a list; one book as a form; and the book itself, to turn in the hand.
 Finding a book by its name or ISBN; making a picture into a cover, with the colour of its spine; and the shelves themselves.
 
 ### `src/site/admin/RoomPreview.tsx`
-The real room in a frame, at `/admin?room=about`, `?room=library` or `?room=work`. The form sends it each new edition with `postMessage`. It is a frame because the room listens to the whole window: scroll, keys, screen width. In a frame it has a window of its own, as wide as a phone.
+The real room in a frame, at `/admin?room=about`, `?room=library`, `?room=work` or `?room=garden`. The form sends it each new edition with `postMessage`. It is a frame because the room listens to the whole window: scroll, keys, screen width. In a frame it has a window of its own, as wide as a phone.
 
 ### `src/site/admin/DrawingPicker.tsx`, `src/site/admin/drawings.ts`
 The window with 4,500 drawings. The list comes first, the shapes a hundred at a time, only when they are to be seen.
 
 ### `src/site/admin/DrawingPad.tsx`, `src/site/admin/pad.ts`
-A sheet to draw on, with the guest book's pens (`drawItems`, unchanged). A keepsake becomes a small picture, and so does a project's icon, on a colour and with a letter behind it. A shape for the path stays *lines*, so the pen can trace them: `asOutline` brings them to the usual size and drops every point that says nothing (the [Ramer-Douglas-Peucker algorithm](https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm), nine lines).
+A sheet to draw on, with the guest book's pens (`drawItems`, unchanged). A keepsake becomes a small picture, and so does a project's icon, on a colour and with a letter behind it, or a note's drawing, on a sheet of any size. A shape for the path stays *lines*, so the pen can trace them: `asOutline` brings them to the usual size and drops every point that says nothing (the [Ramer-Douglas-Peucker algorithm](https://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm), nine lines).
 
 ### `server/filesRoom.ts`
 What the rooms of many files are asked, whichever they are: the list of fingerprints, one file, the older versions, a picture, and a change. It says no to every file that is not the room's.
@@ -149,7 +157,7 @@ Reads your public projects from GitHub: which there are, and one with its README
 ### `server/picture.ts`
 A picture from somewhere else on the web, through here.
 
-### `server/rooms.ts`, `server/about.ts`, `server/library.ts`, `server/work.ts`
+### `server/rooms.ts`, `server/about.ts`, `server/library.ts`, `server/work.ts`, `server/garden.ts`
 The door to all of them, then one for each room: what may be read, what is refused, what changes.
 
 ### `server/catalogue.ts`

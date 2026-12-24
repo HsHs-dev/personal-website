@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { Block } from '../../content/markdown';
 import type { Project } from '../../content/house';
 import { Digits } from './figures/Digits';
@@ -9,7 +8,8 @@ import { LiveFrame } from './figures/LiveFrame';
 import { Projection } from './figures/Projection';
 import { RequestTrace } from './figures/RequestTrace';
 import { Triangle } from './figures/Triangle';
-import { usePicture, type Shown } from './pictures';
+import { Moving } from '../Moving';
+import { usePicture } from '../pictures';
 
 /** The drawings a page can ask for, as ![what to do with it](figure:notes). */
 const figures: Record<string, () => React.ReactNode> = {
@@ -30,17 +30,6 @@ export function CardArt({ project: { card } }: { project: Project }) {
   if (name) return <Drawing name={name} />;
   const { src, width, height } = pictureAt(card);
   return <img className="card-picture" src={src} alt="" width={width} height={height} loading="lazy" />;
-}
-
-/** A recording. It plays by itself, unless less motion was asked for, and it can always be stopped. */
-function Moving({ src, moving, alt, width, height }: Shown & { alt: string }) {
-  const [playing, setPlaying] = useState(() => typeof matchMedia === 'undefined' || !matchMedia('(prefers-reduced-motion: reduce)').matches);
-  return (
-    <div className="moving">
-      <img src={playing ? moving : src} alt={alt} width={width} height={height} loading="lazy" />
-      <button type="button" className="pill pill--quiet" data-press="hi75-soft" onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Play'}</button>
-    </div>
-  );
 }
 
 export function Figure({ block, project }: { block: Extract<Block, { kind: 'image' }>; project: Project }) {

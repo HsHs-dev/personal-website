@@ -1,0 +1,113 @@
+{
+  "eyebrow": "04 · Growing thoughts",
+  "title": "The Garden",
+  "lead": "Notes I’m growing in public. Some are seedlings, a few have grown into evergreens. Wander, follow the links, and come back later: things change here.",
+  "now": {
+    "updated": "2026-12-18",
+    "reading": "reading",
+    "items": [
+      {
+        "label": "Building",
+        "text": "Quoll, a desktop downloader"
+      },
+      {
+        "label": "Learning",
+        "text": "C++, through EECS 280"
+      },
+      {
+        "label": "Studying",
+        "text": "Third year of medicine"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "id": "seedling",
+      "name": "Seedling",
+      "many": "Seedlings",
+      "words": "Rough and just planted",
+      "plant": "sprout",
+      "ink": "dashed"
+    },
+    {
+      "id": "budding",
+      "name": "Budding",
+      "many": "Budding",
+      "words": "Cleaned up, still growing",
+      "plant": "bud",
+      "ink": "soft"
+    },
+    {
+      "id": "evergreen",
+      "name": "Evergreen",
+      "many": "Evergreens",
+      "words": "Settled, but still tended",
+      "plant": "tree",
+      "ink": "full"
+    }
+  ],
+  "kinds": [
+    {
+      "id": "essay",
+      "name": "Essay",
+      "many": "Essays",
+      "words": "The longer pieces, usually with a drawing at the top."
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "many": "Notes",
+      "words": "Ideas, explanations and things I’ve worked out."
+    },
+    {
+      "id": "log",
+      "name": "Log",
+      "many": "Logs",
+      "words": "What I’ve been learning, written while I’m still learning it."
+    },
+    {
+      "id": "trail",
+      "name": "Trail",
+      "many": "Trails",
+      "words": "Links worth your time, and why."
+    }
+  ],
+  "topics": [
+    {
+      "id": "design",
+      "name": "Design"
+    },
+    {
+      "id": "making",
+      "name": "Making"
+    }
+  ],
+  "stamps": [],
+  "sections": [
+    {
+      "id": "start",
+      "name": "Start here",
+      "quiet": true,
+      "look": "cards",
+      "notes": [
+        "about-this-garden"
+      ]
+    },
+    {
+      "id": "all",
+      "name": "Recently tended",
+      "look": "list"
+    }
+  ],
+  "words": {
+    "sure": "How sure I am",
+    "inside": "In this note",
+    "grown": "How it has grown",
+    "stages": "Growth stages",
+    "links": "Notes that link here",
+    "rooted": "Where this idea is rooted elsewhere in the garden.",
+    "alone": "Nothing links here yet. It’s a young part of the garden.",
+    "empty": "Nothing growing here yet.",
+    "drawing": "a drawing is coming"
+  }
+}

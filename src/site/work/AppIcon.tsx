@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import type { Project } from '../../content/house';
-import { usePicture } from './pictures';
+import { usePicture } from '../pictures';
 
 /**
  * Every project's icon: a rounded square with one idea on it. It is drawn here, or a picture given at the desk; a

@@ -4,7 +4,6 @@ kind: note
 stage: evergreen
 topics: [Making]
 planted: 2026-12-18
-featured: true
 summary: What the plants mean, and how to find your way around.
 sure: Sure. This is how the place works.
 ---

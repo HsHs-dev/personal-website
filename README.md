@@ -74,4 +74,4 @@ Font licenses live beside their assets. Journals under `docs/STORY.md` and `docs
 
 ## Publishing
 
-Books, garden notes, projects and the CV each have their own way in: `npm run add` asks about a book, `npm run plant` starts a note, projects are added in the back office, as books can be. [Content guide](content/README.md)
+Every room is changed in the back office (`/admin`, **Rooms**): the About story, books, projects and the CV, garden notes. The same can be done by hand in `content/`, and `npm run add` (a book) and `npm run plant` (a note) start one on a computer. [Content guide](content/README.md)

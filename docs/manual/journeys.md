@@ -115,7 +115,18 @@ The quickest way to learn a codebase is not to read it file by file. It is to pi
 6. `src/site/admin/useRoomFiles.tsx` *Publish*: the pictures go first, each by itself.
 7. `server/filesRoom.ts` Is every file still the one you started from?
 8. `server/work.ts` Is the room right with it? Is every picture there? Then one commit.
-9. `scripts/work.ts` In the next build its pictures are measured, so nothing jumps when they load.
+9. `scripts/pictures.ts` In the next build its pictures are measured, so nothing jumps when they load.
+
+## A note grows
+
+1. `src/site/admin/NoteRows.tsx` You open a seedling from last month.
+2. `src/site/admin/NoteForm.tsx` You write on. A picture is pasted into the middle of it.
+3. `src/site/admin/workPictures.ts` It is made no larger than a page shows it, and gets a name of its own.
+4. `src/site/admin/noteFiles.ts` You press *Budding*. `grown` writes it down for today: the phase, and that it changed.
+5. `src/content/gardenModel.ts` `writeNote` makes the file again. Only what you changed is different.
+6. `src/site/admin/RoomPreview.tsx` The frame builds a whole garden from what is written here, so the links know the note too.
+7. `server/garden.ts` *Publish*: is there such a phase, such a stamp? Is every picture there? Then one commit.
+8. `src/content/house.ts` In the next build it is the last tended, so it is on top; and whoever follows the feed hears of it.
 
 ## You push to main
 

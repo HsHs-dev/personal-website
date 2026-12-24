@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import about from '../../content/about.md';
-import { books, cvFile, garden, libraryRoom, now, projects, rooms, shelfLabel, workGroups, type Project as ProjectItem } from '../content/house';
-import { kindNames, longDate, stageNames, type GardenNote } from '../content/gardenModel';
+import { books, cvFile, garden, libraryRoom, projects, rooms, shelfLabel, workGroups, type Project as ProjectItem } from '../content/house';
+import { longDate, type GardenNote } from '../content/gardenModel';
 import { langOf, me } from '../content/me';
 import { metadata } from '../content/metadata';
 import { wayTo } from '../content/workModel';
@@ -28,7 +28,7 @@ function Home() {
         <li><a href="/contact">Contact</a><br />A question, an idea, or just a hello.</li>
       </ul>
       <h2>Now</h2>
-      <ul>{now.items.map(({ label, text }) => <li key={label}>{label}: {text}</li>)}</ul>
+      <ul>{garden.room.now.items.map(({ label, text }) => <li key={label}>{label}: {text}</li>)}</ul>
     </>
   );
 }
@@ -111,8 +111,8 @@ function Book({ book }: { book: typeof books[number] }) {
 }
 
 function Garden({ topic }: { topic?: string }) {
-  const about = garden.topics.find((t) => t.slug === topic);
-  const notes = about ? garden.notes.filter((note) => note.topics.some((t) => t.slug === topic)) : garden.notes;
+  const about = garden.topics.find((t) => t.id === topic);
+  const notes = about ? garden.notes.filter((note) => note.topics.some((t) => t.id === topic)) : garden.notes;
   return (
     <>
       <Title>{about ? about.name : 'Garden'}</Title>
@@ -120,7 +120,7 @@ function Garden({ topic }: { topic?: string }) {
       <ul className="rooms">{notes.map((note) => <li key={note.slug} dir="auto"><a href={'/garden/' + note.slug}>{note.title}</a><br />{note.summary}</li>)}</ul>
       {!about && <>
         <h2>Topics</h2>
-        <ul>{garden.topics.map((t) => <li key={t.slug}><a href={'/garden/topics/' + t.slug}>{t.name}</a></li>)}</ul>
+        <ul>{garden.topics.map((t) => <li key={t.id}><a href={'/garden/topics/' + t.id}>{t.name}</a></li>)}</ul>
         <p><a href="/garden/feed.xml">Follow it in a feed reader</a></p>
       </>}
     </>
@@ -130,9 +130,9 @@ function Note({ note }: { note: GardenNote }) {
   return (
     <>
       <Title of={note.title}>{note.title}</Title>
-      <p className="quiet">{kindNames[note.kind][0]}, {stageNames[note.stage].toLowerCase()}. Planted {longDate(note.planted)}{note.tended !== note.planted && <>, tended {longDate(note.tended)}</>}.</p>
+      <p className="quiet">{note.kind.name}, {note.stage.name.toLowerCase()}. Planted {longDate(note.planted)}{note.tended !== note.planted && <>, tended {longDate(note.tended)}</>}.</p>
       <Markdown blocks={note.blocks} links={{ resolve: garden.resolve }} />
-      {note.topics.length > 0 && <p>About {note.topics.map((t, i) => <Fragment key={t.slug}>{i > 0 && ', '}<a href={'/garden/topics/' + t.slug}>{t.name}</a></Fragment>)}</p>}
+      {note.topics.length > 0 && <p>About {note.topics.map((t, i) => <Fragment key={t.id}>{i > 0 && ', '}<a href={'/garden/topics/' + t.id}>{t.name}</a></Fragment>)}</p>}
       {note.backlinks.length > 0 && <><h2>Linked from</h2><ul>{note.backlinks.map((from) => <li key={from.slug}><a href={'/garden/' + from.slug}>{from.title}</a></li>)}</ul></>}
       <p><a href="/garden">All notes</a></p>
     </>
@@ -246,7 +246,7 @@ function page(path: string) {
   const [, room, name = '', deeper] = path.split('/');
   if (room === 'work') { const project = projects.find((p) => p.slug === name); if (project) return <Project project={project} />; }
   if (room === 'library') { const book = books.find((b) => b.slug === name); if (book) return <Book book={book} />; }
-  if (room === 'garden' && name === 'topics' && garden.topics.some((t) => t.slug === deeper)) return <Garden topic={deeper} />;
+  if (room === 'garden' && name === 'topics' && garden.topics.some((t) => t.id === deeper)) return <Garden topic={deeper} />;
   if (room === 'garden') { const note = garden.notes.find((n) => n.slug === name); if (note) return <Note note={note} />; }
   if (room === 'guestbook' && /^[a-z0-9]{6,24}$/.test(name) && !deeper) return <GuestPage key={name} id={name} />;
   return <Lost />;

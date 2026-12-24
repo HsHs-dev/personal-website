@@ -53,7 +53,7 @@ Three facts explain most of the rest. The pages are **files**, made before anyon
 | 14 | [Build it apart](14-build-it-apart.md) | eight projects to make from pieces of this one |
 | | [The decisions](decisions/README.md) | what was decided, why, and what it cost |
 
-The **content pipelines** are being redesigned room by room. Done: [About](06-about-and-library.md#how-your-story-gets-in), [the Library](06-about-and-library.md#how-a-book-gets-in), [Work](07-rooms-of-words.md#how-a-project-gets-in). Not described yet: planting notes.
+How the **content** gets in, room by room: [About](06-about-and-library.md#how-your-story-gets-in), [the Library](06-about-and-library.md#how-a-book-gets-in), [Work](07-rooms-of-words.md#how-a-project-gets-in), [the Garden](07-rooms-of-words.md#how-a-note-gets-in).
 
 ## I want to…
 
@@ -67,6 +67,7 @@ The **content pipelines** are being redesigned room by room. Done: [About](06-ab
 | change a room with a form | [10](10-letters-and-the-desk.md#step-7-changing-a-room-without-touching-a-file) |
 | add a year to my story | [6](06-about-and-library.md#add-a-stop-to-your-story) |
 | add, arrange or delete a book, add a shelf | [6](06-about-and-library.md#add-change-or-delete-a-book) |
+| plant a note, add a phase, a stamp or a section | [7](07-rooms-of-words.md#plant-a-note-add-a-phase-a-stamp-or-a-section) |
 | add, move or delete a project, change my CV | [7](07-rooms-of-words.md#add-change-or-delete-a-project) |
 | add a drawing to a project's page | [7](07-rooms-of-words.md#add-a-drawing-to-a-projects-page) |
 | add a sticker, a pen, a tool | [8](08-the-guest-book.md#do-it-yourself) |

@@ -13,15 +13,15 @@ export async function gitName(text: string) {
 /** A file changed: `isNew` if there was none, no text if there is none any more. */
 export type FileChange = { file: string; isNew: boolean; text: string | null };
 /** What the things of a room are called in the plural, and what a change to the room's own file is. */
-export type Said = { many: string; room: string };
+export type Said = { many: string; room: string; /** Where a thing is one file, its page: what it is called there. */ titleOf?: (page: string) => string };
 /** What a change does, for the history. A thing whose record is not in it is called by its address, unless `nameOf` knows better. */
-export function whatChanges(changes: FileChange[], { many, room }: Said, nameOf = (slug: string) => slug) {
+export function whatChanges(changes: FileChange[], { many, room, titleOf }: Said, nameOf = (slug: string) => slug) {
   const things = new Map<string, { did: 'added' | 'took out' | 'changed'; name: string }>();
   for (const { file, isNew, text } of changes) {
     const [, slug, kind] = /^[a-z]+\/(.+)\.(json|md)$/.exec(file) ?? [];
     if (!slug || (kind === 'md' && things.has(slug))) continue;
-    if (kind === 'md') { things.set(slug, { did: 'changed', name: nameOf(slug) }); continue; }
-    const record = text === null ? null : (JSON.parse(text) as { title?: string; name?: string });
+    if (kind === 'md' && !titleOf) { things.set(slug, { did: 'changed', name: nameOf(slug) }); continue; }
+    const record = text === null ? null : titleOf ? { title: titleOf(text) || slug } : (JSON.parse(text) as { title?: string; name?: string });
     things.set(slug, record ? { did: isNew ? 'added' : 'changed', name: record.title ?? record.name ?? slug } : { did: 'took out', name: nameOf(slug) });
   }
   const parts = (['added', 'took out', 'changed'] as const).flatMap((did) => {

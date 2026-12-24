@@ -4,19 +4,20 @@ import type { Plugin } from 'vite'
 import { existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { aboutRoom } from './scripts/about.ts'
-import { workRoom } from './scripts/work.ts'
+import { pictures as sizedPictures } from './scripts/pictures.ts'
 
 /**
  * The Garden's drawings, by name: every picture in public/garden/covers (a note's header, named like
  * the note) and public/garden/images (pictures inside notes), as `virtual:garden-files`. Listed when the
- * site is built, so adding a drawing needs no other change.
+ * site is built, so adding a drawing needs no other change. (Those with "--" in their name came from the back
+ * office: the note itself says which is its own.)
  */
 function gardenFiles(): Plugin {
   const id = 'virtual:garden-files'
   const pictures = /\.(png|jpe?g|webp|avif|gif|svg)$/i
   const list = (folder: string) => {
     const path = fileURLToPath(new URL('./public/garden/' + folder, import.meta.url))
-    return existsSync(path) ? readdirSync(path).filter((name) => pictures.test(name)).sort() : []
+    return existsSync(path) ? readdirSync(path).filter((name) => pictures.test(name) && !name.includes('--')).sort() : []
   }
   return {
     name: 'garden-files',
@@ -49,7 +50,7 @@ const simpleSite = (): Plugin => ({
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), gardenFiles(), aboutRoom(), workRoom(), simpleSite()],
+  plugins: [react(), gardenFiles(), aboutRoom(), sizedPictures(), simpleSite()],
   // The guest book’s API runs in Cloudflare’s local runtime alongside (see the README)
   server: { proxy: { '/api': { target: 'http://127.0.0.1:8788', changeOrigin: false } } },
   build: {

@@ -9,8 +9,8 @@ declare module '*/content/about.md' {
   const about: import('./aboutModel').About;
   export default about;
 }
-declare module 'virtual:work-pictures' {
-  /** The Work room's pictures by address: how large they are, and the recording that belongs to one (scripts/work.ts). */
+declare module 'virtual:pictures' {
+  /** The pictures of the Work room and the Garden by address: how large they are, and the recording that belongs to one (scripts/pictures.ts). */
   const pictures: Record<string, { width: number; height: number; moving?: string } | undefined>;
   export default pictures;
 }

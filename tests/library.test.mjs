@@ -162,7 +162,7 @@ test('what is no book is refused, in words, and nothing else can be written', as
   assert.match(await said([{ file: 'books/a.json', was: null, text: written(book('A', { cover: '/covers/none.webp' })) }]), /there is no picture none\.webp/);
   assert.match(await said([{ file: 'books/ghost.md', was: null, text: 'Boo' }]), /no book ghost/);
   assert.match(await said([{ file: 'library.json', was: files['library.json'], text: written({ ...ROOM, shelves: [] }) }]), /shelves/);
-  assert.match(await said([{ file: 'books/a.json', was: null, text: written(book('A')) }], [{ name: 'a--x.webp', data: Buffer.from('<svg>').toString('base64') }]), /a WebP, a PNG or a GIF/);
+  assert.match(await said([{ file: 'books/a.json', was: null, text: written(book('A')) }], [{ name: 'a--x.webp', data: Buffer.from('<svg>').toString('base64') }]), /a WebP, a PNG, a GIF or a JPEG/);
   assert.match(await said([]), /nothing/);
   assert.deepEqual(git.log(), ['First']);
   assert.equal((await call('/file?name=../src/App.tsx')).status, 404);

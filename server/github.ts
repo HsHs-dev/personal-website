@@ -14,7 +14,7 @@ export const decode = (base64: string) => Uint8Array.from(atob(base64.replace(/\
 /** A picture is what its first bytes say, not its name. */
 export const pictureKind = (bytes: Uint8Array) => {
   const first = String.fromCharCode(...bytes.subarray(0, 12));
-  return first.startsWith('RIFF') && first.slice(8) === 'WEBP' ? 'webp' : first.startsWith('\x89PNG\r\n\x1a\n') ? 'png' : /^GIF8[79]a/.test(first) ? 'gif' : null;
+  return first.startsWith('RIFF') && first.slice(8) === 'WEBP' ? 'webp' : first.startsWith('\x89PNG\r\n\x1a\n') ? 'png' : /^GIF8[79]a/.test(first) ? 'gif' : first.startsWith('\xff\xd8\xff') ? 'jpg' : null;
 };
 
 export class GitHubError extends Error { status: number; constructor(status: number, words: string) { super(words); this.status = status; } }

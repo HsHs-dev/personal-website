@@ -1,5 +1,5 @@
 /**
- * The Work room's pictures at the desk: made no larger than a page shows them, as WebP. A recording (a GIF or WebP
+ * Pictures at the desk, for a project or a note: made no larger than a page shows them, as WebP. A recording (a GIF or WebP
  * that moves) stays as it is, and gets a still for whoever asks for less motion: the same name, and "-moving".
  */
 export type Ready = { still: string; moving?: string; /** It moves, but is too large to go online that way. */ heavy?: boolean };
@@ -30,15 +30,29 @@ export async function readPicture(blob: Blob, square = false): Promise<Ready | n
   if (blob.size > MOST) return { still, heavy: true };
   return { still, moving: await asData(new Blob([bytes], { type: 'image/' + kind })) };
 }
-const kindOf = (data: string) => /^data:image\/(\w+)/.exec(data)?.[1] ?? 'webp';
-/** A picture under a name of its own: its files by name, and its address on the page. */
-export function named(slug: string, name: string, { still, moving }: Ready, mark = Math.random().toString(36).slice(2, 7)) {
-  const base = `${slug}/${(name.replace(/\.\w+$/, '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48).replace(/-$/, '') || 'picture')}-${mark}`, first = `${base}.${kindOf(still)}`;
-  return { src: '/work/' + first, files: { [first]: still, ...(moving && { [`${base}-moving.${kindOf(moving)}`]: moving }) } };
+const kindOf = (data: string) => (/^data:image\/(\w+)/.exec(data)?.[1] ?? 'webp').replace('jpeg', 'jpg');
+/** A name for a file, from whatever it was called. */
+export const plainName = (name: string) => name.replace(/\.\w+$/, '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48).replace(/-$/, '') || 'picture';
+/** A mark that no picture had before: a new picture is a new address, so no browser shows the old one. */
+export const newMark = () => Math.random().toString(36).slice(2, 7);
+/** A picture under a name of its own (`path`, without its ending): its files by name, and its address on the page. */
+export function filed(at: string, path: string, { still, moving }: Ready) {
+  const first = `${path}.${kindOf(still)}`;
+  return { src: at + first, files: { [first]: still, ...(moving && { [`${path}-moving.${kindOf(moving)}`]: moving }) } };
+}
+export const named = (slug: string, name: string, ready: Ready, mark = newMark()) => filed('/work/', `${slug}/${plainName(name)}-${mark}`, ready);
+/** The whole picture of a link's preview: 1200 by 630, as the apps expect it, its middle if it is of another shape. */
+export async function readPreview(blob: Blob): Promise<Ready | null> {
+  const image = await createImageBitmap(blob).catch(() => null);
+  if (!image) return null;
+  const canvas = Object.assign(document.createElement('canvas'), { width: 1200, height: 630 }), c = canvas.getContext('2d')!, k = Math.max(1200 / image.width, 630 / image.height);
+  c.imageSmoothingQuality = 'high'; c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1200, 630);
+  c.drawImage(image, 600 - (image.width * k) / 2, 315 - (image.height * k) / 2, image.width * k, image.height * k);
+  return { still: canvas.toDataURL('image/jpeg', 0.86) };
 }
 /** A picture from somewhere on the web, brought here by the server (server/picture.ts). */
-export async function fetchPicture(url: string): Promise<Blob> {
-  const res = await fetch('/api/guestbook/admin/rooms/work/get?url=' + encodeURIComponent(url)).catch(() => null);
+export async function fetchPicture(url: string, room = 'work'): Promise<Blob> {
+  const res = await fetch(`/api/guestbook/admin/rooms/${room}/get?url=` + encodeURIComponent(url)).catch(() => null);
   if (!res?.ok) throw Object.assign(new Error(((await res?.json().catch(() => null)) as { error?: string } | null)?.error ?? 'That picture didn’t arrive'), { status: res?.status });
   return res.blob();
 }

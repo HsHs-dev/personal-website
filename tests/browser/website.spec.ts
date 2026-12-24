@@ -5,11 +5,11 @@ const paths = ['/', '/about', '/work', '/library', '/garden', '/contact', '/acce
 // Every project that has a page of its own.
 for (const file of readdirSync('content/projects')) if (file.endsWith('.md')) paths.push('/work/' + file.slice(0, -3));
 // Every garden note, and each topic once.
+const header = (file: string, key: string) => (new RegExp(`^${key}: \\[?(.*?)\\]?$`, 'm').exec(readFileSync('content/garden/' + file, 'utf8'))?.[1] ?? '').split(',').map((t) => t.trim()).filter(Boolean);
 const topics = new Set<string>();
 for (const file of readdirSync('content/garden').filter((name) => name.endsWith('.md'))) {
   paths.push('/garden/' + file.slice(0, -3));
-  const line = /^topics: \[(.*)\]$/m.exec(readFileSync('content/garden/' + file, 'utf8'))?.[1] ?? '';
-  for (const name of line.split(',').map((t) => t.trim()).filter(Boolean)) topics.add(name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-'));
+  for (const name of header(file, 'topics')) topics.add(name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-'));
 }
 for (const topic of topics) paths.push('/garden/topics/' + topic);
 // Every book page is the same page: the ones most likely to break it are checked (the longest titles
@@ -175,7 +175,7 @@ test('work, books, and garden remain browsable as ordinary links', async ({ page
   await expect(page.getByRole('link', { name: /Back to the library/ })).toBeVisible();
 
   await page.goto('/garden');
-  await expect(page.getByRole('link', { name: 'Design', exact: true })).toBeVisible();
+  await expect(page.locator('.garden-topics a').first()).toBeVisible();
   const note = page.locator('.garden-list a').first();
   const path = await note.getAttribute('href');
   await note.click();
@@ -369,36 +369,35 @@ test('the library is searched with Ctrl K, in English or Arabic, and the book fo
   await expect(page.locator('.library-heading')).not.toContainText('Reading');
 });
 
-test('the garden filters its notes, searches them with Ctrl K, and each note shows its stage, growth and links', async ({ page }) => {
+test('the garden filters its notes, searches them with Ctrl K, and each note shows its phase, growth and links', async ({ page }) => {
+  // (Whatever is planted there now, and whatever the phases are called.)
+  const room = JSON.parse(readFileSync('content/garden.json', 'utf8')) as { title: string; words: { grown: string; empty: string }; stages: { id: string; name: string; many: string }[]; kinds: { id: string; many: string }[] };
+  const notes = readdirSync('content/garden').map((file) => ({ slug: file.slice(0, -3), title: /^title: (.*)$/m.exec(readFileSync('content/garden/' + file, 'utf8'))![1], stage: header(file, 'stage')[0] ?? room.stages[0].id, kind: header(file, 'kind')[0] ?? 'note' }));
   await page.goto('/garden');
-  const rows = page.locator('.garden-list li');
-  await expect(rows.first()).toBeVisible();
-  const all = await rows.count();
-  expect(all).toBeGreaterThan(1);
-  // Only evergreens, then a kind with none: an empty bed says so.
-  await page.getByRole('button', { name: /Evergreens/ }).click();
-  await expect(page.getByRole('button', { name: /Evergreens/ })).toHaveAttribute('aria-pressed', 'true');
-  for (const pot of await page.locator('.garden-list .garden-pot').all()) await expect(pot).toHaveAttribute('aria-label', 'Evergreen');
-  await page.getByRole('button', { name: 'Trails' }).click();
-  await expect(page.locator('.garden-empty')).toBeVisible();
-  await page.getByRole('button', { name: 'Everything' }).click();
-  await page.getByRole('button', { name: 'All stages' }).click();
-  await expect(rows).toHaveCount(all);
-  // Search: Ctrl K (pressed again until the page has come alive), a word, Enter opens the note.
-  const search = page.getByRole('dialog', { name: 'Search the garden' });
+  const rows = page.locator('.garden-list li'), phases = page.getByRole('group', { name: 'Growth stage' }), kinds = page.getByRole('group', { name: 'Kind of note' });
+  await phases.getByRole('button', { name: 'All stages' }).click();
+  for (const stage of room.stages) {
+    await phases.getByRole('button', { name: stage.many }).click();
+    await expect(phases.getByRole('button', { name: stage.many })).toHaveAttribute('aria-pressed', 'true');
+    await expect(rows).toHaveCount(notes.filter((note) => note.stage === stage.id).length);
+  }
+  const none = room.kinds.find((kind) => !notes.some((note) => note.kind === kind.id));
+  if (none) { await phases.getByRole('button', { name: 'All stages' }).click(); await kinds.getByRole('button', { name: none.many }).click(); await expect(page.locator('.garden-empty')).toHaveText(room.words.empty); }
+  // Search: Ctrl K (pressed again until the page has come alive), its title, Enter opens the note.
+  const search = page.getByRole('dialog', { name: 'Search the garden' }), [note] = notes;
   await expect(async () => {
     if (!(await search.isVisible())) await page.keyboard.press('Control+k');
     await expect(search).toBeVisible({ timeout: 500 });
   }).toPass();
-  await page.keyboard.type('plants mean');
-  await expect(search.getByRole('option').first()).toContainText('About this garden');
+  await page.keyboard.type(note.title);
+  await expect(search.getByRole('option').first()).toContainText(note.title);
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/garden\/about-this-garden$/);
-  await expect(page.locator('main:not([hidden]) h1')).toHaveText('About this garden');
-  await expect(page.locator('.garden-note-tags .stamp')).toContainText('Evergreen');
-  await expect(page.getByRole('navigation', { name: 'In this note' })).toBeVisible();
-  await expect(page.getByLabel('How it has grown')).toContainText('Planted');
-  await page.getByRole('link', { name: '← The Garden' }).click();
+  await expect(page).toHaveURL(new RegExp(`/garden/${note.slug}$`));
+  await expect(page.locator('main:not([hidden]) h1')).toHaveText(note.title);
+  await expect(page.locator('.garden-note-tags .stamp')).toContainText(room.stages.find(({ id }) => id === note.stage)!.name);
+  await expect(page.locator('.stage-key [aria-current] .stamp')).toHaveText(room.stages.find(({ id }) => id === note.stage)!.name);
+  await expect(page.getByLabel(room.words.grown)).toContainText('Planted');
+  await page.getByRole('link', { name: '← ' + room.title }).click();
   await expect(page).toHaveURL(/\/garden$/);
 });
 

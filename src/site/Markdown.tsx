@@ -2,6 +2,8 @@ import { Fragment } from 'react';
 import type { FocusEvent, PointerEvent, ReactNode } from 'react';
 import type { Block, Inline } from '../content/markdown';
 import type { LinkTarget } from '../content/gardenModel';
+import { Moving } from './Moving';
+import { usePicture } from './pictures';
 
 /** How [[links]] are shown: where they lead (or nothing, for one not planted yet), and an optional peek. */
 export type Links = {
@@ -26,6 +28,7 @@ export function Pieces({ pieces, links }: { pieces: Inline[]; links?: Links }) {
           case 'strong': return <strong key={i}>{piece.text}</strong>;
           case 'em': return <em key={i}>{piece.text}</em>;
           case 'code': return <code key={i}>{piece.text}</code>;
+          case 'mark': return <mark key={i}>{withArabic(piece.text)}</mark>;
           case 'link': return <a key={i} href={piece.href} {...(/^https?:/.test(piece.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{piece.text}</a>;
           case 'wiki': {
             const found = links?.resolve(piece.target);
@@ -66,6 +69,7 @@ function BlockView({ block, links, picture }: { block: Block; links?: Links; pic
           {block.by && <figcaption dir="auto">— <Pieces pieces={block.by} links={links} /></figcaption>}
         </figure>
       );
+    case 'aside': return <aside className="md-aside"><p className="md-aside-title" dir="auto">{block.title}</p>{block.lines.map((line, i) => <p key={i} dir="auto"><Pieces pieces={line} links={links} /></p>)}</aside>;
     case 'list': {
       const Tag = block.ordered ? 'ol' : 'ul';
       return <Tag dir="auto">{block.items.map((item, i) => <li key={i}><Pieces pieces={item} links={links} /></li>)}</Tag>;
@@ -73,13 +77,17 @@ function BlockView({ block, links, picture }: { block: Block; links?: Links; pic
     case 'code':
       return <pre className="md-code" data-lang={block.lang || undefined} dir="ltr" tabIndex={0}><code>{block.text}</code></pre>;
     case 'image':
-      return picture?.(block) ?? (
-        <figure className="md-picture">
-          <img src={pictureSrc(block.src)} alt={block.alt} loading="lazy" decoding="async" />
-          {block.caption && <figcaption dir="auto">{block.caption}</figcaption>}
-        </figure>
-      );
+      return picture?.(block) ?? <PictureView block={block} />;
   }
+}
+function PictureView({ block }: { block: Extract<Block, { kind: 'image' }> }) {
+  const { src, width, height, moving } = usePicture()(pictureSrc(block.src));
+  return (
+    <figure className="md-picture">
+      {moving ? <Moving src={src} moving={moving} alt={block.alt} width={width} height={height} /> : <img src={src} alt={block.alt} width={width} height={height} loading="lazy" decoding="async" />}
+      {block.caption && <figcaption dir="auto">{block.caption}</figcaption>}
+    </figure>
+  );
 }
 
 /** Markdown blocks, as the page shows them. */

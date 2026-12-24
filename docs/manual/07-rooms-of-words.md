@@ -2,7 +2,7 @@
 
 **In short:** these rooms turn text files into pages. In all of them, content and code are strictly apart, and small interactive drawings are placed into the text by name.
 
-*How the content gets in: projects [below](#how-a-project-gets-in), [About](06-about-and-library.md#how-your-story-gets-in) and [the Library](06-about-and-library.md#how-a-book-gets-in) in chapter 6. The Garden's way will be redesigned, so it has no chapter yet; the commands that exist today are at the end of this page.*
+*How the content gets in: [notes](#how-a-note-gets-in) and [projects](#how-a-project-gets-in) below, [About](06-about-and-library.md#how-your-story-gets-in) and [the Library](06-about-and-library.md#how-a-book-gets-in) in chapter 6.*
 
 ## Build it up
 
@@ -36,6 +36,27 @@ A second gift: the same data answers other questions. How long is the note? Whic
 
 `[[Another note]]` is resolved by title or file name. While building the Garden, each link is also written down at its *target*: that is where "Notes that link here" comes from. A link to a note that does not exist is not an error. It shows as *not planted yet*, because writing the link first is how gardens grow.
 
+### How a note gets in
+
+A note is one file: a header with what is *about* it, and its words. The room is another file, `content/garden.json`.
+
+```
+content/garden/*.md ──┐
+content/garden.json ──┼─ gardenModel.ts: is it right? who links to whom? which section? ─→ house.ts ─→ the room, the feed, the previews
+public/garden/**  ────┘
+```
+
+Why is a note one file, when a book is a record and a page beside it? Because of who writes it. Notes also come from other programs, and nearly all of them (Obsidian, for one) write a header on top of Markdown. One file can be opened anywhere, and carried away from here one day.
+
+The interesting part is what is *not* in the notes. A note says `stage: budding`, and nothing about what budding is called, how it is drawn, or which phase comes after it. That is in the room, once. So a phase can be renamed for a hundred notes by changing one line, and a new one needs no code. It used to be code: a type with three names in it, and components that knew them (`'Budding' ? … : …`). When something that you want to change lives in a `switch`, it is data that has not moved out yet.
+
+The price: the compiler no longer knows the phases, so `stage: buding` is not a red line in the editor any more. Something else has to notice, and `noteFaults` does, at the desk, on the server and in the build. Moving a rule out of the types means writing a check. [Decision 23](decisions/023-the-garden-is-data.md).
+
+Two small things that took thought:
+
+- **Any colour, and still readable.** You choose a colour for a phase. Pale yellow words on pale paper can't be read, so the CSS takes your colour's hue and sets its lightness itself: `oklch(from var(--tint) min(l, 0.46) c h)`. By night it is the other way round.
+- **A stamp is never straight, and never moves.** Its tilt is computed from the names of the note and the stamp. `Math.random()` would tilt it anew on every visit, and the page drawn at build time would not match the one in the browser.
+
 ### Step 4: a drawing in the middle of a text
 
 A project's page is Markdown too. A picture whose address starts with `figure:` is not a picture:
@@ -54,7 +75,7 @@ A project is a record (`content/projects/pytri.json`), a page beside it if it ha
 content/work.json ────────┐
 content/projects/*.json ──┼─ workModel.ts: is it right? in which section? ─→ house.ts ─→ the room, the CV, the previews
 content/projects/*.md ────┘                                        └─────→ work/pages.ts ─→ the pages
-public/work/**  ─→ scripts/work.ts: how large is each? ─→ pictures.ts
+public/work/**  ─→ scripts/pictures.ts: how large is each? ─→ pictures.ts
 ```
 
 It was not always so. The room used to be *generated* from your GitHub profile, and every run wrote the list anew. That is pleasant until you want something GitHub has no place for: another order, a client's project without a public source, a better line. Two owners for one text means that one of them loses. Now the site owns the room, and GitHub is something you *bring from*, when you ask: a new project with its README, or the new dates of an old one. [Decision 22](decisions/022-the-site-owns-the-work-room.md).
@@ -78,13 +99,13 @@ The parser: text to blocks and inline pieces, the header between `---` lines, `w
 Blocks to elements. A room can show pictures its own way through the `picture` prop.
 
 ### `src/content/gardenModel.ts`
-All notes at once: checks each header, resolves links, collects backlinks and topics, and returns `problems` (stop the build) apart from `warnings` (only tell). The drawing for a note without one, `sketch`, is made from the note's name, so it is the same every time.
+All notes at once: reads each header (`readNote`) and writes it back letter for letter (`writeNote`), says what is wrong with a note or with the room, resolves links, collects backlinks and topics, and puts the notes into their sections (`notesOf`). `problems` stop the build; `warnings` only tell. The drawing for a note without one, `sketch`, is made from the note's name, so it is the same every time.
 
 ### `src/site/garden/GardenIndex.tsx`, `src/site/garden/GardenNote.tsx`, `src/site/garden/GardenFollow.tsx`
-The list with its filters, one note with its margins, and how to follow by feed.
+The front page with its sections and filters, one note with its margins, and how to follow by feed. The first two take a `garden`, so the desk can show them one that isn't online yet.
 
 ### `src/site/garden/GardenSearch.tsx`, `src/site/garden/Plants.tsx`, `src/site/garden/garden.css`
-The search's wording and shortcut; the growth stages as drawings; the look.
+The search's wording and shortcut; the plants, the phases' labels, the rubber stamps and a note's cover; the look.
 
 ### `src/site/search/search.ts`
 Matching and ranking. Text is *folded* first: no accents, no tashkeel, one form of alef. Each folded letter remembers where it came from, so the right letters of the original can be marked.
@@ -104,8 +125,8 @@ A README as a page of this site (`cleanReadme`), and an address from a name (`sl
 ### `src/site/work/pages.ts`
 Loads the project pages with the Work room's code, not with the whole site.
 
-### `scripts/work.ts`, `src/site/work/pictures.ts`
-The size of every picture in `public/work`, and its recording if it has one, measured while the site is built; and where the room asks for them. The desk puts pictures there that are not online yet (`Borrowed`).
+### `scripts/pictures.ts`, `src/site/pictures.ts`, `src/site/Moving.tsx`
+The size of every picture in `public/work` and `public/garden/images`, and its recording if it has one, measured while the site is built; and where the rooms ask for them. The desk puts pictures there that are not online yet (`Borrowed`). `Moving` plays a recording, unless less motion was asked for.
 
 ### `src/site/work/Figure.tsx`
 The registry of drawings (step 4), plus recordings with a pause button.
@@ -141,6 +162,12 @@ The 404. It compares the wrong address with every real one by *edit distance*, t
 How the keypad's photographs were made in Blender, and cut to size.
 
 ## Do it yourself
+
+### Plant a note, add a phase, a stamp or a section
+At the desk: `/admin`, **Rooms**, **Garden**. By hand: the files above, as the [content guide](../../content/README.md#the-garden) says.
+
+### Give the Garden another plant, stamp shape or look
+A plant: its strokes in `drawings` and its name in `PLANTS`, in `Plants.tsx`. A shape: `STAMP_SHAPES` in `gardenModel.ts`, its name in `GardenForms.tsx`, and `.rubber--mine` in `garden.css`. A look for sections: `LOOKS`, its name, and a `case` in `Notes` in `GardenIndex.tsx`. TypeScript asks for the ones you forget.
 
 ### Add, change or delete a project
 At the desk: `/admin`, **Rooms**, **Work**. By hand: the files above, as the [content guide](../../content/README.md#the-work-room) says.

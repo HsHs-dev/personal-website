@@ -1,7 +1,7 @@
 import { me } from './me';
 import gardenFiles from 'virtual:garden-files';
 import { books, garden, projects, rooms, shelfLabel } from './house';
-import { kindNames, longDate, stageNames } from './gardenModel';
+import { longDate } from './gardenModel';
 // The home page's picture is a photograph of the hall itself (scripts/hall-card.mjs), not drawn here.
 import hallCard from './hall-card.json';
 
@@ -11,7 +11,7 @@ import hallCard from './hall-card.json';
  * the room's colours, a line above the title, the title, a line or two under it, and a picture
  * (a book's cover, a project's screenshot, a note's drawing, a room's door).
  *
- * A note in the Garden can have one drawn whole instead: public/garden/previews/<note>.png (1200x630).
+ * A note in the Garden can have one drawn whole instead: its `preview`, or public/garden/previews/<note>.png (1200x630).
  */
 export type Palette = 'home' | 'about' | 'work' | 'library' | 'garden' | 'plain';
 export type Picture =
@@ -70,16 +70,16 @@ function build(): Card[] {
     cards.push(card({ path: '/library/' + b.slug, palette: 'library', eyebrow: 'Library · ' + shelfLabel(b.status), title: b.title, text: 'by ' + b.author,
       picture: { kind: 'cover', src: b.cover, aspect: b.aspect ?? 0.66, spine: b.spine ?? '#6b4a2e', title: b.title } }));
   for (const n of garden.notes) {
-    const drawnWhole = gardenFiles.previews?.[n.slug];
-    const c = card({ path: '/garden/' + n.slug, palette: 'garden', eyebrow: 'Garden · ' + stageNames[n.stage] + ' ' + kindNames[n.kind][0].toLowerCase(),
+    const drawnWhole = n.preview ?? gardenFiles.previews?.[n.slug];
+    const c = card({ path: '/garden/' + n.slug, palette: 'garden', eyebrow: 'Garden · ' + n.stage.name + ' ' + n.kind.name.toLowerCase(),
       title: n.title, text: n.summary || undefined, aside: 'Tended ' + longDate(n.tended),
       picture: { kind: 'drawing', src: n.cover, seed: n.slug } });
     cards.push(drawnWhole ? { ...c, image: drawnWhole, drawn: false } : c);
   }
   cards.push(card({ path: '/garden/follow', palette: 'garden', eyebrow: 'Garden · Follow', title: 'Follow the Garden', text: 'Every note, as it grows, in your feed reader.', picture: { kind: 'door', door: 'garden' } }));
   for (const t of garden.topics) {
-    const count = garden.notes.filter((n) => n.topics.some((x) => x.slug === t.slug)).length;
-    cards.push(card({ path: '/garden/topics/' + t.slug, palette: 'garden', eyebrow: 'Garden · Topic', title: t.name, text: count + (count === 1 ? ' note' : ' notes') + ' on ' + t.name.toLowerCase() + ', growing in public.', picture: { kind: 'drawing', seed: 'topic-' + t.slug } }));
+    const count = garden.notes.filter((n) => n.topics.some((x) => x.id === t.id)).length;
+    cards.push(card({ path: '/garden/topics/' + t.id, palette: 'garden', eyebrow: 'Garden · Topic', title: t.name, text: count + (count === 1 ? ' note' : ' notes') + ' on ' + t.name.toLowerCase() + ', growing in public.', picture: { kind: 'drawing', seed: 'topic-' + t.id } }));
   }
   cards.push(card({ path: '/guestbook', palette: 'library', eyebrow: 'Guest book', title: 'Sign my guest book', text: 'Draw, write, paste a picture: leave a little mark.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/guestbook/sign', palette: 'library', eyebrow: 'Guest book', title: 'A page, all yours', text: 'Pens, brushes, stickers and pictures.', picture: { kind: 'door', door: 'plain' } }));

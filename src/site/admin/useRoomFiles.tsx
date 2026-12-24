@@ -12,6 +12,7 @@ import { Rebuilding, started, useProgress } from './roomParts';
  */
 type Kept = { online: Online; edits: Edits; /** Pictures that this site does not have yet, by name (data:…). */ pictures: Record<string, string>; noKey: boolean };
 const NOTHING: string[] = [];
+const keptBack = (id: string): string[] => { try { return (JSON.parse(localStorage.getItem(`hds-desk-${id}-back`) ?? 'null') as string[] | null) ?? []; } catch { return []; } };
 const keptEdits = (id: string): Edits => { try { return (JSON.parse(localStorage.getItem('hds-desk-' + id) ?? 'null') as Edits | null) ?? {}; } catch { return {}; } };
 const keepEdits = (id: string, edits: Edits) => { try { if (Object.keys(edits).length) localStorage.setItem('hds-desk-' + id, JSON.stringify(edits)); else localStorage.removeItem('hds-desk-' + id); } catch { /* a private window, or full: kept as long as it is open */ } };
 /** The files as they are online: those that this site was built from, and from GitHub only what changed since. */
@@ -30,7 +31,9 @@ export function useRoomFiles(spec: RoomOfFiles, say: Say, onSignedOut: () => voi
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [progress, setProgress] = useProgress();
-  const { id, room, things, alone = NOTHING } = spec, recordOf = (slug: string) => `${things}/${slug}.json`, pageOf = (slug: string) => `${things}/${slug}.md`;
+  /** Things that are not ready yet: they stay here when the rest is published. */
+  const [held, setHeld] = useState<string[]>(() => keptBack(spec.id));
+  const { id, room, things, single, alone = NOTHING } = spec, recordOf = (slug: string) => `${things}/${slug}.${single ? 'md' : 'json'}`, pageOf = (slug: string) => `${things}/${slug}.md`;
 
   const failed = useCallback((e: unknown) => { if ((e as { status?: number }).status === 401) onSignedOut(); else setError((e as Error).message); }, [onSignedOut]);
   /** Reads what is online; `mine` is what is being written here, which is never lost to it. */
@@ -49,8 +52,12 @@ export function useRoomFiles(spec: RoomOfFiles, say: Say, onSignedOut: () => voi
   useEffect(() => { if (edits) keepEdits(id, edits); }, [id, edits]);
   useEffect(() => { if (pictures) keepPictures(id, pictures); }, [id, pictures]);
 
-  const wrong = useMemo(() => (work ? spec.wrongs(work.online, work.edits) : new Map<string, string[]>()), [spec, work]);
-  const files = edits ? Object.keys(edits) : NOTHING, loose = pictures ? alone.filter((name) => name in pictures) : NOTHING;
+  useEffect(() => { try { if (held.length) localStorage.setItem(`hds-desk-${id}-back`, JSON.stringify(held)); else localStorage.removeItem(`hds-desk-${id}-back`); } catch { /* a private window */ } }, [id, held]);
+  const slugIn = (file: string) => (file === room ? null : file.replace(/^.*\/|\.\w+$/g, ''));
+  /** The changes that go online with Publish. */
+  const ready = useMemo(() => Object.fromEntries(Object.entries(edits ?? {}).filter(([file]) => !held.some((slug) => ['json', 'md'].some((kind) => file === `${things}/${slug}.${kind}`)))), [edits, held, things]);
+  const wrong = useMemo(() => (work ? spec.wrongs(work.online, ready) : new Map<string, string[]>()), [spec, work, ready]);
+  const files = Object.keys(ready), keptHere = [...new Set(Object.keys(edits ?? {}).filter((file) => !(file in ready)).map(slugIn))].length, loose = pictures ? alone.filter((name) => name in pictures) : NOTHING;
   /** Changes a file, whatever else happened to it meanwhile. */
   const write = (file: string, make: (text: string | null) => string | null) => setWork((w) => w && { ...w, edits: edit(w.edits, w.online, file, make(textOf(file, w.online, w.edits))) });
   const addPictures = (more: Record<string, string>) => setWork((w) => w && { ...w, pictures: { ...w.pictures, ...more } });
@@ -58,10 +65,9 @@ export function useRoomFiles(spec: RoomOfFiles, say: Say, onSignedOut: () => voi
   const back = (words: string) => { if (!work) return; const { edits: before, pictures: had } = work; say(words, () => setWork((w) => w && { ...w, edits: before, pictures: { ...w.pictures, ...had } })); };
   /** A thing goes back to how it is online. */
   const forget = (slug: string) => setWork((w) => w && { ...w, edits: Object.fromEntries(Object.entries(w.edits).filter(([file]) => file !== recordOf(slug) && file !== pageOf(slug))) });
-  const drop = () => { back('Your changes are thrown away'); setWork((w) => w && { ...w, edits: {}, pictures: Object.fromEntries(Object.entries(w.pictures).filter(([name]) => !alone.includes(name))) }); };
+  const drop = () => { back('Your changes are thrown away'); setWork((w) => w && { ...w, edits: Object.fromEntries(Object.entries(w.edits).filter(([file]) => !files.includes(file))), pictures: Object.fromEntries(Object.entries(w.pictures).filter(([name]) => !alone.includes(name))) }); };
   /** What a thing is called: here, or as it was if it is deleted. */
-  const nameOf = (slug: string) => { const text = work && (work.edits[recordOf(slug)]?.text ?? work.online[recordOf(slug)]?.text), record = text ? (JSON.parse(text) as { title?: string; name?: string }) : null; return record?.title ?? record?.name ?? slug; };
-  const slugIn = (file: string) => (file === room ? null : file.replace(/^.*\/|\.\w+$/g, ''));
+  const nameOf = (slug: string) => { const text = work && (work.edits[recordOf(slug)]?.text ?? work.online[recordOf(slug)]?.text), { titleOf } = spec.said, record = titleOf ? { title: (text && titleOf(text)) || undefined, name: undefined } : text ? (JSON.parse(text) as { title?: string; name?: string }) : null; return record?.title ?? record?.name ?? slug; };
 
   const publish = async () => {
     if (!work) return;
@@ -83,23 +89,26 @@ export function useRoomFiles(spec: RoomOfFiles, say: Say, onSignedOut: () => voi
     } catch (e) { if ((e as { status?: number }).status === 409) await load(work); else failed(e); }
     finally { setBusy(null); }
   };
-  const clash = work ? files.filter((file) => (work.online[file]?.sha ?? null) !== work.edits[file].was) : NOTHING;
+  const clash = work ? Object.keys(work.edits).filter((file) => (work.online[file]?.sha ?? null) !== work.edits[file].was) : NOTHING;
   return {
-    work, setWork, error, failed, load, write, addPictures, back, forget, drop, wrong, clash, recordOf, pageOf, nameOf,
+    work, setWork, error, failed, load, held,
+    /** Keeps a thing back when the rest is published, or lets it go. */
+    hold: (slug: string, on: boolean) => setHeld((all) => (on ? [...all.filter((one) => one !== slug), slug] : all.filter((one) => one !== slug))),
+    write, addPictures, back, forget, drop, wrong, clash, recordOf, pageOf, nameOf,
     /** What the bar needs. */
     bar: {
-      id, error, clash: [...new Set(clash.map((file) => slugIn(file)))].map((slug) => (slug ? nameOf(slug) : 'the room itself')), wrong: [...wrong.keys()].map((slug) => (slug ? nameOf(slug) || 'one without a name' : 'the room itself')), busy, noKey: !!work?.noKey, progress, publish, drop,
+      id, error, clash: [...new Set(clash.map((file) => slugIn(file)))].map((slug) => (slug ? nameOf(slug) : 'the room itself')), wrong: [...wrong.keys()].map((slug) => (slug ? nameOf(slug) || 'one without a name' : 'the room itself')), busy, back: keptHere, noKey: !!work?.noKey, progress, publish, drop,
       changes: work && files.length + loose.length ? [whatChanges(files.map((file) => ({ file, isNew: work.edits[file].was === null, text: work.edits[file].text })), spec.said, nameOf), loose.includes('cv.pdf') && 'a new CV'].filter(Boolean).join('; ') : '',
       theirs: () => setWork((w) => w && { ...w, edits: Object.fromEntries(Object.entries(w.edits).filter(([file]) => !clash.includes(file))) }),
       mine: () => setWork((w) => w && { ...w, edits: Object.fromEntries(Object.entries(w.edits).map(([file, my]) => [file, { ...my, was: w.online[file]?.sha ?? null }])) }),
     },
     /** What is deleted here and still online. */
-    deleted: work ? files.flatMap((file) => (file.endsWith('.json') && file !== room && work.edits[file].text === null && work.online[file] ? [slugIn(file)!] : [])) : NOTHING,
+    deleted: work ? files.flatMap((file) => (file !== room && file === recordOf(slugIn(file)!) && work.edits[file].text === null && work.online[file] ? [slugIn(file)!] : [])) : NOTHING,
   };
 }
 
 /** How the room stands, and what can be done about it. */
-export function FilesBar({ bar: { id, error, clash, wrong, busy, noKey, progress, publish, drop, changes, theirs, mine }, showWrong }: { bar: ReturnType<typeof useRoomFiles>['bar']; showWrong: () => void }) {
+export function FilesBar({ bar: { id, error, clash, wrong, busy, back, noKey, progress, publish, drop, changes, theirs, mine }, showWrong }: { bar: ReturnType<typeof useRoomFiles>['bar']; showWrong: () => void }) {
   return (
     <div className="rooms-bar">
       <p role="status">
@@ -107,6 +116,7 @@ export function FilesBar({ bar: { id, error, clash, wrong, busy, noKey, progress
           : clash.length ? <>Changed somewhere else since you wrote this: {clash.join(', ')}.</>
           : changes ? (wrong.length ? <>Not ready to publish: {wrong.join(', ')}.</> : <>Not online yet: {changes}.</>)
           : <Rebuilding progress={progress} to={'/' + id} />}
+        {back > 0 && !error && <> {back === 1 ? 'One is' : back + ' are'} kept back.</>}
       </p>
       <div className="room-line">
         {clash.length ? <>

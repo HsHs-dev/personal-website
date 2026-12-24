@@ -85,8 +85,8 @@
 .garden-list li { border-bottom: 1px solid var(--line); }
 .garden-list li > a { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 16px 12px; text-decoration: none; border-radius: 6px; transition: background-color 160ms ease; }
 .garden-pot { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--g-pot); color: var(--g-leaf); }
-.garden-pot.is-seedling { background: transparent; border: 1px dashed color-mix(in srgb, var(--g-leaf) 70%, transparent); }
-.garden-pot.is-evergreen { background: var(--g-ever); color: var(--g-ever-leaf); }
+.garden-pot.is-dashed { background: transparent; border: 1px dashed color-mix(in srgb, var(--g-leaf) 70%, transparent); }
+.garden-pot.is-full { background: var(--g-ever); color: var(--g-ever-leaf); }
 .site-search .garden-pot { width: 32px; height: 32px; }
 .garden-row-text { flex: 1 1 320px; min-width: 0; }
 .garden-row-title { display: block; font: 600 1.3rem/1.25 'Fraunces Variable', Georgia, serif; }
@@ -97,14 +97,54 @@
 
 /* ——— The stamps ——— */
 .stamp { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px 8px 8px; border-radius: 999px; font-size: 0.875rem; font-weight: 600; line-height: 1; background: var(--g-pot); color: var(--g-leaf); }
-.stamp.is-seedling { padding: 4px 12px 4px 8px; background: var(--surface); border: 1px dashed color-mix(in srgb, var(--g-leaf) 70%, transparent); }
-.stamp.is-budding { color: color-mix(in srgb, var(--g-leaf) 84%, var(--ink)); }
-.stamp.is-evergreen { background: var(--g-ever); color: var(--g-ever-ink); }
-.stamp.is-evergreen .plant { color: var(--g-ever-leaf); }
+.stamp.is-dashed { padding: 4px 12px 4px 8px; background: var(--surface); border: 1px dashed color-mix(in srgb, var(--g-leaf) 70%, transparent); }
+.stamp.is-soft { color: color-mix(in srgb, var(--g-leaf) 84%, var(--ink)); }
+.stamp.is-full { background: var(--g-ever); color: var(--g-ever-ink); }
+.stamp.is-full .plant { color: var(--g-ever-leaf); }
 .stamp-words { font-weight: 400; color: var(--muted); }
-.stamp.is-evergreen .stamp-words { color: color-mix(in srgb, var(--g-ever-ink) 75%, var(--g-ever)); }
+.stamp.is-full .stamp-words { color: color-mix(in srgb, var(--g-ever-ink) 75%, var(--g-ever)); }
 .stage-key { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
-.stage-key li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: var(--muted); }
+.stage-key li { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: var(--muted); }
+.stage-key li[aria-current]::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: -14px; width: 3px; border-radius: 3px; background: var(--g-terra); }
+
+/* A phase, or a note, with a colour of its own: as it was chosen, but never too pale by day or too dark by night to be read. */
+:is(.garden, .site-search, .on-paper) [data-tint], .garden[data-tint] { --leaf: oklch(from var(--tint) min(l, 0.46) c h); --g-leaf: var(--leaf); --g-ever: oklch(from var(--tint) min(l, 0.34) c h); --g-ever-ink: #ffffff; --g-ever-leaf: oklch(from var(--tint) 0.86 min(c, 0.1) h); --g-pot: color-mix(in oklab, var(--tint) 18%, var(--surface)); }
+:root[data-theme="dark"] :is(:is(.garden, .site-search, .on-paper) [data-tint], .garden[data-tint]) { --leaf: oklch(from var(--tint) max(l, 0.8) min(c, 0.13) h); --g-ever: var(--leaf); --g-ever-ink: #0c1a1a; --g-ever-leaf: oklch(from var(--tint) 0.36 c h); --g-pot: color-mix(in oklab, var(--tint) 26%, var(--page)); }
+.garden[data-tint] { --g-terra: var(--leaf); --g-wiki: color-mix(in oklab, var(--tint) 30%, var(--page)); --honey: var(--tint); }
+.garden-sketch[data-tint] .sketch-line { stroke: oklch(from var(--tint) 0.72 min(c, 0.12) h); } .garden-sketch[data-tint] .sketch-ground { fill: oklch(from var(--tint) 0.26 min(c, 0.07) h); }
+
+/* ——— Rubber stamps ——— */
+.pressed { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 24px 0 0; padding: 0; list-style: none; }
+.rubber { --press: oklch(from var(--ink-pad) min(l, 0.52) c h); display: grid; color: var(--press); font: 700 0.85rem/1.15 'Bricolage Grotesque Variable', system-ui, sans-serif; letter-spacing: 0.06em; text-align: center; mix-blend-mode: multiply; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 0 0 0 2.62'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23a)'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] .rubber { --press: oklch(from var(--ink-pad) max(l, 0.76) min(c, 0.15) h); mix-blend-mode: normal; }
+.rubber > span { display: grid; gap: 4px; place-items: center; place-content: center; padding: 8px 16px; border: 2.5px solid currentColor; }
+.rubber i { font-size: 1.4rem; font-style: normal; line-height: 1; } .rubber b { max-width: 12em; text-wrap: balance; }
+.rubber--box > span { border-radius: 4px; outline: 1px solid currentColor; outline-offset: -6px; padding: 12px 20px; }
+.rubber--oval > span { padding: 16px 32px; border-radius: 50%; outline: 1px solid currentColor; outline-offset: -6px; }
+.rubber--round > span { width: 112px; height: 112px; padding: 12px; border-radius: 50%; outline: 1px solid currentColor; outline-offset: -7px; }
+.rubber--seal > span { width: 120px; height: 120px; padding: 20px; border: 0; background: currentColor; clip-path: polygon(50% 0%, 59% 9%, 71% 4%, 76% 16%, 89% 16%, 90% 29%, 100% 36%, 95% 48%, 100% 60%, 91% 69%, 90% 82%, 77% 84%, 70% 95%, 58% 91%, 47% 100%, 38% 91%, 26% 95%, 21% 83%, 8% 81%, 9% 68%, 0% 59%, 6% 47%, 1% 35%, 12% 28%, 13% 15%, 26% 15%, 32% 4%, 43% 9%); } .rubber--seal { --press: oklch(from var(--ink-pad) min(l, 0.46) c h); } .rubber--seal :is(b, i) { color: #ffffff; } :root[data-theme="dark"] .rubber--seal :is(b, i) { color: #0c1a1a; }
+.rubber--ticket > span { padding: 12px 24px; border-style: dashed; border-radius: 12px; }
+
+/* ——— Sections of the front page ——— */
+.garden-section { margin-top: 64px; } .garden-section:has(> .garden-featured):not(:has(> h2)) { margin-top: 0; } .garden-section > .garden-list { margin-top: 16px; } .garden-section > h2 + .garden-featured, .garden-section > p + .garden-featured { margin-top: 24px; }
+.garden-section > h2 { margin: 0; font-size: 1.9rem; font-weight: 600; }
+.garden-section-line { max-width: 40em; margin: 8px 0 0; color: var(--muted); } .garden-list > .garden-section-line { margin: 0 0 16px; }
+.garden-list > .garden-featured { margin-top: 0; } .garden-list > :is(.garden-shelf, .garden-slips) { border: 0; }
+.garden-meaning { flex-basis: 100%; margin: 0; color: var(--muted); font: italic 400 1.05rem/1.4 'Fraunces Variable', Georgia, serif; }
+.garden .garden-shelf { display: flex; flex-wrap: wrap; gap: 32px 0; margin: 24px 0 0; padding: 0; list-style: none; border: 0; }
+.garden .garden-shelf li { flex: 1 0 136px; border: 0; border-bottom: 6px solid color-mix(in oklab, var(--g-terra) 55%, var(--page)); }
+.garden .garden-shelf li > a { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 12px; height: 100%; padding: 8px 8px 0; text-align: center; text-decoration: none; }
+.garden-shelf-title { font: 600 1.05rem/1.25 'Fraunces Variable', Georgia, serif; text-wrap: balance; } .garden-shelf .garden-pot { order: 1; width: 64px; height: 56px; border-radius: 4px 4px 20px 20px; transition: translate 240ms var(--ease-out); }
+.garden .garden-slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; margin: 24px 0 0; padding: 0; list-style: none; border: 0; }
+.garden .garden-slips li { border: 0; } .garden .garden-slips li > a { display: flex; flex-flow: column nowrap; align-items: flex-start; gap: 8px; height: 100%; padding: 20px 24px; border-radius: 4px; background: var(--g-paper); box-shadow: 0 1px 0 var(--g-paper-edge), 0 14px 30px -20px var(--g-shadow); text-decoration: none; transition: rotate 240ms var(--ease-out); }
+.garden-slips li:nth-child(odd) > a { rotate: -0.6deg; } .garden-slips li:nth-child(3n) > a { rotate: 0.8deg; }
+.garden-slip-title { font: 600 1.3rem/1.2 'Fraunces Variable', Georgia, serif; } .garden-slip-line { font-size: 0.95rem; line-height: 1.5; color: color-mix(in srgb, var(--ink) 80%, var(--g-paper)); }
+
+/* What a note is written on. */
+.garden-note:is([data-paper="ruled"], [data-paper="squared"], [data-paper="dotted"]) .garden-prose { --rule: color-mix(in srgb, var(--g-leaf) 24%, transparent); padding: 32px clamp(20px, 5vw, 44px); border-radius: 4px; background-color: var(--g-paper); box-shadow: 0 1px 0 var(--g-paper-edge), 0 18px 40px -26px var(--g-shadow); }
+.garden-note[data-paper="ruled"] .garden-prose { background-image: linear-gradient(transparent calc(100% - 1px), var(--rule) 0); background-size: 100% 32px; }
+.garden-note[data-paper="squared"] .garden-prose { background-image: linear-gradient(var(--rule) 1px, transparent 0), linear-gradient(90deg, var(--rule) 1px, transparent 0); background-size: 24px 24px; }
+.garden-note[data-paper="dotted"] .garden-prose { background-image: radial-gradient(circle, color-mix(in srgb, var(--g-leaf) 48%, transparent) 1px, transparent 1.4px); background-size: 20px 20px; }
 
 /* ——— A note ——— */
 .garden-back { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
@@ -161,6 +201,10 @@
 .garden-prose .md-picture img { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 6px; }
 .garden-prose .md-picture figcaption { margin-top: 8px; text-align: center; font: 600 1.25rem/1.3 'Caveat Variable', cursive; color: var(--muted); }
 
+.garden-prose .md-picture .moving { position: relative; } .garden-prose .md-picture .moving button { position: absolute; right: 12px; bottom: 12px; min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: rgb(0 0 0 / 0.62); color: #ffffff; font: 600 0.9rem/1 system-ui, sans-serif; cursor: pointer; }
+.garden-prose mark { padding: 0.05em 0.2em; border-radius: 3px; background: color-mix(in oklab, var(--honey) 55%, transparent); color: inherit; }
+.garden-prose .md-aside { margin: 0 0 1.4em; padding: 20px 24px 16px; border-radius: 4px; background: var(--g-paper); box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--g-paper-edge); font-size: 1rem; line-height: 1.6; } .garden-prose .md-aside p { margin: 0 0 8px; } .garden-prose .md-aside-title { font: 600 1.6rem/1 'Caveat Variable', cursive; color: var(--g-terra); }
+
 /* [[Links]]: a soft green highlight that fills on hover, with a leaf. */
 .wiki-link { padding: 0 2px; border-radius: 2px; color: var(--ink); text-decoration: none; background: linear-gradient(var(--g-wiki), var(--g-wiki)) 0 100% / 100% 35% no-repeat; transition: background-size 220ms var(--ease-out); }
 .wiki-link:focus-visible { background-size: 100% 100%; }
@@ -192,7 +236,7 @@
   .garden-note-side { position: static; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .garden-card, .garden-backlink-cards > a, .wiki-link { transition: none; }
+  .garden-card, .garden-backlink-cards > a, .wiki-link, .garden-shelf .garden-pot, .garden .garden-slips li > a { transition: none; }
   .garden-card:hover, .garden-backlink-cards > a:hover { transform: none; }
   .garden-peek { animation: none; }
 }
@@ -222,6 +266,8 @@
   .garden-chip:hover { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 40%, var(--line)); }
   .garden-card:hover { transform: translateY(-3px); box-shadow: 0 1px 0 var(--line), 0 26px 50px -26px var(--g-shadow); }
   .garden-list li > a:hover { background: var(--soft-accent); }
+  .garden-shelf a:hover .garden-pot { translate: 0 -4px; }
+  .garden .garden-slips li > a:hover { rotate: 0deg; background: var(--g-paper); }
   .garden-back a:hover { color: var(--ink); }
   .garden-toc a:hover { text-decoration: underline; }
   .wiki-link:hover { background-size: 100% 100%; }

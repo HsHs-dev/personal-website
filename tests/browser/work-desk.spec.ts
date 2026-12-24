@@ -129,9 +129,9 @@ test('a project is written: its words, its icon, its card, a picture and a drawi
   await words.fill('About Alpha.');
   await expect(room.locator('.product h1')).toHaveText('Alpha');
   await choose(page, 'Picture', 'public/apple-touch-icon.png');
-  await expect(words).toHaveValue(/^About Alpha\.\n\n!\[\]\(\/work\/alpha\/apple-touch-icon-\w{5}\.webp\)\n$/);
+  await expect(words).toHaveValue(/^About Alpha\.\n\n!\[\]\(\/work\/alpha\/apple-touch-icon-\w{5}\.webp\)\n\n$/);
   await page.getByLabel('Put in a drawing').selectOption('A Git history');
-  await expect(words).toHaveValue(/!\[\]\(figure:history\)\n$/);
+  await expect(words).toHaveValue(/!\[\]\(figure:history\)\n\n$/);
   await expect(room.locator('.figure--picture img')).toHaveAttribute('src', /^blob:/);
   await expect(room.locator('.figure--history')).toBeVisible();
   await publish(page).click();
@@ -160,6 +160,22 @@ test('a page that follows its README is brought up to date; a word of my own mak
   await expect.poll(() => server.sent.length).toBe(1);
   expect(JSON.parse(server.files['projects/gamma.json'])).not.toHaveProperty('readme');
   expect(JSON.parse(server.files['projects/alpha.json'])).toMatchObject({ commits: 7, last: '2026-04-01' });
+});
+
+test('a project added by hand without a name gets its address from the one it is given', async ({ page }) => {
+  const server = await desk(page);
+  await page.getByRole('button', { name: 'Add a project' }).click();
+  await page.getByRole('button', { name: 'Add one by hand' }).click();
+  await choose(page, 'Use a picture', 'public/apple-touch-icon.png');
+  await page.getByLabel('Name', { exact: true }).fill('My Shop');
+  await page.getByLabel('What it is, in a line').fill('A shop.');
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('My Shop');
+  await page.getByLabel('What it is, in a line').fill('A shop.');
+  await page.getByLabel('Where it runs, if it does').fill('https://shop.example/');
+  await publish(page).click();
+  await expect.poll(() => server.sent.length).toBe(1);
+  expect(server.sent[0].changes.map(({ file }) => file).sort()).toEqual(['projects/my-shop.json', 'work.json']);
+  expect(server.sent[0].pictures[0].name).toMatch(/^my-shop\/icon-/);
 });
 
 test('sections, the room’s words, the cards and the CV are changed too', async ({ page }) => {

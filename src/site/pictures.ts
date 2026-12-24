@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
-import built from 'virtual:work-pictures';
+import built from 'virtual:pictures';
 
-/** A picture of the Work room: where it is, its size, and its recording if it has one. */
+/** A picture of a page: where it is, its size, and its recording if it has one. */
 export type Shown = { src: string; width?: number; height?: number; moving?: string };
 /** Pictures that are only at the desk yet, by the address they will have (the back office's preview). */
 export const Borrowed = createContext<Record<string, Shown>>({});

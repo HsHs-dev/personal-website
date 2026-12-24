@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { frontMatter, parseMarkdown, plainText, wikiLinks } from '../src/content/markdown.ts';
-import { buildGarden, parseNow } from '../src/content/gardenModel.ts';
+import { readdirSync, readFileSync } from 'node:fs';
+import { written } from '../src/content/files.ts';
+import { buildGarden, gardenFaults, noteFaults, notesOf, picturesOfNote, plainRoom, readNote, writeNote } from '../src/content/gardenModel.ts';
 
 test('the house Markdown reads blocks and inline marks, and keeps code exactly as written', () => {
   const blocks = parseMarkdown([
@@ -58,20 +60,59 @@ test('the garden links its notes both ways, to books too, and says what is wrong
   const pathology = garden.notes.find((n) => n.slug === 'pathology');
   assert.equal(differential.tended, '2026-12-16', 'last tended: the newest growth');
   assert.equal(differential.cover, '/garden/covers/differential.png');
-  assert.equal(pathology.stage, 'seedling', 'a note with no stage is a seedling');
-  assert.equal(pathology.kind, 'note');
+  assert.equal(pathology.stage.id, 'seedling', 'a note with no stage is a seedling');
+  assert.equal(pathology.kind.id, 'note');
   assert.deepEqual(differential.backlinks.map((b) => b.slug), ['pathology']);
   assert.deepEqual(pathology.backlinks.map((b) => b.slug), ['differential']);
   assert.deepEqual(garden.bookMentions.get('deep-work').map((m) => m.slug), ['differential']);
   assert.equal(garden.resolve('debugging is a differential DIAGNOSIS')?.href, '/garden/differential', 'titles match whatever their case');
   assert.deepEqual(garden.notes.map((n) => n.slug), ['differential', 'broken', 'pathology'], 'newest tended first');
-  assert.deepEqual(garden.topics.map((t) => t.slug), ['medicine']);
-  assert.ok(garden.problems.some((p) => /broken\.md: kind is essay, note, log or trail/.test(p)));
+  assert.deepEqual(garden.topics.map((t) => t.id), ['medicine']);
+  assert.ok(garden.problems.some((p) => /broken\.md: kind is one of essay, note, log, trail, not "poem"/.test(p)));
   assert.ok(garden.problems.some((p) => /broken\.md: tended is before planted/.test(p)));
   assert.ok(garden.warnings.some((w) => /\[\[Not planted yet\]\]/.test(w)));
   assert.ok(garden.warnings.some((w) => /"stray" is not the name of a note/.test(w)));
 });
 
-test('the Now card reads one "Label: what" per line', () => {
-  assert.deepEqual(parseNow('# a comment\nupdated: 2026-12-18\nBuilding: Quoll\nLearning: C++\n'), { updated: '2026-12-18', items: [{ label: 'Building', text: 'Quoll' }, { label: 'Learning', text: 'C++' }] });
+test('every note, and the room, is written as the desk would write it, and nothing is wrong with them', () => {
+  const plain = (file) => readFileSync('content/' + file, 'utf8').replaceAll('\r\n', '\n'), room = JSON.parse(plain('garden.json'));
+  assert.equal(written(room), plain('garden.json'));
+  assert.deepEqual(gardenFaults(room), []);
+  for (const name of readdirSync('content/garden')) { const text = plain('garden/' + name); assert.equal(writeNote(readNote(text).draft), text, name); assert.deepEqual(noteFaults(readNote(text).draft, room), [], name); }
+});
+
+test('a note goes into a form and comes out the same, whatever is in it', () => {
+  const draft = { ...readNote('---\ntitle: x\nplanted: 2026-12-01\n---\nWords.').draft, title: '[Brackets]: and "quotes"', kind: 'essay', stage: 'budding', topics: ['Medicine', 'علوم الحاسوب'], stamps: ['exam-week'], summary: 'true', sure: '"Said"', colour: '#aa3344', paper: 'ruled', cover: '/garden/covers/x--a1.webp', grew: [{ date: '2026-12-16', stage: 'budding', text: 'More: words' }, { date: '2026-12-09', stage: '', text: 'Linked' }], other: { mood: 'calm', reads: ['a', 'b'] }, body: '---\n\n## Not a header\n' };
+  assert.deepEqual(readNote(writeNote(draft)).draft, draft);
+  // What somebody typed over several lines stays in its place in the header.
+  assert.equal(readNote(writeNote({ ...draft, title: 'One\nplanted: 1999-01-01' })).draft.planted, '2026-12-01');
+});
+
+const ROOM = { ...plainRoom, topics: [{ id: 'medicine', name: 'Medicine and me' }], stamps: [{ id: 'exam', words: 'Exam week', colour: '#b3372c', shape: 'box' }] };
+test('phases, topics and stamps are the room’s; a section has the notes chosen for it, or those that fit', () => {
+  const note = (title, more, day) => `---\ntitle: ${title}\n${more}planted: 2026-12-0${day}\n---\nWords.\n`;
+  const { notes, topics, problems } = buildGarden({ a: note('A', 'kind: essay\nstage: evergreen\ntopics: [Medicine]\nstamps: [exam]\n', 1), b: note('B', 'topics: [Zebras]\n', 2), c: note('C', 'kind: essay\n', 3), d: note('D', 'stage: rotten\nstamps: [none]\n', 4) }, { room: ROOM });
+  assert.deepEqual(topics.map(({ id, name }) => [id, name]), [['medicine', 'Medicine and me'], ['zebras', 'Zebras']]);
+  const of = (section) => notesOf({ id: 'x', name: 'X', look: 'list', ...section }, notes).map(({ slug }) => slug);
+  assert.deepEqual([of({}), of({ notes: ['c', 'gone', 'a'] }), of({ of: { kind: 'essay' } }), of({ of: { kind: 'essay', stage: 'evergreen' } }), of({ of: { stamp: 'exam' } }), of({ of: { topic: 'zebras' } }), of({ most: 2 })], [['d', 'c', 'b', 'a'], ['c', 'a'], ['c', 'a'], ['a'], ['a'], ['b'], ['d', 'c']]);
+  assert.match(problems.join(), /d\.md: stage is one of seedling, budding, evergreen, not "rotten"/);
+  assert.match(problems.join(), /d\.md: there is no stamp "none"/);
+});
+
+test('what is wrong with the room is said in words', () => {
+  assert.deepEqual(gardenFaults(ROOM), []);
+  const [stage] = ROOM.stages, [section] = ROOM.sections;
+  for (const [more, says] of [[{ stages: [] }, /at least one phase/], [{ stages: [stage, stage] }, /same id/], [{ stages: [{ ...stage, ink: 'gold' }] }, /its ink/], [{ kinds: [{ id: 'Essay', name: 'Essay', many: 'Essays' }] }, /can’t be the id/], [{ stamps: [{ id: 'x', words: '', colour: 'red', shape: 'box' }] }, /no name[\s\S]*colour/], [{ sections: [] }, /“all”/], [{ sections: [section, { id: 'x', name: 'X', look: 'cards', of: { stamp: 'lost' } }] }, /asks for a stamp/], [{ now: { ...ROOM.now, items: [{ label: '', text: 'x' }] } }, /Now card/], [{ topics: [{ id: 'a', name: 'A, B' }] }, /no commas/], [{ words: {} }, /small words/]]) assert.match(gardenFaults({ ...ROOM, ...more }).join('\n'), says, JSON.stringify(more));
+  assert.ok(gardenFaults({}).length);
+});
+
+test('the pictures a note asks for are known by their names', () => {
+  assert.deepEqual(picturesOfNote('---\ntitle: X\nplanted: 2026-12-01\ncover: /garden/covers/x--a.webp\npreview: /garden/previews/x--b.jpg\n---\n![](/garden/images/x/one-a1.webp)\n\n![Old](old.png "A line")\n\n![](https://elsewhere.example/y.png)\n'), ['covers/x--a.webp', 'previews/x--b.jpg', 'images/x/one-a1.webp', 'images/old.png']);
+});
+
+test('highlights and slips of paper', () => {
+  assert.deepEqual(parseMarkdown('A ==word or two== here, 1 == 2.\n\n> [!By the way] First.\n> Second, with [[a link]].'), [
+    { kind: 'paragraph', lines: [[{ kind: 'text', text: 'A ' }, { kind: 'mark', text: 'word or two' }, { kind: 'text', text: ' here, 1 == 2.' }]] },
+    { kind: 'aside', title: 'By the way', lines: [[{ kind: 'text', text: 'First.' }], [{ kind: 'text', text: 'Second, with ' }, { kind: 'wiki', target: 'a link', text: 'a link' }, { kind: 'text', text: '.' }]] },
+  ]);
 });
