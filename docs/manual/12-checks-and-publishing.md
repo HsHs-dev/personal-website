@@ -1,0 +1,140 @@
+# 12. Checks, publishing, and running the site
+
+**In short:** a push to `main` is live a few minutes later. What makes that safe is a set of checks that turn decisions into tests. This chapter is also the handbook for running the site: publish, undo, update, secrets.
+
+## Build it up
+
+### Step 1: four kinds of question
+
+| Question | Command | How long |
+|---|---|---|
+| Is it consistent? (types, unused code, hook rules) | `npm run lint`, `npm run typecheck` | seconds |
+| Does the logic hold? | `npm test` | seconds |
+| Does the server hold, in the real runtime? | `npm run test:api` | under a minute |
+| Does it work for a person in a browser? | `npx playwright test about` | minutes |
+
+Run the cheap ones all the time and the expensive ones for what you touched. `npx playwright test` with a word runs only the files with that name; `-g "words"` runs only the tests with those words in their name.
+
+### Step 2: put the fake at the edge
+
+`tests/fixtures/d1.mjs` stands in for the database: 32 lines over Node's own SQLite. So the server's tests run real SQL and real transactions, without Cloudflare. It copies one odd limit on purpose, 100 values per query, because that limit once broke the back office when the book grew past a hundred pages.
+
+A stand-in can also be too good. This one used to answer instantly, so two requests never overlapped, and the test for fifty guesses at once passed *even when the race was put back into the code*. It was found while writing this manual, by doing the exercise in [chapter 9](09-the-server.md#try-it). Now each answer takes a moment, like a real trip, and the test fails when it should. That is why you must see a test fail once before you trust it.
+
+The rule: replace what you do not own (network, clock, other people's services), as close to the edge as you can. Replace nothing you wrote.
+
+### Step 3: tests that guard decisions
+
+Most tests ask "does it work?". Some here ask "is it still what we decided?":
+
+| The decision | The test that guards it |
+|---|---|
+| spacing sits on a 4-pixel grid | `tests/spacing.test.mjs` reads every CSS file |
+| every kind of file has a rule for how long it is kept | `tests/settings.test.mjs` reads `_headers` |
+| no part of the back office answers without the password | `tests/guestbook-server.test.mjs` |
+| the pages meet WCAG 2.2 AA | `tests/browser/accessibility.spec.ts` |
+| no publishing workflow can lose somebody else's push | `tests/workflows.test.mjs` runs their git commands on a made-up repository |
+| this manual describes every file, and quotes code that exists | `tests/manual.test.mjs` |
+
+The book calls these *fitness functions*. A rule in a document is a wish. A rule in a test is a rule.
+
+### Step 4: from push to live
+
+```
+git push ─┬─► Cloudflare Pages: npm run build ─► live (even if the checks fail!)
+          └─► GitHub "Checks": lint, types, tests, API, build, and "did the build change a file?"
+```
+
+Look at that first line again. The two run side by side. A push that builds but fails a test **is live**. That is a choice for speed, and it works because you run the checks before you push. If you ever want a gate: push to a branch, open a pull request, and merge when it is green. Cloudflare then gives the branch its own preview address.
+
+## Pieces
+
+### `.github/workflows/ci.yml`
+"Checks", for every push and pull request.
+
+### `.github/workflows/browsers.yml`
+The browser suite in Chromium, Firefox and WebKit, with screenshots at nine sizes. Started by hand, before something big.
+
+### `.github/workflows/add-book.yml`, `.github/workflows/add-books.yml`, `.github/workflows/change-cover.yml`, `.github/workflows/update-projects.yml`
+The content buttons on GitHub. Each builds and tests before it publishes. (These belong to the pipelines that will change.)
+
+### `package.json`
+The commands. `prebuild` and `postbuild` run by themselves around `build`.
+
+### `playwright.config.ts`, `eslint.config.js`, `knip.json`
+Settings of the browser tests, of the linter, and of [knip](https://knip.dev/), which finds unused files and exports: `npx knip`.
+
+### `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`
+TypeScript's settings: the site, and Vite's own config. The server has its own in `functions/`.
+
+### `tests/fixtures/d1.mjs`, `tests/fixtures/fake-catalogue.mjs`
+The stand-ins.
+
+### `scripts/manual.mjs`, `docs/manual/map.html`
+Builds the interactive version of this manual: reads these chapters and the real imports in the code, and puts both into the page `map.html`.
+
+### The tests, one by one
+
+| File | What it looks after |
+|---|---|
+| `tests/content.test.mjs`, `tests/garden.test.mjs`, `tests/projects.test.mjs`, `tests/book-lookup.test.mjs` | the content: records, the Markdown parser, importing projects, finding a book's details |
+| `tests/doors-transition.test.mjs` | the timing of the walk through a door, without any 3D |
+| `tests/guestbook-doc.test.mjs` | what a guest's page may contain |
+| `tests/guestbook-server.test.mjs`, `tests/guestbook-admin.test.mjs`, `tests/guestbook-many.test.mjs` | the guest book's rules, the password, and a book of hundreds of pages |
+| `tests/contact.test.mjs`, `tests/desk.test.mjs` | letters, and what the desk makes of them |
+| `tests/guestbook-api.mjs`, `tests/contact-api.mjs` | both services in Cloudflare's own runtime (`npm run test:api`) |
+| `tests/share.test.mjs`, `tests/settings.test.mjs`, `tests/spacing.test.mjs`, `tests/workflows.test.mjs`, `tests/manual.test.mjs` | rules: link previews, caching, the grid, the workflows, this manual |
+| `tests/browser/website.spec.ts`, `tests/browser/links.spec.ts`, `tests/browser/loading.spec.ts`, `tests/browser/broken-load.spec.ts` | every page opens; going back; links; loading; what happens when it fails |
+| `tests/browser/doors.spec.ts`, `tests/browser/screen.spec.ts` | the hall and its screen |
+| `tests/browser/about.spec.ts`, `tests/browser/work.spec.ts`, `tests/browser/cv.spec.ts`, `tests/browser/guestbook.spec.ts`, `tests/browser/contact.spec.ts`, `tests/browser/admin.spec.ts`, `tests/browser/simple.spec.ts` | one for each room |
+| `tests/browser/accessibility.spec.ts` | WCAG, on every kind of page |
+| `tests/browser/matrix.spec.ts` | screenshots at nine sizes, for eyes |
+
+## Running the site
+
+### Publish
+```sh
+npm run lint && npm run typecheck && npm test && npm run build
+git add -A && git commit -m "What changed, in words" && git push
+```
+
+### Undo a bad release
+**At once**: Cloudflare → *Workers & Pages* → the project → *All deployments* → the last good one → *⋯* → [*Rollback to this deployment*](https://developers.cloudflare.com/pages/configuration/rollbacks/). It takes seconds.
+**Then properly**: `git revert <commit>` and push. Without this, your next push brings the fault back.
+A rollback does not touch the database.
+
+### Change a secret
+Cloudflare → the project → *Settings* → *Variables and Secrets*, then redeploy: a deployment keeps the settings it was made with. Never put one in a file that git sees. The table of all settings is in the [README](../../README.md#the-backend).
+
+### If a secret leaks
+Replace it at its source first (Resend, Turnstile), then on Cloudflare, then redeploy. Deleting the commit does not help; assume that it has been read.
+
+### Update the packages
+Once a month, in small steps: `npm outdated`, then one group at a time, then all checks. Three.js deserves its own evening: `plates.ts` relies on details of how it handles blending, tone mapping and shadows. After updating it, look at the hall by day, by night, and while walking through a door.
+
+### Once a month, five minutes
+- Open the site on your phone, on mobile data. Sign the guest book. Post a letter. Did the email come?
+- `/admin`: anything reported?
+- Cloudflare → D1 → *Metrics*: rows read per day, and the size of the database (the free plan [allows 500 MB](https://developers.cloudflare.com/d1/platform/limits/)).
+
+### Move to your own domain
+1. Cloudflare → the project → *Custom domains*.
+2. `origin` in `src/content/metadata.ts`, `SITE` in `server/contact.ts`, the address drawn in `scripts/share-cards.mjs` and `scripts/hall-card.mjs`. Find them all: `grep -rn "hshsdev.pages.dev" src server scripts public`.
+3. The hostname in the Turnstile widget, or nobody can sign.
+4. A redirect from the old address, and the new one in Search Console.
+
+## The idea from the book
+
+The book describes a decision nobody can remember the reason for, so it is discussed again and again. It calls this the *Groundhog Day* anti-pattern. The cure is a short record of each decision, with its reasons, next to the code. Yours are in [decisions/](decisions/README.md). They follow the book's form, and the last part, *Compliance*, says which test guards the decision. If you change your mind, do not edit the old record. Write a new one that *supersedes* it. In two years you will want to know what you believed today.
+
+## Check yourself
+
+<details><summary>The build passes on your computer and "Checks" fails at its last step. Why does that step exist?</summary>
+
+The build writes a few files that are also in git (the CV's data, the stamps' list, the hall's first-paint CSS). If the build changes them, you committed the source and forgot the result.
+</details>
+
+<details><summary>Why are the GitHub Actions named by a long hash instead of v4?</summary>
+
+A tag can be moved to other code by whoever owns the action. A hash cannot. These workflows can write to your repository, so they run only the code they were checked with.
+</details>

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The House, Explained</title>
+<meta name="claude:search" content="Interactive manual of Hassan's personal website: a map of every file and how they connect, journeys through the code, chapters, decisions and numbers">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..750&family=Caveat:wght@600&family=Instrument+Sans:ital,wght@0,400..650;1,400..650&display=swap">
+<!-- The page behind `npm run manual`: scripts/manual.mjs puts the chapters and the connections in place of DATA. -->
+<style>
+:root {
+  color-scheme: light;
+  --sky: #e6eef1; --surface: #ffffff; --ink: #2b170d; --muted: #6a5548; --line: #cfd3d2;
+  --wall: #5a2c16; --earth: #d3bd9f; --accent: #9a3f1b; --uses: #a35a00; --used: #1d5f8f; --shade: #9a3f1b; --mark: #ffd98a; --mix: 34%;
+  --display: 'Bricolage Grotesque', system-ui, sans-serif; --body: 'Instrument Sans', system-ui, sans-serif; --chalk: 'Caveat', cursive;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --sky: #141a2c; --surface: #1d2438; --ink: #f1e7d6; --muted: #b8b0a8; --line: #39415a;
+  --wall: #d8a273; --earth: #2a2430; --accent: #f3b67c; --uses: #f2b256; --used: #86c3f0; --shade: #f3b67c; --mark: #6a4a17; --mix: 17%;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --sky: #141a2c; --surface: #1d2438; --ink: #f1e7d6; --muted: #b8b0a8; --line: #39415a;
+  --wall: #d8a273; --earth: #2a2430; --accent: #f3b67c; --uses: #f2b256; --used: #86c3f0; --shade: #f3b67c; --mark: #6a4a17; --mix: 17%;
+} }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 72px; }
+body { margin: 0; background: var(--sky); color: var(--ink); font: 16px/1.6 var(--body); }
+button, input { font: inherit; color: inherit; }
+a { color: var(--accent); text-underline-offset: .18em; }
+:focus-visible { outline: 3px solid var(--used); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.2; text-wrap: balance; }
+[hidden] { display: none !important; }
+
+.top { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 8px 20px; background: var(--surface); border-bottom: 3px solid var(--wall); }
+.top strong { font: 650 18px/1.2 var(--display); }
+.top nav { display: flex; gap: 4px; }
+.top nav a { padding: 8px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.top nav a:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.top nav a[aria-current] { background: var(--wall); color: var(--surface); }
+.find { position: relative; margin-left: auto; flex: 0 1 300px; }
+.find input { width: 100%; padding: 8px 12px; border: 1px solid var(--muted); border-radius: 8px; background: var(--sky); }
+.found { position: absolute; right: 0; top: calc(100% + 8px); width: min(420px, calc(100vw - 32px)); max-height: 60vh; overflow: auto; margin: 0; padding: 8px; list-style: none; background: var(--surface); border: 2px solid var(--wall); border-radius: 12px; }
+.found a { display: block; padding: 8px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.found a:hover, .found a:focus { background: var(--mark); }
+.found small { display: block; color: var(--muted); }
+
+/* The house, cut open. */
+.map { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 20px; max-width: 1560px; margin: 0 auto; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; }
+.tools h1 { flex: 1 0 100%; margin: 0; font-size: clamp(22px, 3vw, 30px); }
+.tools p { flex: 1 0 100%; max-width: 68ch; margin: 0; color: var(--muted); }
+.pick { display: flex; flex-wrap: wrap; gap: 4px; padding: 0; margin: 0; border: 0; }
+.pick legend, .label { float: left; margin-right: 8px; padding: 6px 0; color: var(--muted); }
+.key { padding: 6px 12px; border: 1px solid var(--muted); border-radius: 8px; background: var(--surface); cursor: pointer; text-align: left; }
+.key:hover { border-color: var(--accent); }
+.key[aria-pressed="true"], .key.main { background: var(--wall); border-color: var(--wall); color: var(--surface); }
+.section { position: relative; container-type: inline-size; }
+.plot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 3; }
+.wires path { fill: none; stroke-width: 2; }
+.wires .uses { stroke: var(--uses); }
+.wires .used { stroke: var(--used); stroke-dasharray: 6 4; }
+.wires .all { stroke: var(--muted); stroke-width: 1; opacity: .3; }
+.wires .walk { stroke: var(--accent); stroke-width: 3; }
+.roof { display: block; width: 100%; height: clamp(36px, 7cqw, 76px); }
+.roof path { fill: color-mix(in srgb, var(--wall) 82%, var(--surface)); }
+.house { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; padding: 0 6px 6px; background: var(--wall); }
+.under { padding: 6px 6px 8px; border-radius: 0 0 12px 12px; background: color-mix(in srgb, var(--wall) 72%, var(--sky)); }
+.ground { height: 14px; margin: 0 -8px; background: repeating-linear-gradient(115deg, var(--wall) 0 2px, transparent 2px 9px), var(--earth); }
+.yard { display: grid; gap: 16px; align-content: end; }
+.room { grid-column: span 12; min-width: 0; padding: 8px 12px 12px; background: color-mix(in srgb, var(--tint, var(--wall)) var(--mix), var(--surface)); }
+.yard .room { border: 4px solid var(--wall); }
+.room h2 { margin: 0; font: 600 26px/1.1 var(--chalk); }
+.room p { margin: 0 0 8px; color: var(--muted); font-size: 14px; line-height: 1.35; }
+.files { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { max-width: 100%; min-height: 28px; padding: 3px 8px; border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 5px; background: color-mix(in srgb, var(--shade) var(--dark, 0%), var(--surface)); font-size: 13.5px; line-height: 20px; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
+.chip:hover { border-color: var(--ink); }
+.chip.pale { color: var(--surface); }
+.section[data-on] .chip:not(.on):not(.near) { opacity: .34; }
+.chip.on { position: relative; z-index: 4; background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.chip.near { position: relative; z-index: 4; border-width: 2px; padding: 2px 7px; }
+.chip.near.uses { border-color: var(--uses); }
+.chip.near.used { border-color: var(--used); }
+@container (min-width: 620px) {
+  .r-about, .r-work, .r-library, .r-garden { grid-column: span 6; }
+  .r-hall, .r-attic { grid-column: span 12; }
+  .r-guestbook, .r-contact, .r-cv, .r-desk, .r-corners { grid-column: span 4; }
+  .r-guestbook { grid-column: span 7; } .r-contact { grid-column: span 5; }
+  .r-cellar { grid-column: span 5; } .r-pantry { grid-column: span 7; }
+  .yard { grid-template-columns: 1fr 1fr; }
+}
+@container (min-width: 860px) { .plot { grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr); } .yard { grid-template-columns: 1fr; } }
+
+/* What is known of the piece in hand. */
+.side { min-width: 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-top: 6px solid var(--accent); border-radius: 0 0 12px 12px; }
+.side h2 { margin: 0 0 4px; font-size: 21px; overflow-wrap: anywhere; }
+.side h3 { margin: 20px 0 4px; font-size: 16px; }
+.side ul { margin: 0; padding: 0; list-style: none; }
+.side .where { margin: 0 0 12px; color: var(--muted); font-size: 14.5px; }
+.side .dot { display: inline-block; width: 18px; margin-right: 6px; border-top: 3px solid var(--uses); vertical-align: 4px; }
+.side .dot.used { border-top: 3px dashed var(--used); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.link { padding: 2px 0; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: .18em; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.step-words { font-size: 18px; line-height: 1.5; }
+.steps { counter-reset: n; }
+.steps li { counter-increment: n; display: flex; gap: 8px; }
+.steps li::before { content: counter(n) '.'; min-width: 22px; color: var(--muted); }
+.steps [aria-current] { color: var(--ink); font-weight: 600; text-decoration: none; }
+@media (min-width: 1080px) {
+  .map { grid-template-columns: minmax(0, 1fr) 380px; }
+  .side { position: sticky; top: 76px; align-self: start; max-height: calc(100vh - 96px); overflow: auto; }
+}
+@media (max-width: 1079px) {
+  .side { position: sticky; bottom: 0; z-index: 10; max-height: 46vh; overflow: auto; margin: 0 -20px; border-width: 6px 0 0; border-radius: 0; box-shadow: 0 -8px 24px rgb(0 0 0 / .18); }
+  .side.resting { position: static; max-height: none; box-shadow: none; }
+}
+
+/* A chapter. */
+.book { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; max-width: 1080px; margin: 0 auto; padding: 24px 20px 96px; }
+.contents { font-size: 15px; line-height: 1.4; }
+.contents ol { margin: 0; padding: 0; list-style: none; }
+.contents a { display: block; padding: 6px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.contents a:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.contents a[aria-current] { background: var(--surface); font-weight: 600; }
+.contents summary { padding: 8px 10px; cursor: pointer; font-weight: 600; }
+.page { min-width: 0; padding: clamp(20px, 5vw, 56px); background: var(--surface); border-radius: 12px; }
+.page > * { max-width: 68ch; }
+.page h1 { margin: 0 0 20px; font-size: clamp(27px, 4.4vw, 38px); }
+.page h2 { margin: 48px 0 8px; font-size: 25px; }
+.page h3 { margin: 28px 0 8px; font-size: 18.5px; overflow-wrap: anywhere; }
+.page p, .page ul, .page ol { margin: 0 0 14px; }
+.page li { margin-bottom: 4px; }
+.page details { margin: 8px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; }
+.page summary { cursor: pointer; font-weight: 600; }
+.page details[open] summary { margin-bottom: 8px; }
+code { font: .9em/1.5 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+:not(pre) > code { padding: 1px 5px; border-radius: 4px; background: color-mix(in srgb, var(--wall) 10%, transparent); }
+.code { margin: 0 0 18px; }
+.code figcaption { font-size: 14px; color: var(--muted); }
+pre { margin: 0; padding: 14px 16px; overflow-x: auto; border-radius: 8px; background: color-mix(in srgb, var(--sky) 80%, var(--surface)); border-left: 4px solid var(--wall); }
+pre code { overflow-wrap: normal; }
+.scroll { overflow-x: auto; margin: 0 0 18px; }
+.page > .scroll { max-width: 100%; }
+table { border-collapse: collapse; font-size: 15px; }
+th, td { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.turn { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); }
+@media (min-width: 900px) { .book { grid-template-columns: 250px minmax(0, 1fr); } .contents { position: sticky; top: 76px; align-self: start; max-height: calc(100vh - 96px); overflow: auto; } }
+
+.numbers { max-width: 1080px; margin: 0 auto; padding: 28px 20px 80px; }
+.numbers h1 { margin: 0 0 8px; }
+.numbers > p { max-width: 68ch; }
+.numbers .scroll { padding: 8px 20px; background: var(--surface); border-radius: 12px; }
+.numbers table { width: 100%; }
+.numbers th button { padding: 4px 0; border: 0; background: none; font-weight: 650; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.numbers td:not(:first-child), .numbers th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .top { gap: 4px 12px; padding: 8px 12px; } .top strong { display: none; } .top nav { width: 100%; justify-content: space-between; } .top nav a { padding: 8px; } .find { flex: 1; margin: 0; }
+  .map { padding: 16px 12px; } .side { margin: 0 -12px; padding: 16px; }
+  html { scroll-padding-top: 112px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chip { transition: opacity .18s ease-out; }
+  .wires .walk { stroke-dasharray: 1; animation: draw .55s cubic-bezier(.23, 1, .32, 1) both; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <strong>The house, explained</strong>
+  <nav aria-label="Views"><a href="#map">Map</a><a href="#start">Chapters</a><a href="#decisions">Decisions</a><a href="#numbers">Numbers</a></nav>
+  <div class="find"><input id="find" type="search" placeholder="Find a file or a how-to" aria-label="Find a file or a how-to" autocomplete="off"><ul class="found" id="found" hidden></ul></div>
+</header>
+
+<main>
+<div class="map" id="view-map">
+  <div>
+    <div class="tools">
+      <h1>Your website, cut open</h1>
+      <p>Every small box is one file. Press one to see what it is for, what it uses, and who uses it. Or follow something that happens, step by step.</p>
+      <div class="pick" id="journeys"><span class="label">Follow</span></div>
+      <fieldset class="pick" id="shades"><legend>Darker means</legend></fieldset>
+      <button class="key" id="every" type="button" aria-pressed="false">Show every connection</button>
+    </div>
+    <div class="section" id="section">
+      <div class="plot">
+        <div>
+          <svg class="roof" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10 50 0l50 10Z"/></svg>
+          <div class="house" id="house"></div>
+          <div class="ground"></div>
+          <div class="house under" id="under"></div>
+        </div>
+        <div class="yard" id="yard"></div>
+      </div>
+      <svg class="wires" id="wires" aria-hidden="true"></svg>
+    </div>
+  </div>
+  <aside class="side resting" id="side" aria-live="polite" tabindex="-1"></aside>
+</div>
+<div class="book" id="view-book" hidden><nav class="contents" id="contents" aria-label="Chapters"></nav><article class="page" id="page" tabindex="-1"></article></div>
+<div class="numbers" id="view-numbers" hidden></div>
+</main>
+
+<script id="data" type="application/json">"DATA"</script>
+<script>
+{
+const data = JSON.parse(document.getElementById('data').textContent), { files, edges, journeys, docs } = data;
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...inside) => { const node = Object.assign(document.createElement(tag), props); node.append(...inside); return node; };
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Who leans on whom, also through others.
+files.forEach((file, i) => { file.i = i; file.uses = []; file.used = []; });
+for (const [from, to, how] of edges) { files[from].uses.push([to, how]); files[to].used.push([from, how]); }
+for (const file of files) {
+  const seen = new Set([file.i]), queue = [file.i];
+  while (queue.length) for (const [next] of files[queue.pop()].used) if (!seen.has(next)) { seen.add(next); queue.push(next); }
+  seen.delete(file.i);
+  file.reach = seen;
+}
+
+const rooms = [
+  ['attic', 'The attic', 'Shared by the whole house: start, router, sound, light', '#8fa8b8', 'house'],
+  ['about', 'About', 'Your story, as a journey', '#e9c93a', 'house'], ['work', 'Work', 'Projects and their figures', '#ee8f45', 'house'],
+  ['library', 'Library', 'The shelf and its 3D books', '#7cb342', 'house'], ['garden', 'Garden', 'Notes that grow', '#ea7fa0', 'house'],
+  ['hall', 'The hall', 'Four doors, the lamp, the clock, the screen, the red button', '#c4622d', 'house'],
+  ['guestbook', 'Guest book', 'The desk, the book, and the format of a page', '#a9713f', 'house'], ['contact', 'Contact', 'The letter, the stamps', '#4c9be0', 'house'],
+  ['cv', 'CV', 'The PDF that answers', '#c9b98f', 'house'], ['desk', 'Your desk', 'The back office at /admin', '#7d6bb0', 'house'], ['corners', 'Small corners', 'Colophon, search, lost, previews', '#4fa79a', 'house'],
+  ['pantry', 'The pantry', 'Content: what is read from the files in content/', '#d8a840', 'under'], ['cellar', 'The cellar', 'The server and its database', '#7b8794', 'under'],
+  ['shed', 'The shed', 'The simple site, after the red button', '#a0a0a0', 'yard'], ['workshop', 'The workshop', 'Building, publishing, making pictures and sounds', '#b58a5a', 'yard'], ['inspectors', 'The inspectors', 'Tests', '#5b8f6c', 'yard'],
+];
+const base = (path) => path.split('/').pop();
+const label = (file) => { const name = base(file.path).replace(/\.(tsx?|mjs|js|py)$/, ''); return name === 'index' || name === 'README' || files.some((other) => other !== file && other.room === file.room && base(other.path).replace(/\.(tsx?|mjs|js|py)$/, '') === name) ? file.path.split('/').slice(-2).join('/') : name; };
+const chips = [];
+for (const [key, name, about, tint, where] of rooms) {
+  const box = el('div', { className: 'files' });
+  for (const file of files.filter((f) => f.room === key)) {
+    const chip = el('button', { type: 'button', className: 'chip', title: file.path }, label(file));
+    chip.onclick = () => { location.hash = file.id; };
+    chip.onpointerenter = (e) => { if (e.pointerType === 'mouse' && !walk) wire(file.i); };
+    chip.onpointerleave = () => { if (!walk) wire(chosen); };
+    chips[file.i] = chip; box.append(chip);
+  }
+  const room = el('section', { className: 'room r-' + key }, el('h2', {}, name), el('p', {}, about), box);
+  room.style.setProperty('--tint', tint);
+  $(where).append(room);
+}
+
+// The wires.
+let chosen = null, walk = null, every = false;
+const section = $('section'), wires = $('wires');
+const middle = (i) => { const a = chips[i].getBoundingClientRect(), b = section.getBoundingClientRect(); return [a.left + a.width / 2 - b.left, a.top + a.height / 2 - b.top]; };
+const curve = (from, to, kind) => {
+  const [x1, y1] = middle(from), [x2, y2] = middle(to), bend = Math.min(70, Math.hypot(x2 - x1, y2 - y1) / 3);
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', `M${x1} ${y1}C${x1} ${y1 + (y2 > y1 ? bend : -bend)} ${x2} ${y2 + (y2 > y1 ? -bend : bend)} ${x2} ${y2}`);
+  path.setAttribute('class', kind);
+  if (kind === 'walk') path.setAttribute('pathLength', '1');
+  wires.append(path);
+};
+function wire(i) {
+  wires.replaceChildren();
+  chips.forEach((chip) => chip.classList.remove('on', 'near', 'uses', 'used'));
+  delete section.dataset.on;
+  if (every && i === null) for (const [from, to] of edges) curve(from, to, 'all');
+  if (i === null) return;
+  section.dataset.on = '';
+  chips[i].classList.add('on');
+  if (walk) {
+    const step = walk.steps[walk.at], before = walk.steps[walk.at - 1];
+    if (before && before.file !== step.file) { chips[before.file].classList.add('near', 'uses'); curve(before.file, step.file, 'walk'); }
+    return;
+  }
+  for (const [to] of files[i].uses) { chips[to].classList.add('near', 'uses'); curve(i, to, 'uses'); }
+  for (const [from] of files[i].used) { chips[from].classList.add('near', 'used'); curve(from, i, 'used'); }
+}
+let size = 0;
+new ResizeObserver(() => { cancelAnimationFrame(size); size = requestAnimationFrame(() => wire(walk ? walk.steps[walk.at].file : chosen)); }).observe(section);
+document.fonts?.ready.then(() => wire(walk ? walk.steps[walk.at].file : chosen));
+
+$('every').onclick = (e) => { every = !every; e.currentTarget.setAttribute('aria-pressed', every); e.currentTarget.textContent = every ? 'Hide the connections' : 'Show every connection'; if (chosen !== null || walk) location.hash = 'map'; else wire(null); };
+
+const measures = [['nothing', () => 0], ['longer', (f) => f.lines], ['used by more files', (f) => f.used.length], ['a change is felt further', (f) => f.reach.size]];
+measures.forEach(([name, of], n) => {
+  const key = el('button', { type: 'button', className: 'key' }, name);
+  key.setAttribute('aria-pressed', n === 0);
+  key.onclick = () => {
+    [...$('shades').querySelectorAll('button')].forEach((other) => other.setAttribute('aria-pressed', other === key));
+    const top = Math.max(1, ...files.map(of));
+    files.forEach((f, i) => { const much = Math.sqrt(of(f) / top); chips[i].style.setProperty('--dark', much * 88 + '%'); chips[i].classList.toggle('pale', much > .62); });
+  };
+  $('shades').append(key);
+});
+
+// The panel beside the house.
+const side = $('side');
+const go = (i) => { const link = el('a', { href: '#' + files[i].id }, files[i].path); return link; };
+const titled = (id) => docs.find((doc) => doc.id === id)?.title;
+function list(title, kind, pairs) {
+  const ul = el('ul', {}, ...pairs.map(([i, how]) => el('li', {}, go(i), how === 'names' ? ' (by name)' : how === 'asks' ? ' (over the network)' : '')));
+  return [el('h3', {}, el('span', { className: 'dot ' + kind }), title), pairs.length > 8 ? el('details', {}, el('summary', {}, 'Show all ' + pairs.length), ul) : pairs.length ? ul : el('p', { className: 'where' }, 'Nothing.')];
+}
+function rest() {
+  side.className = 'side resting';
+  side.replaceChildren(el('h2', {}, 'Where to start'), el('p', {}, 'Follow the first journey, “' + journeys[0].name + '”. Eight steps, and you have seen how the whole site works. Then read chapter 1.'),
+    el('div', { className: 'row' }, start(0, 'Start the journey', 'key main'), el('a', { className: 'key', href: '#start', style: 'text-decoration:none' }, 'Read the manual')));
+}
+function start(n, text, className = 'key') { return el('button', { type: 'button', className, onclick: () => step(n, 0) }, text); }
+function show(file) {
+  side.className = 'side';
+  const tests = [...file.reach].filter((i) => files[i].room === 'inspectors').length, felt = file.reach.size - tests, through = journeys.flatMap((j, n) => { const at = j.steps.findIndex((s) => s.file === file.i); return at < 0 ? [] : [[j, n, at]]; });
+  const words = el('div', { innerHTML: file.html });
+  side.replaceChildren(el('h2', {}, base(file.path)),
+    el('p', { className: 'where' }, file.path + ', ' + file.lines + ' lines'), words,
+    el('p', {}, felt ? `A change here can be felt in ${felt} other file${felt === 1 ? '' : 's'}.` : 'No other file depends on it: change it freely.', tests ? ` ${tests} test file${tests === 1 ? '' : 's'} would notice.` : ''),
+    ...list('It uses', '', file.uses), ...list('It is used by', 'used', file.used),
+    ...(through.length ? [el('h3', {}, 'Seen on the way'), el('ul', {}, ...through.map(([j, n, at]) => el('li', {}, el('button', { type: 'button', className: 'link', onclick: () => step(n, at) }, `${j.name}, step ${at + 1}`))))] : []),
+    el('div', { className: 'row' }, el('a', { className: 'key', href: '#' + file.chapter, style: 'text-decoration:none' }, 'Read chapter ' + Number(file.chapter.slice(1))), el('a', { className: 'key', href: data.repo + file.path, target: '_blank', rel: 'noopener', style: 'text-decoration:none' }, 'Open on GitHub'), el('a', { className: 'key', href: '#map', style: 'text-decoration:none' }, 'Close')));
+  side.scrollTop = 0;
+}
+function seen(i) {
+  const box = chips[i].getBoundingClientRect(), low = innerWidth < 1080 ? innerHeight * .5 : innerHeight - 40;
+  if (box.top < 130 || box.bottom > low) scrollTo({ top: scrollY + box.top - (innerWidth < 1080 ? innerHeight * .28 : innerHeight * .4), behavior: still ? 'auto' : 'smooth' });
+}
+function step(n, at) {
+  const { name, steps } = journeys[n];
+  walk = { n, at, steps }; chosen = null;
+  if (location.hash !== '#map') history.pushState(null, '', '#map');
+  view('map');
+  const now = steps[at], file = files[now.file];
+  side.className = 'side';
+  const words = el('p', { className: 'step-words', innerHTML: now.html });
+  side.replaceChildren(el('h2', {}, name), el('p', { className: 'where' }, `Step ${at + 1} of ${steps.length}: ${file.path}`), words,
+    el('div', { className: 'row' },
+      at ? el('button', { type: 'button', className: 'key', onclick: () => step(n, at - 1) }, 'Back') : '',
+      at < steps.length - 1 ? el('button', { type: 'button', className: 'key main', id: 'next', onclick: () => step(n, at + 1) }, 'Next step') : start((n + 1) % journeys.length, 'Next journey', 'key main'),
+      el('button', { type: 'button', className: 'key', onclick: () => { stop(); route(); } }, 'Stop')),
+    el('h3', {}, 'All steps'), el('ul', { className: 'steps' }, ...steps.map((s, i) => { const b = el('button', { type: 'button', className: 'link', onclick: () => step(n, i) }, files[s.file].path); if (i === at) b.setAttribute('aria-current', 'step'); return el('li', {}, b); })),
+    el('div', { className: 'row' }, el('a', { className: 'key', href: '#' + file.id, style: 'text-decoration:none' }, 'More about this file')));
+  side.scrollTop = 0;
+  wire(now.file); seen(now.file);
+  (side.querySelector('.key.main') ?? side).focus({ preventScroll: true });
+  pressed();
+}
+function stop() { walk = null; pressed(); }
+const pressed = () => [...$('journeys').querySelectorAll('button')].forEach((key, n) => key.setAttribute('aria-pressed', walk?.n === n));
+journeys.forEach((j, n) => { const key = start(n, j.name); key.setAttribute('aria-pressed', 'false'); $('journeys').append(key); });
+
+// The chapters.
+const chapters = docs.filter((d) => d.id[0] === 'c' || d.id === 'start' || d.id === 'journeys').sort((a, b) => (b.id === 'start') - (a.id === 'start') || (a.id === 'journeys') - (b.id === 'journeys') || a.id.localeCompare(b.id));
+const choices = docs.filter((d) => /^d/.test(d.id)).sort((a, b) => (b.id === 'decisions') - (a.id === 'decisions') || a.id.localeCompare(b.id));
+function read(doc) {
+  const shelf = chapters.includes(doc) ? chapters : choices, at = shelf.indexOf(doc), last = shelf[at - 1], next = shelf[at + 1];
+  const links = el('ol', {}, ...shelf.map((d) => { const a = el('a', { href: '#' + d.id }, d.title); if (d === doc) a.setAttribute('aria-current', 'page'); return el('li', {}, a); }));
+  const wide = matchMedia('(min-width: 900px)').matches;
+  $('contents').replaceChildren(wide ? links : el('details', {}, el('summary', {}, shelf === chapters ? 'All chapters' : 'All decisions'), links));
+  $('page').innerHTML = doc.html;
+  $('page').append(el('div', { className: 'turn' }, last ? el('a', { href: '#' + last.id }, 'Before: ' + last.title) : '', next ? el('a', { href: '#' + next.id }, 'Next: ' + next.title) : ''));
+}
+
+// The numbers.
+let order = [2, -1];
+function count() {
+  const columns = [['File', (f) => f.path], ['Lines', (f) => f.lines], ['Used by', (f) => f.used.length], ['Uses', (f) => f.uses.length], ['Instability', (f) => f.used.length + f.uses.length ? f.uses.length / (f.used.length + f.uses.length) : 0], ['Felt in', (f) => f.reach.size]];
+  const [by, way] = order, of = columns[by][1];
+  const rows = files.filter((f) => /^(src|server|functions)\//.test(f.path) && !/\.(css|json|txt)$/.test(f.path)).sort((a, b) => (typeof of(a) === 'string' ? of(a).localeCompare(of(b)) : of(a) - of(b)) * way || a.i - b.i);
+  const head = el('tr', {}, ...columns.map(([name], n) => { const th = el('th', { scope: 'col' }, el('button', { type: 'button', onclick: () => { order = [n, n === by ? -way : n ? -1 : 1]; count(); $('view-numbers').querySelectorAll('th button')[n].focus(); } }, name)); if (n === by) th.ariaSort = way < 0 ? 'descending' : 'ascending'; return th; }));
+  const top = rows.reduce((a, b) => (b.used.length * b.lines > a.used.length * a.lines ? b : a));
+  $('view-numbers').replaceChildren(el('h1', {}, 'The numbers'),
+    el('p', {}, 'Computed from the real imports. Instability is “uses” divided by “uses” plus “used by”: near 0, many lean on it, so keep it small and change it with care. Near 1, change it as you like. “Felt in” counts every file that depends on it, also through others. ', el('a', { href: '#c13--measuring-it' }, 'Chapter 13 explains how to read this.')),
+    el('p', {}, 'The one to be most careful with, long and used by many: ', el('a', { href: '#' + top.id }, top.path), '.'),
+    el('div', { className: 'scroll', tabIndex: 0 }, el('table', {}, el('thead', {}, head), el('tbody', {}, ...rows.map((f) => el('tr', {}, el('td', {}, el('a', { href: '#' + f.id }, f.path.replace(/^src\//, ''))), ...columns.slice(1).map(([name, value]) => el('td', {}, name === 'Instability' ? value(f).toFixed(2) : String(value(f))))))))));
+}
+
+// Finding.
+const things = [...files.map((f) => [f.path, 'File', f.id]), ...docs.flatMap((d) => [[d.title, d.id[0] === 'c' ? 'Chapter' : 'Page', d.id], ...d.parts.filter(([, , depth]) => depth === 3).map(([text, part]) => [text, d.title, d.id + '--' + part])])];
+const find = $('find'), found = $('found');
+function look() {
+  const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = words.length ? things.filter(([text, kind]) => words.every((w) => (text + ' ' + kind).toLowerCase().includes(w))).sort((a, b) => (a[1] === 'File') - (b[1] === 'File')).slice(0, 30) : [];
+  found.hidden = !words.length;
+  found.replaceChildren(...(hits.length ? hits.map(([text, kind, to]) => el('li', {}, el('a', { href: '#' + to, onclick: () => { found.hidden = true; } }, text, el('small', {}, kind)))) : [el('li', {}, 'Nothing by that name. Try a shorter word.')]));
+}
+find.oninput = look; find.onfocus = look;
+find.onkeydown = (e) => { if (e.key === 'Escape') { found.hidden = true; } if (e.key === 'Enter' && !found.hidden) found.querySelector('a')?.click(); };
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.find')) found.hidden = true; });
+document.querySelector('.find').addEventListener('focusout', (e) => { if (!e.currentTarget.contains(e.relatedTarget) && e.relatedTarget) found.hidden = true; });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.target.closest?.('.find') && (walk || chosen !== null)) { stop(); if (chosen !== null) location.hash = 'map'; else route(); } });
+
+// Where we are.
+function view(name) {
+  for (const other of ['map', 'book', 'numbers']) $('view-' + other).hidden = other !== name;
+  const here = name === 'map' ? 'map' : name === 'numbers' ? 'numbers' : null;
+  document.querySelectorAll('.top nav a').forEach((a) => { const to = a.hash.slice(1); a.toggleAttribute('aria-current', to === (here ?? shelfNow)); });
+}
+let shelfNow = '', open = null;
+function route() {
+  const hash = decodeURIComponent(location.hash.slice(1)), [name, part] = hash.split('--', 2), file = files.find((f) => f.id === hash), doc = docs.find((d) => d.id === name);
+  if (doc) {
+    stop(); shelfNow = /^d/.test(doc.id) ? 'decisions' : 'start';
+    view('book');
+    if (open !== doc) { read(doc); open = doc; }
+    const at = part && document.getElementById(hash);
+    if (at) at.scrollIntoView(); else { scrollTo(0, 0); $('page').focus({ preventScroll: true }); }
+  } else if (hash === 'numbers') { stop(); count(); view('numbers'); scrollTo(0, 0); }
+  else {
+    stop();
+    const was = $('view-map').hidden;
+    view('map');
+    chosen = file ? file.i : null;
+    if (file) show(file); else rest();
+    wire(chosen);
+    if (file) seen(file.i); else if (was) scrollTo(0, 0);
+  }
+}
+addEventListener('hashchange', route);
+route();
+}
+</script>
+</body>
+</html>

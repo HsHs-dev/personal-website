@@ -24,6 +24,7 @@
     "projects": "node scripts/projects.mjs",
     "cv": "node scripts/cv.mjs",
     "plant": "node scripts/content.mjs plant",
+    "manual": "node scripts/manual.mjs",
     "content:check": "node scripts/content.mjs check",
     "prebuild": "npm run content:check"
   },
@@ -68,6 +69,7 @@
     "eslint-plugin-react-refresh": "^0.5.7",
     "fontkit": "^3.1.1",
     "globals": "^17.13.0",
+    "marked": "^18.4.4",
     "pdfjs-dist": "^6.5.438",
     "postcss": "^8.5.35",
     "sharp": "^0.35.6",

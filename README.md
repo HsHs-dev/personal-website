@@ -17,6 +17,8 @@ Rooms use ordinary paths such as `/work/gitlet` and `/library/deep-work`. The pr
 
 ## Where things live
 
+How it all works, piece by piece, with the reasons: [the manual](docs/manual/README.md). `npm run manual` builds it as an interactive map of the code.
+
 - `src/App.tsx` — route selection, theme, page metadata, and the homepage.
 - `src/site/` — header, rooms, reading pages, and the small client-side router (`useRoute.ts`).
 - `src/components/doors/` — reusable Three.js doors with accessible link controls. See [the door guide](docs/DOOR_COMPONENTS.md).
