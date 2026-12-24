@@ -1,9 +1,9 @@
 {
   "lead": "From the pixels down to the system calls.",
   "cards": [
+    "memory-sequence",
     "brutal-tomato",
-    "pytri",
-    "memory-sequence"
+    "hassans-digital-space"
   ],
   "sections": [
     {
