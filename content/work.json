@@ -1,9 +1,9 @@
 {
   "lead": "From the pixels down to the system calls.",
   "cards": [
-    "memory-sequence",
     "brutal-tomato",
-    "pytri"
+    "pytri",
+    "memory-sequence"
   ],
   "sections": [
     {
@@ -179,7 +179,8 @@
       "projects": [
         "pomocode",
         "neovim-configuration",
-        "bro"
+        "bro",
+        "project-dl7qj69r"
       ],
       "courses": []
     }

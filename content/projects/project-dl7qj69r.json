@@ -1,0 +1,15 @@
+{
+  "name": "Test",
+  "line": "Just testing the work pipeline",
+  "tech": [
+    "This site admin page meta editor"
+  ],
+  "source": "https://example.com",
+  "live": "https://example.com",
+  "open": "Test",
+  "commits": 100000,
+  "first": "2026-12-24",
+  "last": "2040-01-01",
+  "icon": "/work/project-dl7qj69r/icon-ffow9.webp",
+  "still": "/work/project-dl7qj69r/running-af5rc.webp"
+}
