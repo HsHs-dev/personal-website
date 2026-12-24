@@ -407,3 +407,26 @@ test('a drawing that is taken away on the way out of a room, and again as soon a
   await page.locator('.hds-label[data-door="work"]').click();
   await expect(page).toHaveURL(/\/work$/, ENTRY);
 });
+
+test('walking in fills the whole screen, also once the lamp has been pulled', async ({ page }) => {
+  test.setTimeout(240_000);
+  await ready(page);
+  // How much of the drawing is painted with the camera on the move, when it is drawn small and scaled up.
+  const painted = () => page.evaluate(() => {
+    const { renderer, drawMoving } = (window as unknown as { __hall: { renderer: { domElement: HTMLCanvasElement }; drawMoving: (travel: number) => void } }).__hall;
+    const copy = Object.assign(document.createElement('canvas'), { width: 60, height: 40 }), pen = copy.getContext('2d')!;
+    drawMoving(0.3);
+    pen.drawImage(renderer.domElement, 0, 0, 60, 40);
+    const { data } = pen.getImageData(0, 0, 60, 40);
+    let full = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i] > 200) full++;
+    return full / 2400;
+  });
+  const before = await painted();
+  expect(before).toBeGreaterThan(0.3);
+  const chain = page.getByRole('button', { name: /Pull the lamp chain/ });
+  await chain.click();
+  await expect(chain).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(6000); // the whole fade, at software WebGL's pace
+  expect(await painted()).toBeCloseTo(before, 1);
+});

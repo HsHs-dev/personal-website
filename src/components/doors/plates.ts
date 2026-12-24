@@ -149,7 +149,13 @@ export function createPlates(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
     /** Keep what is on the screen (in the same task as it was drawn). */
     keep() { renderer.copyFramebufferToTexture(scratch); },
     /** Lay the kept picture over the frame: `gone` 0 covers it, 1 leaves none of it. */
-    layKept(gone: number, part = 1) { overMaterial.blendAlpha = gone; overMaterial.uniforms.part.value = part; lay(overQuad); },
+    layKept(gone: number, part = 1) {
+      // Covering all of it is not a blend of 0: three.js forgets to send a 0 after other blending, and the
+      // graphics chip would go on with the last fade's (the picture invisible, once the light had changed).
+      overMaterial.blending = gone > 0 ? THREE.CustomBlending : THREE.NoBlending;
+      overMaterial.blendAlpha = gone; overMaterial.uniforms.part.value = part;
+      lay(overQuad);
+    },
     dispose() {
       for (const texture of [dark, bright, scratch, white]) texture.dispose();
       place.depthTexture?.dispose(); place.dispose();
