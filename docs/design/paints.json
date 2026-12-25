@@ -1,0 +1,20 @@
+{
+  "garden-night": {
+    "name": "Garden, at night",
+    "ground": "#0c1a1a",
+    "raised": "#12241f",
+    "marked": "#1d3f35",
+    "ink": "#def0e3",
+    "comment": "#7fa08c",
+    "keyword": "#8fd19e",
+    "string": "#e7c06a",
+    "function": "#a9dbe2",
+    "number": "#f0a27a",
+    "type": "#f7c6d4",
+    "error": "#ff9b86",
+    "terminal": [
+      "#24443a", "#f08a72", "#8fd19e", "#e7c06a", "#8fc0d8", "#eaa9bf", "#9fdcc9", "#cfe0d3",
+      "#7fa08c", "#ffab94", "#a5e6b6", "#f5d58c", "#a9dbe2", "#f7c6d4", "#c2efe4", "#f4fbf2"
+    ]
+  }
+}

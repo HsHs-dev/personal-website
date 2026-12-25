@@ -48,6 +48,8 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /brand/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/paints/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /share/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /favicon*

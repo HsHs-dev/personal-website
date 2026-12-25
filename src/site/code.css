@@ -1,0 +1,9 @@
+/* Code, painted. A kind of word takes its colour from the paint around it (a .paint-… class); without one it stays as it is. */
+@import './paints.css';
+
+.code-comment { color: var(--paint-comment, inherit); }
+.code-keyword { color: var(--paint-keyword, inherit); }
+.code-string { color: var(--paint-string, inherit); }
+.code-function { color: var(--paint-function, inherit); }
+.code-number { color: var(--paint-number, inherit); }
+.code-type { color: var(--paint-type, inherit); }

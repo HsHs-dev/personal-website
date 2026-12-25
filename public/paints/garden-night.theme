@@ -1,0 +1,16 @@
+# Garden, at night: colours for Xfce Terminal, in the paint of Hassan's Digital Space.
+# https://hshsdev.pages.dev/colophon
+#
+# 1. Put this file in ~/.local/share/xfce4/terminal/colorschemes/
+# 2. Open the terminal again: Edit, Preferences, Colors, Load Presets, Garden, at night
+[Scheme]
+Name=Garden, at night
+ColorForeground=#def0e3
+ColorBackground=#0c1a1a
+ColorCursorUseDefault=FALSE
+ColorCursor=#e7c06a
+ColorSelectionUseDefault=FALSE
+ColorSelection=#def0e3
+ColorSelectionBackground=#1d3f35
+TabActivityColor=#f0a27a
+ColorPalette=#24443a;#f08a72;#8fd19e;#e7c06a;#8fc0d8;#eaa9bf;#9fdcc9;#cfe0d3;#7fa08c;#ffab94;#a5e6b6;#f5d58c;#a9dbe2;#f7c6d4;#c2efe4;#f4fbf2

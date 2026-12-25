@@ -98,6 +98,12 @@ The parser: text to blocks and inline pieces, the header between `---` lines, `w
 ### `src/site/Markdown.tsx`
 Blocks to elements. A room can show pictures its own way through the `picture` prop.
 
+### `src/content/code.ts`, `src/site/Code.tsx`, `src/site/code.css`
+Colours for the code in a note. `tokens` cuts the code into comments, strings, numbers, keywords, types and functions, with one regular expression a language; it is not a parser, and doesn't need to be. The name after the three backticks chooses the language: c, cpp, java, js, ts, python, sh, sql, lua, asm, css, html, json. Any other is shown in one colour. The colours come from the paint around the code, below.
+
+### `scripts/paints.mjs`, `src/site/paints.css`
+The house's paint, for the site and for other people's editors. `docs/design/paints.json` has the palettes; `npm run paints` makes the variables in `paints.css` (**generated**) and the files in `public/paints` out of them: a Neovim colour scheme, and colours for Xfce Terminal and Windows Terminal. The tin on the colophon gives them away. **To change a colour:** change it in the JSON and run the script. **To add a paint:** add a palette under a new name, run the script, and put another `<Tin paint="…">` in `Colophon.tsx`. A test refuses colours that are hard to read, and files that were not made again.
+
 ### `src/content/gardenModel.ts`
 All notes at once: reads each header (`readNote`) and writes it back letter for letter (`writeNote`), says what is wrong with a note or with the room, resolves links, collects backlinks and topics, and puts the notes into their sections (`notesOf`). `problems` stop the build; `warnings` only tell. The drawing for a note without one, `sketch`, is made from the note's name, so it is the same every time.
 

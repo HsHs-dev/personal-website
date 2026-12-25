@@ -626,3 +626,24 @@ test('the CV is found where it was left after changing its view', async ({ page 
   // (Give or take the half pixels.)
   await expect.poll(async () => Math.abs((await place()) - 300)).toBeLessThan(3);
 });
+
+test('a chosen filter in the Garden can still be read when it is pointed at', async ({ page }) => {
+  await page.goto('/garden');
+  const chosen = page.locator('.garden-chip[aria-pressed="true"]').first();
+  await chosen.hover();
+  await page.waitForTimeout(300);
+  const [words, under] = await chosen.evaluate((chip) => { const look = getComputedStyle(chip); return [look.color, look.backgroundColor]; });
+  expect(words).not.toBe(under);
+});
+
+test('the paint on the colophon can be taken home', async ({ page, request }) => {
+  await page.goto('/colophon');
+  const tin = page.getByRole('region', { name: 'Garden, at night' });
+  const links = tin.getByRole('list', { name: 'Take it for' }).getByRole('link');
+  await expect(links).toHaveText(['Neovim', 'Xfce Terminal', 'Windows Terminal']);
+  for (const [i, words] of ['vim.g.colors_name = "garden-night"', 'ColorPalette=', '"brightPurple"'].entries()) {
+    const file = await request.get((await links.nth(i).getAttribute('href'))!);
+    expect(await file.text()).toContain(words);
+  }
+  await expect(tin.locator('.code-keyword')).toHaveText('while');
+});

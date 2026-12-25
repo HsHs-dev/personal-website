@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import type { FocusEvent, PointerEvent, ReactNode } from 'react';
 import type { Block, Inline } from '../content/markdown';
 import type { LinkTarget } from '../content/gardenModel';
+import { Code } from './Code';
 import { Moving } from './Moving';
 import { usePicture } from './pictures';
 
@@ -75,7 +76,7 @@ function BlockView({ block, links, picture }: { block: Block; links?: Links; pic
       return <Tag dir="auto">{block.items.map((item, i) => <li key={i}><Pieces pieces={item} links={links} /></li>)}</Tag>;
     }
     case 'code':
-      return <pre className="md-code" data-lang={block.lang || undefined} dir="ltr" tabIndex={0}><code>{block.text}</code></pre>;
+      return <pre className="md-code" data-lang={block.lang || undefined} dir="ltr" tabIndex={0}><Code text={block.text} lang={block.lang} /></pre>;
     case 'image':
       return picture?.(block) ?? <PictureView block={block} />;
   }

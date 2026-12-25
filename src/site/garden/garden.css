@@ -3,6 +3,7 @@
 @import '../../fonts/fraunces-soft.css';
 @import '../../fonts/fraunces-soft-italic.css';
 @import '../../fonts/caveat.css';
+@import '../code.css';
 
 .site[data-room="garden"] {
   --page: #eef0e2; --surface: #f7f8ee; --ink: #173a33; --muted: #4f6a5e; --line: #c9d2bd; --accent: #173a33; --soft-accent: #dfe7cf; --honey: #e7c06a;
@@ -196,7 +197,9 @@
 .garden-prose a:not(.wiki-link) { text-decoration-color: var(--g-terra); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .garden-prose hr { width: 60px; margin: 2.2em auto; border: 0; border-top: 2px solid var(--honey); }
 .garden-prose code { padding: 0.1em 0.35em; border-radius: 4px; background: var(--soft-accent); font: 0.88em/1.4 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; }
-.md-code { margin: 0 0 1.4em; padding: 16px 20px; overflow-x: auto; border-radius: 8px; background: #102a24; color: #e3efe4; font: 0.9rem/1.6 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; tab-size: 2; }
+.md-code { margin: 0 0 1.4em; padding: 16px 20px; overflow-x: auto; border-radius: 8px; background: var(--paint-ground); color: var(--paint-ink); font: 0.9rem/1.6 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; tab-size: 2; }
+/* At night the page is that colour itself, so the code stands on the lighter one. */
+:root[data-theme="dark"] .garden-prose .md-code { background: var(--paint-raised); }
 .md-code code { padding: 0; background: none; font: inherit; }
 .md-code:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .garden-prose .md-quote { margin: 1.8em 0; padding-inline-start: 24px; border-inline-start: 3px solid var(--honey); }

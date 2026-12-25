@@ -27,7 +27,7 @@ export function NowPage({ garden = here, books = shelves }: { garden?: Garden; b
       <div className="garden-note-body">
         <div className="garden-note-text">
           {now.about && !old && <aside className="garden-sure" aria-label="What this page is"><p className="garden-hand">What this page is</p><p dir="auto">{now.about}</p></aside>}
-          <Markdown blocks={parseMarkdown(letter.text)} links={{ resolve: garden.resolve }} className="garden-prose" />
+          <Markdown blocks={parseMarkdown(letter.text)} links={{ resolve: garden.resolve }} className="garden-prose paint-garden-night" />
         </div>
         <aside className="garden-note-side" aria-label="Beside it">
           {!old && now.items.length > 0 && (
