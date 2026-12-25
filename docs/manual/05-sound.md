@@ -53,8 +53,8 @@ All of it. Its exports, by use:
 ### `src/site/guestbook/pageSound.ts`
 Page rustles, never the same one twice in a row.
 
-### `scripts/static-sound.py`, `scripts/letterbox-sounds.py`
-How three sounds were made. The first shapes noise into the "shhh" between channels. The second cuts recordings into one file, a *sprite*, with a JSON that says where each one starts.
+### `scripts/static-sound.py`, `scripts/letterbox-sounds.py`, `scripts/paper-sounds.py`
+How some of the sounds were made. The first shapes noise into the "shhh" between channels. The second cuts recordings into one file, a *sprite*, with a JSON that says where each one starts. The third takes the sharpness off a recorded page for the hall's newspaper.
 
 ### `src/site/contact/letterbox-sprite.json`
 Those starting points and a version, so browsers fetch a new cut.

@@ -4,7 +4,7 @@ import '@fontsource-variable/newsreader';
 import { fill, type Paper, type Printed } from '../../content/hallModel';
 import { rooms } from '../../content/catalog';
 import { usePicture } from '../pictures';
-import { pageTurn } from '../guestbook/pageSound';
+import { play, preload } from '../sound';
 import { always, storiesOf, type Guests } from './facts';
 import './paper.css';
 
@@ -95,7 +95,7 @@ export function Unfolded({ paper, stories, now, from, onClosed }: { paper: Paper
   const close = () => {
     if (leaving.current) return;
     leaving.current = true;
-    pageTurn();
+    play('paper:down');
     if (calm() || dialog.current!.scrollTop > 200) { dialog.current!.close(); return; }
     dialog.current!.dataset.leaving = '';
     hand.current!.animate({ transform: ['none', down()], opacity: [1, 1, 0] }, { duration: 260, easing: 'cubic-bezier(.5, 0, .75, .4)', fill: 'forwards' }).onfinish = () => dialog.current?.close();
@@ -118,7 +118,7 @@ export function HallPaper({ paper, guests, active, place }: { paper: Paper; gues
   if (!paper.shown || !stories.length || (place === 'stacked' && !paper.phones)) return null;
   return (
     <div className={'hall-paper hall-paper-' + place}>
-      <button ref={lies} type="button" aria-haspopup="dialog" aria-label={`Pick up the newspaper, ${paper.name}: ${stories[0].heading}`} title="Pick it up" data-press="none" data-away={reading || undefined} onPointerEnter={(event) => { if (event.pointerType === 'mouse') pageTurn(); }} onClick={() => { pageTurn(); setReading(true); }}>
+      <button ref={lies} type="button" aria-haspopup="dialog" aria-label={`Pick up the newspaper, ${paper.name}: ${stories[0].heading}`} title="Pick it up" data-press="none" data-away={reading || undefined} onPointerEnter={() => preload('paper:up', 'paper:down')} onClick={() => { play('paper:up'); setReading(true); }}>
         <Folded paper={paper} stories={stories} now={now} />
       </button>
       {reading && <Unfolded paper={paper} stories={stories} now={now} from={() => lies.current?.querySelector('.paper-top')?.getBoundingClientRect()} onClosed={() => { setReading(false); lies.current?.focus({ preventScroll: true }); }} />}

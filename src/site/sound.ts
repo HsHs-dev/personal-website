@@ -13,7 +13,7 @@
  * - Door handles, hinges and creaks, and the rug: Kenney's RPG Audio pack (CC0).
  * - Breeze: "Wind in the Trees" by Joseph Sardin, BigSoundBank (CC0).
  * - The contact page (air, paper, brass, bells): SFX Kit by Wyzowl (CC0), cut together by
- *   scripts/letterbox-sounds.py.
+ *   scripts/letterbox-sounds.py. The hall's newspaper too (scripts/paper-sounds.py).
  * - The bird phrases: iNaturalist observations released as CC0.
  * - The faraway chorus: Bryce Canyon National Park, NPS Sound Gallery (public domain).
  * - The About room's pen: "Pencil #1" and "Pencil #4" by Joseph Sardin, BigSoundBank (CC0); its
@@ -26,7 +26,7 @@ import letterboxMap from './contact/letterbox-sprite.json';
 
 type HowlerModule = typeof import('howler');
 type Door = 'about' | 'work' | 'library' | 'garden';
-export type Cue = 'static' | 'beep' | 'boom' | 'rug' | `door:${Door}` | 'page:1' | 'page:2' | 'page:3' | 'book:open';
+export type Cue = 'static' | 'beep' | 'boom' | 'rug' | `door:${Door}` | 'page:1' | 'page:2' | 'page:3' | 'book:open' | 'paper:up' | 'paper:down';
 /** Physical sounds from Button Sounds, self-hosted under /audio/buttons. */
 export type Press = 'hi75-soft' | 'guitar-toggle-on' | 'guitar-toggle-off' | 'ps5-snappy' | 'ps5-clicky' | 'tonal-on' | 'led-blacklight' | 'low-thumps';
 const pressVolume: Record<Press, number> = {
@@ -78,6 +78,9 @@ const cueFiles: Record<Cue, [file: string, volume: number]> = {
   'page:2': ['page-turn-2', 0.35],
   'page:3': ['page-turn-3', 0.35],
   'book:open': ['book-open', 0.45],
+  // The hall's newspaper: a large, limp sheet, so deep and quiet (scripts/paper-sounds.py).
+  'paper:up': ['paper-up', 0.26],
+  'paper:down': ['paper-down', 0.3],
   'door:about': ['door-about', 0.45],
   'door:work': ['door-work', 0.45],
   'door:library': ['door-library', 0.5],
