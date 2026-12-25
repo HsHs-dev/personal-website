@@ -148,7 +148,7 @@ The Accessibility page. Update its text when you change how something is reached
 They draw the link previews. The first draws all of them during the build as SVG, measuring the text itself so that long and Arabic titles fit. The second photographs the real 3D hall and is run by hand, since the build machine has no graphics.
 
 ### `public/_headers`, `public/_redirects`
-Cloudflare reads these. Headers: how long each kind of file is kept, and what other sites may do with ours. Redirects: addresses that moved.
+Cloudflare reads these. Headers: how long each kind of file is kept, and what other sites may do with ours. Redirects: addresses that moved. The second also holds the short addresses `/github`, `/linkedin` and `/x`, which a test compares with `src/content/me.ts`.
 
 ### `src/index.css`
 The whole site's tokens (colours, type sizes, the `--space-*` steps on a 4px grid) and the frame every page sits in. Look here before inventing a number.

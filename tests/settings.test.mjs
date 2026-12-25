@@ -30,3 +30,9 @@ test('one version of Node, said once: the workflows read it, the guide names it,
   assert.equal(engines?.node, '>=22.19');
   assert.deepEqual(JSON.parse(readFileSync('package-lock.json', 'utf8')).packages[''].engines, engines);
 });
+
+test('the short addresses lead to my other houses, where the site says they are', async () => {
+  const { me } = await import('../src/content/me.ts'), { readFile } = await import('node:fs/promises');
+  const ways = new Map((await readFile('public/_redirects', 'utf8')).split(/\r?\n/).filter((line) => line.startsWith('/')).map((line) => { const [from, to, status] = line.split(/\s+/); return [from, to + ' ' + status]; }));
+  for (const name of ['github', 'linkedin', 'x']) for (const from of ['/' + name, `/${name}/`]) assert.equal(ways.get(from), me.links[name] + ' 302', from);
+});
