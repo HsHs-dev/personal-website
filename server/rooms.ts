@@ -1,6 +1,7 @@
 import { about } from './about';
 import { GitHubError } from './github';
 import { garden } from './garden';
+import { hall } from './hall';
 import { library } from './library';
 import { work } from './work';
 import { fail, type Env } from './visitor';
@@ -16,7 +17,7 @@ import { fail, type Env } from './visitor';
 export type Log = (detail: string) => Promise<unknown>;
 /** Answers what is asked of a room; null if there is no such thing in it. */
 type Room = (path: (string | undefined)[], request: Request, env: Env, log: Log) => Promise<Response | null>;
-const ROOMS: Record<string, Room> = { about, library, work, garden };
+const ROOMS: Record<string, Room> = { hall, about, library, work, garden };
 
 /** /api/guestbook/admin/rooms/…, for whoever is signed in (server/guestbook.ts sees to that). */
 export async function rooms([name, ...path]: (string | undefined)[], request: Request, env: Env, log: Log): Promise<Response> {

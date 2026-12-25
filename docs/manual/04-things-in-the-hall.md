@@ -92,6 +92,18 @@ The code, the pad for phones, and the prize. Reading the code is a small state m
 ### `src/site/boop.ts`
 A nudge that springs back by itself, for the icons on the sign.
 
+### `src/site/paper/Newspaper.tsx`, `src/site/paper/paper.css`
+The newspaper: the front page (`FrontPage`), folded on the floor (`Folded`), and picked up (`Unfolded`), which is a dialog. The photographs are printed in dots with CSS alone: grey, times a screen of dots, with the contrast turned up.
+
+### `src/site/paper/facts.ts`
+What the rooms have to tell the paper today, for each thing a story can be about.
+
+### `src/content/hallModel.ts`
+What a story and a paper are, the blanks that each kind of story knows, how they are filled in, and everything that can be wrong, in words. Used by the site, the desk, the server and the check before a build. [Why it fills itself in](decisions/024-the-paper-fills-itself-in.md).
+
+### `scripts/newsprint.py`
+Makes the two textures: the fibres of the paper, which repeat, and how light falls on a sheet that was folded.
+
 ### `scripts/nuke-sounds.py`
 Makes the button's beep and boom.
 

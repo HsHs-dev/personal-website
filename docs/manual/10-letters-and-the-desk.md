@@ -115,6 +115,9 @@ What every room of many files does at the desk (step 9): `online`, `edits`, and 
 ### `src/site/admin/LibraryRoom.tsx`, `src/site/admin/bookFiles.ts`
 The Library at the desk, and what can be done to its files. `bookFiles.ts` has no React in it.
 
+### `src/site/admin/HallRoom.tsx`, `src/site/admin/hallFiles.ts`
+The hall's newspaper: its stories in a list, a form for each with the blanks it knows, and the paper itself. It is a room of many files with only one file; the pictures it brings are asked for by that file (`own`).
+
 ### `src/site/admin/WorkRoom.tsx`, `src/site/admin/workFiles.ts`
 The Work room at the desk, and what can be done to its files: a project into a section, the whole room as one list to drag in, a new address.
 
@@ -157,7 +160,7 @@ Reads your public projects from GitHub: which there are, and one with its README
 ### `server/picture.ts`
 A picture from somewhere else on the web, through here.
 
-### `server/rooms.ts`, `server/about.ts`, `server/library.ts`, `server/work.ts`, `server/garden.ts`
+### `server/rooms.ts`, `server/about.ts`, `server/library.ts`, `server/work.ts`, `server/garden.ts`, `server/hall.ts`
 The door to all of them, then one for each room: what may be read, what is refused, what changes.
 
 ### `server/catalogue.ts`

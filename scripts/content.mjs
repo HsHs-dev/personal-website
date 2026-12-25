@@ -154,6 +154,16 @@ async function checkWork(garden) {
   say('work.json', workFaults(await read('work.json'), slugs));
 }
 
+/** The hall's file (content/hall.json): what the newspaper says, and that its pictures are there. */
+async function checkHall() {
+  const { hallFaults } = await import('../src/content/hallModel.ts');
+  let hall;
+  try { hall = JSON.parse(await readFile(join(base, 'hall.json'), 'utf8')); } catch (error) { throw new Error('content/hall.json: ' + error.message, { cause: error }); }
+  const [wrong] = hallFaults(hall);
+  if (wrong) throw new Error('content/hall.json: ' + wrong);
+  for (const { picture } of hall.paper.stories) if (picture?.startsWith('/')) await stat(join('public', picture)).catch(() => { throw new Error('content/hall.json: there is no public' + picture); });
+}
+
 /** The About room's file (content/about.md), read as the site reads it. */
 async function checkAbout(garden) {
   const { wikiLinks } = await import('../src/content/markdown.ts');
@@ -249,6 +259,7 @@ async function run() {
     const garden = await checkGarden();
     await checkAbout(garden);
     await checkWork(garden);
+    await checkHall();
     return;
   }
   if (operation === 'plant') return plant(args);

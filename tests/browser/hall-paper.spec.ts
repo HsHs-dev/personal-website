@@ -1,0 +1,78 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+// The newspaper on the hall's floor (src/site/paper), and the room at the desk that prints it (src/site/admin/HallRoom.tsx).
+const git = (text: string) => createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0${text}`).digest('hex');
+type Sent = { changes: { file: string; text: string }[]; pictures: { name: string; sha: string | null }[] };
+type Paper = { name: string; tilt: number; stories: { id: string; source: string; heading: string; text: string; picture?: string }[] };
+const hall = () => { const room = JSON.parse(readFileSync('content/hall.json', 'utf8')) as { paper: Paper }; room.paper = { ...room.paper, name: 'The Test Times', stories: [{ id: 'one', source: 'words', heading: 'First', text: 'One.' }, { id: 'two', source: 'words', heading: 'Second', text: 'Two.' }].map((story) => ({ kicker: '', ...story })) }; return JSON.stringify(room, null, 2) + '\n'; };
+const accessible = async (page: Page, within: string) => expect((await new AxeBuilder({ page }).include(within).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
+
+test('the newspaper is picked up, read and put back', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/api/guestbook/pages**', (route) => route.fulfill({ json: { pages: [{ name: 'Mona' }], total: 3, last: 3 } }));
+  await page.goto('/');
+  const paper = page.locator('.hall-paper-stacked > button');
+  await expect(paper).toHaveAccessibleName(/^Pick up the newspaper, /);
+  await paper.press('Enter');
+  const held = page.getByRole('dialog');
+  await expect(held.getByRole('heading', { name: 'Mona was here' })).toBeVisible({ timeout: 45_000 });
+  await expect(held.getByRole('link', { name: 'Garden', exact: true })).toHaveAttribute('href', '/garden');
+  expect(await page.evaluate(() => document.querySelector('.paper-held')!.scrollWidth <= innerWidth)).toBe(true);
+  await accessible(page, '.paper-held');
+  await page.keyboard.press('Escape');
+  await expect(held).toHaveCount(0);
+  await expect(paper).toBeFocused();
+  await paper.press('Enter');
+  await held.getByRole('link', { name: 'Garden', exact: true }).click();
+  await expect(page).toHaveURL(/\/garden$/);
+  await expect(held).toHaveCount(0);
+});
+
+test('at the desk the paper gets a story about a book, a picture of its own and another name, and is published', async ({ page }) => {
+  const sent: Sent[] = [];
+  let text = hall();
+  await page.addInitScript(() => localStorage.setItem('hds-desk-room', 'hall'));
+  await page.route('**/built.json', (route) => route.fulfill({ json: { commit: 'before' } }));
+  await page.route('**/api/guestbook/pages**', (route) => route.fulfill({ json: { pages: [{ name: 'Mona' }], total: 3, last: 3 } }));
+  await page.route('**/api/guestbook/admin/**', (route) => {
+    const path = new URL(route.request().url()).pathname.replace('/api/guestbook/admin/', '');
+    if (path === 'rooms/hall/picture') return route.fulfill({ json: { sha: 'd'.repeat(40) } });
+    if (path === 'rooms/hall' && route.request().method() === 'POST') { const body = route.request().postDataJSON() as Sent; sent.push(body); text = body.changes[0].text; return route.fulfill({ json: { commit: 'c'.repeat(40) } }); }
+    if (path === 'rooms/hall') return route.fulfill({ json: { files: { 'hall.json': git(text) } } });
+    if (path === 'rooms/hall/file') return route.fulfill({ json: { text } });
+    return route.fulfill({ json: { messages: [], canSend: false, pages: [], total: 0, reports: [], log: [] } });
+  });
+  await page.goto('/admin#rooms');
+  const frame = page.frameLocator('iframe'), stories = page.locator('.paper-stories');
+  await expect(frame.getByRole('heading', { name: 'The Test Times' })).toBeVisible();
+  await stories.getByRole('button', { name: 'Add a story' }).click();
+  await expect(page.getByText(/Not ready to publish/)).toBeVisible();
+  await page.getByLabel('What it is about').selectOption('book');
+  await expect(page.getByLabel('Headline', { exact: true })).toHaveValue('{book}');
+  await page.getByLabel('Which one').selectOption('deep-work');
+  await expect(frame.getByRole('heading', { name: 'Deep Work', exact: true })).toBeVisible();
+  // A blank goes in where the writing is.
+  await page.getByLabel('Headline', { exact: true }).fill('I read !');
+  await page.getByLabel('Headline', { exact: true }).press('ArrowLeft');
+  await page.getByRole('group', { name: 'Fill in by itself' }).getByRole('button', { name: 'its title' }).click();
+  await expect(page.getByLabel('Headline', { exact: true })).toHaveValue('I read {book}!');
+  await expect(frame.getByRole('heading', { name: 'I read Deep Work!' })).toBeVisible();
+  await stories.locator('input[type="file"]').setInputFiles('public/brand/hall-face-384.webp');
+  await page.getByLabel('Under the picture').fill('Sand.');
+  await expect(frame.locator('.paper-hand figcaption', { hasText: 'Sand.' })).toBeVisible();
+  await page.getByLabel('What it is called').fill('The Desert News');
+  await expect(frame.getByRole('heading', { name: 'The Desert News' })).toBeVisible();
+  await accessible(page, '.rooms-both > .room-form');
+  // It waits here if the page is left.
+  await page.reload();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page.getByText(/^Published\./)).toBeVisible();
+  const { paper } = JSON.parse(sent[0].changes[0].text) as { paper: Paper }, last = paper.stories.at(-1)!;
+  expect([paper.name, paper.stories.length, last.source, last.heading]).toEqual(['The Desert News', 3, 'book', 'I read {book}!']);
+  expect(sent[0].pictures).toEqual([{ name: last.picture!.replace('/hall/paper/', ''), sha: 'd'.repeat(40) }]);
+});

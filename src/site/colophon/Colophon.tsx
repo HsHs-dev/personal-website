@@ -28,6 +28,8 @@ const typefaces: [name: string, where: string, style: CSSProperties][] = [
   ['TeX Gyre Heros', 'the CV', { fontFamily: "'CV Heros', Helvetica, Arial, sans-serif", fontWeight: 700 }],
   ['Cormorant Garamond', 'the Library', { fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontWeight: 600 }],
   ['Fraunces', 'the Garden, the letterbox', { fontFamily: "'Fraunces Variable', serif", fontWeight: 600 }],
+  ['UnifrakturMaguntia', 'the newspaper’s name', { fontFamily: "'UnifrakturMaguntia', serif" }],
+  ['Newsreader', 'the newspaper', { fontFamily: "'Newsreader Variable', serif", fontWeight: 600 }],
   ['Sriracha', 'chalk on the floor', { fontFamily: "'Sriracha', cursive" }],
   ['Caveat', 'anything written by hand', { fontFamily: "'Caveat Variable', cursive", fontWeight: 600 }],
   ['عارف رقعة', 'Aref Ruqaa, in Arabic', { fontFamily: "'Aref Ruqaa', serif" }],

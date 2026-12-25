@@ -43,7 +43,8 @@ export function useRoomFiles(spec: RoomOfFiles, say: Say, onSignedOut: () => voi
       // (What is the same online by now is no change any more.)
       const edits = Object.fromEntries(Object.entries(before).filter(([file, { text }]) => (now.online[file]?.text ?? null) !== text));
       // A picture is kept until the site has it: its thing is still being changed, or published but not built yet.
-      const pictures = Object.fromEntries(Object.entries(kept).filter(([name]) => alone.includes(name) || ['json', 'md'].some((kind) => { const file = `${things}/${spec.ownerOf(name)}.${kind}`; return file in edits || (now.online[file] && here[file]?.sha !== now.online[file].sha); })));
+      const own = (text?: string | null) => (text && spec.own?.(text)) || NOTHING, room = [...own(edits[spec.room]?.text), ...(now.online[spec.room] && here[spec.room]?.sha !== now.online[spec.room].sha ? own(now.online[spec.room].text) : NOTHING)];
+      const pictures = Object.fromEntries(Object.entries(kept).filter(([name]) => alone.includes(name) || room.includes(name) || ['json', 'md'].some((kind) => { const file = `${things}/${spec.ownerOf(name)}.${kind}`; return file in edits || (now.online[file] && here[file]?.sha !== now.online[file].sha); })));
       setWork({ ...now, edits, pictures }); setError(null);
     } catch (e) { failed(e); }
   }, [spec, id, things, alone, failed]);
@@ -75,12 +76,14 @@ export function useRoomFiles(spec: RoomOfFiles, say: Say, onSignedOut: () => voi
     setBusy('Publishing…'); setError(null);
     try {
       const wanted = (slug: string, from: Edits) => spec.wants(textOf(recordOf(slug), was, from), textOf(pageOf(slug), was, from));
-      const send = [...new Set([...changed.flatMap((slug) => wanted(slug, mine)), ...loose])].filter((name) => here[name]), sent: { name: string; sha: string | null }[] = [];
+      const ofRoom = (from: Edits) => (files.includes(room) && spec.own?.(textOf(room, was, from)!)) || NOTHING;
+      const send = [...new Set([...changed.flatMap((slug) => wanted(slug, mine)), ...ofRoom(mine), ...loose])].filter((name) => here[name]), sent: { name: string; sha: string | null }[] = [];
       // One after the other: each may be large.
       for (const [i, name] of send.entries()) { if (send.length > 1) setBusy(`Sending picture ${i + 1} of ${send.length}…`); sent.push({ name, sha: (await ask<{ sha: string }>(`rooms/${id}/picture`, { data: here[name].slice(here[name].indexOf(',') + 1) })).sha }); }
       setBusy('Publishing…');
       // A picture that was on its page and is not any more goes too. (An older version brings it back.)
       if (spec.tidies) for (const slug of changed) { const still = wanted(slug, mine); for (const name of wanted(slug, {})) if (spec.ownerOf(name) === slug && !still.includes(name) && textOf(recordOf(slug), was, mine)) sent.push({ name, sha: null }); }
+      for (const name of ofRoom({})) if (!ofRoom(mine).includes(name)) sent.push({ name, sha: null });
       const { commit } = await ask<{ commit: string }>('rooms/' + id, { changes: files.map((file) => ({ file, ...mine[file] })), pictures: sent });
       const online = { ...was };
       for (const file of files) { const { text } = mine[file]; if (text === null) delete online[file]; else online[file] = { text, sha: await gitName(text) }; }
@@ -97,7 +100,7 @@ export function useRoomFiles(spec: RoomOfFiles, say: Say, onSignedOut: () => voi
     write, addPictures, back, forget, drop, wrong, clash, recordOf, pageOf, nameOf,
     /** What the bar needs. */
     bar: {
-      id, error, clash: [...new Set(clash.map((file) => slugIn(file)))].map((slug) => (slug ? nameOf(slug) : 'the room itself')), wrong: [...wrong.keys()].map((slug) => (slug ? nameOf(slug) || 'one without a name' : 'the room itself')), busy, back: keptHere, noKey: !!work?.noKey, progress, publish, drop,
+      at: spec.at ?? '/' + id, error, clash: [...new Set(clash.map((file) => slugIn(file)))].map((slug) => (slug ? nameOf(slug) : 'the room itself')), wrong: [...wrong.keys()].map((slug) => (slug ? nameOf(slug) || 'one without a name' : 'the room itself')), busy, back: keptHere, noKey: !!work?.noKey, progress, publish, drop,
       changes: work && files.length + loose.length ? [whatChanges(files.map((file) => ({ file, isNew: work.edits[file].was === null, text: work.edits[file].text })), spec.said, nameOf), loose.includes('cv.pdf') && 'a new CV'].filter(Boolean).join('; ') : '',
       theirs: () => setWork((w) => w && { ...w, edits: Object.fromEntries(Object.entries(w.edits).filter(([file]) => !clash.includes(file))) }),
       mine: () => setWork((w) => w && { ...w, edits: Object.fromEntries(Object.entries(w.edits).map(([file, my]) => [file, { ...my, was: w.online[file]?.sha ?? null }])) }),
@@ -108,14 +111,14 @@ export function useRoomFiles(spec: RoomOfFiles, say: Say, onSignedOut: () => voi
 }
 
 /** How the room stands, and what can be done about it. */
-export function FilesBar({ bar: { id, error, clash, wrong, busy, back, noKey, progress, publish, drop, changes, theirs, mine }, showWrong }: { bar: ReturnType<typeof useRoomFiles>['bar']; showWrong: () => void }) {
+export function FilesBar({ bar: { at, error, clash, wrong, busy, back, noKey, progress, publish, drop, changes, theirs, mine }, showWrong }: { bar: ReturnType<typeof useRoomFiles>['bar']; showWrong: () => void }) {
   return (
     <div className="rooms-bar">
       <p role="status">
         {error ? <span className="room-wrong">{error}</span>
           : clash.length ? <>Changed somewhere else since you wrote this: {clash.join(', ')}.</>
           : changes ? (wrong.length ? <>Not ready to publish: {wrong.join(', ')}.</> : <>Not online yet: {changes}.</>)
-          : <Rebuilding progress={progress} to={'/' + id} />}
+          : <Rebuilding progress={progress} to={at} />}
         {back > 0 && !error && <> {back === 1 ? 'One is' : back + ' are'} kept back.</>}
       </p>
       <div className="room-line">

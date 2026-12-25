@@ -9,13 +9,14 @@ export type Online = Record<string, { sha: string; text: string }>;
 export type Edits = Record<string, { was: string | null; text: string | null }>;
 /** What a room says of itself; the rest it has from useRoomFiles.ts. */
 export type RoomOfFiles = {
-  /** Its name to the server (rooms/<id>) and on the site (/<id>). */ id: string;
+  /** Its name to the server (rooms/<id>) and on the site (/<id>). */ id: string; /** Its address, where that is another. */ at?: string;
   /** Its own file, and the folder of its things. */ room: string; things: string;
   /** A thing is one file, its page (<slug>.md), and not a record with a page beside it. */ single?: boolean;
   said: Said;
   /** The files that this site was built from. */ built: () => Promise<Online>;
   /** The pictures a thing asks for, by name, from its record and its page. */ wants: (record: string | null, page: string | null) => string[];
   /** The thing a picture belongs to, by its name. */ ownerOf: (picture: string) => string;
+  /** The pictures that the room's own file asks for, by name. */ own?: (room: string) => string[];
   /** Files that go online by themselves, with no record that asks for them (the CV). */ alone?: string[];
   /** Whether a picture that no page asks for any more is taken out with that change. (The Library's server sees to it itself.) */ tidies?: boolean;
   /** What stands in the way of publishing: by thing, and of the room itself (''). */ wrongs: (online: Online, edits: Edits) => Map<string, string[]>;

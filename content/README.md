@@ -203,6 +203,24 @@ An `id` never changes once notes use it; the name can, as often as you like.
 
 **Checks.** `npm run content:check` (it also runs before every build) stops on a mistake in a header or in `garden.json`, saying which file and what, and mentions links to notes that don't exist yet. The Garden's feed is `/garden/feed.xml`.
 
+## The hall's newspaper
+
+At the desk: **Rooms**, **Hall**. Or in `content/hall.json`: `paper` has its name, `lettering` (`blackletter`, `roman`, `bold`), `colour` (`newsprint`, `cream`, `salmon`, `white`), the small words around the name, how far it is turned (`tilt`), whether it is in the hall (`shown`) and on phones (`phones`), and its `stories`. The first story has the large headline.
+
+A story has a `source`, what it is about, and its words may have blanks that fill themselves in:
+
+| `source` | Blanks |
+| --- | --- |
+| `workshop` | `{name}`, `{about}` (Work's “Being built” line) |
+| `now` | `{label}`, `{what}` (a line of the *Now* card) |
+| `book` | `{book}`, `{author}`, `{shelf}`, `{books}` |
+| `note` | `{note}`, `{summary}`, `{day}`, `{notes}` |
+| `project` | `{project}`, `{line}`, `{result}`, `{day}`, `{projects}` |
+| `guest` | `{guest}`, `{guests}` |
+| `words` | none: your own words |
+
+`{date}`, `{weekday}`, `{year}` and `{edition}` work anywhere. `of` chooses one book, note or project by its address; without it, the newest. `picture` is `own` (the cover, or the project's still) or an address here. A story whose blank is empty that day is left out.
+
 ## Preview and publish
 
 Run `npm run build` and then `npm run preview` to inspect the static release. The build validates entries and generates room listings, individual pages, social metadata and the sitemap. Commit the records and images together. Push a topic branch for a Cloudflare preview. Merging into `main` publishes to hshsdev.pages.dev.

@@ -190,7 +190,8 @@
 
 /* The rug, laid flat in perspective. Its front left corner can fold back. */
 /* Sized from the floor left after the labels (about 110 px) and the chalk line, so it never reaches the labels. */
-.home-rug-egg { position: relative; width: clamp(260px, calc((var(--floor-h, 330px) - 205px) * 4.1), min(72%, 780px)); margin-bottom: 4px; }
+.home-room { --rug: clamp(260px, calc((var(--floor-h, 330px) - 205px) * 4.1), min(72%, 780px)); }
+.home-rug-egg { position: relative; width: var(--rug); margin-bottom: 4px; }
 .rug-button {
   display: block;
   width: 100%;
@@ -428,12 +429,14 @@
 .home-room[data-layout='stacked'] .hds-label[data-door='work'] .hds-description::before,
 .home-room[data-layout='stacked'] .hds-label[data-door='work'] .hds-description::after { display: none; }
 .home-room[data-layout='stacked'] .home-rug-egg { width: min(86%, 420px); }
+/* The newspaper on the stacked hall's floor needs its own (placeHall.ts). */
+.home-room { --paper-room: 0px; } .home-room[data-paper] { --paper-room: 216px; }
 /* Stacked in a wide but short window: tall enough for two rows of doors and the floor (the page scrolls),
    never doors squeezed to nothing with the lectern over their labels. */
-@media (min-width: 600px) { .home-room[data-layout='stacked'] { min-height: 1110px; } }
+@media (min-width: 600px) { .home-room[data-layout='stacked'] { min-height: calc(1110px + var(--paper-room)); } }
 /* Phones: the hall may run a little taller than the screen, so the doors can use the full width. */
 @media (max-width: 599px) {
-  .home-room { height: auto; min-height: max(100svh - 122px, 100vw * 1.86 + 632px); }
+  .home-room { height: auto; min-height: max(100svh - 122px, 100vw * 1.86 + 632px + var(--paper-room)); }
 }
 @media (max-width: 560px) {
   /* Clear of the corner keys (home and sound) in the bottom left. */
@@ -632,6 +635,12 @@
 .hall-screen:focus-visible { outline: 2px dashed #fff1dc; outline-offset: 4px; }
 /* Stacked, there is no wall left for it: it stands on the floor beside the lectern. */
 .home-room:not([data-layout='stacked'], [data-scene='none']) .hall-screen-floor { display: none; }
+/* The newspaper (site/paper): on the floor, right of the rug, over the sound switch; stacked, under the lectern and the screen. */
+.hall-paper-beside { position: absolute; z-index: 3; right: 36px; bottom: 76px; width: clamp(140px, min(50% - var(--rug) / 2 - 76px, (var(--floor-h, 400px) - 150px) * 1.1), 330px); }
+.home-room[data-layout='stacked'] .hall-paper-beside { display: none; }
+.home-room[data-scene='none'] .hall-paper-beside { display: none; }
+.home-room:not([data-layout='stacked'], [data-scene='none']) .hall-paper-stacked { display: none; }
+.hall-paper-stacked { width: min(280px, 76vw); margin: 0 0 20px; }
 .hall-floor-things { display: flex; align-items: flex-start; justify-content: center; gap: 24px; }
 .hall-screen-floor button { display: block; box-sizing: border-box; width: 136px; height: 136px; padding: 8px; border: 0; border-radius: 18px; background: #241d1b; box-shadow: inset 0 1px 1px rgb(255 235 210 / 0.22), inset 0 0 0 1px rgb(0 0 0 / 0.4), 0 10px 14px -4px rgb(40 12 2 / 0.5); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .hall-screen-floor button:focus-visible { outline: 2px dashed #fff1dc; outline-offset: 4px; }

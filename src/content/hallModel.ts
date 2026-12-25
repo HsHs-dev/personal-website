@@ -1,0 +1,90 @@
+/**
+ * What in the hall can be changed at the desk (content/hall.json): the newspaper on its floor. A story is written
+ * once, with blanks in it such as {book}, and the site fills them in from what is in the rooms each time it is built:
+ * so the paper keeps up by itself. One whose blank has nothing to say that day (no book open) is left out.
+ * The site, the desk, the server and the check before a build all read the rules here.
+ */
+export const SOURCES = {
+  workshop: { name: 'What I’m building', from: 'Work’s “Being built” line', link: '/work', picture: false, blanks: { name: 'its name', about: 'what it is' } },
+  now: { name: 'A line of the Now card', from: 'the Garden', link: '/garden', picture: false, blanks: { label: 'what stands before it', what: 'the line' } },
+  book: { name: 'A book', from: 'the Library', link: '', picture: true, blanks: { book: 'its title', author: 'who wrote it', shelf: 'its shelf', books: 'how many books there are' } },
+  note: { name: 'A note', from: 'the Garden', link: '', picture: true, blanks: { note: 'its title', summary: 'what it is about', day: 'when it was last tended', notes: 'how many notes there are' } },
+  project: { name: 'A project', from: 'Work', link: '', picture: true, blanks: { project: 'its name', line: 'what it is', result: 'its result', day: 'when it was last changed', projects: 'how many projects there are' } },
+  guest: { name: 'The last guest', from: 'the guest book', link: '/guestbook', picture: false, blanks: { guest: 'their name', guests: 'how many have signed' } },
+  words: { name: 'My own words', from: '', link: '', picture: false, blanks: {} },
+} as const satisfies Record<string, { name: string; from: string; link: string; picture: boolean; blanks: Record<string, string> }>;
+export type Source = keyof typeof SOURCES;
+/** Blanks that can stand anywhere on the paper. */
+export const ALWAYS: Record<string, string> = { date: 'today', weekday: 'the day of the week', year: 'the year', edition: 'Morning, Afternoon, Evening or Night, by the clock where I live' };
+export const LETTERINGS = { blackletter: 'Old blackletter', roman: 'Roman capitals', bold: 'Bold and wide' } as const;
+export const COLOURS = { newsprint: 'Newsprint', cream: 'Cream', salmon: 'Salmon', white: 'White' } as const;
+
+export type Story = {
+  id: string; source: Source;
+  /** Which one: a book, a note, a project by its address, or the Now card's line by what stands before it. Without it, the newest. */ of?: string;
+  /** Over the headline, the headline, and the story. */ kicker: string; heading: string; text: string;
+  /** Where it leads; without it, to what it is about. */ link?: string;
+  /** A photograph: “own” is of what it is about, or else an address on this site. */ picture?: string; caption?: string;
+  /** A boxed notice, like a small ad. */ notice?: boolean;
+};
+export type Paper = {
+  shown: boolean; /** In the hall on phones too. */ phones: boolean;
+  name: string; lettering: keyof typeof LETTERINGS; colour: keyof typeof COLOURS;
+  /** The small words on either side of the name. */ left: string; right: string;
+  /** The line under the name. */ line: { left: string; middle: string; right: string };
+  /** How far it is turned on the floor, in degrees. */ tilt: number;
+  /** A line at the end that leads to the rooms. */ rooms: boolean;
+  /** The first is the one with the large headline. */ stories: Story[];
+};
+export type HallRoom = { paper: Paper };
+export type Values = Record<string, string | undefined>;
+/** What a story is about, as the rooms have it now. */
+export type Told = { values: Values; link?: string; picture?: string };
+
+const blanksIn = (words: string) => [...words.matchAll(/\{(\w*)\}/g)].map(([, name]) => name);
+/** The words with their blanks filled in; null if one of them has nothing to say. */
+export function fill(words: string, values: Values): string | null {
+  if (blanksIn(words).some((name) => !values[name])) return null;
+  return words.replace(/\{(\w+)\}/g, (_, name: string) => values[name]!);
+}
+export type Printed = { id: string; kicker: string; heading: string; text: string; link: string; picture?: string; caption: string; notice: boolean };
+/** The stories as they are printed, today's blanks filled in, those with nothing to say left out. */
+export function printed({ stories }: Paper, always: Values, tell: (story: Story) => Told | null): Printed[] {
+  return stories.flatMap((story): Printed[] => {
+    const told = tell(story);
+    if (!told) return [];
+    const values = { ...always, ...told.values }, say = (words = '') => fill(words, values), [kicker, heading, text, caption] = [say(story.kicker), say(story.heading), say(story.text), say(story.caption)];
+    if (heading === null || text === null) return [];
+    return [{ id: story.id, kicker: kicker ?? '', heading, text, caption: caption ?? '', notice: !!story.notice, link: story.link || told.link || '', picture: story.picture === 'own' ? told.picture : story.picture }];
+  });
+}
+/** The names of its own pictures, that came with it from the desk (public/hall/paper/). */
+export const PICTURES = '/hall/paper/';
+export const picturesOfHall = ({ paper }: HallRoom) => paper.stories.flatMap(({ picture }) => (picture?.startsWith(PICTURES) ? [picture.slice(PICTURES.length)] : []));
+export const isPaperPicture = (name: string) => /^[a-z0-9-]{1,80}\.(?:webp|png|gif)$/.test(name);
+
+const PICTURE = /^\/(?:[\w-]+\/)+[\w.-]+\.(?:webp|png|jpe?g|gif)$/, LINK = /^(?:\/(?!\/)[^\s"<>\\]*|https:\/\/[^\s"<>\\]+|mailto:[^\s"<>\\]+)$/;
+/** What is wrong with it, in words: the first word says which story, or what of the paper itself. */
+export function hallFaults(room: HallRoom): string[] {
+  const paper = room?.paper;
+  if (!paper || !Array.isArray(paper.stories) || !paper.line) return ['The hall needs its newspaper'];
+  const faults: string[] = [], words = (value: unknown): value is string => typeof value === 'string';
+  const blanks = (where: string, text: string, known: Record<string, string>) => { for (const name of blanksIn(text)) if (!(name in known) && !(name in ALWAYS)) faults.push(`${where}: there is no blank {${name}} here`); };
+  if (!words(paper.name) || !paper.name.trim()) faults.push('The paper needs a name');
+  else if (paper.name.length > 40) faults.push('The paper’s name is 40 letters at most');
+  if (!Object.hasOwn(LETTERINGS, paper.lettering)) faults.push('The paper’s name has no such lettering');
+  if (!Object.hasOwn(COLOURS, paper.colour)) faults.push('There is no such paper');
+  if (typeof paper.tilt !== 'number' || Math.abs(paper.tilt) > 15) faults.push('It is turned by 15 degrees at most');
+  for (const [where, text] of [['Left of the name', paper.left], ['Right of the name', paper.right], ...Object.entries(paper.line).map(([side, text]) => [`Under the name, ${side}`, text])]) if (!words(text) || text.length > 80) faults.push(`${where}: 80 letters at most`); else blanks(where, text, {});
+  if (!paper.stories.length) faults.push('A paper needs a story');
+  if (new Set(paper.stories.map(({ id }) => id)).size < paper.stories.length) faults.push('Two stories have the same id');
+  for (const [i, story] of paper.stories.entries()) {
+    const where = `Story ${i + 1}`, source = Object.hasOwn(SOURCES, story.source) ? SOURCES[story.source] : null;
+    if (!source) { faults.push(`${where} is about nothing there is`); continue; }
+    if (!words(story.heading) || !story.heading.trim()) faults.push(`${where} needs a headline`);
+    for (const [part, text, most] of [['the line over the headline', story.kicker, 60], ['the headline', story.heading, 140], ['the story', story.text, 900], ['the words under the picture', story.caption ?? '', 140]] as const) if (!words(text) || text.length > most) faults.push(`${where}: ${part} is ${most} letters at most`); else blanks(where, text, source.blanks);
+    if (story.link !== undefined && !LINK.test(story.link)) faults.push(`${where} leads to a page here (/work) or to a link that begins with https://`);
+    if (story.picture !== undefined && !(story.picture === 'own' && source.picture) && !PICTURE.test(story.picture)) faults.push(`${where}: its picture is one of the site’s`);
+  }
+  return faults;
+}

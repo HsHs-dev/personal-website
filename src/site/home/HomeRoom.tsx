@@ -14,6 +14,8 @@ import '@fontsource/cormorant-garamond/600-italic.css';
 import '@fontsource/aref-ruqaa/arabic-400.css';
 import '@fontsource/aref-ruqaa/arabic-700.css';
 import '@fontsource-variable/fraunces';
+import { HallPaper } from '../paper/Newspaper';
+import { thePaper, type Guests } from '../paper/facts';
 import { DoorGallery } from '../../components/doors';
 import type { DoorGalleryHandle, DoorId, HallReport } from '../../components/doors/types';
 import { navigate } from '../useRoute';
@@ -33,7 +35,7 @@ import './home.css';
 import './home-first-paint.css';
 import { preloadRoute } from '../pages';
 import pictures from './hall-pictures.json';
-import { HALL, picture, placeHall, SIGN_ON_FLOOR } from './placeHall';
+import { HALL, picture, placeHall, SIGN_ON_FLOOR, WITH_PAPER } from './placeHall';
 
 // The clock, taken down to look at: its own little 3D view, loaded only when someone clicks the clock.
 // (Loaded by hand rather than with React.lazy: Suspense holds new content back for up to 300 ms,
@@ -48,6 +50,9 @@ gsap.registerPlugin(useGSAP);
  * The home room: a quiet hall on a late afternoon. Orange sun falls in through a window the
  * visitor never sees, onto a plaster wall and four doors standing on a wooden floor with a Sadu rug.
  */
+/** Whether the newspaper lies on the phones' floor too, which is then that much longer. */
+const onPhones = thePaper.shown && thePaper.phones;
+
 export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean; exitFrom?: DoorId | null }) {
   const room = useRef<HTMLDivElement>(null);
   const gallery = useRef<DoorGalleryHandle>(null);
@@ -90,13 +95,14 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
     if (!on && near.current) rustled.current = performance.now();
     near.current = on;
   };
-  // The newest guests' names, written on the open book's right-hand page.
+  // The newest guests' names, written on the open book's right-hand page; and the newspaper has the last of them.
+  const [guests, setGuests] = useState<Guests | null>(null);
   useEffect(() => {
-    if (!sceneReady || noScene) return;
+    if (!sceneReady && !noScene) return;
     const controller = new AbortController();
     fetch('/api/guestbook/pages?limit=7', { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { pages?: { name: string }[] } | null) => { if (data?.pages) gallery.current?.setGuests(data.pages.map((p) => p.name)); })
+      .then((data: { pages?: { name: string }[]; total?: number } | null) => { if (!data?.pages) return; const names = data.pages.map((p) => p.name); gallery.current?.setGuests(names); setGuests({ names, total: data.total ?? names.length }); })
       .catch(() => undefined);
     return () => controller.abort();
   }, [sceneReady, noScene]);
@@ -135,7 +141,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
     const floor = node.querySelector<HTMLElement>('.home-floor');
     if (floor) floor.style.transform = travel ? `translateY(${(travel * 70).toFixed(2)}%) scaleX(${(1 + travel * 0.6).toFixed(3)})` : '';
     const fade = travel ? String(Math.max(0, 1 - travel * 3.2).toFixed(3)) : '';
-    node.querySelectorAll<HTMLElement>('.home-front, .home-floor-light, .hall-sign, .home-plaque-floor, .hall-controls').forEach((layer) => { layer.style.opacity = fade; });
+    node.querySelectorAll<HTMLElement>('.home-front, .home-floor-light, .hall-sign, .home-plaque-floor, .hall-paper-beside, .hall-controls').forEach((layer) => { layer.style.opacity = fade; });
     if (travel) node.dataset.entering = ''; else delete node.dataset.entering;
   }, []);
 
@@ -194,7 +200,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   );
 
   return (
-    <div className="home-room" ref={room} data-scene={noScene ? 'none' : undefined} data-live={sceneReady || undefined}>
+    <div className="home-room" ref={room} data-paper={onPhones || undefined} data-scene={noScene ? 'none' : undefined} data-live={sceneReady || undefined}>
       <svg className="home-defs" width="0" height="0" aria-hidden="true" focusable="false">
         {/* Chalk: the stroke is eaten by fine grain and wobbles slightly, like dusty chalk on wood. */}
         <filter id="chalk" x="-5%" y="-20%" width="110%" height="140%">
@@ -226,7 +232,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
           ref={gallery}
           className="home-doors"
           mood={theme === 'dark' ? 'night' : 'afternoon'}
-          hall={HALL}
+          hall={onPhones ? WITH_PAPER : HALL}
           television={tv}
           resetKey={active ? 'here' : 'away'}
           exitFrom={exitFrom}
@@ -286,6 +292,8 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
       {/* Narrow screens: the plaque lies bottom left on the floor (the sign has the top). */}
       <div className="home-plaque-floor">{plaque}</div>
 
+      <HallPaper paper={thePaper} guests={guests} active={active} place="beside" />
+
       <div className="home-front">
         {/* (Shown when the doors are stacked, or there is no scene: home.css.) */}
         <div className="hall-floor-things">
@@ -295,6 +303,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
         </a>
         <FloorScreen active={active && (!!report?.grid || noScene)} />
         </div>
+        <HallPaper paper={thePaper} guests={guests} active={active} place="stacked" />
         <RugEgg active={active} />
         <p className="home-contact">
           <ChalkLink href="/contact">Have a question or an idea? Say hello</ChalkLink>

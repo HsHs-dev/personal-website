@@ -11,7 +11,7 @@ export type GardenForms = { room: GardenRoom; garden: Garden; /** The room as it
 const count = (n: number, one: string, many: string) => (n === 1 ? 'One ' + one : n ? n + ' ' + many : 'None yet');
 
 /** Things of the room in a list: taken by their six dots, each opening into its form, a new one at the end, and one less if nothing needs it. */
-function Things<T>({ all, put, name, row, form, make, add, only, remove, start }: { all: T[]; put: (next: T[]) => void; name: (one: T) => string; row: (one: T) => ReactNode; form: (one: T, set: (next: Partial<T>) => void) => ReactNode; make: () => T; /** What its button says. */ add: string; /** Why it can't go, if it can't. */ only: (one: T) => string | null; remove: string; start?: number }) {
+export function Things<T>({ all, put, name, row, form, make, add, only, remove, start }: { all: T[]; put: (next: T[]) => void; name: (one: T) => string; row: (one: T) => ReactNode; form: (one: T, set: (next: Partial<T>) => void) => ReactNode; make: () => T; /** What its button says. */ add: string; /** Why it can't go, if it can't. */ only: (one: T) => string | null; remove: string; start?: number }) {
   const [open, setOpen] = useState<number | null>(start ?? null);
   const { list, handle } = useReorder(all.length, (from, to) => put(all.toSpliced(from, 1).toSpliced(to, 0, all[from])));
   return (

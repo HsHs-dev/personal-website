@@ -13,6 +13,7 @@ async function work(cwd) {
   await mkdir(join(cwd, 'content/projects'), { recursive: true });
   await writeFile(join(cwd, 'content/projects/thing.json'), JSON.stringify({ name: 'Thing', line: 'A thing.', tech: ['C'], source: 'https://github.com/me/thing' }));
   await copyFile('content/garden.json', join(cwd, 'content/garden.json'));
+  await writeFile(join(cwd, 'content/hall.json'), JSON.stringify({ paper: { shown: true, phones: true, name: 'News', lettering: 'roman', colour: 'white', left: '', right: '', line: { left: '', middle: '{date}', right: '' }, tilt: 0, rooms: true, stories: [{ id: 'one', source: 'words', kicker: '', heading: 'Nothing happened', text: '' }] } }));
   await writeFile(join(cwd, 'content/work.json'), JSON.stringify({ lead: 'Things.', cards: [], sections: [{ id: 'things', name: 'Things', line: 'All of them.', colour: '#5a92e8', projects: ['thing'], courses: [] }], building: '', end: { title: 'End', line: 'Bye.' } }));
 }
 

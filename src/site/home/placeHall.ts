@@ -14,6 +14,8 @@ export const HALL: HallSpace = {
   side: (width: number, grid: boolean) => Math.round(grid ? Math.max(58, width * 0.15) : Math.min(260, Math.max(150, width * 0.14))),
   top: (width: number, grid: boolean) => (!grid && width >= SIGN_ON_FLOOR ? 0 : grid ? 104 : 92),
 };
+/** With the newspaper lying on the phones' floor (its height and the space under it; --paper-room in home.css). */
+export const WITH_PAPER: HallSpace = { ...HALL, more: 216 };
 export const picture = (name: string) => `/hall/${name}.webp?v=${pictures.v}`;
 
 const DOORS = ['about', 'work', 'library', 'garden'];
@@ -26,11 +28,12 @@ const DOORS = ['about', 'work', 'library', 'garden'];
  */
 export function placeHall(room: HTMLElement) {
   const set = (name: string, value: number) => room.style.setProperty(name, value.toFixed(2) + 'px');
-  let plan = planHall(room.clientWidth, room.clientHeight, DOORS.length, HALL);
+  const hall = room.dataset.paper === undefined ? HALL : WITH_PAPER;
+  let plan = planHall(room.clientWidth, room.clientHeight, DOORS.length, hall);
   // The room's own height depends on whether the doors stack, so that is settled first.
   if (room.dataset.layout !== (plan.grid ? 'stacked' : 'row')) {
     room.dataset.layout = plan.grid ? 'stacked' : 'row';
-    plan = planHall(room.clientWidth, room.clientHeight, DOORS.length, HALL);
+    plan = planHall(room.clientWidth, room.clientHeight, DOORS.length, hall);
   }
   const width = room.clientWidth, height = room.clientHeight;
   if (!width || !height) return;

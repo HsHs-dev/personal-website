@@ -26,7 +26,7 @@ function roomOf(path: string) {
 export default function App({ initialPath }: { initialPath?: string } = {}) {
   const place = useRoute(initialPath, preloadRoute);
   const [path] = place.url.split('?');
-  const trying = /^\/admin\?room=(about|library|work|garden)$/.exec(place.url)?.[1];
+  const trying = /^\/admin\?room=(about|library|work|garden|hall)$/.exec(place.url)?.[1];
   const main = useRef<HTMLElement>(null);
   const homeMain = useRef<HTMLElement>(null);
   const last = useRef(place);

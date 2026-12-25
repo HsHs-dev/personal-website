@@ -8,6 +8,9 @@ import { parseMarkdown } from '../../content/markdown';
 import { wayTo, type Sections, type WorkRoom } from '../../content/workModel';
 import { AboutJourney } from '../about/AboutJourney';
 import { GardenIndex } from '../garden/GardenIndex';
+import { FrontPage, Folded } from '../paper/Newspaper';
+import { storiesOf, type Guests } from '../paper/facts';
+import type { Paper } from '../../content/hallModel';
 import { GardenNote } from '../garden/GardenNote';
 import { LibraryShelf } from '../library/LibraryShelf';
 import { Book } from '../Rooms';
@@ -22,6 +25,7 @@ export type Tell = {
   library?: { books: BookItem[]; shelves: Shelf[]; /** The book in the form: drawn out, or its page. */ show: string | null; page: boolean };
   work?: { room: WorkRoom; groups: Sections; /** Pictures that are only at the desk yet. */ pictures: Record<string, Shown>; /** The project in the form: its row, or its page. */ show: string | null; page: string | null };
   garden?: { room: GardenRoom; /** Every note, as it is written. */ sources: Record<string, string>; pictures: Record<string, Shown>; show: string | null; page: boolean };
+  hall?: { paper: Paper; pictures: Record<string, Shown> };
   theme?: Theme;
 };
 /** Shows where something is, once it is drawn. */
@@ -46,6 +50,22 @@ function WorkPreview({ room, groups, pictures, show, page }: NonNullable<Tell['w
   return <Borrowed value={pictures}>{isPage ? <Project key={show} project={project} groups={groups} blocks={blocks} /> : <Work room={room} groups={groups} />}</Borrowed>;
 }
 
+/** The newspaper: as it lies on the floor, and as it is read. */
+function PaperPreview({ paper, pictures }: NonNullable<Tell['hall']>) {
+  const [guests, setGuests] = useState<Guests>({ names: ['A visitor'], total: 1 }), [now] = useState(() => new Date());
+  useEffect(() => { void fetch('/api/guestbook/pages?limit=7').then(async (res) => { const { pages, total } = (await res.json()) as { pages: { name: string }[]; total: number }; if (pages.length) setGuests({ names: pages.map(({ name }) => name), total }); }).catch(() => {}); }, []);
+  const stories = storiesOf(paper, now, guests);
+  return (
+    <Borrowed value={pictures}>
+      <div className="paper-trial">
+        {!paper.shown && <p>It isn’t in the hall now.</p>}
+        <div className="hall-paper"><Folded paper={paper} stories={stories} now={now} /></div>
+        <div className="paper-hand"><FrontPage paper={paper} stories={stories} now={now} held /></div>
+      </div>
+    </Borrowed>
+  );
+}
+
 /** The room itself, in a frame beside the form (roomParts.tsx), showing what is written there before it is published. */
 export default function RoomPreview() {
   const [told, setTold] = useState<Tell>({});
@@ -63,6 +83,7 @@ export default function RoomPreview() {
     window.parent.postMessage('ready', location.origin);
     return () => { window.removeEventListener('message', listen); document.removeEventListener('click', stay, { capture: true }); };
   }, []);
+  if (told.hall) return <PaperPreview {...told.hall} />;
   if (told.garden) return <div className="page-shell"><GardenPreview {...told.garden} /></div>;
   if (told.work) return <WorkPreview {...told.work} />;
   if (told.library) {

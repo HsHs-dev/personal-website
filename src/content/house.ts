@@ -1,9 +1,11 @@
 import gardenFiles from 'virtual:garden-files';
 import { buildGarden, type GardenRoom } from './gardenModel';
 import { rooms } from './catalog';
+import type { HallRoom } from './hallModel';
 import work from '../../content/work.json';
 import growing from '../../content/garden.json';
 import shelving from '../../content/library.json';
+import entrance from '../../content/hall.json';
 import { arranged, type BookRecord, type LibraryRoom } from './libraryModel';
 import { assembled, type ProjectRecord, type WorkRoom } from './workModel';
 export { rooms };
@@ -31,6 +33,8 @@ export const garden = buildGarden(
   Object.fromEntries(Object.entries(gardenSources).map(([path, text]) => [path.split('/').pop()!.replace(/\.md$/, ''), text])),
   { room: growing as GardenRoom, covers: gardenFiles.covers, books: books.map(({ slug, title }) => ({ slug, title })) },
 );
+/** The hall: the newspaper on its floor. */
+export const hallRoom = entrance as HallRoom;
 const roomEntries = rooms.map((room) => ({
   path: '/' + room.id,
   title: room.name,

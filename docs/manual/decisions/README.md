@@ -29,6 +29,7 @@ They were written on 24 December 2026, after the fact, from the commits, the com
 | 21 | [The Library keeps a file for each book, and one for the shelves](021-a-file-for-each-book.md) | Accepted |
 | 22 | [The site owns the Work room, and brings from GitHub what it is asked for](022-the-site-owns-the-work-room.md) | Accepted |
 | 23 | [The Garden's phases, stamps and sections are data](023-the-garden-is-data.md) | Accepted |
+| 24 | [The newspaper fills itself in](024-the-paper-fills-itself-in.md) | Accepted |
 
 ## Write one yourself
 

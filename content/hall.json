@@ -1,0 +1,69 @@
+{
+  "paper": {
+    "shown": true,
+    "phones": true,
+    "name": "The Hall Times",
+    "lettering": "blackletter",
+    "colour": "newsprint",
+    "left": "Printed whenever something happens",
+    "right": "Price: one hello",
+    "line": {
+      "left": "{edition} edition",
+      "middle": "{date}",
+      "right": "Saudi Arabia"
+    },
+    "tilt": -7,
+    "rooms": true,
+    "stories": [
+      {
+        "id": "workshop",
+        "source": "workshop",
+        "kicker": "Now being built",
+        "heading": "{name} takes shape in the workshop",
+        "text": "{about}",
+        "picture": "/brand/hall-face-384.webp",
+        "caption": "The builder, not amused."
+      },
+      {
+        "id": "book",
+        "source": "book",
+        "kicker": "On the desk",
+        "heading": "{book}",
+        "text": "By {author}. It is open right now, and has not been finished.",
+        "picture": "own"
+      },
+      {
+        "id": "note",
+        "source": "note",
+        "kicker": "In the garden",
+        "heading": "{note}",
+        "text": "{summary} One of {notes} notes, last tended on {day}."
+      },
+      {
+        "id": "guest",
+        "source": "guest",
+        "kicker": "Visitors",
+        "heading": "{guest} was here",
+        "text": "Their page is the newest in the guest book. The next one could be yours."
+      },
+      {
+        "id": "wanted",
+        "source": "words",
+        "kicker": "Wanted",
+        "heading": "A full-stack role",
+        "text": "Remote, in any arrangement. The CV is on the next page.",
+        "link": "/cv",
+        "notice": true
+      },
+      {
+        "id": "letters",
+        "source": "words",
+        "kicker": "Letters",
+        "heading": "Write to the editor",
+        "text": "The letterbox is open day and night. Every letter is read.",
+        "link": "/contact",
+        "notice": true
+      }
+    ]
+  }
+}

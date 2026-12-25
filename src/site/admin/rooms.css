@@ -174,3 +174,8 @@ button.room-art { padding: 0; border: 2px solid transparent; }
 .draw.pad[data-wide] { width: min(960px, calc(100vw - 32px)); } .pad[data-wide] canvas { --side: min(100%, calc((100svh - 380px) * var(--wide))); width: var(--side); height: auto; aspect-ratio: var(--wide); background: none; }
 .room-kept .pressed { display: flex; gap: 12px 20px; } .room-kept .pressed li { display: grid; }
 @media (max-width: 559px) { .now-row { grid-template-columns: minmax(0, 1fr); } }
+/* The hall's newspaper. */
+.paper-story { display: grid; gap: 16px; } .paper-story > .room-label { flex: none; }
+.paper-stories .room-in, .paper-stories + .room-card { gap: 16px; } .paper-blanks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .paper-blanks .desk-plain { min-height: 36px; padding: 0 12px; font-size: 0.9rem; }
+.paper-chosen { justify-self: start; max-width: 220px; max-height: 160px; border-radius: 8px; } .desk .room-label input[type="range"] { width: 100%; min-height: 32px; padding: 0; border: 0; background: none; accent-color: var(--accent); }
+@media (max-width: 559px) { .paper-stories .thing-row { flex-direction: column; align-items: flex-start; gap: 4px; padding-block: 12px; } .paper-story > .room-line > .room-label { flex: 1 1 200px; } }
