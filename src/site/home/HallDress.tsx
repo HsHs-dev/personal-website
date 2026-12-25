@@ -119,7 +119,8 @@ function Lantern({ glass, cord }: { glass: string; cord: number }) {
         <path className="dress-pane" d="M-22 40h44l5 34-9 14h-36l-9-14z" />
         <path className="dress-lit" d="M-22 40h44l5 34-9 14h-36l-9-14z" fill={`url(#${id}-lit)`} />
         <path className="dress-lead" d="M-22 40l-5 34 9 14M22 40l5 34-9 14M-8 40l-3 34 3 14M8 40l3 34-3 14M-27 74h54M-24.5 57l16.5 0M8 57h16.5" />
-        <path className="dress-star" d="M0 47l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z" />
+        {/* The hilal, as it stands in the west on the first evening: lit from below, its horns up. */}
+        <path className="dress-hilal" transform="translate(0 61) rotate(48) scale(1.35)" d="M-5.9-8.1A10 10 0 1 1-5.9 8.1 8.2 8.2 0 1 0-5.9-8.1z" />
         <path className="dress-lead" d="M0 101v6" /><circle className="dress-bead" cy="109" r="2.6" />
       </g>
     </svg>

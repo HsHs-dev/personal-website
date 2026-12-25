@@ -20,7 +20,7 @@
 .dress-brass { stroke: #5f3f12; stroke-width: 0.8; stroke-linejoin: round; }
 .dress-lead { fill: none; stroke: #8a5f20; stroke-width: 2; }
 .dress-bead { fill: #e7c06a; }
-.dress-star { fill: #fff8dc; opacity: 0.95; }
+.dress-hilal { fill: #fffdf2; stroke: rgb(120 62 8 / 0.6); stroke-width: 1; paint-order: stroke; }
 .dress-lit { opacity: 0.55; }
 .dress-lantern.is-ruby .dress-pane { fill: #b93a27; } .dress-lantern.is-teal .dress-pane { fill: #23816f; } .dress-lantern.is-amber .dress-pane { fill: #cf7d1c; } .dress-lantern.is-violet .dress-pane { fill: #5c48aa; }
 
@@ -42,7 +42,7 @@
 
 /* At night the lights are what there is to see by; the paper, the balloons and the sheep stand in the dark hall. */
 :root[data-theme="dark"] .dress-glow { opacity: 1; }
-:root[data-theme="dark"] .dress-lit { opacity: 1; }
+:root[data-theme="dark"] .dress-lit { opacity: 0.86; }
 :root[data-theme="dark"] :is(.dress-string, .dress-cord) { stroke: #1d1524; }
 :root[data-theme="dark"] :is(.dress-flags, .dress-balloons, .dress-sheep) { filter: brightness(0.56) saturate(0.85); }
 @media (prefers-reduced-motion: reduce) { .hall-dress { animation: none; } }
