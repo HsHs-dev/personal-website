@@ -1,7 +1,7 @@
-@import '@fontsource-variable/fraunces/soft.css';
-@import '@fontsource-variable/fraunces/soft-italic.css';
-@import '@fontsource-variable/caveat';
-@import '@fontsource-variable/inter/opsz.css';
+@import '../../fonts/fraunces-soft.css';
+@import '../../fonts/fraunces-soft-italic.css';
+@import '../../fonts/caveat.css';
+@import '../../fonts/inter-opsz.css';
 
 /* (The CV's own, for its name on the typeface card.) */
 @font-face { font-family: 'CV Heros'; src: url('../cv/fonts/heros-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }

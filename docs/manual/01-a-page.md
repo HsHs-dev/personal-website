@@ -150,6 +150,9 @@ They draw the link previews. The first draws all of them during the build as SVG
 ### `public/_headers`, `public/_redirects`
 Cloudflare reads these. Headers: how long each kind of file is kept, and what other sites may do with ours. Redirects: addresses that moved. The second also holds the short addresses `/github`, `/linkedin` and `/x`, which a test compares with `src/content/me.ts`.
 
+### `scripts/fonts.py`
+Cuts every typeface in two. English letters, figures and common marks are one small file, which is all that most pages load; é and ø are in the whole file, which a browser fetches only for a page that has one (`unicode-range`). It writes `src/fonts` (**generated**, never edit it). The hall's clock has a typeface of its own there, with twelve numerals and الرياض. In the hall this took the letters from 435 KB to 226.
+
 ### `src/index.css`
 The whole site's tokens (colours, type sizes, the `--space-*` steps on a 4px grid) and the frame every page sits in. Look here before inventing a number.
 
@@ -167,6 +170,11 @@ Say `/uses`, what you work with.
 6. In `src/simple/Simple.tsx`: write its content once more without the fuss, and add a `case '/uses'` in `page`. Forget it, and visitors who pressed the red button read "Nothing here" ([chapter 11](11-when-things-break.md#add-a-page-to-the-simple-site)).
 7. Link to it from somewhere. Nothing lists pages by itself except the sitemap.
 8. `npm run build`, then `npm run preview`.
+
+### Add a typeface
+1. `npm install @fontsource/its-name` (or `@fontsource-variable/its-name`).
+2. Add a line to `SHEETS` in `scripts/fonts.py`, then run it: `pip install fonttools brotli`, `python3 scripts/fonts.py`.
+3. Import `src/fonts/<name>.css` where it is used, and name it on the colophon. A test fails if a page imports the package itself.
 
 ### Change an address
 

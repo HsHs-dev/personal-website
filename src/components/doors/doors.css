@@ -14,14 +14,6 @@
   font-display: swap
 }
 
-@font-face {
-  font-family: HDSBody;
-  src: url('./assets/instrument-sans-latin.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 400 600;
-  font-display: swap
-}
-
 .hds-doors {
   --hds-bg: #eee6d7;
   --hds-text: #343b39;

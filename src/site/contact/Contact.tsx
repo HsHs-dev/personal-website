@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import '@fontsource-variable/caveat';
-import '@fontsource-variable/fraunces';
-import '@fontsource/aref-ruqaa/arabic-400.css';
+import '../../fonts/caveat.css';
+import '../../fonts/fraunces.css';
+import '../../fonts/aref-ruqaa-400.css';
 import { foley, preloadLetterbox } from '../sound';
 import { personCheck } from '../turnstile';
 import { checkCard, MAX_EMAIL, MAX_MESSAGE, MAX_NAME, type Card } from './card';

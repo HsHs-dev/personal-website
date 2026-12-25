@@ -1,8 +1,8 @@
 /* The Garden: a greenhouse journal. Sage paper and pond-green ink by day, moonlit by night; terracotta
    for the kind of note; plants for how grown it is. Fraunces (soft) for headings, Caveat for the hand. */
-@import '@fontsource-variable/fraunces/soft.css';
-@import '@fontsource-variable/fraunces/soft-italic.css';
-@import '@fontsource-variable/caveat';
+@import '../../fonts/fraunces-soft.css';
+@import '../../fonts/fraunces-soft-italic.css';
+@import '../../fonts/caveat.css';
 
 .site[data-room="garden"] {
   --page: #eef0e2; --surface: #f7f8ee; --ink: #173a33; --muted: #4f6a5e; --line: #c9d2bd; --accent: #173a33; --soft-accent: #dfe7cf; --honey: #e7c06a;

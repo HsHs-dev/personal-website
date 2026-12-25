@@ -103,7 +103,8 @@ export function contactShadowTexture(draw: (g: CanvasRenderingContext2D, size: n
   return texture;
 }
 
-const ARABIC = '"Aref Ruqaa", "Noto Naskh Arabic", "Geeza Pro", "Times New Roman", serif';
+// (Aref Ruqaa, cut down to what stands on the dial: scripts/fonts.py. Another word needs its letters added there.)
+const ARABIC = '"Hall Clock", "Noto Naskh Arabic", "Geeza Pro", "Times New Roman", serif';
 
 /** An aged enamel dial: cream, a little foxed, Arabic hours, a minute track, and where it keeps time. */
 let dialCache: THREE.CanvasTexture | null = null;

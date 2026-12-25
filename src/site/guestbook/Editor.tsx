@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import '@fontsource-variable/caveat';
-import '@fontsource/sriracha/400.css';
-import '@fontsource/aref-ruqaa/arabic-400.css';
-import '@fontsource/lilita-one/400.css';
-import '@fontsource-variable/fraunces';
+import '../../fonts/caveat.css';
+import '../../fonts/sriracha-400.css';
+import '../../fonts/aref-ruqaa-400.css';
+import '../../fonts/lilita-one-400.css';
+import '../../fonts/fraunces.css';
 import { config, signPage } from '../../guestbook/api';
 import { loadTurnstile } from '../turnstile';
 import { cleanName, fonts, LIMIT, MAX_DOC_BYTES, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_NAME, MAX_TEXT, papers, shapes as shapeKinds, stickers, validate, VERSION } from '../../guestbook/doc';

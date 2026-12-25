@@ -1,9 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import '@fontsource-variable/caveat';
-import '@fontsource/cormorant-garamond/600.css';
-import '@fontsource/cormorant-garamond/600-italic.css';
-import '@fontsource-variable/fraunces/soft.css';
+import '../../fonts/caveat.css';
+import '../../fonts/cormorant-garamond-600.css';
+import '../../fonts/cormorant-garamond-600-italic.css';
+import '../../fonts/fraunces-soft.css';
 import { countryName, getPage, guestNumber, listPages, longDay, myStamps, rememberStamp, reportPage, stampPage, thumbUrl } from '../../guestbook/api';
 import type { PageSummary, Stamp } from '../../guestbook/api';
 import { wasHere } from '../../guestbook/doc';

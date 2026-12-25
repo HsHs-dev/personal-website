@@ -1,5 +1,5 @@
-@import '@fontsource-variable/bricolage-grotesque';
-@import '@fontsource/sriracha';
+@import '../../fonts/bricolage-grotesque.css';
+@import '../../fonts/sriracha-400.css';
 
 /* The 404: the hall's plaster wall, in its afternoon light (by the lamp at night), with a door drawn on
    it in chalk and a brass plaque that says 404. */

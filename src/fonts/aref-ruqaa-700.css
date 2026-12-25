@@ -1,0 +1,8 @@
+/* Made by scripts/fonts.py from @fontsource/aref-ruqaa/arabic-700.css: do not change it here. */
+@font-face {
+  font-family: 'Aref Ruqaa';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(@fontsource/aref-ruqaa/files/aref-ruqaa-arabic-700-normal.woff2) format('woff2');
+}

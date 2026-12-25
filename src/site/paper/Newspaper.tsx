@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import '@fontsource/unifrakturmaguntia/400.css';
-import '@fontsource-variable/newsreader';
+import '../../fonts/unifrakturmaguntia-400.css';
+import '../../fonts/newsreader.css';
 import { fill, type Paper, type Printed } from '../../content/hallModel';
 import { rooms } from '../../content/catalog';
 import { usePicture } from '../pictures';

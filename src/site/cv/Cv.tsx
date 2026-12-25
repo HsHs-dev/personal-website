@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import '@fontsource-variable/inter/opsz.css';
+import '../../fonts/inter-opsz.css';
 import { cvFile } from '../../content/house';
 import { useTheme } from '../theme';
 import { colour } from '../work/figures/colours';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import '@fontsource-variable/inter/opsz.css';
+import '../../fonts/inter-opsz.css';
 import { cvFile, workGroups, workRoom } from '../../content/house';
 import { wayTo, type Sections as Groups, type WorkRoom } from '../../content/workModel';
 import { AppIcon } from './AppIcon';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import '@fontsource-variable/inter/opsz.css';
+import '../../fonts/inter-opsz.css';
 import { garden, workGroups, type Project as Item } from '../../content/house';
 import type { Block } from '../../content/markdown';
 import type { Sections } from '../../content/workModel';

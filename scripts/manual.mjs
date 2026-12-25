@@ -14,12 +14,12 @@ const FOLDER = 'docs/manual';
 const REPO = 'https://github.com/HsHs-dev/personal-website/blob/main/';
 const read = (path) => readFileSync(path, 'utf8');
 
-/** Every file with something to understand in it: no pictures, fonts or licences, and no content. */
+/** Every file with something to understand in it: no pictures, fonts (nor the style sheets that scripts/fonts.py makes for them) or licences, and no content. */
 export function sourceFiles() {
   const listed = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--',
     'src', 'server', 'functions', 'scripts', 'tests', '.github/workflows', 'index.html', 'package.json', 'knip.json',
     'tsconfig*.json', '*.config.ts', '*.config.js', 'public/_headers', 'public/_redirects', 'docs/manual/map.html'], { encoding: 'utf8' });
-  return [...new Set(listed.split('\0'))].filter((path) => path && !/\.(woff2|png|webp|svg|jpg)$|(LICENSE|OFL)\.txt$|README\.md$/.test(path)).sort();
+  return [...new Set(listed.split('\0'))].filter((path) => path && !/\.(woff2|png|webp|svg|jpg)$|(LICENSE|OFL)\.txt$|README\.md$|^src\/fonts\//.test(path)).sort();
 }
 
 /** A heading's address, as GitHub makes it. */

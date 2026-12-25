@@ -1,0 +1,15 @@
+/* Made by scripts/fonts.py from @fontsource/aref-ruqaa: do not change it here. */
+@font-face {
+  font-family: 'Hall Clock';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(./clock-700.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Hall Clock';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(./clock-400.woff2) format('woff2');
+}

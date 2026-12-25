@@ -3,6 +3,7 @@ import { DOOR_DETAILS, DOOR_IDS, PAUSED } from './catalog';
 import type { DoorScene } from './scene';
 import type { DoorGalleryHandle, DoorGalleryProps, DoorId } from './types';
 import { useSystemReducedMotion } from './useSystemReducedMotion';
+import '../../fonts/door-body.css';
 import './doors.css';
 
 type Status = 'loading' | 'ready' | 'entering' | 'arrived' | 'exiting' | 'error';
