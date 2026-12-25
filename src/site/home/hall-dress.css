@@ -1,0 +1,48 @@
+/* The hall's dress for Ramadan and the Eids (HallDress.tsx). It hangs over the 3D hall, under the names and the controls. */
+.hall-dress { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; animation: dress-up 700ms ease-out; }
+@keyframes dress-up { from { opacity: 0; } }
+.dress-line { position: absolute; left: 0; top: 0; overflow: visible; }
+.dress-string { fill: none; stroke: #5b3115; stroke-width: 1.6; }
+.dress-thing { position: absolute; translate: 0 0; }
+.dress-thing > svg { display: block; width: 100%; height: auto; margin-left: -50%; overflow: visible; }
+/* It turns about its cord, which hangs at its left edge (the drawing is moved back by half its width). */
+.dress-thing { transform-origin: 0 0; }
+.dress-thing[data-from="bottom"] { transform-origin: 0 100%; }
+/* Only the thing itself feels the pointer, not the air or the glow around it. */
+.dress-thing :is(.dress-brass, .dress-pane, .dress-lit, .dress-balloons g, .dress-sheep > *) { pointer-events: auto; }
+.dress-glow { pointer-events: none; mix-blend-mode: screen; opacity: 0.45; }
+
+/* Ramadan */
+.dress-cap { fill: #3a2413; }
+.dress-bulb { fill: #ffe2a0; } .dress-bulb.is-1 { fill: #ffc56a; } .dress-bulb.is-2 { fill: #ff9d7a; } .dress-bulb.is-3 { fill: #a4e2c6; }
+.dress-cord { stroke: #4a2c14; stroke-width: 1.8; }
+.dress-ring { fill: none; stroke: #c99a45; stroke-width: 2.4; }
+.dress-brass { stroke: #5f3f12; stroke-width: 0.8; stroke-linejoin: round; }
+.dress-lead { fill: none; stroke: #8a5f20; stroke-width: 2; }
+.dress-bead { fill: #e7c06a; }
+.dress-star { fill: #fff8dc; opacity: 0.95; }
+.dress-lit { opacity: 0.55; }
+.dress-lantern.is-ruby .dress-pane { fill: #b93a27; } .dress-lantern.is-teal .dress-pane { fill: #23816f; } .dress-lantern.is-amber .dress-pane { fill: #cf7d1c; } .dress-lantern.is-violet .dress-pane { fill: #5c48aa; }
+
+/* The Eids */
+.dress-flag { fill: #c8452f; stroke: rgb(60 20 4 / 0.18); } .dress-flag.is-1 { fill: #f6e8c8; } .dress-flag.is-2 { fill: #2f8f7d; } .dress-flag.is-3 { fill: #e7b04a; }
+[data-for="adha"] .dress-flag { fill: #1f6b4f; } [data-for="adha"] .dress-flag.is-1 { fill: #f6e8c8; } [data-for="adha"] .dress-flag.is-2 { fill: #d58a2a; } [data-for="adha"] .dress-flag.is-3 { fill: #f6e8c8; }
+.dress-cut { fill: #fffaf0; opacity: 0.6; } .dress-flag:is(.is-1) + .dress-cut { fill: #b8763c; } [data-for="adha"] .dress-flag:is(.is-1, .is-3) + .dress-cut { fill: #1f6b4f; }
+.dress-ribbon { fill: none; stroke: #fff6e0; stroke-width: 1.2; opacity: 0.8; }
+.dress-shine { fill: #fff; opacity: 0.5; }
+.dress-balloons { --teal: #2f9c86; --gold: #e9b13f; --red: #cc452f; }
+.dress-balloons .is-teal { stop-color: var(--teal); } .dress-balloons .is-gold { stop-color: var(--gold); } .dress-balloons .is-red { stop-color: var(--red); }
+.dress-balloons .is-teal-light { stop-color: color-mix(in srgb, var(--teal), #fff 40%); } .dress-balloons .is-gold-light { stop-color: color-mix(in srgb, var(--gold), #fff 45%); } .dress-balloons .is-red-light { stop-color: color-mix(in srgb, var(--red), #fff 35%); }
+.dress-balloons .is-teal-dark { stop-color: color-mix(in srgb, var(--teal), #20100a 45%); } .dress-balloons .is-gold-dark { stop-color: color-mix(in srgb, var(--gold), #5a2a08 45%); } .dress-balloons .is-red-dark { stop-color: color-mix(in srgb, var(--red), #20100a 45%); }
+.dress-legs { fill: none; stroke: #3a2a22; stroke-width: 5; stroke-linecap: round; }
+.dress-face, .dress-ear { fill: #4a372d; } .dress-eyes { fill: #fff; }
+.dress-curl { fill: none; stroke: #c9b08c; stroke-width: 1.8; stroke-linecap: round; }
+.dress-nose { fill: none; stroke: #d9b8a4; stroke-width: 1.6; stroke-linecap: round; }
+.dress-ground { fill: rgb(40 12 2 / 0.35); }
+
+/* At night the lights are what there is to see by; the paper, the balloons and the sheep stand in the dark hall. */
+:root[data-theme="dark"] .dress-glow { opacity: 1; }
+:root[data-theme="dark"] .dress-lit { opacity: 1; }
+:root[data-theme="dark"] :is(.dress-string, .dress-cord) { stroke: #1d1524; }
+:root[data-theme="dark"] :is(.dress-flags, .dress-balloons, .dress-sheep) { filter: brightness(0.56) saturate(0.85); }
+@media (prefers-reduced-motion: reduce) { .hall-dress { animation: none; } }

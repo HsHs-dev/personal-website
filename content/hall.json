@@ -7,6 +7,10 @@
     "early": "One of the first",
     "from": 10
   },
+  "dress": {
+    "wear": "calendar",
+    "moon": {}
+  },
   "paper": {
     "shown": true,
     "phones": true,

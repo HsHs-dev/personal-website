@@ -1,5 +1,7 @@
+import { isOccasion, type Dress } from './dress.ts';
+
 /**
- * What in the hall can be changed at the desk (content/hall.json): the doorbell, and the newspaper on its floor. A story is written
+ * What in the hall can be changed at the desk (content/hall.json): the doorbell, the seasons' dress (dress.ts), and the newspaper on its floor. A story is written
  * once, with blanks in it such as {book}, and the site fills them in from what is in the rooms each time it is built:
  * so the paper keeps up by itself. One whose blank has nothing to say that day (no book open) is left out.
  * The site, the desk, the server and the check before a build all read the rules here.
@@ -43,7 +45,8 @@ export type Bell = {
   /** To whoever rings it, with which one they are ({nth}); and on their later visits, with how many have ({count}). */ thanks: string; after: string;
   /** Instead of both, until so many have rung. */ early: string; from: number;
 };
-export type HallRoom = { paper: Paper; bell?: Bell };
+export type HallRoom = { paper: Paper; bell?: Bell; dress?: Dress };
+export const dressOf = ({ dress }: HallRoom): Dress => dress ?? { wear: 'calendar', moon: {} };
 /** (A hall that was written before there was a bell has this one.) */
 export const bellOf = ({ bell }: HallRoom): Bell => bell ?? { shown: true, words: 'Ring, I’m here', thanks: 'You’re the {nth}', after: '{count} people rang', early: 'One of the first', from: 10 };
 /** 43 as “43rd”. */
@@ -87,6 +90,9 @@ export function hallFaults(room: HallRoom): string[] {
     else for (const name of blanksIn(text)) if (!(known as readonly string[]).includes(name)) faults.push(`The doorbell: there is no blank {${name}} ${which}`);
   }
   if (!Number.isInteger(bell.from) || bell.from < 1 || bell.from > 10_000) faults.push('The doorbell says how many from a whole number on');
+  const dress = dressOf(room);
+  if (dress.wear !== 'calendar' && dress.wear !== 'nothing' && !isOccasion(dress.wear)) faults.push('The hall has nothing like that to wear');
+  if (!dress.moon || typeof dress.moon !== 'object' || Object.entries(dress.moon).some(([key, by]) => !/^\d{4}-/.test(key) || !isOccasion(key.slice(5)) || (by !== 1 && by !== -1))) faults.push('The moon moves a beginning by one day, earlier or later');
   if (!words(paper.name) || !paper.name.trim()) faults.push('The paper needs a name');
   else if (paper.name.length > 40) faults.push('The paper’s name is 40 letters at most');
   if (!Object.hasOwn(LETTERINGS, paper.lettering)) faults.push('The paper’s name has no such lettering');

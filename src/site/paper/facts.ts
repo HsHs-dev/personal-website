@@ -1,11 +1,11 @@
 import { books, garden, hallRoom, projects as withPages, shelfLabel, workGroups, workRoom } from '../../content/house';
 import { longDate } from '../../content/gardenModel';
-import { bellOf, printed, SOURCES, type Paper, type Story, type Told, type Values } from '../../content/hallModel';
+import { bellOf, dressOf, printed, SOURCES, type Paper, type Story, type Told, type Values } from '../../content/hallModel';
 import { wayTo } from '../../content/workModel';
 
 /** The newest pages of the guest book, and how many have rung the bell: known only once the page is open. */
 export type Guests = { names: string[]; total: number; rings?: number };
-export const theBell = bellOf(hallRoom);
+export const theBell = bellOf(hallRoom), theDress = dressOf(hallRoom);
 const HOME = 'Asia/Riyadh';
 const said = (options: Intl.DateTimeFormatOptions) => (now: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: HOME, ...options }).format(now);
 const hourOf = said({ hour: '2-digit', hourCycle: 'h23' }), dayOf = said({ day: 'numeric', month: 'long', year: 'numeric' }), weekdayOf = said({ weekday: 'long' }), yearOf = said({ year: 'numeric' });

@@ -16,12 +16,13 @@ import '../../fonts/aref-ruqaa-400.css';
 import '../../fonts/aref-ruqaa-700.css';
 import '../../fonts/fraunces.css';
 import { HallPaper } from '../paper/Newspaper';
-import { asksRings, theBell, thePaper, type Guests } from '../paper/facts';
+import { asksRings, theBell, theDress, thePaper, type Guests } from '../paper/facts';
 import { DoorGallery } from '../../components/doors';
 import type { DoorGalleryHandle, DoorId, HallReport } from '../../components/doors/types';
 import { navigate } from '../useRoute';
 import { play, preload, wantAmbience } from '../sound';
 import { Doorbell } from './Doorbell';
+import { useDress } from './useDress';
 import { askRings, useDoorbell } from './useDoorbell';
 import { ChalkDoorLoader } from './ChalkDoorLoader';
 import { FloorScreen, WallScreen } from './HallScreen';
@@ -110,6 +111,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
     if (asksRings(thePaper)) void askRings(controller.signal).then((rings) => { if (rings) setGuests((had) => ({ names: [], total: 0, ...had, rings })); });
     return () => controller.abort();
   }, [sceneReady, noScene]);
+  const dressed = useDress(theDress, active);
   const doorbell = useDoorbell(theBell, sceneReady || noScene);
 
   // Everything in its place before the 3D exists, under the hall's own picture (placeHall). Kept up with
@@ -146,7 +148,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
     const floor = node.querySelector<HTMLElement>('.home-floor');
     if (floor) floor.style.transform = travel ? `translateY(${(travel * 70).toFixed(2)}%) scaleX(${(1 + travel * 0.6).toFixed(3)})` : '';
     const fade = travel ? String(Math.max(0, 1 - travel * 3.2).toFixed(3)) : '';
-    node.querySelectorAll<HTMLElement>('.home-front, .home-floor-light, .hall-sign, .home-plaque-floor, .hall-paper-beside, .hall-controls').forEach((layer) => { layer.style.opacity = fade; });
+    node.querySelectorAll<HTMLElement>('.hall-dress, .home-front, .home-floor-light, .hall-sign, .home-plaque-floor, .hall-paper-beside, .hall-controls').forEach((layer) => { layer.style.opacity = fade; });
     if (travel) node.dataset.entering = ''; else delete node.dataset.entering;
   }, []);
 
@@ -258,6 +260,9 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
           style={{ background: 'transparent' }}
         />
       </div>
+
+      {/* Lanterns in Ramadan, flags at the Eids; most of the year nothing, and then none of its code is loaded. */}
+      {dressed && !noScene && <dressed.Wears occasion={dressed.occasion} hall={onPhones ? WITH_PAPER : HALL} />}
 
       {/* The side wall's clock and lamp are drawn by the scene; these are the page's controls over them. */}
       {report && sceneReady && (

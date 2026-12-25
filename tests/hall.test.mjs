@@ -63,7 +63,7 @@ test('the paper is printed with its picture in one commit, and an old picture go
   const { sha } = (await call('/picture', { data: Buffer.from('\x89PNG\r\n\x1a\n0000', 'latin1').toString('base64') })).body;
   const done = await call('', { changes: next, pictures: [{ name: 'new-2.webp', sha }, { name: 'old-1.webp', sha: null }] });
   assert.equal(done.status, 200, done.body.error);
-  assert.deepEqual(git.log(), ['Hall: changed the newspaper or the doorbell', 'First']);
+  assert.deepEqual(git.log(), ['Hall: changed the newspaper, the doorbell or the dress', 'First']);
   assert.ok(git.read('public/hall/paper/new-2.webp') && !git.read('public/hall/paper/old-1.webp'));
 });
 

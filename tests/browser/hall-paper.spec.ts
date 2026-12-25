@@ -51,6 +51,27 @@ test('the doorbell is rung, says which one you are, and remembers it on the next
   await expect(bell).toHaveAccessibleName('Try again soon');
 });
 
+test('the hall is dressed by the calendar, over no door, and is itself on other days', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dress = page.locator('.hall-dress'), drawing: string[] = [];
+  page.on('request', (request) => { if (request.url().includes('HallDress')) drawing.push(request.url()); });
+  await page.clock.setFixedTime(new Date('2026-12-25T12:00:00+03:00'));
+  await page.goto('/');
+  await expect(page.locator('.home-room')).toHaveAttribute('data-live', 'true', { timeout: 60_000 });
+  await expect(dress).toHaveCount(0);
+  expect(drawing).toEqual([]);
+  await page.clock.setFixedTime(new Date('2027-02-10T12:00:00+03:00'));
+  await page.goto('/');
+  await expect(dress).toHaveAttribute('data-for', 'ramadan');
+  await expect(page.getByText('The hall is dressed for Ramadan.')).toBeAttached();
+  await page.goto('/?dress=adha');
+  await expect(dress.locator('.dress-sheep')).toBeVisible();
+  // The door's name is still the first thing under the pointer.
+  const name = page.locator('.hds-label[data-door="about"]');
+  await expect.poll(() => name.evaluate((label) => { const { left, top, width, height } = label.getBoundingClientRect(); return !!document.elementFromPoint(left + width / 2, top + height / 2)?.closest('.hds-label'); })).toBe(true);
+});
+
 test('at the desk the paper gets a story about a book, a picture of its own and another name, and is published', async ({ page }) => {
   const sent: Sent[] = [];
   let text = hall();
@@ -88,13 +109,16 @@ test('at the desk the paper gets a story about a book, a picture of its own and 
   await expect(frame.getByRole('heading', { name: 'The Desert News' })).toBeVisible();
   await expect(page.getByText('So far 12 have rung.')).toBeVisible();
   await page.getByLabel('The plate, before they ring').fill('Knock knock');
+  await page.getByLabel('The moon of Ramadan').selectOption('A day later');
   await accessible(page, '.rooms-both > .room-form');
   // It waits here if the page is left.
   await page.reload();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page.getByText(/^Published\./)).toBeVisible();
-  const { paper, bell } = JSON.parse(sent[0].changes[0].text) as { paper: Paper; bell: { words: string } }, last = paper.stories.at(-1)!;
+  const { paper, bell, dress } = JSON.parse(sent[0].changes[0].text) as { paper: Paper; bell: { words: string }; dress: { wear: string; moon: Record<string, number> } }, last = paper.stories.at(-1)!;
   expect([paper.name, paper.stories.length, last.source, last.heading]).toEqual(['The Desert News', 3, 'book', 'I read {book}!']);
   expect(bell.words).toBe('Knock knock');
+  expect(dress).toEqual({ wear: 'calendar', moon: { [Object.keys(dress.moon)[0]]: 1 } });
+  expect(Object.keys(dress.moon)[0]).toMatch(/^\d{4}-ramadan$/);
   expect(sent[0].pictures).toEqual([{ name: last.picture!.replace('/hall/paper/', ''), sha: 'd'.repeat(40) }]);
 });

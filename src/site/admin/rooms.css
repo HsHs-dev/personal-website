@@ -179,3 +179,8 @@ button.room-art { padding: 0; border: 2px solid transparent; }
 .paper-stories .room-in, .paper-stories + .room-card { gap: 16px; } .paper-blanks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .paper-blanks .desk-plain { min-height: 36px; padding: 0 12px; font-size: 0.9rem; }
 .paper-chosen { justify-self: start; max-width: 220px; max-height: 160px; border-radius: 8px; } .desk .room-label input[type="range"] { width: 100%; min-height: 32px; padding: 0; border: 0; background: none; accent-color: var(--accent); }
 @media (max-width: 559px) { .paper-stories .thing-row { flex-direction: column; align-items: flex-start; gap: 4px; padding-block: 12px; } .paper-story > .room-line > .room-label { flex: 1 1 200px; } }
+
+/* The hall's dress: when each comes next. */
+.dress-turns { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dress-turns li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.desk .dress-turns select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--page); color: var(--ink); font: inherit; }

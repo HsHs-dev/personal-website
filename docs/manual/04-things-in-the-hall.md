@@ -101,6 +101,12 @@ The newspaper: the front page (`FrontPage`), folded on the floor (`Folded`), and
 ### `src/site/paper/facts.ts`
 What the rooms have to tell the paper today, for each thing a story can be about.
 
+### `src/content/dress.ts`, `src/site/home/useDress.ts`
+What the hall wears, and when: Ramadan and the two Eids. The dates come from the Umm al-Qura calendar, which `Intl.DateTimeFormat` knows, so nobody writes them down. The new day begins at six in the evening in Riyadh, close to sunset. The moon can move a beginning by a day; that is said at the desk, for one year (`moon` in `content/hall.json`). It is asked in the browser, not in the build, because a page can be weeks old. `/?dress=ramadan`, `fitr` or `adha` shows one on any day.
+
+### `src/site/home/HallDress.tsx`, `src/site/home/hall-dress.css`
+The dress itself, drawn in SVG and placed with `planHall`, like everything in the hall: in the gaps between the doors, over none of them. On other days it isn't even loaded. **To add an occasion:** a line in `OCCASIONS`, and what hangs for it in `Hung`.
+
 ### `src/content/hallModel.ts`
 What a story and a paper are, the blanks that each kind of story knows, how they are filled in, and everything that can be wrong, in words. Used by the site, the desk, the server and the check before a build. [Why it fills itself in](decisions/024-the-paper-fills-itself-in.md).
 
