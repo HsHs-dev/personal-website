@@ -14,3 +14,7 @@ declare module 'virtual:pictures' {
   const pictures: Record<string, { width: number; height: number; moving?: string } | undefined>;
   export default pictures;
 }
+declare module 'virtual:house-record' {
+  const record: import('../../scripts/record').HouseRecord | null;
+  export default record;
+}

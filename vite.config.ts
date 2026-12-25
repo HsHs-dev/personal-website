@@ -4,6 +4,7 @@ import type { Plugin } from 'vite'
 import { existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { aboutRoom } from './scripts/about.ts'
+import { recordOfTheHouse } from './scripts/record.ts'
 import { pictures as sizedPictures } from './scripts/pictures.ts'
 
 /**
@@ -50,7 +51,7 @@ const simpleSite = (): Plugin => ({
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), gardenFiles(), aboutRoom(), sizedPictures(), simpleSite()],
+  plugins: [react(), gardenFiles(), aboutRoom(), sizedPictures(), recordOfTheHouse(), simpleSite()],
   // The guest book’s API runs in Cloudflare’s local runtime alongside (see the README)
   server: { proxy: { '/api': { target: 'http://127.0.0.1:8788', changeOrigin: false } } },
   build: {

@@ -86,6 +86,7 @@ Builds the interactive version of this manual: reads these chapters and the real
 | `tests/library.test.mjs` | the Library's rules, publishing books, and the catalogues |
 | `tests/garden-server.test.mjs` | publishing the Garden, its drawings, and what is refused |
 | `tests/hall.test.mjs` | the hall's newspaper: its blanks, its rules in words, and printing it |
+| `tests/record.test.mjs` | the house record on the colophon, out of a history made for it |
 | `tests/work.test.mjs` | publishing the Work room, its pictures and the CV, and reading my projects from GitHub |
 | `tests/contact.test.mjs`, `tests/desk.test.mjs` | letters, and what the desk makes of them |
 | `tests/guestbook-api.mjs`, `tests/contact-api.mjs` | both services in Cloudflare's own runtime (`npm run test:api`) |

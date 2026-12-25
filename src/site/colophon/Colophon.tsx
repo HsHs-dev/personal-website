@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import record from 'virtual:house-record';
 import tokens from '../../../docs/design/tokens.json';
 import { garden, workGroups, workRoom } from '../../content/house';
 import { longDate } from '../../content/gardenModel';
@@ -16,6 +17,24 @@ function Poster({ kind, tilt, hold = 'pin', children, label }: { kind: string; t
     <section className={'poster poster-' + kind} style={{ '--tilt': `${tilt}deg` } as CSSProperties} aria-label={label}>
       <span className={'poster-' + hold} aria-hidden="true" />
       {children}
+    </section>
+  );
+}
+
+/** When the house was begun, how often it was changed, and the last of it (scripts/record.ts): filled in by every build. */
+function Record() {
+  if (!record) return null;
+  return (
+    <section className="poster house-record" style={{ '--tilt': '1.6deg' } as CSSProperties} aria-labelledby="house-record">
+      <span className="poster-pin" aria-hidden="true" />
+      <h2 id="house-record">House record</h2>
+      <p className="house-record-stamp">Still building</p>
+      <dl>
+        {record.first && <><dt>First brick</dt><dd>{longDate(record.first)}</dd></>}
+        {record.changes && <><dt>Changes since</dt><dd>{record.changes.toLocaleString('en-GB')}</dd></>}
+        <dt>Last touched</dt><dd><time dateTime={record.last}>{longDate(record.last)}</time></dd>
+        <dt>What changed</dt><dd><a href={'https://github.com/HsHs-dev/personal-website/commit/' + record.commit} target="_blank" rel="noopener noreferrer">{record.what}</a></dd>
+      </dl>
     </section>
   );
 }
@@ -50,11 +69,14 @@ const shown = ['memory-sequence', 'brutal-tomato', 'pytri', 'gitlet', 'risc-v-di
 export function Colophon() {
   return (
     <div className="colophon">
-      <header className="colophon-head">
-        <p className="colophon-chalk">About this site</p>
-        <h1 tabIndex={-1}>How this house was made</h1>
-        <p className="colophon-lead">Everything that went into it, pinned to the wall.</p>
-      </header>
+      <div className="colophon-top">
+        <header className="colophon-head">
+          <p className="colophon-chalk">About this site</p>
+          <h1 tabIndex={-1}>How this house was made</h1>
+          <p className="colophon-lead">Everything that went into it, pinned to the wall.</p>
+        </header>
+        <Record />
+      </div>
 
       <div className="colophon-wall">
         <div className="colophon-column">

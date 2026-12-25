@@ -34,7 +34,18 @@
 
 .colophon { position: relative; max-width: 1180px; margin: 0 auto; padding: clamp(96px, 12svh, 128px) clamp(16px, 4vw, 48px) 120px; }
 
-.colophon-head { max-width: 700px; margin: 0 0 clamp(40px, 6svh, 64px); }
+/* The record hangs in the empty wall beside the title; where there is none, under it. */
+.colophon-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 40px; margin: 0 0 clamp(40px, 6svh, 64px); }
+.colophon-head { flex: 1 1 0; min-width: min(100%, 440px); max-width: 700px; }
+.poster.house-record { flex: 0 1 376px; box-sizing: border-box; min-width: 0; margin: 0 72px 0 0; padding: 20px 24px 16px; border-radius: 5px; background: linear-gradient(170deg, #f1dfb6, #e6cd97); color: #3a2a12; font: 400 0.95rem/1.35 'Inter Variable', Inter, system-ui, sans-serif; }
+.house-record .poster-pin { top: -8px; }
+.house-record h2 { font: 700 1.3rem/1 'Bricolage Grotesque Variable', sans-serif; }
+.house-record dl { display: grid; grid-template-columns: auto minmax(0, 1fr); margin: 12px 0 0; }
+.house-record dt, .house-record dd { margin: 0; padding-block: 8px 4px; border-top: 1px solid rgb(58 42 18 / 0.27); }
+.house-record dt { padding: 12px 12px 4px 0; font-size: 0.82rem; color: #5f4a26; }
+.house-record dd { font: 600 1.45rem/1.12 'Caveat Variable', cursive; color: #1d3f77; }
+.house-record .house-record-stamp { position: absolute; right: 16px; top: 12px; padding: 4px 8px; border: 2.5px solid; border-radius: 5px; color: #a0301f; font: 600 0.9rem/1 'Barlow Condensed', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; transform: rotate(7deg); opacity: 0.88; }
+@media (max-width: 1000px) { .poster.house-record { margin-right: 0; } }
 .colophon-chalk { margin: 0 0 8px; font: 400 1.25rem/1 'Sriracha', cursive; color: #fff3dc; text-shadow: 0 1px 0 rgb(80 30 10 / 0.3); }
 .colophon-head h1 { margin: 0; font: 800 clamp(2.4rem, 6vw, 4.6rem)/0.95 'Bricolage Grotesque Variable', sans-serif; letter-spacing: -0.03em; color: #fff1dc; text-shadow: 0 3px 0 rgb(74 34 16 / 0.45), 0 14px 30px rgb(40 12 2 / 0.35); outline: none; }
 .colophon-lead { margin: 16px 0 0; font-size: 1.1rem; color: #fff1dc; opacity: 0.9; }

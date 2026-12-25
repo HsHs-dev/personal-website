@@ -158,6 +158,9 @@ The sheet as data (**generated**, never edit it) and the script that reads the P
 ### `src/site/colophon/Colophon.tsx`, `src/site/colophon/colophon.css`
 The wall of posters. Many numbers on it are counted from the real content, so they stay true.
 
+### `scripts/record.ts`
+The house record on that wall: the first day, how many changes since, and the last one, read from git in every build. A host may fetch only the newest changes, so the build asks for the rest; if it doesn't get them, the card says less, never something wrong.
+
 ### `src/site/lost/Lost.tsx`, `src/site/lost/lost.css`
 The 404. It compares the wrong address with every real one by *edit distance*, the number of single-letter changes, and offers the nearest.
 
