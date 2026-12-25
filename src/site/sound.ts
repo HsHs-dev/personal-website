@@ -13,7 +13,7 @@
  * - Door handles, hinges and creaks, and the rug: Kenney's RPG Audio pack (CC0).
  * - Breeze: "Wind in the Trees" by Joseph Sardin, BigSoundBank (CC0).
  * - The contact page (air, paper, brass, bells): SFX Kit by Wyzowl (CC0), cut together by
- *   scripts/letterbox-sounds.py. The hall's newspaper too (scripts/paper-sounds.py).
+ *   scripts/letterbox-sounds.py. The hall's newspaper and the guest book's pages too (scripts/paper-sounds.py).
  * - The bird phrases: iNaturalist observations released as CC0.
  * - The faraway chorus: Bryce Canyon National Park, NPS Sound Gallery (public domain).
  * - The About room's pen: "Pencil #1" and "Pencil #4" by Joseph Sardin, BigSoundBank (CC0); its
@@ -73,11 +73,11 @@ const cueFiles: Record<Cue, [file: string, volume: number]> = {
   // The red button there: a beep for each second, and the boom (scripts/nuke-sounds.py).
   beep: ['beep', 0.16],
   boom: ['boom', 0.6],
-  // The guest book's pages and cover: paper noise shaped by hand for this site (scripts in the commit).
-  'page:1': ['page-turn-1', 0.35],
-  'page:2': ['page-turn-2', 0.35],
-  'page:3': ['page-turn-3', 0.35],
-  'book:open': ['book-open', 0.45],
+  // The guest book's pages and cover: small and light (scripts/paper-sounds.py).
+  'page:1': ['page-1', 0.32],
+  'page:2': ['page-2', 0.32],
+  'page:3': ['page-3', 0.32],
+  'book:open': ['book-cover', 0.34],
   // The hall's newspaper: a large, limp sheet, so deep and quiet (scripts/paper-sounds.py).
   'paper:up': ['paper-up', 0.26],
   'paper:down': ['paper-down', 0.3],
@@ -168,14 +168,15 @@ function cue(name: Cue) {
   return howl;
 }
 
-/** Play a cue. Before the first gesture or while muted this does nothing. */
-export function play(name: Cue) {
+/** Play a cue; `share` is a part of its usual volume. Before the first gesture or while muted this does nothing. */
+export function play(name: Cue, share = 1) {
   if (muted) return;
   void start().then((module) => {
     if (!module || muted) return;
     const howl = cue(name);
     if (!howl) return;
-    howl.play();
+    const id = howl.play();
+    if (share !== 1) howl.volume(cueFiles[name][1] * share, id);
   });
 }
 

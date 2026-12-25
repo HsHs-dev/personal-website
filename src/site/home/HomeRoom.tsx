@@ -91,7 +91,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   const near = useRef(false);
   const nearLectern = (on: boolean) => {
     gallery.current?.hoverLectern(on);
-    if (on && !near.current && performance.now() - rustled.current > 700) pageTurn();
+    if (on && !near.current && performance.now() - rustled.current > 700) pageTurn(0.5);
     if (!on && near.current) rustled.current = performance.now();
     near.current = on;
   };
