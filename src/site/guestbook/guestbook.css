@@ -167,7 +167,7 @@
 .gb-stamps { display: flex; gap: 8px; }
 .gb-stamp { position: relative; min-width: 40px; height: 36px; padding: 0 8px; border: 1.5px solid rgb(120 90 50 / 0.45); border-radius: 8px; background: rgb(255 255 255 / 0.4); color: #7a4a2a; font-family: inherit; font-weight: 600; font-size: 0.95rem; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: translate 120ms ease, background-color 160ms ease; }
 .gb-stamp[aria-pressed='true'] { background: #f3d6c6; border-color: #b3533a; color: #9e2b25; }
-.gb-stamp[aria-pressed='true'] span:first-child { animation: gb-stamped 360ms cubic-bezier(.3, 1.6, .5, 1); }
+.gb-stamp[aria-pressed='true'] span:first-child { animation: gb-stamped 360ms var(--spring-bouncy); }
 @keyframes gb-stamped { from { scale: 1.8; rotate: -12deg; opacity: 0.3; } }
 .gb-stamp-count { font-size: 0.78em; color: inherit; opacity: 0.8; }
 .gb-actions { display: flex; gap: 4px; flex-wrap: wrap; }

@@ -10,7 +10,7 @@
   background: color-mix(in srgb, var(--page) 96%, var(--ink));
   box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.6), 0 2px 0 rgb(255 255 255 / 0.4) inset, inset 0 0 0 1px var(--line);
   transform-origin: 50% 0;
-  animation: library-search-in 260ms var(--ease-out, cubic-bezier(.23, 1, .32, 1)) both;
+  animation: library-search-in 260ms var(--settle) both;
 }
 @keyframes library-search-in { from { opacity: 0; transform: translateY(-8px) scale(0.97); } }
 .site-search-field { display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--line); }

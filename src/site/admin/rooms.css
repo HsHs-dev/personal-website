@@ -29,7 +29,7 @@ section.room-card { display: grid; gap: 12px; }
 .room-stops h2 .row-handle { display: grid; flex: none; place-content: center; width: 40px; min-height: 60px; padding: 0; border-radius: 12px 0 0 12px; color: var(--muted); cursor: grab; touch-action: none; } .row-handle + button { padding-left: 4px !important; }
 .row-handle svg { width: 12px; height: 20px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
 .room-stops > li[data-held] { position: relative; z-index: 2; box-shadow: 0 12px 28px -8px rgb(10 25 45 / 0.45); } .room-stops > li[data-held] .row-handle { cursor: grabbing; }
-@media (prefers-reduced-motion: no-preference) { .room-stops:has(> [data-held]) > li:not([data-held]) { transition: translate 160ms var(--ease-out); } }
+@media (prefers-reduced-motion: no-preference) { .room-stops:has(> [data-held]) > li:not([data-held]) { transition: translate 160ms var(--settle); } }
 .room-stops h2 b { margin-inline-end: 4px; font-variant-numeric: tabular-nums; }
 .room-stops h2 span:first-child { font-weight: 500; overflow-wrap: anywhere; }
 .room-peek { display: flex; flex: none; gap: 4px; } .room-peek :is(img, .room-blank) { width: 32px; height: 32px; }
@@ -108,7 +108,7 @@ button.room-art { padding: 0; border: 2px solid transparent; }
 .book-turn { display: grid; gap: 8px; justify-items: center; }
 .book-turn-stage { --h: 232px; --w: calc(var(--h) * var(--aspect)); width: 100%; height: 296px; padding: 32px 0; border-radius: 12px; background: radial-gradient(circle at 50% 36%, #f3ecd9, #d9ccab); cursor: grab; perspective: 900px; touch-action: pan-y; user-select: none; }
 .book-turn[data-held] .book-turn-stage { cursor: grabbing; }
-.book-turn-in { position: relative; width: 100%; height: var(--h); transform-style: preserve-3d; transform: rotateX(-4deg) rotateY(var(--turn)); transition: transform 520ms var(--ease-out); }
+.book-turn-in { position: relative; width: 100%; height: var(--h); transform-style: preserve-3d; transform: rotateX(-4deg) rotateY(var(--turn)); transition: transform 520ms var(--settle); }
 .book-turn[data-held] .book-turn-in { transition: none; }
 .book-turn .book3d-spine span { font-size: 0.8rem; }
 @media (prefers-reduced-motion: reduce) { .book-turn-in { transition: none; } }

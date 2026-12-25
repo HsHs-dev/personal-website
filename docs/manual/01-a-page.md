@@ -156,7 +156,7 @@ Cloudflare reads these. Headers: how long each kind of file is kept, and what ot
 Cuts every typeface in two. English letters, figures and common marks are one small file, which is all that most pages load; é and ø are in the whole file, which a browser fetches only for a page that has one (`unicode-range`). It writes `src/fonts` (**generated**, never edit it). The hall's clock has a typeface of its own there, with twelve numerals and الرياض. In the hall this took the letters from 435 KB to 226.
 
 ### `src/index.css`
-The whole site's tokens (colours, type sizes, the `--space-*` steps on a 4px grid) and the frame every page sits in. Look here before inventing a number.
+The whole site's tokens (colours, type sizes, the `--space-*` steps on a 4px grid) and the frame every page sits in. Look here before inventing a number. It also names how things move: `--settle` arrives and stops, `--bounce` goes a little past and comes back, and two springs do the same more softly or more playfully. Change one there and it changes everywhere. A few scenes keep curves of their own, written where they are: sealing a letter, the guest book's pages, the clock coming down, the red button.
 
 ## Do it yourself
 

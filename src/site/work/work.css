@@ -27,7 +27,7 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 .pill {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 20px;
   border: 0; border-radius: 999px; background: var(--ink); color: var(--page); font: inherit; font-weight: 550; text-decoration: none; cursor: pointer;
-  transition: transform 240ms var(--ease-out), background-color 160ms ease, opacity 160ms ease;
+  transition: transform 240ms var(--settle), background-color 160ms ease, opacity 160ms ease;
 }
 .work a.pill { color: var(--page); }
 .pill:active { transform: scale(0.96); transition-duration: 80ms; }
@@ -75,12 +75,12 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 }
 @media (prefers-reduced-transparency: reduce) { .work-bar--glass { background: var(--page); } .glass, .glass-edge { display: none; } }
 /* It slides in whole. Fading the bar itself would switch the glass off while it fades. */
-.work-bar--named { padding: 8px; animation: bar-in 320ms var(--ease-out); }
+.work-bar--named { padding: 8px; animation: bar-in 320ms var(--settle); }
 @keyframes bar-in { from { transform: translateY(-76px); } }
 .work-bar a:not(.pill) { display: inline-flex; align-items: center; min-height: 44px; margin: -4px 0; color: var(--quiet, var(--muted)); text-decoration: none; white-space: nowrap; }
 .work-bar a:not(.pill):hover { color: var(--ink); }
 /* The way back to all the work: at the top of a project's page over its icon, later in the bar. */
-.work-back-arrow { flex: none; margin: 0 8px 0 -4px; transition: translate 200ms var(--ease-out); }
+.work-back-arrow { flex: none; margin: 0 8px 0 -4px; transition: translate 200ms var(--settle); }
 .work-bar:not(.work-bar--glass) { left: max(0px, 50% - 500px); translate: none; padding: 8px 24px; }
 .work-bar:not(.work-bar--glass) .work-back { min-height: 44px; padding: 8px 20px; font-weight: 600; }
 :root[data-theme="dark"] .work :is(.work-back, .cv-back):not(:hover) { background: color-mix(in srgb, var(--ink) 18%, transparent); }
@@ -101,7 +101,7 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
   background: linear-gradient(to bottom, color-mix(in srgb, #ffffff var(--shine, 46%), transparent), color-mix(in srgb, var(--ink) 7%, transparent) 70%);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff var(--lip, 90%), transparent), inset 0 0 0 1px color-mix(in srgb, #ffffff var(--ring, 36%), transparent), 0 0 0 0.5px color-mix(in srgb, var(--ink) 14%, transparent), 0 2px 8px rgb(0 0 0 / 0.12);
   -webkit-backdrop-filter: saturate(170%) brightness(1.04); backdrop-filter: saturate(170%) brightness(1.04);
-  transition: left var(--left, 0ms) var(--flow), right var(--right, 0ms) var(--flow), opacity 200ms ease, transform 320ms var(--ease-out); --flow: cubic-bezier(0.3, 1.18, 0.4, 1);
+  transition: left var(--left, 0ms) var(--bounce), right var(--right, 0ms) var(--bounce), opacity 200ms ease, transform 320ms var(--settle);
 }
 :root[data-theme="dark"] .work-bar-drop { --shine: 16%; --lip: 34%; --ring: 9%; -webkit-backdrop-filter: saturate(170%) brightness(1.5); backdrop-filter: saturate(170%) brightness(1.5); }
 .work-bar-drop[data-on] { opacity: 1; transform: none; }
@@ -181,7 +181,7 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 
 /* The drawings. They all grew from the ladder of notes: soft bars, one colour each, that answer a touch. */
 .ladder { display: flex; align-items: flex-end; gap: 12px; height: 280px; }
-.ladder > * { flex: 1; min-width: 0; height: calc(var(--h) * 100%); padding: 0 0 12px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--c) 38%, var(--page)); color: var(--ink); font: inherit; font-size: 14px; font-style: normal; font-weight: 600; display: flex; align-items: flex-end; justify-content: center; transform-origin: 50% 100%; transition: height 320ms var(--ease-out), background-color 260ms ease, transform 300ms var(--ease-out); }
+.ladder > * { flex: 1; min-width: 0; height: calc(var(--h) * 100%); padding: 0 0 12px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--c) 38%, var(--page)); color: var(--ink); font: inherit; font-size: 14px; font-style: normal; font-weight: 600; display: flex; align-items: flex-end; justify-content: center; transform-origin: 50% 100%; transition: height 320ms var(--settle), background-color 260ms ease, transform 300ms var(--settle); }
 .ladder > [data-on] { background: var(--c); color: #000000; }
 .ladder--keys button { cursor: pointer; touch-action: manipulation; }
 .ladder--keys [data-on] { transform: scaleY(0.97); transition-duration: 0ms, 0ms, 80ms; }
@@ -193,7 +193,7 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 .figure-input { width: 10em; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--page); color: var(--ink); font: 600 17px/1.2 ui-monospace, 'SF Mono', Consolas, monospace; }
 .figure-input--letter { width: 3em; text-align: center; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chips button { min-width: 44px; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 240ms var(--ease-out), background-color 160ms ease; }
+.chips button { min-width: 44px; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 240ms var(--settle), background-color 160ms ease; }
 .chips button:active { transform: scale(0.95); }
 .chips button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
 .chips button:disabled { opacity: 0.35; cursor: default; }
@@ -239,7 +239,7 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 .files :is(span, small) { font-size: 15px; color: color-mix(in srgb, var(--ink) 76%, transparent); }
 .files small { margin-top: 4px; line-height: 1.35; }
 
-.moods { container-type: inline-size; display: grid; justify-items: center; align-content: center; gap: 24px; padding: 56px 20px 64px; border-radius: 28px; color: #ffffff; transition: background-color 420ms var(--ease-out); }
+.moods { container-type: inline-size; display: grid; justify-items: center; align-content: center; gap: 24px; padding: 56px 20px 64px; border-radius: 28px; color: #ffffff; transition: background-color 420ms var(--settle); }
 .moods div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .moods button { min-height: 44px; padding: 8px 16px; border: 2px solid #ffffff; border-radius: 0; background: none; color: #ffffff; font: inherit; font-weight: 700; cursor: pointer; }
 .moods button[aria-pressed="true"] { background: #000000; border-color: #000000; box-shadow: 4px 4px 0 #ffffff; }
@@ -265,7 +265,7 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 .trace .pill { margin-top: 24px; }
 .eleven { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 24px; }
 .eleven a { display: block; text-decoration: none; font-weight: 600; }
-.eleven img { display: block; width: 100%; height: auto; margin-bottom: 12px; border-radius: 16px; box-shadow: 0 0 0 1px var(--line); transition: transform 300ms var(--ease-out); }
+.eleven img { display: block; width: 100%; height: auto; margin-bottom: 12px; border-radius: 16px; box-shadow: 0 0 0 1px var(--line); transition: transform 300ms var(--settle); }
 @media (hover: hover) and (pointer: fine) { .eleven a:hover img { transform: translateY(-4px); } }
 
 /* Memory Sequence, played on its photograph. */
@@ -335,7 +335,7 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 @media (prefers-reduced-motion: reduce) { .pill, .keypad-lit, .moods, .ladder > *, .eleven img, .work-bar, .work-bar-drop, .chips button { transition: none; animation: none; } }
 
 /* From the list to a project's page and back (grow.ts): the icon travels, and the rest fades from one to the other. */
-::view-transition-group(project-icon) { z-index: 1; animation-duration: 460ms; animation-timing-function: cubic-bezier(0.3, 1.12, 0.4, 1); }
+::view-transition-group(project-icon) { z-index: 1; animation-duration: 460ms; animation-timing-function: var(--bounce); }
 ::view-transition-image-pair(project-icon) { isolation: auto; }
 ::view-transition-old(project-icon) { display: none; }
 ::view-transition-new(project-icon) { width: 100%; height: 100%; animation: none; opacity: 1; }

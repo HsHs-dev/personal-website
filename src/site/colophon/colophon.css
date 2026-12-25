@@ -63,7 +63,7 @@
   border-radius: 2px;
   rotate: var(--tilt, 0deg);
   box-shadow: 0 1px 2px rgb(60 20 4 / 0.25), 0 16px 30px -14px rgb(60 20 4 / 0.6);
-  transition: rotate 520ms var(--spring-bouncy, cubic-bezier(.3, 1.4, .5, 1)), translate 520ms var(--spring, ease), box-shadow 300ms ease;
+  transition: rotate 520ms var(--spring-bouncy), translate 520ms var(--spring), box-shadow 300ms ease;
 }
 .poster:focus-within { rotate: 0deg; translate: 0 -4px; box-shadow: 0 2px 4px rgb(60 20 4 / 0.25), 0 30px 46px -18px rgb(60 20 4 / 0.65); }
 .poster h2 { margin: 0; }

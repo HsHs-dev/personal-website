@@ -267,7 +267,7 @@
   text-shadow: 0 1px 0 rgb(255 240 200 / 0.6);
   transform-origin: 50% 0;
   overflow: hidden;
-  transition: transform 500ms cubic-bezier(.3, 1.8, .45, 1), box-shadow 200ms ease;
+  transition: transform 500ms var(--spring-bouncy), box-shadow 200ms ease;
 }
 .home-plaque::after {
   content: '';
@@ -295,7 +295,7 @@
 .doorbell .home-plaque:active .doorbell-push { filter: brightness(0.86); box-shadow: 0 0 0 1px rgb(75 45 8 / 0.65), inset 0 2px 3px rgb(40 20 4 / 0.7); }
 .doorbell-says { flex: 1; text-align: center; white-space: nowrap; }
 .doorbell-waves { position: absolute; left: 16px; top: 50%; width: 0; height: 0; pointer-events: none; }
-.doorbell-waves i { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; box-sizing: border-box; border: 2px solid #fff1dc; border-radius: 50%; opacity: 0; animation: doorbell-wave 700ms cubic-bezier(.2, .6, .3, 1); }
+.doorbell-waves i { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; box-sizing: border-box; border: 2px solid #fff1dc; border-radius: 50%; opacity: 0; animation: doorbell-wave 700ms var(--settle); }
 .doorbell-waves i + i { animation-delay: 380ms; }
 @keyframes doorbell-wave { from { transform: scale(0.6); opacity: 0.8; } to { transform: scale(2.1); opacity: 0; } }
 /* (The smallest phones: under each other, clear of the sound switch.) */

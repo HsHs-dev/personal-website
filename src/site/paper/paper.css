@@ -56,7 +56,7 @@
 .home-room:not([data-live]) .paper-page { --news: 'Times New Roman', serif; } .home-room:not([data-live]) .paper-name { font-family: 'Old English Text MT', 'Times New Roman', serif !important; }
 .hall-paper { position: relative; }
 .hall-paper > button { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; perspective: 900px; -webkit-tap-highlight-color: transparent; }
-.paper-lies { position: relative; display: block; transform: rotateX(36deg) rotateZ(var(--tilt)); transition: transform 320ms cubic-bezier(.23, 1, .32, 1); filter: drop-shadow(0 1px 1px rgb(40 12 2 / 0.5)) drop-shadow(0 12px 10px rgb(40 12 2 / 0.38)); }
+.paper-lies { position: relative; display: block; transform: rotateX(36deg) rotateZ(var(--tilt)); transition: transform 320ms var(--settle); filter: drop-shadow(0 1px 1px rgb(40 12 2 / 0.5)) drop-shadow(0 12px 10px rgb(40 12 2 / 0.38)); }
 .paper-top { position: relative; display: block; aspect-ratio: 620 / 432; overflow: hidden; clip-path: polygon(0.2% 0.5%, 24% 0, 61% 0.4%, 99.8% 0.1%, 100% 33%, 99.7% 71%, 100% 98.6%, 99.2% 100%, 52% 99.7%, 0.9% 100%, 0 98.4%, 0.3% 55%); }
 .paper-top .paper-page { pointer-events: none; }
 /* Rounded where it is folded, and in the light of the window. */

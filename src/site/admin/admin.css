@@ -34,7 +34,7 @@
 .desk-note { position: fixed; z-index: 30; left: 50%; bottom: 24px; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); }
 .desk-note p { display: flex; align-items: center; gap: 16px; margin: 0; padding: 12px 20px; border-radius: 12px; background: #0f2136; color: #fff; box-shadow: 0 8px 24px rgb(5 15 30 / 0.35); }
 .desk-note button { min-height: 32px; padding: 0 4px; border: 0; background: none; color: #ffd27a; font-weight: 600; }
-@media (prefers-reduced-motion: no-preference) { .desk-note p { animation: desk-note 180ms var(--ease-out); } @keyframes desk-note { from { opacity: 0; translate: 0 12px; } } }
+@media (prefers-reduced-motion: no-preference) { .desk-note p { animation: desk-note 180ms var(--settle); } @keyframes desk-note { from { opacity: 0; translate: 0 12px; } } }
 
 /* ---------- letters ---------- */
 .post { display: grid; grid-template-columns: 336px minmax(0, 1fr); gap: 32px; align-items: start; }
