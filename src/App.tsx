@@ -75,7 +75,8 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
     last.current = place;
     // Back from a link within the page: to where it was followed. (Going there is the browser's own work.)
     if (samePage) { if (place.scroll !== undefined) window.scrollTo({ top: place.scroll, behavior: 'instant' }); return; }
-    window.scrollTo(0, place.scroll ?? 0);
+    // (At once: the site scrolls smoothly within a page, and a new page would be seen sliding up to its top.)
+    window.scrollTo({ top: place.scroll ?? 0, behavior: 'instant' });
     (path ? main : homeMain).current?.querySelector('h1')?.focus({ preventScroll: true });
   }, [place, path]);
 

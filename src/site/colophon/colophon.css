@@ -32,7 +32,7 @@
 }
 :root[data-theme="dark"] .site[data-room="colophon"]::before { opacity: 0.3; mix-blend-mode: soft-light; }
 
-.colophon { position: relative; max-width: 1180px; margin: 0 auto; padding: clamp(96px, 12svh, 128px) clamp(16px, 4vw, 48px) 120px; }
+.colophon { position: relative; max-width: 1180px; margin: 0 auto; padding: clamp(96px, 12svh, 128px) clamp(16px, 4vw, 48px) 120px; overflow-x: clip; /* A tilted poster's corner may reach past a small phone's edge. */ }
 
 /* The record hangs in the empty wall beside the title; where there is none, under it. */
 .colophon-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 40px; margin: 0 0 clamp(40px, 6svh, 64px); }

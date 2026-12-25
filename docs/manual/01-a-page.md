@@ -75,8 +75,10 @@ One bundle with everything means the CV downloads Three.js. `src/site/pages.ts` 
 ```ts src/site/useRoute.ts
       const ticket = ++latest;
       // The newest move wins: an earlier page whose code arrives late never replaces it.
-      const go = () => { if (ticket === latest) setPlace(next); };
+      const go = () => { if (ticket === latest) growing(shown, next.url, () => { if (ticket === latest) setPlace(next); }); };
 ```
+
+  (`growing` lets a project's icon grow into its page; everywhere else it only calls the function it is given. It may call it a moment later, so the ticket is looked at again.)
 
   Remember this pattern. Every "search as you type" bug is this race.
 - **It keeps your scroll position in the history entry**, so Back returns to where you were, not to the top.

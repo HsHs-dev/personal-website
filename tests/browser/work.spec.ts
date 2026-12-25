@@ -141,3 +141,51 @@ test('tapping a section moves the glass there in one go, and it stays', async ({
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await expect(drop).toHaveCSS('opacity', '0');
 });
+
+test('a project’s icon grows into its page and goes back to its place, and no page is seen sliding', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 720 });
+  // What moved, and where the page stood in the first moments after each change.
+  await page.addInitScript(() => {
+    const seen = { icons: [] as boolean[], tops: [] as number[] };
+    Object.assign(window, { seen });
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = ((change: () => void) => {
+      const moved = start(change);
+      void moved.ready.then(() => seen.icons.push(document.getAnimations().some((one) => (one.effect as KeyframeEffect).pseudoElement === '::view-transition-group(project-icon)')));
+      return moved;
+    }) as typeof document.startViewTransition;
+    window.addEventListener('scroll', () => { if (/^\/work\/./.test(location.pathname)) seen.tops.push(scrollY); });
+  });
+  const seen = () => page.evaluate(() => (window as unknown as { seen: { icons: boolean[]; tops: number[] } }).seen);
+  await page.goto('/work');
+  const link = page.locator('.apps a[href="/work/gitlet"]');
+  await link.evaluate((a) => window.scrollTo({ top: a.getBoundingClientRect().top + scrollY - 400, behavior: 'instant' }));
+  const place = await page.evaluate(() => Math.round(scrollY));
+  expect(place).toBeGreaterThan(500);
+  await link.click();
+  await expect(page.locator('h1')).toHaveText('Gitlet');
+  await expect.poll(async () => (await seen()).icons).toEqual([true]);
+  await page.waitForTimeout(700);
+  expect((await seen()).tops.filter((top) => top > 0)).toEqual([]);
+  // The names are gone again: nothing else may ever have two.
+  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[style*="view-transition-name"]')].filter((el) => el.style.viewTransitionName).length)).toBe(0);
+  await page.goBack();
+  await expect.poll(async () => (await seen()).icons).toEqual([true, true]);
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(place);
+  // Clicked, and taken back in the same moment: the last move wins.
+  await link.evaluate((a) => { (a as HTMLElement).click(); setTimeout(() => history.back(), 0); });
+  await page.waitForTimeout(900);
+  await expect(page).toHaveURL(/\/work$/);
+  await expect(page.locator('main:not([hidden]) h1')).toHaveText('Work');
+  await page.evaluate(() => { (window as unknown as { seen: { icons: boolean[] } }).seen.icons = [true, true]; });
+  // Out of Work nothing grows, and neither does it for whoever wants less motion.
+  await link.click();
+  await expect.poll(async () => (await seen()).icons.length).toBe(3);
+  await page.locator('.room-exit').click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/work');
+  await link.click();
+  await expect(page.locator('h1')).toHaveText('Gitlet');
+  expect((await seen()).icons).toEqual([]);
+});

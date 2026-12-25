@@ -119,6 +119,9 @@ Matching and ranking. Text is *folded* first: no accents, no tashkeel, one form 
 ### `src/site/search/SearchDialog.tsx`, `src/site/search/search.css`
 The dialog, shared by Library and Garden. It is generic: it takes a `run` function and a way to show a row.
 
+### `src/site/work/grow.ts`
+A project's icon grows into its page, and back. The browser makes the movement (`document.startViewTransition`): it moves whatever has the same `view-transition-name` before and after a change. The names are given for that half second only, because a name must be the only one of its kind on a page. `useRoute` asks it at every change of page; anywhere but in Work it changes nothing. How it moves is at the end of `work.css`.
+
 ### `src/site/work/Work.tsx`, `src/site/work/Project.tsx`, `src/site/work/Rows.tsx`, `src/site/work/Back.tsx`
 The room, a project's page, and the list of projects as apps.
 

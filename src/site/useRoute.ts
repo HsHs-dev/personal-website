@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
+import { growing } from './work/grow';
 
 const current = () => location.pathname.replace(/\/+$/, '') + location.search;
 /** `scroll`: how far down it was left; undefined for a place that is new. */
@@ -38,7 +39,7 @@ export function useRoute(initialPath?: string, prepare?: (path: string) => Promi
       const next = {url: current(), scroll: history.state?.scroll as number | undefined, door: history.state?.door};
       const ticket = ++latest;
       // The newest move wins: an earlier page whose code arrives late never replaces it.
-      const go = () => { if (ticket === latest) setPlace(next); };
+      const go = () => { if (ticket === latest) growing(shown, next.url, () => { if (ticket === latest) setPlace(next); }); };
       // Code that did not arrive: the browser opens the page itself. (Asking again from here is not enough:
       // Vite counts a stylesheet that failed as loaded, and the page would come without its styles.)
       const reload = () => { if (ticket === latest) location.reload(); };
