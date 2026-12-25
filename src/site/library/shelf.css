@@ -99,7 +99,7 @@
 
 /* ——— The details, top left ——— */
 .library-details { position: absolute; z-index: 600; top: clamp(20px, 5svh, 56px); left: clamp(20px, 5vw, 72px); width: min(390px, 34vw); }
-.library-heading { margin: 0 0 16px; font: 600 0.72rem/1 system-ui, sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); outline: none; }
+.library-heading { margin: 0 0 16px; font: 600 1rem/1 system-ui, sans-serif; color: var(--muted); outline: none; }
 .library-heading span { font-variant-numeric: tabular-nums; }
 .library-card { animation: library-in 520ms cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes library-in { from { opacity: 0; translate: 0 10px; } }
@@ -107,7 +107,7 @@
 .library-card h2 small { display: block; margin-top: 4px; font-size: 0.55em; line-height: 1.15; }
 .library-card dl { margin: 0; border-top: 1px solid var(--ink); }
 .library-card dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 50%, transparent); }
-.library-card dt { font: 600 0.62rem/1.6 system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.library-card dt { font: 600 0.9rem/1.6 system-ui, sans-serif; color: var(--muted); }
 .library-card dd { margin: 0; text-align: right; font-size: 0.95rem; }
 .library-card blockquote { margin: 16px 0 0; font: italic 500 1.15rem/1.35 'Cormorant Garamond', Georgia, serif; }
 .library-open { display: inline-flex; align-items: center; min-height: 24px; gap: 8px; margin-top: 16px; font-size: 0.9rem; color: var(--ink); text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; text-underline-offset: 4px; }
@@ -132,7 +132,7 @@
 /* A book's category shows the others in it. */
 .library-category { min-height: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: var(--honey); text-decoration-thickness: 2px; text-underline-offset: 3px; cursor: pointer; }
 .library-index-title:dir(rtl) { text-align: right; }
-.library-index-shelf { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.library-index-shelf { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
 
 /* ——— The shelves and the index, a pill at the bottom centre ——— */
 .library-views { position: fixed; z-index: 45; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 2px; translate: -50% 0; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--page) 97%, var(--ink)); box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.4), inset 0 0 0 1px var(--line); }

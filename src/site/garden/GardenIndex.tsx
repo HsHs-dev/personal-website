@@ -89,7 +89,7 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
     <div className="garden">
       <header className="garden-head">
         <div className="garden-intro">
-          <p className="garden-eyebrow">{selected ? <a href="/garden">{room.title}</a> : room.eyebrow}</p>
+          {(selected || room.eyebrow) && <p className="garden-eyebrow" dir="auto">{selected ? <a href="/garden">← {room.title}</a> : room.eyebrow}</p>}
           <h1 tabIndex={-1} dir="auto">{selected ? selected.name : room.title}</h1>
           <p className="garden-lead" dir="auto">{selected ? selected.words || `Notes on ${selected.name}, from rough ${youngest.many.toLowerCase()} to ${room.stages.at(-1)!.many.toLowerCase()}.` : room.lead}</p>
           <p className="garden-stats">

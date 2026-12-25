@@ -20,7 +20,6 @@ export function GardenFollow() {
     <div className="garden garden-follow">
       <p className="garden-back"><a href="/garden">← The Garden</a></p>
       <header className="garden-follow-head">
-        <p className="garden-eyebrow">Follow by RSS</p>
         <h1 tabIndex={-1}>Follow the Garden</h1>
         <p className="garden-lead">Every note comes to your feed reader in full, as it’s planted, and again whenever it grows. No account, no email, no algorithm: just the notes.</p>
       </header>

@@ -239,7 +239,7 @@ export function GardenPage({ room, shelves, change, wrong, onClose }: GardenForm
   return (
     <Dialog name="The page itself" onClose={onClose}>
       <section className="room-card">
-        <label className="room-label">Over the title<input value={room.eyebrow} dir="auto" maxLength={60} onChange={(event) => change({ eyebrow: event.target.value })} /></label>
+        <label className="room-label">Over the title, if anything<input value={room.eyebrow} dir="auto" maxLength={60} onChange={(event) => change({ eyebrow: event.target.value })} /></label>
         <label className="room-label">The title<input value={room.title} dir="auto" maxLength={40} onChange={(event) => change({ title: event.target.value })} /></label>
         <label className="room-label">What it is<textarea rows={3} value={room.lead} dir="auto" onChange={(event) => change({ lead: event.target.value.replace(/\n/g, ' ') })} /></label>
       </section>
