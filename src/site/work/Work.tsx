@@ -74,7 +74,9 @@ export function Work({ room = workRoom, groups = workGroups }: { room?: WorkRoom
         <h1 tabIndex={-1}>Work</h1>
         <div>
           <p dir="auto">{room.lead}</p>
-          <div className="work-top-cv"><a className="pill" data-press="hi75-soft" href="/cv">See my CV</a><a className="pill pill--quiet" data-press="hi75-soft" href="/cv.pdf" download={cvFile}>Download PDF</a></div>
+          {/* (The end's own line, said here too: most people never get down there.) */}
+          {room.end.line && <p className="work-top-role" dir="auto">{room.end.line}</p>}
+          <div className="work-top-cv"><a className="pill" data-press="hi75-soft" href="/cv">See my CV</a><a className="pill pill--quiet" data-press="hi75-soft" href="/cv.pdf" download={cvFile}>Download PDF</a><a className="pill pill--quiet" data-press="hi75-soft" href="/contact">Write to me</a></div>
         </div>
       </header>
 

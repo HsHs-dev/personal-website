@@ -81,7 +81,7 @@ export function RoomForm({ room, records, cv, setCv, say, change, wrong, onClose
         <label className="room-label">Under the title<input value={room.lead} dir="auto" onChange={(event) => change({ ...room, lead: event.target.value })} /></label>
         <label className="room-label">Being built, near the end (empty: it isn’t there)<textarea rows={2} value={room.building} dir="auto" onChange={(event) => change({ ...room, building: event.target.value.replace(/\n/g, ' ') })} /></label>
         <label className="room-label">The last heading<input value={end.title} dir="auto" onChange={(event) => change({ ...room, end: { ...end, title: event.target.value } })} /></label>
-        <label className="room-label">The line under it<input value={end.line} dir="auto" onChange={(event) => change({ ...room, end: { ...end, line: event.target.value } })} /></label>
+        <label className="room-label">The line under it, and at the top of the page<input value={end.line} dir="auto" onChange={(event) => change({ ...room, end: { ...end, line: event.target.value } })} /></label>
       </section>
       <section aria-labelledby={name}>
         <h3 id={name} className="room-heading">The large cards</h3>
