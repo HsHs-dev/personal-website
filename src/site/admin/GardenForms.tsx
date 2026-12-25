@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import type { LibraryRoom } from '../../content/libraryModel';
-import { fits, INKS, LOOKS, STAMP_SHAPES, topicSlug, type Garden, type GardenRoom, type Ink, type Kind, type Look, type Section, type SmallWords, type Stage, type Stamp, type StampShape, type Topic } from '../../content/gardenModel';
+import { fits, lettersOf, longDate, INKS, LOOKS, STAMP_SHAPES, topicSlug, type Garden, type GardenRoom, type Ink, type Kind, type Letter, type Look, type Section, type SmallWords, type Stage, type Stamp, type StampShape, type Topic } from '../../content/gardenModel';
 import { Plant, PLANTS, Pressed, Stamp as Label } from '../garden/Plants';
 import { DrawingPad } from './DrawingPad';
 import { Handle, useReorder } from './Reorder';
 import { newId, today } from './noteFiles';
 import { Dialog, Wrong } from './WorkForms';
+import { Words } from './Words';
 
 export type GardenForms = { room: GardenRoom; garden: Garden; /** The room as it is online: what is in it has its id for good. */ was: GardenRoom; change: (next: Partial<GardenRoom>) => void; wrong: string[]; onClose: () => void };
 const count = (n: number, one: string, many: string) => (n === 1 ? 'One ' + one : n ? n + ' ' + many : 'None yet');
@@ -184,6 +185,46 @@ export function KindsForm({ room, garden, was, change, wrong, onClose }: GardenF
           <label className="room-label">What its page says under the name<textarea rows={2} value={one.words ?? ''} dir="auto" onChange={(event) => set({ words: event.target.value.replace(/\n/g, ' ') || undefined })} /></label>
         </>}
       />
+      <Wrong wrong={wrong} />
+    </Dialog>
+  );
+}
+
+/** The page at /now. It is written anew now and then: what was there before is kept, and can still be read. */
+export function NowForm({ room, change, wrong, onClose }: GardenForms) {
+  const { now } = room, letters = lettersOf(now), [last, ...before] = letters, day = today();
+  const setNow = (next: Partial<GardenRoom['now']>) => change({ now: { ...now, ...next } });
+  const put = (next: Letter[]) => setNow({ letters: next.length ? next : undefined }), set = (letter: Letter, next: Partial<Letter>) => put(letters.map((one) => (one === letter ? { ...one, ...next } : one)));
+  const write = (letter: Letter, label: string) => (
+    <>
+      <Words label={label} page hint="What would you tell a friend you haven’t seen in a year?" value={letter.text} change={(text) => set(letter, { text })} />
+      <div className="room-line">
+        <label className="room-label">Written on<input type="date" value={letter.date} max={day} onChange={(event) => { if (event.target.value && !letters.some((one) => one !== letter && one.date === event.target.value)) set(letter, { date: event.target.value }); }} /></label>
+        <button type="button" className="desk-plain is-danger" onClick={() => put(letters.filter((one) => one !== letter))}>Delete this one</button>
+      </div>
+    </>
+  );
+  return (
+    <Dialog name="The Now page" onClose={onClose}>
+      {last ? <>
+        <p className="desk-hint">At <a href="/now" target="_blank" rel="noopener">/now</a>, and linked from the Now card, whose lines stand beside it. A few honest paragraphs are enough.</p>
+        <section className="room-card">
+          {write(last, 'What you’re doing now')}
+          <div className="room-line">
+            <label className="room-label">Where you are<input value={now.place ?? ''} dir="auto" maxLength={60} onChange={(event) => setNow({ place: event.target.value || undefined })} /></label>
+            <label className="room-label">What this page is, in a line<input value={now.about ?? ''} dir="auto" maxLength={140} onChange={(event) => setNow({ about: event.target.value || undefined })} /></label>
+          </div>
+        </section>
+        <div className="room-line">
+          <button type="button" className="desk-plain" disabled={last.date >= day} onClick={() => put([{ date: day, text: last.text }, ...letters])}>Things have changed: write a new one</button>
+          <span className="desk-hint">{last.date >= day ? 'This one is from today, so change it as you like.' : 'It starts as a copy of this one, which is then kept under “Before this”.'}</span>
+        </div>
+        {before.length > 0 && <h3 className="room-heading">Before this</h3>}
+        {before.map((letter) => <details key={letter.date} className="room-card note-more"><summary>{longDate(letter.date)}</summary>{write(letter, 'What it said')}</details>)}
+      </> : <>
+        <p className="desk-hint">A page of its own at /now: what you’re doing these days, with its date. It isn’t there until you begin it.</p>
+        <button type="button" className="desk-plain" onClick={() => put([{ date: day, text: '' }])}>Begin the page</button>
+      </>}
       <Wrong wrong={wrong} />
     </Dialog>
   );

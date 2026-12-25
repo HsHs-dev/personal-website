@@ -47,11 +47,20 @@ export const PAPERS = ['plain', 'ruled', 'squared', 'dotted'] as const;
 export type Paper = (typeof PAPERS)[number];
 /** The small words around a note. */
 export type SmallWords = Record<'sure' | 'inside' | 'grown' | 'stages' | 'links' | 'rooted' | 'alone' | 'empty' | 'drawing', string>;
+/** The Now page, as it was written on a day: Markdown. */
+export type Letter = { date: string; text: string };
 export type GardenRoom = {
   eyebrow: string; title: string; lead: string;
-  now: { updated: string; /** The Library's shelf whose books come with it (its id), if any do. */ reading: string; items: { label: string; text: string }[] };
+  now: { updated: string; /** The Library's shelf whose books come with it (its id), if any do. */ reading: string; items: { label: string; text: string }[]; /** The page at /now: it is there once something is written on it. What was written before is kept. */ letters?: Letter[]; /** Where I am, and what the page is, in a line each. */ place?: string; about?: string };
   stages: Stage[]; kinds: Kind[]; topics: Topic[]; stamps: Stamp[]; sections: Section[]; words: SmallWords;
 };
+/** The Now page's words, the last written first. */
+export const lettersOf = ({ letters = [] }: GardenRoom['now']): Letter[] => [...letters].sort((a, b) => b.date.localeCompare(a.date));
+/** How some words begin: their first paragraph, cut at a word if it is long. */
+export function openingOf(blocks: Block[]) {
+  const first = blocks.find(({ kind }) => kind === 'paragraph'), words = first?.kind === 'paragraph' ? first.lines.map(plain).join(' ') : '';
+  return words.length > 170 ? words.slice(0, 170).replace(/\s+\S*$/, '') + '…' : words;
+}
 /** A garden like the first one, for whoever has none (the tests). */
 export const plainRoom: GardenRoom = {
   eyebrow: 'Growing thoughts', title: 'The Garden', lead: 'Notes.', now: { updated: '', reading: 'reading', items: [] },
@@ -155,6 +164,9 @@ export function gardenFaults(room: GardenRoom): string[] {
   if (!filled(room.title) || !filled(room.lead)) faults.push('The page needs its title, and the words under it');
   if (!room.now || !Array.isArray(room.now.items) || !room.now.items.every(({ label, text }) => filled(label) && filled(text))) faults.push('Every line of the Now card needs a word before it, and what it is');
   if (room.now?.updated && !validDate(room.now.updated)) faults.push('The Now card was updated on a day such as 2026-12-18');
+  const letters = room.now?.letters ?? [];
+  if (!Array.isArray(letters) || !letters.every(({ date, text }) => typeof date === 'string' && validDate(date) && filled(text))) faults.push('The Now page needs its words, and the day they were written');
+  else if (new Set(letters.map(({ date }) => date)).size < letters.length) faults.push('Two Now pages were written on the same day');
   for (const [key, one, any] of [['stages', 'phase', true], ['kinds', 'kind of note', true], ['topics', 'topic', false], ['stamps', 'stamp', false], ['sections', 'section', true]] as const) {
     const all: { id: string; name?: string; words?: string }[] = room[key];
     if (any && !all.length) faults.push(`The Garden needs at least one ${one}`);
@@ -195,8 +207,6 @@ export function buildGarden(
     const blocks = parseMarkdown(draft.body);
     const words = plainText(blocks);
     if (!words.trim()) warnings.push(where + 'the note has no words yet');
-    const firstParagraph = blocks.find((b) => b.kind === 'paragraph');
-    const opening = firstParagraph && firstParagraph.kind === 'paragraph' ? firstParagraph.lines.map(plain).join(' ') : '';
     notes.push({
       slug,
       title: draft.title || slug,
@@ -207,7 +217,7 @@ export function buildGarden(
       stamps: draft.stamps.flatMap((id) => by(room.stamps, id) ?? []),
       planted: draft.planted,
       tended: draft.tended || grew[0]?.date || draft.planted,
-      summary: draft.summary || (opening.length > 170 ? opening.slice(0, 170).replace(/\s+\S*$/, '') + '…' : opening),
+      summary: draft.summary || openingOf(blocks),
       sure: draft.sure || undefined,
       colour: draft.colour || undefined,
       paper: (draft.paper || 'plain') as Paper,

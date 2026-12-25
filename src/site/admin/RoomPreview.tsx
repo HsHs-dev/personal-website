@@ -12,6 +12,7 @@ import { FrontPage, Folded } from '../paper/Newspaper';
 import { storiesOf, type Guests } from '../paper/facts';
 import type { Paper } from '../../content/hallModel';
 import { GardenNote } from '../garden/GardenNote';
+import { NowPage } from '../garden/NowPage';
 import { LibraryShelf } from '../library/LibraryShelf';
 import { Book } from '../Rooms';
 import { setTheme, type Theme } from '../theme';
@@ -24,18 +25,18 @@ export type Tell = {
   room?: About; walkTo?: { step: number };
   library?: { books: BookItem[]; shelves: Shelf[]; /** The book in the form: drawn out, or its page. */ show: string | null; page: boolean };
   work?: { room: WorkRoom; groups: Sections; /** Pictures that are only at the desk yet. */ pictures: Record<string, Shown>; /** The project in the form: its row, or its page. */ show: string | null; page: string | null };
-  garden?: { room: GardenRoom; /** Every note, as it is written. */ sources: Record<string, string>; pictures: Record<string, Shown>; show: string | null; page: boolean };
+  garden?: { room: GardenRoom; /** Every note, as it is written. */ sources: Record<string, string>; pictures: Record<string, Shown>; show: string | null; page: boolean; /** The Now page instead. */ now: boolean };
   hall?: { paper: Paper; pictures: Record<string, Shown> };
   theme?: Theme;
 };
 /** Shows where something is, once it is drawn. */
 const find = (selector: string) => { const timer = window.setTimeout(() => document.querySelector(selector)?.scrollIntoView({ block: 'center', behavior: 'instant' }), 50); return () => clearTimeout(timer); };
 
-function GardenPreview({ room, sources, pictures, show, page }: NonNullable<Tell['garden']>) {
+function GardenPreview({ room, sources, pictures, show, page, now }: NonNullable<Tell['garden']>) {
   const garden = useMemo(() => buildGarden(sources, { room, books: shelves, covers: gardenFiles.covers }), [room, sources]), note = garden.notes.find(({ slug }) => slug === show), isPage = page && !!note;
   useEffect(() => { if (show && !isPage) return find(`.garden a[href="/garden/${CSS.escape(show)}"]`); }, [show, isPage]);
   useEffect(() => { if (isPage) window.scrollTo({ top: 0, behavior: 'instant' }); }, [isPage, show]);
-  return <Borrowed value={pictures}>{isPage ? <GardenNote key={show} note={note} garden={garden} /> : <GardenIndex garden={garden} />}</Borrowed>;
+  return <Borrowed value={pictures}>{now ? <NowPage garden={garden} /> : isPage ? <GardenNote key={show} note={note} garden={garden} /> : <GardenIndex garden={garden} />}</Borrowed>;
 }
 
 function WorkPreview({ room, groups, pictures, show, page }: NonNullable<Tell['work']>) {

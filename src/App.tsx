@@ -3,7 +3,7 @@ import { books, entries, garden, projects } from './content/house';
 import { metadata } from './content/metadata';
 import { HouseCorner, RoomExit, RoomLightChain } from './site/HouseCorner';
 import { useRoute } from './site/useRoute';
-import { AboutJourney, Accessibility, Book, Colophon, Contact, Cv, GardenFollow, GardenIndex, GardenNote, GuestBook, HomeRoom, Library, Lost, preloadRoute, Project, Work } from './site/pages';
+import { AboutJourney, Accessibility, Book, Colophon, Contact, Cv, GardenFollow, GardenIndex, GardenNote, NowPage, GuestBook, HomeRoom, Library, Lost, preloadRoute, Project, Work } from './site/pages';
 import { installSoundListeners } from './site/sound';
 import { PageBoundary } from './site/NotLoaded';
 
@@ -20,6 +20,8 @@ function roomOf(path: string) {
   const first = path.split('/')[1] ?? '';
   // The CV is kept in the Work room.
   if (first === 'cv') return 'work';
+  // What I'm doing now grows in the Garden.
+  if (first === 'now') return 'garden';
   return ['about', 'work', 'library', 'garden', 'contact', 'colophon', 'guestbook', 'admin'].includes(first) ? first : path ? 'other' : 'home';
 }
 
@@ -84,6 +86,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
       case '/cv': return <Cv />;
       case '/library': return <Library />;
       case '/garden': return <GardenIndex />;
+      case '/now': return garden.room.now.letters?.length ? <NowPage /> : <Lost />;
       case '/garden/follow': return <GardenFollow />;
       case '/contact': return <Contact />;
       case '/accessibility': return <Accessibility />;

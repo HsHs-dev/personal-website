@@ -250,6 +250,28 @@ test('the page’s words, the Now card, the kinds and the topics are changed too
   expect([its.title, its.now, its.topics]).toEqual(['My Garden', { updated: '2026-12-24', reading: '', items: [{ label: 'Building', text: 'A thing' }, { label: 'Learning', text: 'Drawing' }] }, [{ id: 'making', name: 'Making', words: 'Things made by hand.' }]]);
 });
 
+test('the Now page is begun, rewritten later, and what was there before is kept', async ({ page }) => {
+  const files = garden(), all = JSON.parse(files['garden.json']) as { now: object };
+  all.now = { ...all.now, letters: [{ date: '2026-10-02', text: 'It was autumn.' }], place: 'By the sea' };
+  const server = await desk(page, { ...files, 'garden.json': JSON.stringify(all, null, 2) + '\n' });
+  await page.getByRole('button', { name: 'The Now page', exact: true }).click();
+  const now = page.getByRole('dialog', { name: 'The Now page' });
+  await now.getByRole('button', { name: /write a new one/ }).click();
+  await expect(now.getByLabel('What you’re doing now')).toHaveValue('It was autumn.');
+  await now.getByLabel('What you’re doing now').fill('It is **winter**.');
+  await now.getByRole('button', { name: 'Done' }).click();
+  await expect(room(page).locator('.garden-prose')).toHaveText('It is winter.');
+  await expect(room(page).getByText('By the sea')).toBeVisible();
+  await room(page).getByRole('button', { name: '2 October 2026' }).click();
+  await expect(room(page).locator('h1')).toHaveText('Then');
+  await expect(room(page).locator('.garden-prose')).toHaveText('It was autumn.');
+  await room(page).getByRole('button', { name: 'Back to now' }).click();
+  await expect(room(page).locator('h1')).toHaveText('Now');
+  await publish(page).click();
+  await expect.poll(() => server.sent.length).toBe(1);
+  expect((sentRoom(server.sent[0]).now as { letters?: object[] }).letters).toEqual([{ date: '2026-12-24', text: 'It is **winter**.' }, { date: '2026-10-02', text: 'It was autumn.' }]);
+});
+
 for (const theme of ['light', 'dark'] as const) test(`the desk and what it makes can be used by everybody, by ${theme === 'dark' ? 'night' : 'day'} and on a phone`, async ({ page }) => {
   await page.emulateMedia({ colorScheme: theme });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -265,10 +287,10 @@ for (const theme of ['light', 'dark'] as const) test(`the desk and what it makes
   await row(page, 'Fern').click();
   expect(await wide()).toBeLessThanOrEqual(0);
   await look();
-  for (const name of ['The page itself', 'Sections', 'Phases', 'Stamps', 'Kinds and topics', 'Plant a note']) {
+  for (const name of ['The page itself', 'The Now page', 'Sections', 'Phases', 'Stamps', 'Kinds and topics', 'Plant a note']) {
     await page.getByRole('button', { name, exact: true }).click();
     const dialog = page.locator('dialog[open]');
-    if (name !== 'Plant a note' && name !== 'The page itself') await dialog.locator('.thing-row').first().click();
+    if (name !== 'Plant a note' && !name.startsWith('The ')) await dialog.locator('.thing-row').first().click();
     await look();
     expect(await dialog.evaluate((el) => { const box = el.querySelector('.draw-in')!; return box.scrollWidth - box.clientWidth; }), name).toBeLessThanOrEqual(0);
     await dialog.getByRole('button', { name: /^(Done|Close)$/ }).click();

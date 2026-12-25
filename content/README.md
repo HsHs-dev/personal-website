@@ -193,7 +193,7 @@ Arabic paragraphs and headings read right to left by themselves.
 - `kinds` and `topics`: names, and what is said of them. A topic that isn’t listed works too; it goes after the others.
 - `stamps`: `words`, `colour`, `shape` (`box`, `oval`, `round`, `seal`, `ticket`), and maybe an emoji (`mark`) and what it `means`.
 - `sections`: the front page from the top. Each has a `look` (`cards`, `list`, `shelf`, `slips`) and either `notes` (chosen, in that order) or `of` (all that fit: `{ "kind": "essay", "stage": "evergreen" }`), and maybe a `line` and `most`. The one with the id `all` is every note, and has to stay.
-- `now`: the *Now* card. `reading` is the shelf of the Library whose books stand on it.
+- `now`: the *Now* card. `reading` is the shelf of the Library whose books stand on it. `letters` is the page at `/now`: each has its `date` and its `text` (Markdown), and the newest is shown; `place` and `about` are the small words at its top.
 
 An `id` never changes once notes use it; the name can, as often as you like.
 

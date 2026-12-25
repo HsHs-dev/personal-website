@@ -18,7 +18,15 @@
         "label": "Studying",
         "text": "Third year of medicine"
       }
-    ]
+    ],
+    "letters": [
+      {
+        "date": "2026-12-25",
+        "text": "I’m in my third year of medicine at Elrazi University.\n\nI’m building Figmouse, a desktop app around yt-dlp. It’s an early prototype. I’m also working through C++ with EECS 280.\n\nI’m looking for a remote full-stack role, in any arrangement. [Here is my CV](/cv)."
+      }
+    ],
+    "place": "In Saudi Arabia",
+    "about": "What I’d tell a friend I haven’t seen in a year."
   },
   "stages": [
     {

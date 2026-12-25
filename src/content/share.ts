@@ -1,7 +1,7 @@
 import { me } from './me';
 import gardenFiles from 'virtual:garden-files';
 import { books, garden, projects, rooms, shelfLabel } from './house';
-import { longDate } from './gardenModel';
+import { lettersOf, longDate } from './gardenModel';
 // The home page's picture is a photograph of the hall itself (scripts/hall-card.mjs), not drawn here.
 import hallCard from './hall-card.json';
 
@@ -76,6 +76,7 @@ function build(): Card[] {
       picture: { kind: 'drawing', src: n.cover, seed: n.slug } });
     cards.push(drawnWhole ? { ...c, image: drawnWhole, drawn: false } : c);
   }
+  for (const { date } of lettersOf(garden.room.now).slice(0, 1)) cards.push(card({ path: '/now', palette: 'garden', eyebrow: 'Garden · Now', title: 'What I’m doing now', text: 'What I’d tell a friend I haven’t seen in a year.', aside: 'Written ' + longDate(date), picture: { kind: 'door', door: 'garden' } }));
   cards.push(card({ path: '/garden/follow', palette: 'garden', eyebrow: 'Garden · Follow', title: 'Follow the Garden', text: 'Every note, as it grows, in your feed reader.', picture: { kind: 'door', door: 'garden' } }));
   for (const t of garden.topics) {
     const count = garden.notes.filter((n) => n.topics.some((x) => x.id === t.id)).length;

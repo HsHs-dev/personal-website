@@ -104,6 +104,9 @@ All notes at once: reads each header (`readNote`) and writes it back letter for 
 ### `src/site/garden/GardenIndex.tsx`, `src/site/garden/GardenNote.tsx`, `src/site/garden/GardenFollow.tsx`
 The front page with its sections and filters, one note with its margins, and how to follow by feed. The first two take a `garden`, so the desk can show them one that isn't online yet.
 
+### `src/site/garden/NowPage.tsx`
+The page at `/now`: what I'm doing these days, from `now.letters` in `content/garden.json`. It exists once there is one; the older ones can still be read there. The Now card's lines and the open book stand beside it.
+
 ### `src/site/garden/GardenSearch.tsx`, `src/site/garden/Plants.tsx`, `src/site/garden/garden.css`
 The search's wording and shortcut; the plants, the phases' labels, the rubber stamps and a note's cover; the look.
 

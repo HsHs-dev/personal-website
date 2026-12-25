@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import about from '../../content/about.md';
 import { books, cvFile, garden, libraryRoom, projects, rooms, shelfLabel, workGroups, type Project as ProjectItem } from '../content/house';
-import { longDate, type GardenNote } from '../content/gardenModel';
+import { lettersOf, longDate, type GardenNote } from '../content/gardenModel';
+import { parseMarkdown } from '../content/markdown';
 import { langOf, me } from '../content/me';
 import { metadata } from '../content/metadata';
 import { wayTo } from '../content/workModel';
@@ -121,10 +122,15 @@ function Garden({ topic }: { topic?: string }) {
       {!about && <>
         <h2>Topics</h2>
         <ul>{garden.topics.map((t) => <li key={t.id}><a href={'/garden/topics/' + t.id}>{t.name}</a></li>)}</ul>
+        {!!garden.room.now.letters?.length && <p><a href="/now">What I’m doing now</a></p>}
         <p><a href="/garden/feed.xml">Follow it in a feed reader</a></p>
       </>}
     </>
   );
+}
+function Now() {
+  const [letter] = lettersOf(garden.room.now);
+  return letter ? <><Title>Now</Title><p className="quiet">Written {longDate(letter.date)}.</p><Markdown blocks={parseMarkdown(letter.text)} links={{ resolve: garden.resolve }} /><p><a href="/garden">The Garden</a></p></> : <Lost />;
 }
 function Note({ note }: { note: GardenNote }) {
   return (
@@ -237,6 +243,7 @@ function page(path: string) {
     case '/work': return <Work />;
     case '/library': return <Library />;
     case '/garden': case '/garden/follow': return <Garden />;
+    case '/now': return <Now />;
     case '/guestbook': return <GuestBook />;
     case '/contact': return <Contact />;
     case '/cv': return <Cv />;

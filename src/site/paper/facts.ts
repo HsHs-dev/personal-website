@@ -27,7 +27,7 @@ export function tell({ source, of }: Story, guests: Guests | null): Told | null 
     }
     case 'now': {
       const line = garden.room.now.items.find(({ label }) => label === of) ?? (of ? undefined : garden.room.now.items[0]);
-      return line ? { values: { label: line.label, what: line.text }, link: SOURCES.now.link } : null;
+      return line ? { values: { label: line.label, what: line.text }, link: garden.room.now.letters?.length ? '/now' : SOURCES.now.link } : null;
     }
     case 'book': {
       const book = of ? books.find(({ slug }) => slug === of) : books.find(({ status }) => status === garden.room.now.reading);

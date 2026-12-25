@@ -44,7 +44,7 @@ export function Words({ label, hint, value, change, page = false, rich = false, 
   const [linking, setLinking] = useState<string | null>(null);
   const link = () => {
     const url = (linking ?? '').trim();
-    if (/^https?:\/\/[^\s()\\]+$/.test(url)) { around('[', `](${url})`, 'these words'); setLinking(null); }
+    if (/^(https?:\/\/|\/(?!\/))[^\s()\\]+$/.test(url)) { around('[', `](${url})`, 'these words'); setLinking(null); }
   };
   return (
     <div className="room-story">

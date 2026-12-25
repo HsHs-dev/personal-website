@@ -34,7 +34,7 @@ test('the simple site reads well: every room, by day and by night, and nothing r
   await page.goto('/accessibility');
   await page.evaluate(() => localStorage.setItem('hds-simple', '1'));
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ['/', '/about', '/work', '/work/gitlet', '/library', '/library/atomic-habits', '/garden', '/garden/four-doors-one-canvas', '/guestbook', '/contact', '/cv', '/colophon', '/nowhere']) {
+  for (const path of ['/', '/about', '/work', '/work/gitlet', '/library', '/library/atomic-habits', '/garden', '/garden/four-doors-one-canvas', '/now', '/guestbook', '/contact', '/cv', '/colophon', '/nowhere']) {
     await page.goto(path);
     await expect(page.locator('main h1')).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);

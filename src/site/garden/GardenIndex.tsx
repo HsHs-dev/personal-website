@@ -108,6 +108,7 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
               ))}
               {now.items.map((item, i) => <div key={i}><dt>{item.label}</dt><dd dir="auto">{item.text}</dd></div>)}
             </dl>
+            {!!now.letters?.length && <p className="garden-now-more"><a href="/now">More about now</a></p>}
           </aside>
         )}
       </header>

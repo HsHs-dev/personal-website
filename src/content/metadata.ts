@@ -1,4 +1,5 @@
 import { entries, garden, projects, rooms } from './house';
+import { lettersOf } from './gardenModel';
 import { me } from './me';
 import { cardFor } from './share';
 
@@ -10,7 +11,7 @@ const home = {
     'I’m ' + me.name + ', a self-taught full-stack developer and medical student. The things I make, the books I read, and the ideas I’m still thinking through.',
 };
 /** What a search result is headed with, where the page's own name says too little by itself. */
-const titles: Record<string, string> = { '/about': 'About ' + me.name, '/cv': me.name + '’s CV' };
+const titles: Record<string, string> = { '/about': 'About ' + me.name, '/cv': me.name + '’s CV', '/now': 'What I’m doing now' };
 
 const person = { '@type': 'Person', '@id': origin + '/#me', name: me.name, alternateName: me.otherNames, url: origin + '/', image: origin + '/icon-512.png', jobTitle: 'Full-stack developer', sameAs: Object.values(me.links) };
 const website = { '@type': 'WebSite', '@id': origin + '/#site', name: site, url: origin + '/', inLanguage: 'en', publisher: { '@id': person['@id'] } };
@@ -62,6 +63,6 @@ export function metadata(path: string, imageOrigin = origin) {
     tags.push({ name: 'twitter:card', content: 'summary_large_image' });
     tags.push({ name: 'twitter:image:alt', content: card.alt });
   }
-  const changed = garden.notes.find((n) => path === '/garden/' + n.slug)?.tended ?? projects.find((p) => path === '/work/' + p.slug)?.last;
+  const changed = garden.notes.find((n) => path === '/garden/' + n.slug)?.tended ?? (path === '/now' ? lettersOf(garden.room.now)[0]?.date : undefined) ?? projects.find((p) => path === '/work/' + p.slug)?.last;
   return { title, tags, canonical: entry ? url : undefined, changed, data: entry ? structured(path, entry.title, description, url, new URL(card.image, origin).href) : undefined };
 }

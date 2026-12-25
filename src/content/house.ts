@@ -1,5 +1,6 @@
 import gardenFiles from 'virtual:garden-files';
-import { buildGarden, type GardenRoom } from './gardenModel';
+import { buildGarden, lettersOf, openingOf, type GardenRoom } from './gardenModel';
+import { parseMarkdown } from './markdown';
 import { rooms } from './catalog';
 import type { HallRoom } from './hallModel';
 import work from '../../content/work.json';
@@ -59,6 +60,12 @@ export const entries = [
     path: '/garden/' + n.slug,
     title: n.title,
     description: n.summary || n.title + ', a note in my garden.',
+    type: 'Garden',
+  })),
+  ...lettersOf(garden.room.now).slice(0, 1).map(({ text }) => ({
+    path: '/now',
+    title: 'Now',
+    description: 'What I’m doing these days. ' + openingOf(parseMarkdown(text)),
     type: 'Garden',
   })),
   {

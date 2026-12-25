@@ -39,6 +39,7 @@
 .garden-now dt { color: var(--muted); }
 .garden-now dd { margin: 0; }
 .garden-now a { text-decoration: none; }
+.garden-now-more { margin: 12px 0 0; font-size: 0.9rem; } .garden-now .garden-now-more a { display: inline-flex; align-items: center; min-height: 32px; color: var(--g-leaf); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
 .garden-now .is-arabic { font: 700 1.05rem/1.2 'Aref Ruqaa', serif; }
 
 .garden-filters { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; margin-top: 56px; padding: 16px 0; border-block: 1px solid var(--line); }
@@ -175,6 +176,11 @@
 .garden-growth li.is-latest::before { background: var(--g-leaf); }
 .garden-growth strong { display: block; }
 .garden-growth span { color: var(--muted); }
+/* The Now page. */
+.garden-now-page .garden-note-head h1 { margin-top: 0; }
+.garden-glance { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; } .garden-glance dt { font-weight: 600; } .garden-glance dd { margin: 4px 0 0; color: var(--muted); }
+.garden-glance li { font-weight: 600; } .garden-glance li a { display: inline-flex; min-height: 32px; align-items: center; } .garden-glance .is-arabic { font: 700 1.25rem/1.3 'Aref Ruqaa', serif; }
+.garden-now-page :is(.garden-growth, .garden-dates) button { min-height: 32px; margin: -8px 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; } .garden-now-page .garden-growth [aria-pressed='true'] { text-decoration: none; }
 
 /* The note's words. */
 .garden-prose { font-size: 1.125rem; line-height: 1.75; color: color-mix(in srgb, var(--ink) 92%, var(--page)); }
