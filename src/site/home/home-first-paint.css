@@ -11,7 +11,7 @@
 .home-room:not([data-sign]) .hall-sign { --face-phone: clamp(58px, 8vw, 72px); top: 14px; bottom: auto; left: 14px; grid-template-columns: auto auto; align-items: center; gap: 8px 16px; }
 .home-room:not([data-sign]) .hall-sign-id { grid-area: 1 / 1; }
 .home-room:not([data-sign]) .hall-sign-face { --face: clamp(58px, 8vw, 72px); }
-.home-room:not([data-sign]) .hall-sign-title { font-size: clamp(1.05rem, 2.6vw, 1.4rem); }
+.home-room:not([data-sign]) .hall-sign-title { padding-top: 0; font-size: clamp(1.05rem, 2.6vw, 1.4rem); }
 .home-room:not([data-sign]) .hall-sign-title span { display: inline; }
 .home-room:not([data-sign]) .hall-sign-words { grid-area: 1 / 1; align-self: end; max-width: none; padding: 0 0 8px; margin-left: calc(var(--face-phone) * (1 - 0.0807) + clamp(8px, 1.2vw, 16px)); font-size: 0.8rem; line-height: 1.3; white-space: nowrap; color: #351604; text-shadow: none; }
 :root[data-theme='dark'] .home-room:not([data-sign]) .hall-sign-words { color: #fff1dc; }
