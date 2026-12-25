@@ -87,7 +87,7 @@ Builds the interactive version of this manual: reads these chapters and the real
 | `tests/garden-server.test.mjs` | publishing the Garden, its drawings, and what is refused |
 | `tests/hall.test.mjs` | the hall's newspaper: its blanks, its rules in words, and printing it |
 | `tests/record.test.mjs` | the house record on the colophon, out of a history made for it |
-| `tests/paints.test.mjs` | the paint to take home: made again after a change, readable, and the colours of code |
+| `tests/code.test.mjs` | the kinds of words in code, and that it stays the same code |
 | `tests/work.test.mjs` | publishing the Work room, its pictures and the CV, and reading my projects from GitHub |
 | `tests/contact.test.mjs`, `tests/desk.test.mjs` | letters, and what the desk makes of them |
 | `tests/guestbook-api.mjs`, `tests/contact-api.mjs` | both services in Cloudflare's own runtime (`npm run test:api`) |

@@ -2,7 +2,6 @@
 @import '../../fonts/fraunces-soft-italic.css';
 @import '../../fonts/caveat.css';
 @import '../../fonts/inter-opsz.css';
-@import '../code.css';
 
 /* (The CV's own, for its name on the typeface card.) */
 @font-face { font-family: 'CV Heros'; src: url('../cv/fonts/heros-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
@@ -224,34 +223,6 @@
 .poster-chips strong { font: 600 0.72rem/1.2 system-ui, sans-serif; text-transform: capitalize; }
 .poster-chips code { font-size: 0.66rem; color: #7a7066; }
 
-/* ——— The paint: a tin of it on a shelf, its label in its own colours (site/paints.css) ——— */
-.tin { position: relative; margin: 0 0 clamp(40px, 5vw, 56px); padding: 48px 8px 0; color: var(--paint-ink); }
-.tin-handle { position: absolute; top: 0; left: 32px; right: 32px; height: 120px; border: 3px solid #8d8a84; border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
-.tin-top { position: relative; display: block; width: 100%; height: auto; margin-bottom: -1px; }
-.tin-wall { fill: var(--paint-ground); }
-.tin-paint { fill: color-mix(in srgb, var(--paint-keyword) 26%, var(--paint-ground)); }
-.tin-label { position: relative; padding: 24px 20px 20px; background: linear-gradient(90deg, rgb(0 0 0 / 0.42), rgb(255 255 255 / 0.05) 22%, transparent 50%, rgb(0 0 0 / 0.4)), var(--paint-ground); font-size: 0.94rem; line-height: 1.5; }
-.tin-label h2 { margin: 0; font: 600 1.75rem/1.05 'Fraunces Variable', serif; }
-.tin-label p { margin: 0 0 16px; }
-.tin-label .tin-by { margin: 4px 0 16px; font: 600 1.35rem/1.1 'Caveat Variable', cursive; color: var(--paint-string); }
-.tin-label pre { margin: 0 0 16px; overflow-x: auto; font: 0.8rem/1.65 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; }
-.tin-label pre code { font: inherit; }
-.tin-label .tin-dabs { display: flex; gap: 8px; }
-.tin-dabs span { width: 22px; height: 22px; border-radius: 50%; }
-.tin-take { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.tin-take li:first-child { grid-column: 1 / -1; }
-.tin-take a { display: grid; place-items: center; min-height: 44px; padding: 0 4px; border-radius: 6px; color: var(--paint-ink); background: var(--paint-marked); font-size: 0.84rem; font-weight: 600; text-align: center; text-decoration: none; transition: scale 160ms ease; }
-.tin-take li:first-child a { color: var(--paint-ground); background: var(--paint-keyword); }
-.tin-take a:active { scale: 0.97; }
-.tin-label summary { width: fit-content; min-height: 44px; margin-top: 8px; line-height: 44px; font-weight: 600; cursor: pointer; }
-.tin :is(a, summary):focus-visible { outline: 2px solid var(--paint-string); outline-offset: 2px; border-radius: 6px; }
-.tin-label dl { margin: 0; font-size: 0.88rem; }
-.tin-label dt { font-weight: 600; color: var(--paint-string); }
-.tin-label dd { margin: 0 0 12px; }
-.tin-label dd code { font-size: 0.92em; overflow-wrap: anywhere; color: var(--paint-function); }
-.tin-foot { position: relative; display: block; height: 16px; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: linear-gradient(90deg, #77746e, #dedbd4 25%, #aaa7a0 55%, #66635d); }
-.tin-shelf { display: block; height: 16px; margin: -4px -8px 0; border-radius: 3px; background: linear-gradient(#9a5a2f, #6e3c1c); box-shadow: 0 14px 18px -6px rgb(60 20 4 / 0.6); }
-
 /* ——— Thanks: a sticky note ——— */
 .poster-note { width: min(100%, 300px); margin-inline: auto; padding: 24px; color: #3b3320; background: linear-gradient(180deg, #fff59d, #fbe86b); box-shadow: 0 1px 1px rgb(0 0 0 / 0.1), 6px 14px 20px -10px rgb(60 30 0 / 0.5); }
 .poster-note h2 { margin-bottom: 8px; font: 700 2rem/1 'Caveat Variable', cursive; }
@@ -259,7 +230,7 @@
 .poster-note .poster-small { margin-top: 8px; font: 500 0.8rem/1.4 system-ui, sans-serif; }
 
 /* Night: the posters catch the lamp, a little dimmer. */
-:root[data-theme="dark"] :is(.poster, .tin) { filter: brightness(0.9) saturate(0.92); }
+:root[data-theme="dark"] .poster { filter: brightness(0.9) saturate(0.92); }
 :root[data-theme="dark"] .colophon-chalk, :root[data-theme="dark"] .colophon-lead { color: #e7e0f2; }
 
 @media (max-width: 980px) {
@@ -284,6 +255,4 @@
 @media (hover: hover){
   .poster:hover { rotate: 0deg; translate: 0 -4px; box-shadow: 0 2px 4px rgb(60 20 4 / 0.25), 0 30px 46px -18px rgb(60 20 4 / 0.65); }
   .poster-tabs a:hover { background: rgb(0 0 0 / 0.08); }
-  .tin-take a:hover { background: color-mix(in srgb, var(--paint-marked), var(--paint-ink) 14%); }
-  .tin-take li:first-child a:hover { background: color-mix(in srgb, var(--paint-keyword), #fff 22%); }
 }

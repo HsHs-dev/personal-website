@@ -1,6 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
 import record from 'virtual:house-record';
-import paints from '../../../docs/design/paints.json';
 import tokens from '../../../docs/design/tokens.json';
 import { garden, workGroups, workRoom } from '../../content/house';
 import { longDate } from '../../content/gardenModel';
@@ -8,7 +7,6 @@ import { countries, smallPicture, stampsOf } from '../contact/stamps';
 import pictures from '../home/hall-pictures.json';
 import { picture } from '../home/placeHall';
 import { AppIcon } from '../work/AppIcon';
-import { Code } from '../Code';
 import './colophon.css';
 
 const link = (href: string, text: ReactNode) => <a href={href}>{text}</a>;
@@ -37,54 +35,6 @@ function Record() {
         <dt>Last touched</dt><dd><time dateTime={record.last}>{longDate(record.last)}</time></dd>
         <dt>What changed</dt><dd><a href={'https://github.com/HsHs-dev/personal-website/commit/' + record.commit} target="_blank" rel="noopener noreferrer">{record.what}</a></dd>
       </dl>
-    </section>
-  );
-}
-
-const dabs = ['number', 'keyword', 'string', 'function', 'type', 'ink'];
-const sample = `// drop the lowest bit
-while (x) {
-  x &= x - 1;
-  n++;
-}
-printf("%d\\n", n);`;
-
-/** A tin of the house's own paint: a colour scheme for code, to take home. Its label is painted with what is in it (docs/design/paints.json). */
-function Tin({ paint, about }: { paint: keyof typeof paints; about: string }) {
-  const { name } = paints[paint], file = '/paints/' + paint;
-  return (
-    <section className={'tin paint-' + paint} aria-labelledby={'tin-' + paint}>
-      <span className="tin-handle" aria-hidden="true" />
-      <svg className="tin-top" viewBox="0 0 300 64" aria-hidden="true">
-        <defs><linearGradient id="tin-metal"><stop offset="0" stopColor="#77746e" /><stop offset=".25" stopColor="#eceae4" /><stop offset=".55" stopColor="#aaa7a0" /><stop offset="1" stopColor="#66635d" /></linearGradient></defs>
-        <path className="tin-wall" d="M0 22v42h300V22z" />
-        <path fill="url(#tin-metal)" d="M0 20v18c0 24 300 24 300 0V20z" />
-        <ellipse fill="url(#tin-metal)" cx="150" cy="20" rx="150" ry="19" />
-        <ellipse className="tin-paint" cx="150" cy="20" rx="134" ry="14.5" />
-        <path className="tin-paint" d="M196 33c2 0 4 25 9 25s3-13 8-13 3 8 8 8 5-13 9-22z" />
-      </svg>
-      <div className="tin-label">
-        <h2 id={'tin-' + paint}>{name}</h2>
-        <p className="tin-by">my paint, to take home</p>
-        <pre><Code text={sample} lang="c" /></pre>
-        <p className="tin-dabs" aria-hidden="true">{dabs.map((dab) => <span key={dab} style={{ background: `var(--paint-${dab})` }} />)}</p>
-        <p>{about}</p>
-        <ul className="tin-take" aria-label="Take it for">
-          <li><a href={file + '.lua'} download>Neovim</a></li>
-          <li><a href={file + '.theme'} download>Xfce Terminal</a></li>
-          <li><a href={file + '.json'} download>Windows Terminal</a></li>
-        </ul>
-        <details>
-          <summary>How to put it on</summary>
-          <dl>
-            <dt>Neovim</dt><dd>Put the file in <code>~/.config/nvim/colors</code>, then type <code>:colorscheme {paint}</code>.</dd>
-            <dt>Xfce Terminal</dt><dd>Put it in <code>~/.local/share/xfce4/terminal/colorschemes</code>, then pick it in Preferences, Colors, Load Presets.</dd>
-            <dt>Windows Terminal</dt><dd>In Settings, open the JSON file and paste it into the <code>"schemes"</code> list. Then pick it as your colour scheme.</dd>
-          </dl>
-        </details>
-      </div>
-      <span className="tin-foot" aria-hidden="true" />
-      <span className="tin-shelf" aria-hidden="true" />
     </section>
   );
 }
@@ -324,8 +274,6 @@ export function Colophon() {
             ))}
           </p>
         </Poster>
-
-        <Tin paint="garden-night" about="The colours of the code in my notes, for wherever you write yours." />
 
         <Poster kind="note" tilt={-4} hold="tape" label="Thanks">
           <h2>Thank you</h2>

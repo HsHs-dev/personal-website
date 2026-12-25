@@ -1,9 +1,10 @@
-/* Code, painted. A kind of word takes its colour from the paint around it (a .paint-… class); without one it stays as it is. */
-@import './paints.css';
-
-.code-comment { color: var(--paint-comment, inherit); }
-.code-keyword { color: var(--paint-keyword, inherit); }
-.code-string { color: var(--paint-string, inherit); }
-.code-function { color: var(--paint-function, inherit); }
-.code-number { color: var(--paint-number, inherit); }
-.code-type { color: var(--paint-type, inherit); }
+/* The code in a note, in the Garden's night colours, by day too. Each kind of word (src/content/code.ts) has its own.
+   At night the page is that dark already, so the code stands on a lighter one. */
+.garden-prose .md-code { background: #0c1a1a; color: #def0e3; }
+:root[data-theme="dark"] .garden-prose .md-code { background: #12241f; }
+.garden-prose .code-comment { color: #7fa08c; }
+.garden-prose .code-keyword { color: #8fd19e; }
+.garden-prose .code-string { color: #e7c06a; }
+.garden-prose .code-function { color: #a9dbe2; }
+.garden-prose .code-number { color: #f0a27a; }
+.garden-prose .code-type { color: #f7c6d4; }

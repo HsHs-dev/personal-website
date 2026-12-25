@@ -77,7 +77,7 @@ export function GardenNote({ note, garden = here }: { note: Note; garden?: Garde
               <p dir="auto">{note.sure}</p>
             </aside>
           )}
-          <Markdown blocks={note.blocks} links={links} className="garden-prose paint-garden-night" />
+          <Markdown blocks={note.blocks} links={links} className="garden-prose" />
         </div>
         <aside className="garden-note-side">
           {headings.length > 1 && (

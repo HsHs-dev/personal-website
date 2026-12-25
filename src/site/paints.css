@@ -1,2 +1,0 @@
-/* Made by scripts/paints.mjs from docs/design/paints.json: change the colours there, then run npm run paints. */
-.paint-garden-night { --paint-ground: #0c1a1a; --paint-raised: #12241f; --paint-marked: #1d3f35; --paint-ink: #def0e3; --paint-comment: #7fa08c; --paint-keyword: #8fd19e; --paint-string: #e7c06a; --paint-function: #a9dbe2; --paint-number: #f0a27a; --paint-type: #f7c6d4; --paint-error: #ff9b86; --paint-terminal: #24443a,#f08a72,#8fd19e,#e7c06a,#8fc0d8,#eaa9bf,#9fdcc9,#cfe0d3,#7fa08c,#ffab94,#a5e6b6,#f5d58c,#a9dbe2,#f7c6d4,#c2efe4,#f4fbf2; }

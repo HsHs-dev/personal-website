@@ -635,15 +635,3 @@ test('a chosen filter in the Garden can still be read when it is pointed at', as
   const [words, under] = await chosen.evaluate((chip) => { const look = getComputedStyle(chip); return [look.color, look.backgroundColor]; });
   expect(words).not.toBe(under);
 });
-
-test('the paint on the colophon can be taken home', async ({ page, request }) => {
-  await page.goto('/colophon');
-  const tin = page.getByRole('region', { name: 'Garden, at night' });
-  const links = tin.getByRole('list', { name: 'Take it for' }).getByRole('link');
-  await expect(links).toHaveText(['Neovim', 'Xfce Terminal', 'Windows Terminal']);
-  for (const [i, words] of ['vim.g.colors_name = "garden-night"', 'ColorPalette=', '"brightPurple"'].entries()) {
-    const file = await request.get((await links.nth(i).getAttribute('href'))!);
-    expect(await file.text()).toContain(words);
-  }
-  await expect(tin.locator('.code-keyword')).toHaveText('while');
-});
