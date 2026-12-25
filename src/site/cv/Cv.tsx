@@ -3,6 +3,7 @@ import '../../fonts/inter-opsz.css';
 import { cvFile } from '../../content/house';
 import { useTheme } from '../theme';
 import { colour } from '../work/figures/colours';
+import { Back } from '../work/Back';
 import { Glass } from '../work/Glass';
 import { GlassStrip } from '../work/GlassStrip';
 import '../work/work.css';
@@ -75,7 +76,7 @@ function Bar({ view, setView }: { view: View; setView: (view: View) => void }) {
   return (
     <div className="work-bar work-bar--glass cv-bar">
       <Glass />
-      <a className="cv-back" href="/work">All work</a>
+      <a className="pill pill--quiet cv-back" data-press="hi75-soft" href="/work"><Back />All work</a>
       <GlassStrip marked={view} role="group" aria-label="Show the CV as">
         <button type="button" data-press="hi75-soft" aria-pressed={view === 'interactive'} onClick={() => setView('interactive')}>Interactive</button>
         <button type="button" data-press="hi75-soft" aria-pressed={view === 'pdf'} onClick={() => setView('pdf')}>PDF</button>

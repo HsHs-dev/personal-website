@@ -6,8 +6,8 @@
 /* At night the card is a little lighter than the table it floats over. */
 :root[data-theme="dark"] .cv-proof { --page: #1b1b1e; }
 :root[data-theme="dark"] .cv { --cv-paper: #1b1b1e; --cv-text: #ececf0; --cv-accent: #8fc1ea; color-scheme: dark; }
-.cv-bar { gap: 8px; padding: 0 4px 0 16px; --tall: 48px; }
-.cv-bar .cv-back { margin: 0 8px 0 0; font-size: 15px; }
+.cv-bar { gap: 8px; padding: 0 4px 0 8px; --tall: 48px; }
+.cv-bar .cv-back { margin: 0 4px 0 0; }
 .cv-bar .pill { font-size: 15px; }
 .cv-hint { padding: 104px 24px 28px !important; color: var(--muted); text-align: center; }
 .cv-hint span { color: var(--ink); }
@@ -168,8 +168,9 @@
 }
 @media (max-width: 734px) {
   .cv { background: var(--cv-paper); }
-  .cv-bar { left: 12px; translate: none; gap: 0; padding: 0 0 0 16px; }
-  .cv-bar .cv-back.cv-back { margin-right: 4px; }
+  .cv-bar { left: 12px; translate: none; gap: 0; padding: 0; }
+  .cv-bar .cv-back.cv-back { margin: 0; padding: 4px 4px 4px 16px; background: none !important; }
+  .cv-back .work-back-arrow { margin-right: 4px; }
   .cv-bar .work-bar-strip button { padding: 0 12px; }
   .cv-bar .cv-download { display: none; }
   .cv-sheet:has([data-lens="layers"]) { perspective: none; }

@@ -119,7 +119,7 @@ Matching and ranking. Text is *folded* first: no accents, no tashkeel, one form 
 ### `src/site/search/SearchDialog.tsx`, `src/site/search/search.css`
 The dialog, shared by Library and Garden. It is generic: it takes a `run` function and a way to show a row.
 
-### `src/site/work/Work.tsx`, `src/site/work/Project.tsx`, `src/site/work/Rows.tsx`
+### `src/site/work/Work.tsx`, `src/site/work/Project.tsx`, `src/site/work/Rows.tsx`, `src/site/work/Back.tsx`
 The room, a project's page, and the list of projects as apps.
 
 ### `src/content/workModel.ts`

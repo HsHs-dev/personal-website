@@ -5,6 +5,7 @@ import type { Block } from '../../content/markdown';
 import type { Sections } from '../../content/workModel';
 import { Markdown } from '../Markdown';
 import { AppIcon } from './AppIcon';
+import { Back } from './Back';
 import { Figure } from './Figure';
 import { Glass } from './Glass';
 import { pages, span } from './pages';
@@ -23,7 +24,7 @@ function ProductBar({ project, heading }: { project: Item; heading: React.RefObj
   return (
     <div className={'work-bar' + (past ? ' work-bar--glass work-bar--named' : '')}>
       {past && <Glass />}
-      <a href="/work">All work</a>
+      <a className="pill pill--quiet work-back" data-press="hi75-soft" href="/work"><Back />All work</a>
       {past && <span aria-hidden="true">{project.title}</span>}
       {past && <a className="pill" data-press="hi75-soft" href={project.live ?? project.source} aria-label={`${project.live ? project.open ?? 'Open' : 'Source of'} ${project.title}`}>{project.live ? project.open ?? 'Open' : 'Source'}</a>}
     </div>
