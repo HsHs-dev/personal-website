@@ -31,12 +31,13 @@ function ProductBar({ project, heading }: { project: Item; heading: React.RefObj
 }
 
 export function Project({ project, groups = workGroups, blocks = pages[project.slug] }: { project: Item; groups?: Sections; blocks?: Block[] }) {
-  const { slug, title, description, group, section, tech, live, open, source, first, last, commits } = project;
+  const { slug, title, description, group, section, tech, live, open, source, first, last, commits, result } = project;
   const heading = useRef<HTMLHeadingElement>(null);
   const others = groups.find(({ id }) => id === section)!.projects.filter((p) => p.slug !== slug);
   const facts: [string, React.ReactNode][] = tech.length ? [['Written in', tech.join(', ')]] : [];
   if (first && last) facts.push(['Made', span(first, last)]);
-  if (commits && commits > 1) facts.push(['Commits', commits]);
+  if (result) facts.push(['Result', <span key="r" dir="auto">{result}</span>]);
+  else if (commits && commits > 1) facts.push(['Commits', commits]);
   facts.push(['Part of', <a key="g" href={'/work#' + section}>{group}</a>]);
   return (
     <article className="work product">

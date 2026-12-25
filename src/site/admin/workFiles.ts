@@ -29,7 +29,7 @@ export function stands(online: Online, edits: Edits): { room: WorkRoom; groups: 
   return { room, records, groups: assembled(room, records, (slug) => textOf(pageOf(slug), online, edits) !== null) };
 }
 /** (In the order they are written in a file.) */
-const KEYS = ['name', 'line', 'tech', 'source', 'live', 'open', 'commits', 'first', 'last', 'card', 'icon', 'still', 'readme'] as const;
+const KEYS = ['name', 'line', 'tech', 'source', 'live', 'open', 'commits', 'first', 'last', 'result', 'card', 'icon', 'still', 'readme'] as const;
 /** A project's record with something changed; what is emptied leaves it. */
 export function changed(text: string, next: Partial<ProjectRecord>) {
   const project = { ...JSON.parse(text), ...next } as Record<string, unknown>, always = ['name', 'line', 'tech'];

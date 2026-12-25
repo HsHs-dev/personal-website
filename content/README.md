@@ -117,7 +117,7 @@ The quick way is the back office: `/admin`, **Rooms**, **Work**. There you add a
 }
 ```
 
-It needs a `name`, a `line`, `tech` (it may be empty), and a `source` or a `live` link. The rest is up to you: `open` (the word on the button to `live`; it is “Open” otherwise), `commits` with `first` and `last`, `icon` (a picture), `still` (a picture of it running), `card` (a drawing or a picture, for when its name is in `cards` in `work.json`), and `readme: true` (its page is its README, and is brought up to date with it).
+It needs a `name`, a `line`, `tech` (it may be empty), and a `source` or a `live` link. The rest is up to you: `open` (the word on the button to `live`; it is “Open” otherwise), `commits` with `first` and `last`, `result` (what came of it in a few words, shown instead of the commits), `icon` (a picture), `still` (a picture of it running), `card` (a drawing or a picture, for when its name is in `cards` in `work.json`), and `readme: true` (its page is its README, and is brought up to date with it).
 
 **Its page** is Markdown. The first paragraph is set large. A picture is `![What it shows](/work/pytri/triangle.webp)`. If there is a `triangle-moving.webp` (or `.gif`) beside it, that one plays, and the still is for those who asked for less motion.
 

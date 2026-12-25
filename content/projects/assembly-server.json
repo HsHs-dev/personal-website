@@ -9,5 +9,6 @@
   "commits": 24,
   "first": "2026-04-11",
   "last": "2026-06-09",
+  "result": "A working server in 482 lines, no libc",
   "still": "/project-images/assembly-server.webp"
 }

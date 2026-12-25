@@ -23,12 +23,13 @@ export type ProjectRecord = {
   /** Where its code is. Not everything has code that can be shown: then it runs somewhere. */ source?: string;
   /** Where it runs, and the word on that button. */ live?: string; open?: string;
   commits?: number; /** The days of the first commit and the last. */ first?: string; last?: string;
+  /** What came of it, in a few words: shown on its page in place of the commits. */ result?: string;
   /** What is on its large card: a drawing of the site's (figure:notes), or a picture. */ card?: string;
   /** A picture as its icon, instead of the drawn one or its first letter. */ icon?: string;
   /** A picture of it running: before it is started on its page, and where its link is shared. */ still?: string;
   /** Its page is its README on GitHub, and is brought up to date with it. */ readme?: boolean;
 };
-const KEYS = ['name', 'line', 'tech', 'source', 'live', 'open', 'commits', 'first', 'last', 'card', 'icon', 'still', 'readme'];
+const KEYS = ['name', 'line', 'tech', 'source', 'live', 'open', 'commits', 'first', 'last', 'result', 'card', 'icon', 'still', 'readme'];
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** (Two folders beside the projects' own hold what the site's drawings need.) */
 export const isProjectAddress = (slug: string) => SLUG.test(slug) && slug.length <= 80 && !['challenges', 'keypad'].includes(slug);
@@ -50,6 +51,7 @@ export function projectFaults(project: ProjectRecord, figures?: string[]): strin
   if (project.commits !== undefined && !(Number.isInteger(project.commits) && project.commits > 0)) faults.push('Its commits are a whole number');
   if ((project.first !== undefined && !day(project.first)) || (project.last !== undefined && !day(project.last)) || !project.first !== !project.last) faults.push('It was made from one day to another');
   else if (project.first && project.first > project.last!) faults.push('It ends before it begins');
+  if (project.result !== undefined && !(said(project.result) && project.result.length <= 60)) faults.push('Its result is a few words, 60 letters at most');
   const figure = /^figure:([\w-]+)$/.exec(project.card ?? '')?.[1];
   if (project.card !== undefined && !PICTURE.test(project.card) && (!figure || (figures && !figures.includes(figure)))) faults.push('Its card is a drawing there is, or a picture');
   for (const [key, what] of [['icon', 'icon'], ['still', 'picture of it running']] as const) if (project[key] !== undefined && !PICTURE.test(project[key])) faults.push(`Its ${what} is a picture`);
