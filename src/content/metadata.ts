@@ -7,12 +7,12 @@ export const site = 'Hassan’s Digital Space';
 const home = {
   title: me.name,
   description:
-    'I’m ' + me.name + ', a self-taught developer and medical student. The things I make, the books I read, and the ideas I’m still thinking through.',
+    'I’m ' + me.name + ', a self-taught full-stack developer and medical student. The things I make, the books I read, and the ideas I’m still thinking through.',
 };
 /** What a search result is headed with, where the page's own name says too little by itself. */
 const titles: Record<string, string> = { '/about': 'About ' + me.name, '/cv': me.name + '’s CV' };
 
-const person = { '@type': 'Person', '@id': origin + '/#me', name: me.name, alternateName: me.otherNames, url: origin + '/', image: origin + '/icon-512.png', jobTitle: 'Software developer', sameAs: Object.values(me.links) };
+const person = { '@type': 'Person', '@id': origin + '/#me', name: me.name, alternateName: me.otherNames, url: origin + '/', image: origin + '/icon-512.png', jobTitle: 'Full-stack developer', sameAs: Object.values(me.links) };
 const website = { '@type': 'WebSite', '@id': origin + '/#site', name: site, url: origin + '/', inLanguage: 'en', publisher: { '@id': person['@id'] } };
 
 /** What the page is about, in the words search engines share (https://schema.org). */

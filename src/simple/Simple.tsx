@@ -21,7 +21,7 @@ function Home() {
   return (
     <>
       <Title>{me.name}</Title>
-      <p>I’m a self-taught developer and medical student. This is where I keep the things I make, the books I read, and the ideas I’m still thinking through.</p>
+      <p>I’m a self-taught full-stack developer and medical student. This is where I keep the things I make, the books I read, and the ideas I’m still thinking through.</p>
       <ul className="rooms">
         {rooms.map((room) => <li key={room.id}><a href={'/' + room.id}>{room.name}</a><br />{room.caption}</li>)}
         <li><a href="/guestbook">Guest book</a><br />Read who came before you, and sign it.</li>
