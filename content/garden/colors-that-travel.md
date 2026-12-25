@@ -13,4 +13,4 @@ A plaster wall and a dark pond need different lettering. Each room assigns a bac
 
 ## The page inside the page
 
-A book opens on a tea-colored sheet inside the walnut library. The sheet supplies its own ink and focus colors. Garden readers can choose a paper surface in Preferences for the same reason.
+A book opens on a tea-colored sheet inside the walnut library. The sheet supplies its own ink and focus colors.

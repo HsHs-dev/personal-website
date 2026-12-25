@@ -13,7 +13,7 @@ The four door models live in the same Three.js scene. One canvas draws their sha
 
 ## Two ways through
 
-Each door has an HTML control. The canvas and the control both select the same destination. When WebGL is unavailable, the controls still open the rooms. The Rooms menu offers ordinary links for anyone who wants to go straight there.
+Each door has an HTML control. The canvas and the control both select the same destination. When WebGL is unavailable, the controls still open the rooms.
 
 ## A quieter arrival
 
