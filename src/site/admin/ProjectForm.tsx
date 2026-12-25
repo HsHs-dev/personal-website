@@ -37,7 +37,7 @@ export function ProjectForm({ project, record, page, sections, onCard, wrong, sa
         </div>
         <label className="room-label">What it is, in a line<textarea rows={2} value={record.line} dir="auto" onChange={(event) => change({ line: event.target.value.replace(/\n/g, ' ') })} /></label>
         <label className="room-label">Written in (commas between them)<input value={tech} dir="auto" onChange={(event) => { setTech(event.target.value); change({ tech: listed(event.target.value) }); }} /></label>
-        <label className="room-label">Its result, in a few words (empty: its page counts the work instead)<input value={record.result ?? ''} dir="auto" maxLength={60} placeholder="20+ players on its leaderboard" onChange={(event) => change({ result: event.target.value || undefined })} /></label>
+        <label className="room-label">Its result, in a few words (a true number is best)<input value={record.result ?? ''} dir="auto" maxLength={60} placeholder="20+ players on its leaderboard" onChange={(event) => change({ result: event.target.value || undefined })} /></label>
         <label className="room-label">Its source<input value={record.source ?? ''} type="url" dir="ltr" placeholder="https://github.com/…" onChange={(event) => change({ source: event.target.value.trim() || undefined })} /></label>
         <div className="room-line">
           <label className="room-label">Where it runs, if it does<input value={record.live ?? ''} type="url" dir="ltr" placeholder="https://…" onChange={(event) => change({ live: event.target.value.trim() || undefined })} /></label>
