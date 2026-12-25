@@ -15,9 +15,12 @@ export function growing(from: string, to: string, change: () => void) {
   document.querySelectorAll<HTMLElement>('nav[aria-label="The house"] > *').forEach((thing, i) => name(thing, 'house-' + (i + 1)));
   name(way.back ? onTop() : inList(way.slug), 'project-icon');
   const moved = document.startViewTransition(() => {
+    clearTimeout(late);
     flushSync(change);
     name(way.back ? inList(way.slug) : onTop(), 'project-icon');
   });
+  // A browser that is too busy to take its picture by now goes without: nobody waits for a page because of this.
+  const late = window.setTimeout(() => moved.skipTransition(), 500);
   // (Another click before it is over breaks it off, which is no error.)
   moved.ready.catch(() => undefined);
   void moved.finished.catch(() => undefined).then(() => { for (const el of named) el.style.viewTransitionName = ''; });
