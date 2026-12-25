@@ -47,7 +47,7 @@ Books need a title and author. Press Enter to use the General shelf. Each book i
 
 Your reflections on a book go in a Markdown file beside its record, with the same name: `content/books/deep-work.md` for `content/books/deep-work.json`. On GitHub: open `content/books`, **Add file → Create new file**, name it, write, **Commit changes**; the site republishes on its own. It appears on the book's page under its title, and the book's card on the shelf says *Read my thoughts on it*.
 
-It is written in the same Markdown as the Garden's notes (below): `content/books/deep-work.md` shows it, and `[[links]]` to notes work here too.
+It is written in the same Markdown as the Garden's notes (below): `[[links]]` to notes work here too.
 
 ## The shelves and their order
 
