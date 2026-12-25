@@ -7,7 +7,7 @@ import type { Env } from './visitor';
 const PICTURES = 'public/hall/paper/';
 /** The hall at the desk: one file, with the newspaper on its floor, and the pictures that came with it. */
 const HALL: FilesRoom = {
-  name: 'Hall', said: { many: 'things', room: 'printed the newspaper' }, room: 'hall.json', things: 'hall', isAddress: () => false, wants: () => [],
+  name: 'Hall', said: { many: 'things', room: 'changed the newspaper or the doorbell' }, room: 'hall.json', things: 'hall', isAddress: () => false, wants: () => [],
   pictures: { folder: PICTURES, isName: isPaperPicture, most: 4_000_000 },
   async check({ there, sent, room }) {
     const hall = (await room()) as HallRoom, [wrong] = hallFaults(hall);

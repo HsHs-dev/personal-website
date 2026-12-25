@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
-import { ALWAYS, COLOURS, LETTERINGS, PICTURES, SOURCES, type Paper, type Source, type Story } from '../../content/hallModel';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ALWAYS, bellOf, COLOURS, LETTERINGS, PICTURES, SOURCES, type Bell, type Paper, type Source, type Story } from '../../content/hallModel';
+import { askRings } from '../home/useDoorbell';
 import { choices, storiesOf } from '../paper/facts';
 import type { Shown } from '../pictures';
 import type { Say } from './Admin';
@@ -12,15 +13,16 @@ import { FilesBar, useRoomFiles } from './useRoomFiles';
 import { filed, newMark, plainName, readPicture, shownAt } from './workPictures';
 import { Wrong } from './WorkForms';
 
-/** The hall: its newspaper, story by story. server/hall.ts commits what is published. */
+/** The hall: its newspaper, story by story, and its doorbell. server/hall.ts commits what is published. */
 export function HallRoom({ say, onSignedOut }: { say: Say; onSignedOut: () => void }) {
   const { work, error, load, write, addPictures, wrong, bar } = useRoomFiles(HALL, say, onSignedOut);
   const [looking, setLooking] = useState(false), [now] = useState(() => new Date()), faults = useRef<HTMLDivElement>(null);
   const here = work?.pictures;
   const pictures = useMemo(() => Object.fromEntries(Object.entries(here ?? {}).map(([name, data]): [string, Shown] => [PICTURES + name, { src: shownAt(name, data) }])), [here]);
   if (!work) return error ? <p className="desk-error" role="alert">{error} <button type="button" onClick={() => void load()}>Try again</button></p> : <p className="desk-wait">Opening the room…</p>;
-  const { paper } = stands(work.online, work.edits), { stories } = paper, change = (next: Partial<Paper>) => write(ROOM, () => kept({ paper: { ...paper, ...next } }));
-  const printed = (story: Story) => storiesOf({ ...paper, stories: [story] }, now, { names: ['Somebody'], total: 1 })[0];
+  const room = stands(work.online, work.edits), { paper } = room, bell = bellOf(room), { stories } = paper;
+  const change = (next: Partial<Paper>) => write(ROOM, () => kept({ ...room, paper: { ...paper, ...next } })), setBell = (next: Partial<Bell>) => write(ROOM, () => kept({ ...room, bell: { ...bell, ...next } }));
+  const printed = (story: Story) => storiesOf({ ...paper, stories: [story] }, now, { names: ['Somebody'], total: 1, rings: 99_999 })[0];
   return (
     <div className="rooms" data-looking={looking || undefined}>
       <FilesBar bar={bar} showWrong={() => { setLooking(false); window.setTimeout(() => faults.current?.scrollIntoView({ block: 'center' })); }} />
@@ -44,6 +46,7 @@ export function HallRoom({ say, onSignedOut }: { say: Say; onSignedOut: () => vo
             />
           </div>
           <PaperForm paper={paper} change={change} />
+          <BellForm bell={bell} change={setBell} />
         </div>
         <div className="rooms-look"><Look room="hall" tell={{ hall: { paper, pictures } }} /></div>
       </div>
@@ -93,6 +96,23 @@ function StoryForm({ story, set, say, addPictures, pictureAt }: { story: Story; 
       <label className="room-label">Leads to<input value={story.link ?? ''} dir="ltr" placeholder={source === 'words' ? '/cv, or https://…' : 'What it is about, unless you write another address'} onChange={(event) => set({ link: event.target.value.trim() || undefined })} /></label>
       <label className="room-tick"><input type="checkbox" checked={!!story.notice} onChange={(event) => set({ notice: event.target.checked || undefined })} />In a box, like a small ad (not the first story)</label>
     </div>
+  );
+}
+
+function BellForm({ bell, change }: { bell: Bell; change: (next: Partial<Bell>) => void }) {
+  const [rung, setRung] = useState<number | null>(null);
+  useEffect(() => { void askRings().then(setRung); }, []);
+  const words = (key: 'words' | 'thanks' | 'after' | 'early', label: string) => <label className="room-label">{label}<input value={bell[key]} dir="auto" maxLength={24} onChange={(event) => change({ [key]: event.target.value })} /></label>;
+  return (
+    <section className="room-card">
+      <h2 className="room-heading">The doorbell</h2>
+      <p className="desk-hint">On the brass plate beside “About this site”. Each visitor is counted once.{rung !== null && <> So far <strong>{rung}</strong> {rung === 1 ? 'has' : 'have'} rung.</>}</p>
+      <label className="room-tick"><input type="checkbox" checked={bell.shown} onChange={(event) => change({ shown: event.target.checked })} />Beside my name</label>
+      <div className="room-line">{words('words', 'The plate, before they ring')}{words('thanks', 'When they ring')}</div>
+      <div className="room-line">{words('after', 'On their next visits')}{words('early', 'While only a few have rung')}</div>
+      <label className="room-label">Say the number once this many have rung<input type="number" min={1} max={10000} value={bell.from} onChange={(event) => change({ from: Number(event.target.value) })} /></label>
+      <p className="desk-hint">{'{nth}'} is which one they are (43rd), {'{count}'} how many have rung (43).</p>
+    </section>
   );
 }
 

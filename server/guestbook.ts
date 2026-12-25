@@ -31,6 +31,7 @@ const schema = [
   `CREATE TABLE IF NOT EXISTS stamps (page TEXT NOT NULL, kind TEXT NOT NULL, ip TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (page, kind, ip))`,
   `CREATE INDEX IF NOT EXISTS stamps_ip ON stamps(ip, created)`,
   `CREATE TABLE IF NOT EXISTS reports (page TEXT NOT NULL, ip TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (page, ip))`,
+  `CREATE TABLE IF NOT EXISTS bells (ip TEXT PRIMARY KEY, created INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS logins (ip TEXT NOT NULL, at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS modlog (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, page TEXT NOT NULL, detail TEXT)`,
 ];
@@ -251,6 +252,14 @@ async function stamp(pageId: string, request: Request, env: Env) {
   return json({ stamps: stamps[pageId] ?? {} });
 }
 
+/** How many have rung the hall's doorbell. */
+const rings = async (db: D1Database) => (await db.prepare('SELECT COUNT(*) AS n FROM bells').first<{ n: number }>())?.n ?? 0;
+/** Somebody rings: they were here. Each is counted once, however often they ring. */
+async function ring(request: Request, env: Env) {
+  const { meta } = await env.GUESTBOOK.prepare('INSERT OR IGNORE INTO bells (ip, created) VALUES (?, ?)').bind(await guest(request, env), Date.now()).run();
+  return json({ count: await rings(env.GUESTBOOK), first: meta.changes > 0 });
+}
+
 async function report(pageId: string, request: Request, env: Env) {
   const body = await small<{ reason?: string; turnstile?: string }>(request);
   if (!(await human(body?.turnstile, request, env))) return fail(403, 'The person check didn’t pass. Try once more');
@@ -346,6 +355,8 @@ async function route(request: Request, env: Env, url: URL, [a, b, c, d, e]: stri
   if (method === 'GET' && a === 'pages' && b && !c) return one(b, env);
   if (method === 'GET' && a === 'pages' && b && c === 'thumb') return thumb(b, env);
   if (method === 'GET' && a === 'images' && b) return image(b, env);
+  if (a === 'bell' && !b && method === 'GET') return json({ count: await rings(env.GUESTBOOK) }, 200, 'public, max-age=60');
+  if (a === 'bell' && !b && method === 'POST') return ring(request, env);
   if (method === 'POST' && a === 'pages' && !b) return sign(request, env);
   if (method === 'POST' && a === 'pages' && b && c === 'stamp') return stamp(b, request, env);
   if (method === 'POST' && a === 'pages' && b && c === 'report') return report(b, request, env);

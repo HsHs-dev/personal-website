@@ -2,13 +2,13 @@ import { written } from '../../content/files';
 import { hallFaults, picturesOfHall, SOURCES, type HallRoom, type Source, type Story } from '../../content/hallModel';
 import { filesOf, textOf, type Edits, type Online, type RoomOfFiles } from './roomFiles';
 
-/** The hall's file at the desk: one, with the newspaper in it (roomFiles.ts has what every room of files shares). */
+/** The hall's file at the desk: one, with the doorbell and the newspaper in it (roomFiles.ts has what every room of files shares). */
 export const ROOM = 'hall.json';
 const built = import.meta.glob<string>('../../../content/hall.json', { eager: true, query: '?raw', import: 'default' });
 let mine: Promise<Online> | undefined;
 const read = (text: string | null) => JSON.parse(text!) as HallRoom;
 export const HALL: RoomOfFiles = {
-  id: 'hall', at: '/', room: ROOM, things: 'hall', said: { many: 'things', room: 'printed the newspaper' }, built: () => (mine ??= filesOf(built)), tidies: true,
+  id: 'hall', at: '/', room: ROOM, things: 'hall', said: { many: 'things', room: 'changed the newspaper or the doorbell' }, built: () => (mine ??= filesOf(built)), tidies: true,
   wants: () => [], ownerOf: () => '', own: (text) => { try { return picturesOfHall(read(text)); } catch { return []; } },
   wrongs: (online, edits) => { const wrong = Object.keys(edits).length ? hallFaults(stands(online, edits)) : []; return new Map(wrong.length ? [['', wrong]] : []); },
 };
@@ -23,6 +23,7 @@ const FIRST: Record<Source, Pick<Story, 'kicker' | 'heading' | 'text'>> = {
   note: { kicker: 'In the garden', heading: '{note}', text: '{summary}' },
   project: { kicker: 'Work', heading: '{project}', text: '{line}' },
   guest: { kicker: 'Visitors', heading: '{guest} was here', text: 'Their page is the newest in the guest book.' },
+  bell: { kicker: 'At the door', heading: '{rings} people rang the bell', text: '' },
   words: { kicker: '', heading: '', text: '' },
 };
 export const firstWords = (source: Source) => FIRST[source];

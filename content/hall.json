@@ -1,4 +1,12 @@
 {
+  "bell": {
+    "shown": true,
+    "words": "Ring, I’m here",
+    "thanks": "You’re the {nth}",
+    "after": "{count} people rang",
+    "early": "One of the first",
+    "from": 10
+  },
   "paper": {
     "shown": true,
     "phones": true,

@@ -8,6 +8,7 @@ import { parseMarkdown } from '../../content/markdown';
 import { wayTo, type Sections, type WorkRoom } from '../../content/workModel';
 import { AboutJourney } from '../about/AboutJourney';
 import { GardenIndex } from '../garden/GardenIndex';
+import { askRings } from '../home/useDoorbell';
 import { FrontPage, Folded } from '../paper/Newspaper';
 import { storiesOf, type Guests } from '../paper/facts';
 import type { Paper } from '../../content/hallModel';
@@ -54,7 +55,7 @@ function WorkPreview({ room, groups, pictures, show, page }: NonNullable<Tell['w
 /** The newspaper: as it lies on the floor, and as it is read. */
 function PaperPreview({ paper, pictures }: NonNullable<Tell['hall']>) {
   const [guests, setGuests] = useState<Guests>({ names: ['A visitor'], total: 1 }), [now] = useState(() => new Date());
-  useEffect(() => { void fetch('/api/guestbook/pages?limit=7').then(async (res) => { const { pages, total } = (await res.json()) as { pages: { name: string }[]; total: number }; if (pages.length) setGuests({ names: pages.map(({ name }) => name), total }); }).catch(() => {}); }, []);
+  useEffect(() => { void fetch('/api/guestbook/pages?limit=7').then(async (res) => { const { pages, total } = (await res.json()) as { pages: { name: string }[]; total: number }; if (pages.length) setGuests((had) => ({ ...had, names: pages.map(({ name }) => name), total })); }).catch(() => {}); void askRings().then((rings) => { if (rings) setGuests((had) => ({ ...had, rings })); }); }, []);
   const stories = storiesOf(paper, now, guests);
   return (
     <Borrowed value={pictures}>

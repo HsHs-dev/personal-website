@@ -92,6 +92,9 @@ The code, the pad for phones, and the prize. Reading the code is a small state m
 ### `src/site/boop.ts`
 A nudge that springs back by itself, for the icons on the sign.
 
+### `src/site/home/Doorbell.tsx`, `src/site/home/useDoorbell.ts`
+The doorbell beside my name. Whoever rings it is counted, once: the server keeps the same salted hash of an address that it tells guests apart by, and the browser only remembers that it has rung. What the plate says is in `content/hall.json`. The number stays unsaid until enough have rung.
+
 ### `src/site/paper/Newspaper.tsx`, `src/site/paper/paper.css`
 The newspaper: the front page (`FrontPage`), folded on the floor (`Folded`), and picked up (`Unfolded`), which is a dialog. The photographs are printed in dots with CSS alone: grey, times a screen of dots, with the contrast turned up.
 

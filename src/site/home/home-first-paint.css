@@ -8,7 +8,7 @@
 .home-room:not([data-layout]) .home-rug-egg { width: min(86%, 420px); }
 @media (min-width: 600px) { .home-room:not([data-layout]) { min-height: calc(1110px + var(--paper-room)); } }
 .home-room:not([data-layout]) .hall-paper-beside { display: none; } }
-@media (max-width: 1199px) {
+@media (max-width: 1199px) {@media (max-width: 370px) { .home-room:not([data-sign]) .home-plaque-floor { bottom: 8px; } }
 .home-room:not([data-sign]) .hall-sign { --face-phone: clamp(58px, 8vw, 72px); top: 14px; bottom: auto; left: 14px; grid-template-columns: auto auto; align-items: center; gap: 8px 16px; }
 .home-room:not([data-sign]) .hall-sign-id { grid-area: 1 / 1; }
 .home-room:not([data-sign]) .hall-sign-face { --face: clamp(58px, 8vw, 72px); }

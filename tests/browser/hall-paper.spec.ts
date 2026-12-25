@@ -33,6 +33,24 @@ test('the newspaper is picked up, read and put back', async ({ page }) => {
   await expect(held).toHaveCount(0);
 });
 
+test('the doorbell is rung, says which one you are, and remembers it on the next visit', async ({ page }) => {
+  test.setTimeout(90_000);
+  let count = 42;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/guestbook/pages**', (route) => route.fulfill({ json: { pages: [], total: 0, last: 0 } }));
+  await page.route('**/api/guestbook/bell', (route) => (route.request().method() === 'POST' ? (count ? route.fulfill({ json: { count: ++count, first: true } }) : route.fulfill({ status: 500, json: { error: 'x' } })) : route.fulfill({ json: { count } })));
+  await page.goto('/');
+  const bell = page.locator('.doorbell:visible button');
+  await expect(bell).toHaveAccessibleName('Ring, I’m here');
+  await bell.press('Enter');
+  await expect(bell).toHaveAccessibleName('You’re the 43rd');
+  await page.reload();
+  await expect(bell).toHaveAccessibleName('43 people rang', { timeout: 45_000 });
+  count = 0;
+  await bell.press('Enter');
+  await expect(bell).toHaveAccessibleName('Try again soon');
+});
+
 test('at the desk the paper gets a story about a book, a picture of its own and another name, and is published', async ({ page }) => {
   const sent: Sent[] = [];
   let text = hall();
@@ -47,6 +65,7 @@ test('at the desk the paper gets a story about a book, a picture of its own and 
     if (path === 'rooms/hall/file') return route.fulfill({ json: { text } });
     return route.fulfill({ json: { messages: [], canSend: false, pages: [], total: 0, reports: [], log: [] } });
   });
+  await page.route('**/api/guestbook/bell', (route) => route.fulfill({ json: { count: 12 } }));
   await page.goto('/admin#rooms');
   const frame = page.frameLocator('iframe'), stories = page.locator('.paper-stories');
   await expect(frame.getByRole('heading', { name: 'The Test Times' })).toBeVisible();
@@ -67,12 +86,15 @@ test('at the desk the paper gets a story about a book, a picture of its own and 
   await expect(frame.locator('.paper-hand figcaption', { hasText: 'Sand.' })).toBeVisible();
   await page.getByLabel('What it is called').fill('The Desert News');
   await expect(frame.getByRole('heading', { name: 'The Desert News' })).toBeVisible();
+  await expect(page.getByText('So far 12 have rung.')).toBeVisible();
+  await page.getByLabel('The plate, before they ring').fill('Knock knock');
   await accessible(page, '.rooms-both > .room-form');
   // It waits here if the page is left.
   await page.reload();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page.getByText(/^Published\./)).toBeVisible();
-  const { paper } = JSON.parse(sent[0].changes[0].text) as { paper: Paper }, last = paper.stories.at(-1)!;
+  const { paper, bell } = JSON.parse(sent[0].changes[0].text) as { paper: Paper; bell: { words: string } }, last = paper.stories.at(-1)!;
   expect([paper.name, paper.stories.length, last.source, last.heading]).toEqual(['The Desert News', 3, 'book', 'I read {book}!']);
+  expect(bell.words).toBe('Knock knock');
   expect(sent[0].pictures).toEqual([{ name: last.picture!.replace('/hall/paper/', ''), sha: 'd'.repeat(40) }]);
 });

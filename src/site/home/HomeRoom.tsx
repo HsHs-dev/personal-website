@@ -15,11 +15,13 @@ import '@fontsource/aref-ruqaa/arabic-400.css';
 import '@fontsource/aref-ruqaa/arabic-700.css';
 import '@fontsource-variable/fraunces';
 import { HallPaper } from '../paper/Newspaper';
-import { thePaper, type Guests } from '../paper/facts';
+import { asksRings, theBell, thePaper, type Guests } from '../paper/facts';
 import { DoorGallery } from '../../components/doors';
 import type { DoorGalleryHandle, DoorId, HallReport } from '../../components/doors/types';
 import { navigate } from '../useRoute';
 import { play, preload, wantAmbience } from '../sound';
+import { Doorbell } from './Doorbell';
+import { askRings, useDoorbell } from './useDoorbell';
 import { ChalkDoorLoader } from './ChalkDoorLoader';
 import { FloorScreen, WallScreen } from './HallScreen';
 import { NukeButton } from './NukeButton';
@@ -102,10 +104,12 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
     const controller = new AbortController();
     fetch('/api/guestbook/pages?limit=7', { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { pages?: { name: string }[]; total?: number } | null) => { if (!data?.pages) return; const names = data.pages.map((p) => p.name); gallery.current?.setGuests(names); setGuests({ names, total: data.total ?? names.length }); })
+      .then((data: { pages?: { name: string }[]; total?: number } | null) => { if (!data?.pages) return; const names = data.pages.map((p) => p.name); gallery.current?.setGuests(names); setGuests((had) => ({ ...had, names, total: data.total ?? names.length })); })
       .catch(() => undefined);
+    if (asksRings(thePaper)) void askRings(controller.signal).then((rings) => { if (rings) setGuests((had) => ({ names: [], total: 0, ...had, rings })); });
     return () => controller.abort();
   }, [sceneReady, noScene]);
+  const doorbell = useDoorbell(theBell, sceneReady || noScene);
 
   // Everything in its place before the 3D exists, under the hall's own picture (placeHall). Kept up with
   // the window and the day until the scene takes over.
@@ -192,11 +196,14 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   }, { scope: room, dependencies: [sceneReady] });
 
   const plaque = (
-    <a className="home-plaque" href="/colophon">
-      <span className="home-plaque-screw" aria-hidden="true" />
-      <span className="home-plaque-text">About this site</span>
-      <span className="home-plaque-screw" aria-hidden="true" />
-    </a>
+    <>
+      <a className="home-plaque" href="/colophon">
+        <span className="home-plaque-screw" aria-hidden="true" />
+        <span className="home-plaque-text">About this site</span>
+        <span className="home-plaque-screw" aria-hidden="true" />
+      </a>
+      <Doorbell of={doorbell} />
+    </>
   );
 
   return (
@@ -290,7 +297,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
         </div>
       )}
       {/* Narrow screens: the plaque lies bottom left on the floor (the sign has the top). */}
-      <div className="home-plaque-floor">{plaque}</div>
+      <div className="home-plaque-floor"><div>{plaque}</div></div>
 
       <HallPaper paper={thePaper} guests={guests} active={active} place="beside" />
 

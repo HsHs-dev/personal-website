@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { written } from '../src/content/files.ts';
-import { ALWAYS, fill, hallFaults, picturesOfHall, printed, SOURCES } from '../src/content/hallModel.ts';
+import { ALWAYS, bellOf, fill, hallFaults, nth, picturesOfHall, printed, SOURCES } from '../src/content/hallModel.ts';
 import { fakeD1 } from './fixtures/d1.mjs';
 import { fakeGitHub } from './fixtures/github.mjs';
 // The hall's newspaper: its rules (src/content/hallModel.ts), and printing it from the back office (server/hall.ts).
@@ -63,6 +63,25 @@ test('the paper is printed with its picture in one commit, and an old picture go
   const { sha } = (await call('/picture', { data: Buffer.from('\x89PNG\r\n\x1a\n0000', 'latin1').toString('base64') })).body;
   const done = await call('', { changes: next, pictures: [{ name: 'new-2.webp', sha }, { name: 'old-1.webp', sha: null }] });
   assert.equal(done.status, 200, done.body.error);
-  assert.deepEqual(git.log(), ['Hall: printed the newspaper', 'First']);
+  assert.deepEqual(git.log(), ['Hall: changed the newspaper or the doorbell', 'First']);
   assert.ok(git.read('public/hall/paper/new-2.webp') && !git.read('public/hall/paper/old-1.webp'));
+});
+
+test('the doorbell says which one you are, and what is wrong with its plate', () => {
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 43, 111, 1002].map(nth), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '43rd', '111th', '1,002nd']);
+  const bell = bellOf(hall());
+  for (const [more, says] of [[{ words: '' }, /before it is rung/], [{ thanks: 'You are the {count}' }, /no blank \{count\}/], [{ after: 'A great many more than fit on it' }, /24 letters/], [{ from: 0 }, /whole number/]]) assert.match(hallFaults({ ...hall(), bell: { ...bell, ...more } }).join('\n'), says);
+  assert.deepEqual(hallFaults({ ...hall(), bell }), []);
+});
+
+test('whoever rings the bell is counted once, only from this site', async () => {
+  const { handle } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text + '\n// bell').toString('base64'));
+  const site = 'https://hshsdev.pages.dev', env = { GUESTBOOK_DEV: '1', GUESTBOOK: fakeD1() };
+  const call = async (method, ip, origin = site) => { const res = await handle(new Request(site + '/api/guestbook/bell', { method, headers: { origin, 'cf-connecting-ip': ip } }), env); return [res.status, await res.json()]; };
+  assert.deepEqual(await call('GET', '203.0.113.1'), [200, { count: 0 }]);
+  assert.deepEqual(await call('POST', '203.0.113.1'), [200, { count: 1, first: true }]);
+  assert.deepEqual(await call('POST', '203.0.113.1'), [200, { count: 1, first: false }]);
+  assert.deepEqual(await call('POST', '203.0.113.2'), [200, { count: 2, first: true }]);
+  assert.equal((await call('POST', '203.0.113.3', 'https://elsewhere.example'))[0], 403);
+  assert.deepEqual(await call('GET', '203.0.113.3'), [200, { count: 2 }]);
 });

@@ -1,5 +1,5 @@
 /**
- * What in the hall can be changed at the desk (content/hall.json): the newspaper on its floor. A story is written
+ * What in the hall can be changed at the desk (content/hall.json): the doorbell, and the newspaper on its floor. A story is written
  * once, with blanks in it such as {book}, and the site fills them in from what is in the rooms each time it is built:
  * so the paper keeps up by itself. One whose blank has nothing to say that day (no book open) is left out.
  * The site, the desk, the server and the check before a build all read the rules here.
@@ -11,6 +11,7 @@ export const SOURCES = {
   note: { name: 'A note', from: 'the Garden', link: '', picture: true, blanks: { note: 'its title', summary: 'what it is about', day: 'when it was last tended', notes: 'how many notes there are' } },
   project: { name: 'A project', from: 'Work', link: '', picture: true, blanks: { project: 'its name', line: 'what it is', result: 'its result', day: 'when it was last changed', projects: 'how many projects there are' } },
   guest: { name: 'The last guest', from: 'the guest book', link: '/guestbook', picture: false, blanks: { guest: 'their name', guests: 'how many have signed' } },
+  bell: { name: 'The doorbell', from: 'the hall', link: '', picture: false, blanks: { rings: 'how many have rung' } },
   words: { name: 'My own words', from: '', link: '', picture: false, blanks: {} },
 } as const satisfies Record<string, { name: string; from: string; link: string; picture: boolean; blanks: Record<string, string> }>;
 export type Source = keyof typeof SOURCES;
@@ -36,7 +37,17 @@ export type Paper = {
   /** A line at the end that leads to the rooms. */ rooms: boolean;
   /** The first is the one with the large headline. */ stories: Story[];
 };
-export type HallRoom = { paper: Paper };
+/** The doorbell beside my name: what its plate says. */
+export type Bell = {
+  shown: boolean; /** Before it is rung. */ words: string;
+  /** To whoever rings it, with which one they are ({nth}); and on their later visits, with how many have ({count}). */ thanks: string; after: string;
+  /** Instead of both, until so many have rung. */ early: string; from: number;
+};
+export type HallRoom = { paper: Paper; bell?: Bell };
+/** (A hall that was written before there was a bell has this one.) */
+export const bellOf = ({ bell }: HallRoom): Bell => bell ?? { shown: true, words: 'Ring, I’m here', thanks: 'You’re the {nth}', after: '{count} people rang', early: 'One of the first', from: 10 };
+/** 43 as “43rd”. */
+export const nth = (n: number) => n.toLocaleString('en-GB') + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 export type Values = Record<string, string | undefined>;
 /** What a story is about, as the rooms have it now. */
 export type Told = { values: Values; link?: string; picture?: string };
@@ -70,6 +81,12 @@ export function hallFaults(room: HallRoom): string[] {
   if (!paper || !Array.isArray(paper.stories) || !paper.line) return ['The hall needs its newspaper'];
   const faults: string[] = [], words = (value: unknown): value is string => typeof value === 'string';
   const blanks = (where: string, text: string, known: Record<string, string>) => { for (const name of blanksIn(text)) if (!(name in known) && !(name in ALWAYS)) faults.push(`${where}: there is no blank {${name}} here`); };
+  const bell = bellOf(room);
+  for (const [which, text, known] of [['before it is rung', bell.words, []], ['to whoever rings it', bell.thanks, ['nth']], ['later', bell.after, ['count']], ['while few have rung', bell.early, []]] as const) {
+    if (!words(text) || !text.trim() || text.length > 24) faults.push(`The doorbell needs what it says ${which}, in 24 letters at most`);
+    else for (const name of blanksIn(text)) if (!(known as readonly string[]).includes(name)) faults.push(`The doorbell: there is no blank {${name}} ${which}`);
+  }
+  if (!Number.isInteger(bell.from) || bell.from < 1 || bell.from > 10_000) faults.push('The doorbell says how many from a whole number on');
   if (!words(paper.name) || !paper.name.trim()) faults.push('The paper needs a name');
   else if (paper.name.length > 40) faults.push('The paper’s name is 40 letters at most');
   if (!Object.hasOwn(LETTERINGS, paper.lettering)) faults.push('The paper’s name has no such lettering');

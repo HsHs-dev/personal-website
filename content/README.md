@@ -217,9 +217,12 @@ A story has a `source`, what it is about, and its words may have blanks that fil
 | `note` | `{note}`, `{summary}`, `{day}`, `{notes}` |
 | `project` | `{project}`, `{line}`, `{result}`, `{day}`, `{projects}` |
 | `guest` | `{guest}`, `{guests}` |
+| `bell` | `{rings}` (once the doorbell says its number) |
 | `words` | none: your own words |
 
 `{date}`, `{weekday}`, `{year}` and `{edition}` work anywhere. `of` chooses one book, note or project by its address; without it, the newest. `picture` is `own` (the cover, or the project's still) or an address here. A story whose blank is empty that day is left out.
+
+`bell` is the doorbell beside your name: whether it is there (`shown`), what its plate says before it is rung (`words`), when it is (`thanks`, with `{nth}`), on later visits (`after`, with `{count}`), and, until `from` people have rung, `early`.
 
 ## Preview and publish
 

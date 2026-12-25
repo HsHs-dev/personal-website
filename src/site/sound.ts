@@ -26,7 +26,7 @@ import letterboxMap from './contact/letterbox-sprite.json';
 
 type HowlerModule = typeof import('howler');
 type Door = 'about' | 'work' | 'library' | 'garden';
-export type Cue = 'static' | 'beep' | 'boom' | 'rug' | `door:${Door}` | 'page:1' | 'page:2' | 'page:3' | 'book:open' | 'paper:up' | 'paper:down';
+export type Cue = 'static' | 'beep' | 'boom' | 'rug' | `door:${Door}` | 'page:1' | 'page:2' | 'page:3' | 'book:open' | 'paper:up' | 'paper:down' | 'bell';
 /** Physical sounds from Button Sounds, self-hosted under /audio/buttons. */
 export type Press = 'hi75-soft' | 'guitar-toggle-on' | 'guitar-toggle-off' | 'ps5-snappy' | 'ps5-clicky' | 'tonal-on' | 'led-blacklight' | 'low-thumps';
 const pressVolume: Record<Press, number> = {
@@ -81,6 +81,8 @@ const cueFiles: Record<Cue, [file: string, volume: number]> = {
   // The hall's newspaper: a large, limp sheet, so deep and quiet (scripts/paper-sounds.py).
   'paper:up': ['paper-up', 0.26],
   'paper:down': ['paper-down', 0.3],
+  // The doorbell beside my name: a real one, two notes (scripts/paper-sounds.py).
+  bell: ['bell', 0.16],
   'door:about': ['door-about', 0.45],
   'door:work': ['door-work', 0.45],
   'door:library': ['door-library', 0.5],

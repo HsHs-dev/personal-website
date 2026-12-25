@@ -286,6 +286,22 @@
 .home-plaque:active { transform: scale(0.96); transition-duration: 90ms; }
 .home-plaque:focus-visible { outline: 2px solid #fff3dc; outline-offset: 3px; }
 
+/* Beside it, the doorbell (Doorbell.tsx): the same brass, with a button to push. */
+.hall-sign-plaque, .home-plaque-floor > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.doorbell { position: relative; display: inline-flex; }
+.doorbell .home-plaque { min-width: 13.2em; border: 0; cursor: pointer; overflow: visible; -webkit-tap-highlight-color: transparent; }
+.doorbell .home-plaque::after { content: none; }
+.doorbell-push { flex: none; box-sizing: border-box; width: 20px; height: 20px; margin: -4px 0 -4px -2px; border: 3.5px solid; border-color: #a8781f #8a5a18 #6d4410 #97691c; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fffef8, #efe5cd 55%, #b39f77); box-shadow: 0 0 0 1px rgb(75 45 8 / 0.65), 0 2px 3px rgb(60 30 4 / 0.5), inset 0 0 0 1px rgb(75 45 8 / 0.5); transition: box-shadow 90ms, filter 90ms; }
+.doorbell .home-plaque:active .doorbell-push { filter: brightness(0.86); box-shadow: 0 0 0 1px rgb(75 45 8 / 0.65), inset 0 2px 3px rgb(40 20 4 / 0.7); }
+.doorbell-says { flex: 1; text-align: center; white-space: nowrap; }
+.doorbell-waves { position: absolute; left: 16px; top: 50%; width: 0; height: 0; pointer-events: none; }
+.doorbell-waves i { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; box-sizing: border-box; border: 2px solid #fff1dc; border-radius: 50%; opacity: 0; animation: doorbell-wave 700ms cubic-bezier(.2, .6, .3, 1); }
+.doorbell-waves i + i { animation-delay: 380ms; }
+@keyframes doorbell-wave { from { transform: scale(0.6); opacity: 0.8; } to { transform: scale(2.1); opacity: 0; } }
+/* (The smallest phones: under each other, clear of the sound switch.) */
+@media (max-width: 370px) { .home-plaque-floor > div { flex-direction: column; align-items: flex-start; gap: 4px; } .home-room[data-sign='top'] .home-plaque-floor { bottom: 8px; } }
+@media (prefers-reduced-motion: reduce) { .doorbell-waves { display: none; } }
+
 /* While the hall gets ready: a chalk door draws itself on the wall, then swings open. */
 .chalk-loader {
   position: absolute;
@@ -534,11 +550,11 @@
 .hall-sign-links a:active { transform: translateY(2px) scale(0.96); transition-duration: 80ms; }
 .hall-sign-links a:focus-visible { outline: 2px solid #fff1dc; outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) { .hall-sign-links a:hover { transform: translateY(-3px); background: rgb(60 22 8 / 0.5); } }
-.hall-sign-plaque { padding-left: 0; }
 /* A short window (a small laptop): the plaque goes beside the icons, so that the sign stays clear of the About door's label. */
 @media (max-height: 860px) {
   .hall-sign { --face-floor: clamp(88px, 7.4vw, 108px); --name: clamp(1.45rem, 2.05vw, 1.9rem); grid-template-columns: auto auto; column-gap: 12px; align-items: center; }
   .hall-sign-id, .hall-sign-words { grid-column: 1 / -1; align-self: start; }
+  .hall-sign-plaque { flex-direction: column; align-items: stretch; gap: 4px; } .hall-sign-plaque .home-plaque { justify-content: center; box-sizing: border-box; width: 100%; padding-block: 4px; min-height: 24px; }
 }
 @media (max-height: 760px) { .hall-sign { --face-floor: 88px; --name: 1.5rem; --job: 0.875rem; } }
 @media (max-height: 700px) {

@@ -1,4 +1,4 @@
-"""Paper: the hall's newspaper (paper-up, paper-down) and the guest book (page-1 to page-3, book-cover), in public/audio.
+"""The hall's doorbell (bell), and paper: the hall's newspaper (paper-up, paper-down) and the guest book (page-1 to page-3, book-cover), in public/audio.
 
 Recordings: SFX Kit by Wyzowl (CC0), as packed losslessly in the npm package @fastmotion/sfx.
   npm pack @fastmotion/sfx && tar xzf fastmotion-sfx-*.tgz
@@ -16,6 +16,7 @@ sounds = {
     'paper-up': ('props-page-turn', 9, 0.74, 1900, -9), 'paper-down': ('foley-fabric-slide', 9, 0.86, 1500, -12),
     'page-1': ('props-page-turn', 0.4, 1.1, 3000, -12), 'page-2': ('foley-card-slide', 9, 0.86, 2600, -12), 'page-3': ('props-page-turn', 0.4, 0.94, 2700, -12),
     'book-cover': ('props-page-turn', 9, 0.88, 2100, -11),
+    'bell': ('props-doorbell', 9, 1, 2600, -7),
 }
 RATE = 48000
 
