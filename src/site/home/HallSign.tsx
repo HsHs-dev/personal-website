@@ -63,7 +63,7 @@ function HallLink({ name, href }: { name: Name; href: string }) {
 
 /**
  * The hall's sign: Hassan's face and the name of the place, big, on the floor in the bottom left (or
- * along the top on narrower screens), with where else to find him. Hover the face or the name and he
+ * along the top on narrower screens), who he is in two lines (the second leads to the CV), and where else to find him. Hover the face or the name and he
  * pops, as the old header logo did.
  */
 export function HallSign({ plaque }: { plaque: ReactNode }) {
@@ -77,6 +77,7 @@ export function HallSign({ plaque }: { plaque: ReactNode }) {
           <span>Hassan’s</span> <span>Digital Space</span>
         </h1>
       </div>
+      <p className="hall-sign-words">A medical student who found a passion for code. <a href="/cv">Full-stack developer</a></p>
       <ul className="hall-sign-links">
         {links.map((link) => <li key={link.name}><HallLink name={link.name} href={link.href} /></li>)}
       </ul>
