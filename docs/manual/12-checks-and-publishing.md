@@ -107,6 +107,9 @@ npm run lint && npm run typecheck && npm test && npm run build
 git add -A && git commit -m "What changed, in words" && git push
 ```
 
+### If the check about the notes' weight fails
+Nothing is broken, and the site is published. Every page carries the text of every Garden note; once they pass 30 KB together (compressed), the *Checks* on GitHub say so. Then it is time to load a note's text only when it is opened: `gardenSources` in `src/content/house.ts` is where they are read.
+
 ### Undo a bad release
 **At once**: Cloudflare → *Workers & Pages* → the project → *All deployments* → the last good one → *⋯* → [*Rollback to this deployment*](https://developers.cloudflare.com/pages/configuration/rollbacks/). It takes seconds.
 **Then properly**: `git revert <commit>` and push. Without this, your next push brings the fault back.

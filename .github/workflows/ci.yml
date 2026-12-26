@@ -39,3 +39,11 @@ jobs:
       - name: What the build writes is up to date
         run: |
           git diff --exit-code -- . ':!src/site/cv/cv.json' || { echo "::error::The build changed the files above. Run npm run build and commit them."; exit 1; }
+
+      # Every page carries the text of every note, which costs nothing while they are few. This says when that
+      # stops being true. It is the last step, and publishing does not wait for it: a reminder, not a gate.
+      - name: The Garden's notes are light enough to travel with every page
+        run: |
+          weight=$(cat content/garden/*.md | gzip -9 | wc -c)
+          echo "All notes together: $weight bytes, compressed. The limit is 30720."
+          [ "$weight" -le 30720 ] || { echo "::error::The notes now weigh $weight bytes on every page. It is time to send a note's text only when it is opened: see gardenSources in src/content/house.ts."; exit 1; }
