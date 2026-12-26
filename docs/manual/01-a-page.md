@@ -102,7 +102,10 @@ Vite names built files after their content (`index-Bx3k.js`). A changed file has
 The template that every page is made from. It holds what must run *before* anything else: the day/night line, and the line that asks for the simple site ([chapter 11](11-when-things-break.md)). Both are inline on purpose. A separate file would arrive after the first paint, and the page would flash.
 
 ### `src/main.tsx`
-The start of everything in the browser. It loads the page's code, starts React or keeps the prerendered page, and warms up the hall's code in idle time when you landed elsewhere, unless you are on a data saver.
+The start of everything in the browser. It loads the page's code, starts React or keeps the prerendered page, and warms up the hall's code in idle time when you landed elsewhere, unless `canFetchAhead` says no.
+
+### `src/connection.ts`
+`canFetchAhead`: whether to fetch things nobody has asked for yet. Not on a data saver, and not on a connection the browser measures as 3G or slower. Firefox and Safari don't say, so there the answer is yes.
 
 ### `src/App.tsx`
 Which page is on screen, and the house around it. It holds three things:

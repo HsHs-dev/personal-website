@@ -3,21 +3,21 @@ import { DOOR_DETAILS, DOOR_IDS, PAUSED } from './catalog';
 import type { DoorScene } from './scene';
 import type { DoorGalleryHandle, DoorGalleryProps, DoorId } from './types';
 import { useSystemReducedMotion } from './useSystemReducedMotion';
+import { canFetchAhead } from '../../connection';
 import '../../fonts/door-body.css';
 import './doors.css';
 
 type Status = 'loading' | 'ready' | 'entering' | 'arrived' | 'exiting' | 'error';
 // In the hall, start fetching the 3D code as soon as this module runs, not after the first render.
 // On any other page it would compete with that page's own files, so it waits until the browser is idle
-// (and is skipped on a data saver), and the hall is still quick to come back to.
+// (and is skipped on a data saver or a slow connection), and the hall is still quick to come back to.
 const inHall = typeof window !== 'undefined' && window.location.pathname === '/';
 const scenePromise = inHall ? import('./scene') : null;
 scenePromise?.catch(() => undefined);
 if (typeof window !== 'undefined' && !inHall) {
-  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   const warm = () => { void import('./scene').catch(() => undefined); };
   const idle = () => { if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 8000 }); else setTimeout(warm, 3000); };
-  if (!saveData) { if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true }); }
+  if (canFetchAhead()) { if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true }); }
 }
 // A different scene configuration needs fresh UI state and WebGL resources.
 export const DoorGallery = forwardRef<DoorGalleryHandle, DoorGalleryProps>(function DoorGallery(props, ref) {

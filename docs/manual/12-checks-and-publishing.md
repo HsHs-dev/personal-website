@@ -88,6 +88,7 @@ Builds the interactive version of this manual: reads these chapters and the real
 | `tests/hall.test.mjs` | the hall's newspaper: its blanks, its rules in words, and printing it |
 | `tests/dress.test.mjs` | what the hall wears on which day |
 | `tests/record.test.mjs` | the house record on the colophon, out of a history made for it |
+| `tests/connection.test.mjs` | who gets the hall fetched ahead of time, and who doesn't |
 | `tests/code.test.mjs` | the kinds of words in code, and that it stays the same code |
 | `tests/work.test.mjs` | publishing the Work room, its pictures and the CV, and reading my projects from GitHub |
 | `tests/contact.test.mjs`, `tests/desk.test.mjs` | letters, and what the desk makes of them |

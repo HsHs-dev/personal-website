@@ -6,6 +6,7 @@ import App from "./App.tsx";
 import { HomeRoom, preloadAllRoutes, preloadRoute } from "./site/pages";
 import { NotLoaded } from "./site/NotLoaded";
 import { simpleHere } from "./simple/mode";
+import { canFetchAhead } from "./connection";
 
 // The page on screen is prerendered HTML; its code comes first, so React replaces it with the same page.
 const root = document.getElementById("root")!;
@@ -24,8 +25,8 @@ const keep = () => {
 };
 void preloadRoute(location.pathname).then(start, keep);
 // Elsewhere than the hall, its code (and then its 3D scene) comes once the browser is idle, so going back
-// is quick; never on a data saver.
-if (location.pathname !== "/" && window === window.top && !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
+// is quick; never on a data saver or a slow connection.
+if (location.pathname !== "/" && window === window.top && canFetchAhead()) {
   const warm = () => { void HomeRoom.preload().catch(() => undefined); };
   window.addEventListener("load", () => ("requestIdleCallback" in window ? requestIdleCallback(warm, { timeout: 8000 }) : setTimeout(warm, 3000)), { once: true });
 }
