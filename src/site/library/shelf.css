@@ -135,6 +135,22 @@
 .library-index-shelf { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
 
 /* ——— The shelves and the index, a pill at the bottom centre ——— */
+/* What a shelf's name means, when it needs saying: a card pinned to the wall beside the lamp. Where there is no wall free
+   it lies over the shelf instead, until the next book is looked at. */
+.library-word { position: absolute; z-index: 44; box-sizing: border-box; left: calc(58% + var(--h) + 4px); top: 21svh; width: min(272px, 42% - var(--h) - 32px); padding: 24px 20px 20px; border-radius: 2px; background: #fbf5e3; color: #2b2a20; font-size: 0.94rem; line-height: 1.5; box-shadow: 0 1px 1px rgb(60 40 10 / 0.25), 0 16px 26px -14px rgb(50 30 5 / 0.6); rotate: 1.2deg; transform-origin: 50% 0; animation: library-pinned 620ms var(--settle) both; }
+.library-word::before { content: ''; position: absolute; left: 50%; top: 8px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9b0, #c0913b 55%, #7d5a1c); box-shadow: 2px 4px 4px rgb(50 30 5 / 0.45); }
+.library-word strong { display: block; margin: 4px 0; font: 600 1.6rem/1.1 'Cormorant Garamond', serif; }
+.library-word p { margin: 0; } .library-word a { color: inherit; text-underline-offset: 3px; }
+.library-word button { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: #6b644d; cursor: pointer; }
+.library-word :focus-visible { outline: 2px solid #1f4a38; outline-offset: -4px; }
+@keyframes library-pinned { from { opacity: 0; rotate: -5deg; } }
+:root[data-theme="dark"] .library-word { background: #d9cba6; box-shadow: 0 16px 26px -14px #000; }
+@media (max-width: 1199px), (max-height: 639px) {
+  .library-word { left: 50%; right: auto; top: auto; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 64px); width: min(420px, 100% - 32px); padding: 16px 48px 16px 20px; border-radius: 12px; rotate: none; translate: -50% 0; box-shadow: 0 16px 40px -10px rgb(30 14 2 / 0.7); animation: library-in 320ms var(--settle) both; }
+  .library-word::before, .library-word[data-left] { display: none; }
+  .library-word strong { margin: 0 0 4px; font-size: 1.4rem; }
+}
+
 .library-views { position: fixed; z-index: 45; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 2px; translate: -50% 0; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--page) 97%, var(--ink)); box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.4), inset 0 0 0 1px var(--line); }
 .library-views button { position: relative; display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; white-space: nowrap; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 500 0.9rem/1 inherit; cursor: pointer; transition: color 160ms ease, background-color 160ms ease; }
 .library-views :is([aria-pressed='true'], [data-on]) { color: var(--page); background: var(--ink); }
@@ -182,6 +198,7 @@
   .library-views button { gap: 4px; min-width: 36px; justify-content: center; padding: 0 8px; font-size: 0.8rem; }
   @media (max-width: 400px) { .library-views button { gap: 2px; padding: 0 4px; font-size: 0.78rem; } }
   @media (max-width: 380px) { .library-views button { min-width: 28px; font-size: 0.74rem; } }
+  @media (max-width: 350px) { .library-views-count { display: none; } }
   .library-views-rule, .library-views kbd, .library-views-caret { display: none; }
   .library-views-list { display: inline; }
   .library-views-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

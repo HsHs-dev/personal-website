@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { books as standing, libraryRoom, type Book } from '../../content/house';
 import type { Shelf } from '../../content/libraryModel';
+import { parseMarkdown } from '../../content/markdown';
+import { Markdown } from '../Markdown';
 import { Book3D } from './Book3D';
 import { LibrarySearch } from './LibrarySearch';
 import { inkOn, isRtl, mac, spineOf, thickness, titleParts } from './books';
@@ -82,6 +84,8 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
   const [arranged, setArranged] = useState(false);
   /** What is open over the bar: the index, or the categories. */
   const [panel, setPanel] = useState<'index' | 'categories' | null>(null);
+  // The shelf whose card was put away; it is back when the shelf is chosen again.
+  const [away, setAway] = useState<string | null>(null), [began, setBegan] = useState(0);
   const [searching, setSearching] = useState(false);
   // "⌘K" on a Mac, "Ctrl K" elsewhere (the page is first drawn without knowing which: Ctrl K).
   const shortcut = useSyncExternalStore(noChange, () => (mac() ? '⌘K' : 'Ctrl K'), () => 'Ctrl K');
@@ -96,8 +100,10 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
 
   // Changing the shelf or the category keeps the same book out if it is among the new ones (and going back to all).
   const choose = (status: string | null, category: string | null) => {
+    const first = Math.max(0, shelved.filter((item) => (!status || item.status === status) && (!category || item.group === category)).findIndex(({ slug }) => slug === book?.slug));
+    setAway(null); setBegan(first);
     setFilter(status); setGroup(category); setPanel(null); setArranged(true);
-    setCurrent(Math.max(0, shelved.filter((item) => (!status || item.status === status) && (!category || item.group === category)).findIndex(({ slug }) => slug === book?.slug)));
+    setCurrent(first);
   };
   const categories = [...new Set(shelved.map((item) => item.group))].filter(Boolean).sort((a, b) => a.localeCompare(b));
   // How many books there would be: of a shelf in this category, of a category on this shelf.
@@ -357,7 +363,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     if (event) noClick();
   };
   const onPointerDown = (event: ReactPointerEvent) => {
-    if ((event.target as HTMLElement).closest('.library-index, .library-views, .library-details, .site-search')) return;
+    if ((event.target as HTMLElement).closest('.library-index, .library-views, .library-details, .library-word, .site-search')) return;
     // With a list open, a press beside it closes it, and does nothing else.
     if (panel) { setPanel(null); window.addEventListener('pointerup', noClick, { once: true }); return; }
     const touch = event.pointerType === 'touch';
@@ -481,6 +487,14 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
             </div>
           )}
         </header>
+
+        {shelf?.about && shelf.id !== away && (
+          <aside key={shelf.id} className="library-word" aria-label={`What “${shelf.button}” means`} data-left={current !== began || undefined}>
+            <strong dir="auto">{shelf.button}</strong>
+            <Markdown blocks={parseMarkdown(shelf.about)} />
+            <button type="button" aria-label="Put the card away" data-press="hi75-soft" onClick={() => setAway(shelf.id)}><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1.5 1.5l9 9m0-9l-9 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg></button>
+          </aside>
+        )}
 
         <div className="library-shelf">
           <span className="library-bracket is-left" aria-hidden="true" />

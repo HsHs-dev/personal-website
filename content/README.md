@@ -51,7 +51,7 @@ It is written in the same Markdown as the Garden's notes (below): `[[links]]` to
 
 ## The shelves and their order
 
-`content/library.json` holds the shelves, in the order they stand in the room, each with an `id` (what a book's `status` says; it never changes) and its words. Under `order`, a shelf can have a list of its books' file names: they stand in that order, and any that are not listed come after them. A shelf without a list goes by title.
+`content/library.json` holds the shelves, in the order they stand in the room, each with an `id` (what a book's `status` says; it never changes) and its words. `about` is optional: a card that explains the shelf's name when it is chosen. Under `order`, a shelf can have a list of its books' file names: they stand in that order, and any that are not listed come after them. A shelf without a list goes by title.
 
 ## The About room
 

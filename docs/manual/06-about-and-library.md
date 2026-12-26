@@ -155,7 +155,7 @@ Edit it, or delete it from its `##` to the next. Nothing else knows how many the
 At the desk: `/admin`, **Rooms**, **Library** ([chapter 10](10-letters-and-the-desk.md#step-8-a-room-of-many-files)). By hand: the files above, as the [content guide](../../content/README.md#add-a-book-the-quick-way) says.
 
 ### Add a shelf
-At the desk: **Change the shelves**. Or an entry in `content/library.json`: an `id` that never changes (the books name it as their `status`), and its three texts. The room, the search and the simple site follow. There is room for six.
+At the desk: **Change the shelves**. Or an entry in `content/library.json`: an `id` that never changes (the books name it as their `status`), and its three texts, with a fourth (`about`) if its name needs a card that explains it. The room, the search and the simple site follow. There is room for six.
 
 ### Give books a new field
 In `libraryModel.ts`: the type, `KEYS`, and one line in `bookFaults`. Then a field in `BookForm.tsx`, and wherever it should show: `LibraryShelf.tsx` (beside the book) or `src/site/Rooms.tsx` (its page).

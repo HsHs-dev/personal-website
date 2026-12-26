@@ -212,7 +212,7 @@ test('the library draws one book at a time out of its shelf, by scrolling, the k
   await last.click();
   await expect(title).toHaveText(lastTitle, { timeout: 5000 });
   // One shelf at a time: only its books, counted; the same button again shows them all.
-  for (const [name, shelf] of [['Read', 'Read'], ['Reading', 'Reading it now'], ['Might read', 'Might read']] as const) {
+  for (const [name, shelf] of [['Read', 'Read'], ['Reading', 'Reading it now'], ['Antilibrary', 'Antilibrary']] as const) {
     const button = page.getByRole('button', { name: new RegExp('^' + name + ' \\d') });
     const total = Number((await button.textContent())!.replace(/\D/g, ''));
     await button.click();
@@ -222,8 +222,8 @@ test('the library draws one book at a time out of its shelf, by scrolling, the k
     await expect(page.locator('.library-row li:not(.library-bookend):not(.library-plant)')).toHaveCount(total);
     await expect(page.locator('.library-card dd').nth(1)).toHaveText(shelf);
   }
-  await page.getByRole('button', { name: /^Might read \d/ }).click();
-  await expect(room).not.toContainText('Might read');
+  await page.getByRole('button', { name: /^Antilibrary \d/ }).click();
+  await expect(room).not.toContainText('Antilibrary');
   // The book that is out opens its page (from the keyboard: it floats and eases, so a test's click could
   // land on it mid-move).
   await page.locator('.library-row li.is-current .library-book').focus();
@@ -242,12 +242,12 @@ test('the library shows one category at a time, on every shelf or on one, from i
   await expect(room).toContainText(`${group} · 01 / ${String(all.length).padStart(2, '0')}`);
   await expect(lit).toHaveCount(all.length);
   // On one shelf only; and the category off again, from the book that is out.
-  await page.getByRole('button', { name: `Might read ${waiting.length}` }).click();
-  await expect(room).toContainText(`Might read · ${group}`);
+  await page.getByRole('button', { name: `Antilibrary ${waiting.length}` }).click();
+  await expect(room).toContainText(`Antilibrary · ${group}`);
   await expect(lit).toHaveCount(waiting.length);
   await page.locator('.library-category').click();
   await expect(room).not.toContainText(group);
-  await expect(room).toContainText('Might read');
+  await expect(room).toContainText('Antilibrary');
   // A press beside the list closes it, and draws no book out.
   const title = await page.locator('.library-card h2').textContent();
   await page.getByRole('button', { name: 'Category', exact: true }).click();
@@ -625,6 +625,30 @@ test('the CV is found where it was left after changing its view', async ({ page 
   await expect(page.locator('main h1')).toBeAttached();
   // (Give or take the half pixels.)
   await expect.poll(async () => Math.abs((await place()) - 300)).toBeLessThan(3);
+});
+
+test('the antilibrary says what it is, and its card can be put away', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 800 });
+  await page.goto('/library');
+  const card = page.getByRole('complementary', { name: 'What “Antilibrary” means' }), shelf = page.getByRole('button', { name: /^Antilibrary \d/ });
+  await expect(card).toHaveCount(0);
+  await shelf.click();
+  await expect(card).toContainText('haven’t read yet');
+  // With room on the wall it stays while the books are looked through.
+  await page.keyboard.press('ArrowRight');
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Put the card away' }).click();
+  await expect(card).toHaveCount(0);
+  await shelf.click(); await shelf.click();
+  await card.getByRole('link', { name: 'his book' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('The Black Swan');
+  // On a phone it lies over the shelf, and leaves with the next book.
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/library');
+  await shelf.click();
+  await expect(card).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(card).toBeHidden();
 });
 
 test('a chosen filter in the Garden can still be read when it is pointed at', async ({ page }) => {

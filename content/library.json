@@ -14,9 +14,10 @@
     },
     {
       "id": "want",
-      "button": "Might read",
-      "label": "Might read",
-      "empty": "Nothing waiting, for once."
+      "button": "Antilibrary",
+      "label": "Antilibrary",
+      "empty": "Nothing waiting, for once.",
+      "about": "The books I haven’t read yet. They’re a good reminder of how much there is left to learn. Nassim Taleb made the word famous, and [his book](/library/the-black-swan) is here too, unread."
     }
   ],
   "order": {

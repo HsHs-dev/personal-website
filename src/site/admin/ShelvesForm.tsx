@@ -24,6 +24,7 @@ export function ShelvesForm({ room, books, change, wrong, onClose }: { room: Lib
                   <label className="room-label">Said of a book on it<input value={shelf.label} dir="auto" maxLength={40} onChange={(event) => set(i, { label: event.target.value })} /></label>
                 </div>
                 <label className="room-label">Said when it is empty<input value={shelf.empty} dir="auto" maxLength={80} onChange={(event) => set(i, { empty: event.target.value })} /></label>
+                <label className="room-label">On a card beside it, if its name needs explaining<textarea rows={3} value={shelf.about ?? ''} dir="auto" maxLength={260} onChange={(event) => set(i, { about: event.target.value || undefined })} /></label>
                 <div className="room-line">
                   <button type="button" className="desk-plain" disabled={i === 0} onClick={() => put(shelves.toSpliced(i, 1).toSpliced(i - 1, 0, shelf))}>Move up</button>
                   <button type="button" className="desk-plain" disabled={i === shelves.length - 1} onClick={() => put(shelves.toSpliced(i, 1).toSpliced(i + 1, 0, shelf))}>Move down</button>

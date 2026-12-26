@@ -9,7 +9,7 @@ const git = (text: string) => createHash('sha1').update(`blob ${Buffer.byteLengt
 const record = (title: string, status: string, more = {}) => JSON.stringify({ title, author: 'Ada Writer', group: 'General', status, ...more }, null, 2) + '\n';
 /** Three shelves of made-up books: what is published on the real ones, or done to them, cannot break this. */
 function shelves() {
-  const three = [['reading', 'Reading', 'Reading it now'], ['read', 'Read', 'Read'], ['want', 'Might read', 'Might read']].map(([id, button, label]) => ({ id, button, label, empty: 'Nothing here.' }));
+  const three = [['reading', 'Reading', 'Reading it now'], ['read', 'Read', 'Read'], ['want', 'Antilibrary', 'Antilibrary']].map(([id, button, label]) => ({ id, button, label, empty: 'Nothing here.' }));
   const files: Record<string, string> = { 'library.json': JSON.stringify({ shelves: three, order: {} }, null, 2) + '\n' };
   for (const [slug, title, status, more] of [['alpha', 'Alpha', 'reading', { group: 'Fiction' }], ['beta', 'Beta', 'want'], ['gamma', 'Gamma', 'want'], ['delta', 'Delta', 'want', { group: 'Fiction', isbn: '9780441013593' }], ['epsilon', 'Epsilon', 'want']] as const) files[`books/${slug}.json`] = record(title, status, more);
   files['books/alpha.md'] = 'First thoughts.\n';
@@ -52,7 +52,7 @@ test('a book is found by its name, comes with its cover and spine, can be turned
   await page.getByRole('button', { name: 'Add a book' }).click();
   const add = page.getByRole('dialog', { name: 'Add a book' });
   await add.getByLabel('The book’s name or ISBN').fill('dune');
-  await add.getByLabel('Onto the shelf').selectOption('Might read');
+  await add.getByLabel('Onto the shelf').selectOption('Antilibrary');
   await add.getByLabel('Category').selectOption('Fiction');
   // One that is there already is opened, not added twice.
   await expect(add.getByRole('button', { name: /Alpha.*On your shelves/ })).toBeVisible();
@@ -83,7 +83,7 @@ test('a book is found by its name, comes with its cover and spine, can be turned
   expect(pictures).toHaveLength(1);
   // Until the site is built again it does not have the cover: the desk still shows its own.
   await page.reload();
-  await shelf(page, 'Might read').click();
+  await shelf(page, 'Antilibrary').click();
   await expect(page.locator('.books-rows li', { hasText: 'Dune' }).locator('img')).toHaveAttribute('src', /^data:/);
 });
 
@@ -119,7 +119,7 @@ test('a book none of the catalogues knows is added by hand, with a picture of my
 
 test('a book moves on its shelf by hand and by key, to another shelf and category, and its page is written', async ({ page }) => {
   const server = await desk(page);
-  await shelf(page, 'Might read').click();
+  await shelf(page, 'Antilibrary').click();
   await expect(names(page)).toHaveText(['Beta', 'Delta', 'Epsilon', 'Gamma']);
   // Taken by its handle and put down two places on.
   const handle = (await page.getByRole('button', { name: 'Move Beta' }).boundingBox())!;
@@ -160,7 +160,7 @@ test('a book moves on its shelf by hand and by key, to another shelf and categor
   await expect(names(page)).toHaveText(['Delta']);
   await page.getByLabel('Find a book on your shelves').fill('');
   // By title again: no list is needed.
-  await shelf(page, 'Might read').click();
+  await shelf(page, 'Antilibrary').click();
   await page.getByLabel('Put the shelf in order').selectOption('By title');
   await expect(names(page)).toHaveText(['Beta', 'Delta', 'Epsilon']);
   await publish(page).click();
@@ -189,7 +189,7 @@ test('a book is deleted, and brought back; what is written is kept when the page
   await publish(page).click();
   await expect.poll(() => server.sent.length).toBe(1);
   expect(server.sent[0].changes.map(({ file, text }) => [file, text])).toEqual([['books/alpha.json', null], ['books/alpha.md', null]]);
-  await shelf(page, 'Might read').click();
+  await shelf(page, 'Antilibrary').click();
   await page.getByRole('button', { name: /^Beta/ }).click();
   await page.getByLabel('Pages', { exact: true }).fill('9');
   await page.getByRole('button', { name: 'Throw away' }).click();
@@ -206,13 +206,13 @@ test('a shelf is renamed and another one made; only an empty one can go', async 
   await dialog.getByLabel('Its button').last().fill('Gave up');
   await expect(dialog.getByRole('button', { name: 'Delete the shelf' })).toHaveCount(2);
   await dialog.getByRole('button', { name: 'Done' }).click();
-  await shelf(page, 'Might read').click();
+  await shelf(page, 'Antilibrary').click();
   await page.getByRole('button', { name: /^Beta/ }).click();
   await page.getByRole('combobox', { name: 'Shelf', exact: true }).selectOption('Gave up');
   await expect(page.frameLocator('iframe').getByRole('button', { name: /^Gave up 1/ })).toBeAttached();
   await publish(page).click();
   await expect.poll(() => server.sent.length).toBe(1);
-  expect((JSON.parse(server.files['library.json']) as { shelves: { id: string; button: string }[] }).shelves.map(({ id, button }) => [id, button])).toEqual([['reading', 'Open now'], ['read', 'Read'], ['want', 'Might read'], ['shelf-4', 'Gave up']]);
+  expect((JSON.parse(server.files['library.json']) as { shelves: { id: string; button: string }[] }).shelves.map(({ id, button }) => [id, button])).toEqual([['reading', 'Open now'], ['read', 'Read'], ['want', 'Antilibrary'], ['shelf-4', 'Gave up']]);
   expect(JSON.parse(server.files['books/beta.json'])).toMatchObject({ status: 'shelf-4' });
 });
 

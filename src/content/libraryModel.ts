@@ -9,6 +9,7 @@ export type Shelf = {
   /** Its button at the bottom of the room. */ button: string;
   /** Said of a book that stands on it. */ label: string;
   /** Said when nothing does. */ empty: string;
+  /** On a card beside the shelf when it is chosen, for a name that needs explaining (Markdown, for a link). */ about?: string;
 };
 export type LibraryRoom = {
   shelves: Shelf[];
@@ -54,6 +55,7 @@ export function roomFaults(room: LibraryRoom): string[] {
   if (ids.length > MOST_SHELVES) faults.push(`There is room for ${MOST_SHELVES} shelves`);
   if (new Set(ids).size < ids.length || !ids.every((id) => SLUG.test(id))) faults.push('Every shelf needs an id of its own, in small letters');
   for (const shelf of room.shelves) for (const key of ['button', 'label', 'empty'] as const) if (typeof shelf[key] !== 'string' || !shelf[key].trim()) faults.push(`The shelf ${shelf.button || shelf.id} is missing its words (${key})`);
+  for (const { about, button } of room.shelves) if (about !== undefined && (typeof about !== 'string' || !about.trim() || about.length > 260)) faults.push(`The card of the shelf ${button} is 260 letters at most`);
   for (const [id, list] of Object.entries(room.order)) if (!ids.includes(id) || !Array.isArray(list) || !list.every((slug) => typeof slug === 'string')) faults.push(`The order of “${id}” is not a list of books on a shelf there is`);
   return faults;
 }

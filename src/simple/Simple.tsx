@@ -85,6 +85,7 @@ function Library() {
     <>
       <Title>Library</Title>
       <p>{rooms[2].caption}</p>
+      {libraryRoom.shelves.map(({ id, label, about }) => about && <Fragment key={id}><h2>{label}</h2><Markdown blocks={parseMarkdown(about)} /></Fragment>)}
       <label htmlFor="find">Find a book</label>
       <input id="find" type="search" value={wanted} onChange={(e) => setWanted(e.target.value)} />
       <label htmlFor="category">Category</label>
