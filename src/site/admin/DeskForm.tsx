@@ -10,7 +10,7 @@ export function DeskForm({ desk, change }: { desk: Desk; change: (next: Partial<
   return (
     <section className="room-card">
       <h2 className="room-heading">My desk</h2>
-      <p className="desk-hint">At <a href="/uses" target="_blank" rel="noopener">/uses</a>, and linked from About and the Now page. Take a thing off the desk and it leaves the drawing too; you can put it back later.</p>
+      <p className="desk-hint">At <a href="/uses" target="_blank" rel="noopener">/uses</a>, and linked from About, the Now page and the colophon. Take a thing off the desk and it leaves the drawing too; you can put it back later.</p>
       <label className="room-label">The desk’s title<input value={title} dir="auto" maxLength={60} onChange={(event) => change({ title: event.target.value })} /></label>
       <label className="room-label">Under the desk’s title<input value={words} dir="auto" maxLength={200} onChange={(event) => change({ words: event.target.value })} /></label>
       <label className="room-label">On the sticky note (three short lines)<textarea rows={3} value={note.join('\n')} dir="auto" onChange={(event) => change({ note: event.target.value.split('\n').slice(0, 3) })} /></label>

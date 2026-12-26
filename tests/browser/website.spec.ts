@@ -647,10 +647,10 @@ test('the desk: a thing says what it is when touched, a key pressed here is pres
   await page.locator('[data-thing="controller"]').hover();
   await expect(card).toContainText('Controller');
   await page.locator('[data-thing="drink"]').click();
-  await expect(card).toContainText('Glass');
+  await expect(card).toContainText('Coffee');
   // It stays, until it is put away.
   await page.mouse.move(5, 5);
-  await expect(card).toContainText('Glass');
+  await expect(card).toContainText('Coffee');
   await page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
   await page.keyboard.down('h');

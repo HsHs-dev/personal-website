@@ -46,7 +46,7 @@ export type Bell = {
   /** Instead of both, until so many have rung. */ early: string; from: number;
 };
 /** What stands on my desk, at /uses: the things that are drawn there (DeskDrawing.tsx), each with my words about it. One that isn't in `things` isn't on the desk. */
-export const ON_DESK = { screen: 'The screen', keyboard: 'The keyboard and the mouse', laptop: 'The laptop', controller: 'The controller', note: 'The sticky note', earphones: 'The earphones', glasses: 'My glasses', drink: 'The glass with a drink', cloth: 'The tablecloth' } as const;
+export const ON_DESK = { screen: 'The screen', keyboard: 'The keyboard and the mouse', laptop: 'The laptop', controller: 'The controller', note: 'The sticky note', earphones: 'The earphones', glasses: 'My glasses', drink: 'The coffee', cloth: 'The tablecloth' } as const;
 export type OnDesk = keyof typeof ON_DESK;
 export type Desk = {
   title: string; words: string; /** The lines on the sticky note. */ note: string[];

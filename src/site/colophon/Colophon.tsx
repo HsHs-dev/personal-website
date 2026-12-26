@@ -195,6 +195,7 @@ export function Colophon() {
           <ul className="poster-tabs" aria-label="Take one">
             <li><a href="/accessibility">Accessibility</a></li>
             <li><a href="/brand/mark.svg" download>The mark (SVG)</a></li>
+            <li><a href="/uses">My desk</a></li>
             <li><a href="/contact">Say hello</a></li>
           </ul>
         </Poster>

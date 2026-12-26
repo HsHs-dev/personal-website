@@ -149,7 +149,7 @@ function Glasses() {
     </g>
   );
 }
-/** A glass with four lobes, like a flower, and something dark in it. */
+/** A glass with four lobes, like a flower, and coffee in it. */
 function Drink() {
   const rim = 'M0-46C14-58 46-56 50-32 72-26 76-2 58 8 58 30 26 38 0 28-26 38-58 30-58 8-76-2-72-26-50-32-46-56-14-58 0-46z';
   return (
