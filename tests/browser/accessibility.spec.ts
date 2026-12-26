@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 // One of every kind of page. What the Accessibility page promises is checked here.
-const pages = ['/', '/about', '/work', '/work/memory-sequence', '/work/gitlet', '/cv', '/library', '/library/1984', '/garden', '/garden/about-this-garden', '/now', '/contact', '/guestbook', '/guestbook/sign', '/accessibility', '/colophon', '/nothing-here'];
+const pages = ['/', '/about', '/work', '/work/memory-sequence', '/work/gitlet', '/cv', '/library', '/library/1984', '/garden', '/garden/about-this-garden', '/now', '/uses', '/contact', '/guestbook', '/guestbook/sign', '/accessibility', '/colophon', '/nothing-here'];
 
 for (const theme of ['light', 'dark'] as const) for (const width of [1440, 390]) {
   test(`every kind of page meets WCAG 2.2 AA, ${theme}, ${width} wide`, async ({ browser }) => {

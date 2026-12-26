@@ -45,7 +45,15 @@ export type Bell = {
   /** To whoever rings it, with which one they are ({nth}); and on their later visits, with how many have ({count}). */ thanks: string; after: string;
   /** Instead of both, until so many have rung. */ early: string; from: number;
 };
-export type HallRoom = { paper: Paper; bell?: Bell; dress?: Dress };
+/** What stands on my desk, at /uses: the things that are drawn there (DeskDrawing.tsx), each with my words about it. One that isn't in `things` isn't on the desk. */
+export const ON_DESK = { screen: 'The screen', keyboard: 'The keyboard and the mouse', laptop: 'The laptop', controller: 'The controller', note: 'The sticky note', earphones: 'The earphones', glasses: 'My glasses', drink: 'The glass with a drink', cloth: 'The tablecloth' } as const;
+export type OnDesk = keyof typeof ON_DESK;
+export type Desk = {
+  title: string; words: string; /** The lines on the sticky note. */ note: string[];
+  things: { id: OnDesk; name: string; text: string }[];
+  /** What can't be drawn: what runs inside the laptop. */ inside: { title: string; rows: { label: string; text: string }[] };
+};
+export type HallRoom = { paper: Paper; bell?: Bell; dress?: Dress; desk?: Desk };
 export const dressOf = ({ dress }: HallRoom): Dress => dress ?? { wear: 'calendar', moon: {} };
 /** (A hall that was written before there was a bell has this one.) */
 export const bellOf = ({ bell }: HallRoom): Bell => bell ?? { shown: true, words: 'Ring, I’m here', thanks: 'You’re the {nth}', after: '{count} people rang', early: 'One of the first', from: 10 };
@@ -93,6 +101,18 @@ export function hallFaults(room: HallRoom): string[] {
   const dress = dressOf(room);
   if (dress.wear !== 'calendar' && dress.wear !== 'nothing' && !isOccasion(dress.wear)) faults.push('The hall has nothing like that to wear');
   if (!dress.moon || typeof dress.moon !== 'object' || Object.entries(dress.moon).some(([key, by]) => !/^\d{4}-/.test(key) || !isOccasion(key.slice(5)) || (by !== 1 && by !== -1))) faults.push('The moon moves a beginning by one day, earlier or later');
+  if (room.desk) {
+    const { title, words: under, note, things, inside } = room.desk;
+    if (!words(title) || !title.trim() || title.length > 60) faults.push('The desk needs a title, of 60 letters at most');
+    if (!words(under) || under.length > 200) faults.push('The line under the desk’s title is 200 letters at most');
+    if (!Array.isArray(note) || note.length > 3 || note.some((line) => !words(line) || line.length > 14)) faults.push('The sticky note has room for three lines of 14 letters');
+    if (!Array.isArray(things) || !things.length) faults.push('The desk is empty');
+    else for (const [i, { id, name, text }] of things.entries()) {
+      if (!Object.hasOwn(ON_DESK, id) || things.findIndex((other) => other.id === id) !== i) faults.push('There is no such thing on the desk, or it stands there twice');
+      else if (!words(name) || !name.trim() || name.length > 40 || !words(text) || !text.trim() || text.length > 240) faults.push(`${ON_DESK[id]} needs a name, and up to 240 letters about it`);
+    }
+    if (!inside || !words(inside.title) || !Array.isArray(inside.rows) || inside.rows.some(({ label, text }) => !words(label) || !label.trim() || label.length > 40 || !words(text) || !text.trim() || text.length > 160)) faults.push('Every line of what is inside the laptop needs both its halves');
+  }
   if (!words(paper.name) || !paper.name.trim()) faults.push('The paper needs a name');
   else if (paper.name.length > 40) faults.push('The paper’s name is 40 letters at most');
   if (!Object.hasOwn(LETTERINGS, paper.lettering)) faults.push('The paper’s name has no such lettering');

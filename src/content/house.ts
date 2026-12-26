@@ -93,6 +93,12 @@ export const entries = [
     type: 'Pages',
   },
   {
+    path: '/uses',
+    title: 'My desk',
+    description: 'What’s on my desk: the screen, the keyboard, the editor I live in, and a cloth full of bears.',
+    type: 'Pages',
+  },
+  {
     path: '/contact',
     title: 'Contact',
     description: 'Let’s connect like it’s 1995.',

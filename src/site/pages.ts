@@ -27,13 +27,14 @@ export const GardenIndex = page('src/site/garden/GardenIndex.tsx', () => import(
 export const GardenNote = page('src/site/garden/GardenNote.tsx', () => import('./garden/GardenNote').then((m) => m.GardenNote));
 export const GardenFollow = page('src/site/garden/GardenFollow.tsx', () => import('./garden/GardenFollow').then((m) => m.GardenFollow));
 export const NowPage = page('src/site/garden/NowPage.tsx', () => import('./garden/NowPage').then((m) => m.NowPage));
+export const Uses = page('src/site/uses/Uses.tsx', () => import('./uses/Uses').then((m) => m.Uses));
 export const Contact = page('src/site/contact/Contact.tsx', () => import('./contact/Contact').then((m) => m.Contact));
 export const Accessibility = page('src/site/Utilities.tsx', () => import('./Utilities').then((m) => m.Accessibility));
 export const Colophon = page('src/site/Utilities.tsx', () => import('./Utilities').then((m) => m.Colophon));
 export const Lost = page('src/site/lost/Lost.tsx', () => import('./lost/Lost').then((m) => m.Lost));
 export const GuestBook = page('src/site/guestbook/GuestBook.tsx', () => import('./guestbook/GuestBook').then((m) => m.GuestBook));
 
-const all = [HomeRoom, AboutJourney, Work, Project, Cv, Library, Book, GardenIndex, GardenNote, GardenFollow, NowPage, Contact, Accessibility, Colophon, Lost, GuestBook];
+const all = [HomeRoom, AboutJourney, Work, Project, Cv, Library, Book, GardenIndex, GardenNote, GardenFollow, NowPage, Uses, Contact, Accessibility, Colophon, Lost, GuestBook];
 
 /** The pages a path may show (the hall's for "/"). Any other address may turn out to be the 404, so it comes too. */
 function pagesFor(path: string): { preload: () => Promise<void>; source: string }[] {
@@ -47,6 +48,7 @@ function pagesFor(path: string): { preload: () => Promise<void>; source: string 
       case 'library': return [Library, Book];
       case 'garden': return second === 'follow' ? [GardenFollow] : second && second !== 'topics' ? [GardenNote] : [GardenIndex];
       case 'now': return [NowPage];
+      case 'uses': return [Uses];
       case 'contact': return [Contact];
       case 'accessibility': case 'colophon': return [Accessibility, Colophon];
       case 'guestbook': return [GuestBook];

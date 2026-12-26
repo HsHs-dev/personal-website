@@ -101,6 +101,12 @@ Blocks to elements. A room can show pictures its own way through the `picture` p
 ### `src/content/code.ts`, `src/site/Code.tsx`, `src/site/code.css`
 Colours for the code in a note. `tokens` cuts the code into comments, strings, numbers, keywords, types and functions, with one regular expression a language; it is not a parser, and doesn't need to be. The name after the three backticks chooses the language: c, cpp, java, js, ts, python, sh, sql, lua, asm, css, html, json. Any other is shown in one colour. The colours are in `code.css`, and only the Garden has them.
 
+### `src/site/uses/Uses.tsx`, `src/site/uses/DeskDrawing.tsx`, `src/site/uses/theDesk.ts`, `src/site/uses/uses.css`
+My desk, at `/uses`: one drawing, and the same things in words under it for whoever can't or won't point. The words are in `content/hall.json` (`desk`), changed in the back office under the hall. The drawing is SVG, 1366 by 800; each thing is a function (`Laptop`, `Glasses`, …) that draws itself. At night one dark shape is laid over the table, and what glows by itself, the screen and the keyboard, is drawn after it. The keyboard's keys are computed from `ROWS`, and carry the codes of real keys: that is how yours press them. **To add a thing:** its name in `ON_DESK` (`hallModel.ts`), a function that draws it, a `thing('…')` line where it stands, and its place for the card in `OVER`.
+
+### `src/site/uses/touch.ts`
+What makes a thing jump when it is touched, and also what stands on the drawn screen: the drawing imports this file twice, once as code and once as text (`?raw`). So keep it short enough for the screen: 11 lines of 60 letters.
+
 ### `src/content/gardenModel.ts`
 All notes at once: reads each header (`readNote`) and writes it back letter for letter (`writeNote`), says what is wrong with a note or with the room, resolves links, collects backlinks and topics, and puts the notes into their sections (`notesOf`). `problems` stop the build; `warnings` only tell. The drawing for a note without one, `sketch`, is made from the note's name, so it is the same every time.
 

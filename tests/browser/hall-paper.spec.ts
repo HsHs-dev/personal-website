@@ -110,14 +110,18 @@ test('at the desk the paper gets a story about a book, a picture of its own and 
   await expect(page.getByText('So far 12 have rung.')).toBeVisible();
   await page.getByLabel('The plate, before they ring').fill('Knock knock');
   await page.getByLabel('The moon of Ramadan').selectOption('A day later');
+  await page.getByRole('button', { name: /^Tablecloth/ }).click();
+  await page.getByRole('button', { name: 'Take it off the desk' }).click();
+  await expect(page.getByRole('button', { name: 'Put back: the tablecloth' })).toBeVisible();
   await accessible(page, '.rooms-both > .room-form');
   // It waits here if the page is left.
   await page.reload();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page.getByText(/^Published\./)).toBeVisible();
-  const { paper, bell, dress } = JSON.parse(sent[0].changes[0].text) as { paper: Paper; bell: { words: string }; dress: { wear: string; moon: Record<string, number> } }, last = paper.stories.at(-1)!;
+  const { paper, bell, dress, desk } = JSON.parse(sent[0].changes[0].text) as { desk: { things: { id: string }[] }; paper: Paper; bell: { words: string }; dress: { wear: string; moon: Record<string, number> } }, last = paper.stories.at(-1)!;
   expect([paper.name, paper.stories.length, last.source, last.heading]).toEqual(['The Desert News', 3, 'book', 'I read {book}!']);
   expect(bell.words).toBe('Knock knock');
+  expect(desk.things.map(({ id }) => id)).not.toContain('cloth');
   expect(dress).toEqual({ wear: 'calendar', moon: { [Object.keys(dress.moon)[0]]: 1 } });
   expect(Object.keys(dress.moon)[0]).toMatch(/^\d{4}-ramadan$/);
   expect(sent[0].pictures).toEqual([{ name: last.picture!.replace('/hall/paper/', ''), sha: 'd'.repeat(40) }]);

@@ -63,7 +63,7 @@ test('the paper is printed with its picture in one commit, and an old picture go
   const { sha } = (await call('/picture', { data: Buffer.from('\x89PNG\r\n\x1a\n0000', 'latin1').toString('base64') })).body;
   const done = await call('', { changes: next, pictures: [{ name: 'new-2.webp', sha }, { name: 'old-1.webp', sha: null }] });
   assert.equal(done.status, 200, done.body.error);
-  assert.deepEqual(git.log(), ['Hall: changed the newspaper, the doorbell or the dress', 'First']);
+  assert.deepEqual(git.log(), ['Hall: changed something in the hall or on the desk', 'First']);
   assert.ok(git.read('public/hall/paper/new-2.webp') && !git.read('public/hall/paper/old-1.webp'));
 });
 
@@ -84,4 +84,17 @@ test('whoever rings the bell is counted once, only from this site', async () => 
   assert.deepEqual(await call('POST', '203.0.113.2'), [200, { count: 2, first: true }]);
   assert.equal((await call('POST', '203.0.113.3', 'https://elsewhere.example'))[0], 403);
   assert.deepEqual(await call('GET', '203.0.113.3'), [200, { count: 2 }]);
+});
+
+test('the desk has only what is drawn, each once and with its words', () => {
+  const room = JSON.parse(readFileSync('content/hall.json', 'utf8')), wrong = (next) => hallFaults({ ...room, desk: { ...room.desk, ...next } }).join('\n');
+  assert.equal(wrong({}), '');
+  assert.match(wrong({ things: [] }), /empty/);
+  assert.match(wrong({ things: [room.desk.things[0], room.desk.things[0]] }), /twice/);
+  assert.match(wrong({ things: [{ ...room.desk.things[0], text: '' }] }), /The screen needs a name/);
+  assert.match(wrong({ note: ['one', 'two', 'three', 'four'] }), /three lines/);
+  assert.match(wrong({ inside: { title: 'In it', rows: [{ label: 'Editor', text: '' }] } }), /both its halves/);
+  // The screen on the desk shows this file, and has room for so much.
+  const shown = readFileSync('src/site/uses/touch.ts', 'utf8').trimEnd().split('\n');
+  assert.ok(shown.length <= 11 && shown.every((line) => line.length <= 56), 'touch.ts is too long for the drawn screen');
 });

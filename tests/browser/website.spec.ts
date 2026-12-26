@@ -635,3 +635,26 @@ test('a chosen filter in the Garden can still be read when it is pointed at', as
   const [words, under] = await chosen.evaluate((chip) => { const look = getComputedStyle(chip); return [look.color, look.backgroundColor]; });
   expect(words).not.toBe(under);
 });
+
+test('the desk: a thing says what it is when touched, a key pressed here is pressed there, and the list says it all', async ({ page }) => {
+  await page.goto('/about');
+  await page.getByRole('link', { name: 'See my desk' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('What’s on my desk');
+  const things = page.locator('.uses-things dt');
+  await expect(things).toHaveCount(await page.locator('.desk-thing').count());
+  const card = page.locator('.desk-card');
+  await expect(card).toHaveCount(0);
+  await page.locator('[data-thing="controller"]').hover();
+  await expect(card).toContainText('Controller');
+  await page.locator('[data-thing="drink"]').click();
+  await expect(card).toContainText('Glass');
+  // It stays, until it is put away.
+  await page.mouse.move(5, 5);
+  await expect(card).toContainText('Glass');
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  await page.keyboard.down('h');
+  await expect(page.locator('.desk-key.is-down')).toHaveAttribute('data-code', 'KeyH');
+  await page.keyboard.up('h');
+  await expect(page.locator('.desk-key.is-down')).toHaveCount(0);
+});

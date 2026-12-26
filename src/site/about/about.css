@@ -48,6 +48,7 @@
 
 .journey-title { position: relative; z-index: 1; padding: 44px 24px 0 max(calc(var(--margin-x, 40px) + 28px), calc((var(--frame, 100%) - 1060px) / 2)); }
 .journey-title h1 { margin: 0; font: 400 clamp(2.4rem, 5vw, 3.6rem)/1 'Lilita One', 'Caveat Variable', cursive; color: #e2725b; letter-spacing: 0.01em; text-shadow: 2px 2px 0 #ffd9a8; outline: none; }
+.journey-title .journey-desk { font-size: 1.35rem; } .journey-desk a { color: inherit; }
 .journey-title p { margin: 8px 0 0; font-size: clamp(1.45rem, 2.4vw, 1.8rem); font-weight: 600; color: var(--ink-soft); }
 /* Clear of the corner's door (the last 74px) and lamp chain (90 to 134px from the right edge): beside them
    from 600px, below them on phones, where there is no room beside them. */

@@ -224,6 +224,8 @@ A story has a `source`, what it is about, and its words may have blanks that fil
 
 `bell` is the doorbell beside your name: whether it is there (`shown`), what its plate says before it is rung (`words`), when it is (`thanks`, with `{nth}`), on later visits (`after`, with `{count}`), and, until `from` people have rung, `early`.
 
+`dress` is what the hall wears in Ramadan and at the Eids. `desk` is the page at `/uses`: its `title` and the line under it, the lines on the sticky `note`, the `things` that are drawn on the desk (take one out and it leaves the drawing), and what is `inside` the laptop. All of it can be changed in the back office, under the hall.
+
 ## Preview and publish
 
 Run `npm run build` and then `npm run preview` to inspect the static release. The build validates entries and generates room listings, individual pages, social metadata and the sitemap. Commit the records and images together. Push a topic branch for a Cloudflare preview. Merging into `main` publishes to hshsdev.pages.dev.

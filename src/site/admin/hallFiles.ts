@@ -8,7 +8,7 @@ const built = import.meta.glob<string>('../../../content/hall.json', { eager: tr
 let mine: Promise<Online> | undefined;
 const read = (text: string | null) => JSON.parse(text!) as HallRoom;
 export const HALL: RoomOfFiles = {
-  id: 'hall', at: '/', room: ROOM, things: 'hall', said: { many: 'things', room: 'changed the newspaper, the doorbell or the dress' }, built: () => (mine ??= filesOf(built)), tidies: true,
+  id: 'hall', at: '/', room: ROOM, things: 'hall', said: { many: 'things', room: 'changed something in the hall or on the desk' }, built: () => (mine ??= filesOf(built)), tidies: true,
   wants: () => [], ownerOf: () => '', own: (text) => { try { return picturesOfHall(read(text)); } catch { return []; } },
   wrongs: (online, edits) => { const wrong = Object.keys(edits).length ? hallFaults(stands(online, edits)) : []; return new Map(wrong.length ? [['', wrong]] : []); },
 };

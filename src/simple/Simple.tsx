@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import about from '../../content/about.md';
-import { books, cvFile, garden, libraryRoom, projects, rooms, shelfLabel, workGroups, type Project as ProjectItem } from '../content/house';
+import { books, cvFile, garden, hallRoom, libraryRoom, projects, rooms, shelfLabel, workGroups, type Project as ProjectItem } from '../content/house';
 import { lettersOf, longDate, type GardenNote } from '../content/gardenModel';
 import { parseMarkdown } from '../content/markdown';
 import { langOf, me } from '../content/me';
@@ -40,7 +40,7 @@ function About() {
       <Title>About</Title>
       <p>{rooms[0].caption}</p>
       {about.stops.map((stop, i) => <section key={i}><h2 dir="auto">{stop.year && stop.year + ', '}{stop.place}</h2><Markdown blocks={stop.story} links={{ resolve: garden.resolve }} /></section>)}
-      <p><a href="/cv">My CV</a></p>
+      <p><a href="/cv">My CV</a>, and <a href="/uses">what’s on my desk</a></p>
     </>
   );
 }
@@ -127,6 +127,10 @@ function Garden({ topic }: { topic?: string }) {
       </>}
     </>
   );
+}
+function Uses() {
+  const { title, things, inside } = hallRoom.desk!, list = (rows: { label: string; text: string }[]) => <dl>{rows.map(({ label, text }) => <Fragment key={label}><dt>{label}</dt><dd>{text}</dd></Fragment>)}</dl>;
+  return <><Title>{title}</Title>{list(things.map(({ name, text }) => ({ label: name, text })))}<h2>{inside.title}</h2>{list(inside.rows)}</>;
 }
 function Now() {
   const [letter] = lettersOf(garden.room.now);
@@ -244,6 +248,7 @@ function page(path: string) {
     case '/library': return <Library />;
     case '/garden': case '/garden/follow': return <Garden />;
     case '/now': return <Now />;
+    case '/uses': return <Uses />;
     case '/guestbook': return <GuestBook />;
     case '/contact': return <Contact />;
     case '/cv': return <Cv />;

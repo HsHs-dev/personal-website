@@ -539,6 +539,7 @@ export function AboutJourney({ room: edition = about, walkTo }: { room?: About; 
           <header ref={title} className="journey-title" style={frame ? { width: frame.w, '--frame': `${frame.w}px` } as CSSProperties : undefined}>
             <h1 id="journey-title" tabIndex={-1}>{edition.greeting}</h1>
             {edition.intro && <p>{edition.intro}</p>}
+            <p className="journey-desk"><a href="/uses">See my desk</a></p>
           </header>
           {layout && (
             <svg className="journey-ink" width={layout.w} height={layout.h} viewBox={`0 0 ${layout.w} ${layout.h}`} aria-hidden="true">

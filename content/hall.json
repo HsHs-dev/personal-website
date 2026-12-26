@@ -11,6 +11,94 @@
     "wear": "calendar",
     "moon": {}
   },
+  "desk": {
+    "title": "What’s on my desk",
+    "words": "Drawn from the real one. Touch a thing to see what it is, or read the list.",
+    "note": [
+      "To do:",
+      "this page"
+    ],
+    "things": [
+      {
+        "id": "screen",
+        "name": "Screen",
+        "text": "A Cooler Master GM238-FFS, 1920 × 1080 at 120 Hz. It shows the code that runs when you touch something here."
+      },
+      {
+        "id": "keyboard",
+        "name": "Keyboard and mouse",
+        "text": "Cooler Master Devastator 3, glowing purple. Press a key on yours."
+      },
+      {
+        "id": "laptop",
+        "name": "Laptop",
+        "text": "An MSI GF63 Thin 10UC: a Core i7-10750H, 16 GB of memory and an RTX 3050."
+      },
+      {
+        "id": "controller",
+        "name": "Controller",
+        "text": "An Xbox One controller. It sleeps on the laptop."
+      },
+      {
+        "id": "note",
+        "name": "Sticky note",
+        "text": "For catching quick ideas. This one has my to-dos."
+      },
+      {
+        "id": "earphones",
+        "name": "Earphones",
+        "text": "JBL, with a wire. White, with orange earpieces."
+      },
+      {
+        "id": "glasses",
+        "name": "Glasses",
+        "text": "Mine. They’re only here when they aren’t on my face."
+      },
+      {
+        "id": "drink",
+        "name": "Glass",
+        "text": "Something hot, in a glass shaped like a flower."
+      },
+      {
+        "id": "cloth",
+        "name": "Tablecloth",
+        "text": "Bears, bees, carrots and flowers. All the rest stands on it."
+      }
+    ],
+    "inside": {
+      "title": "Inside the laptop",
+      "rows": [
+        {
+          "label": "Editor",
+          "text": "Neovim 0.12, mostly. VS Code is there too."
+        },
+        {
+          "label": "System",
+          "text": "Windows, with Ubuntu inside it (WSL). That’s where I work."
+        },
+        {
+          "label": "Shell",
+          "text": "Zsh, with Powerlevel10k"
+        },
+        {
+          "label": "Terminal",
+          "text": "PowerShell 7"
+        },
+        {
+          "label": "For C and C++",
+          "text": "MSVC"
+        },
+        {
+          "label": "For JavaScript",
+          "text": "Node.js 26"
+        },
+        {
+          "label": "To try things in",
+          "text": "Ubuntu 24.04, in VirtualBox"
+        }
+      ]
+    }
+  },
   "paper": {
     "shown": true,
     "phones": true,

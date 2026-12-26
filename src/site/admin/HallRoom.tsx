@@ -5,6 +5,7 @@ import { askRings } from '../home/useDoorbell';
 import { choices, storiesOf } from '../paper/facts';
 import type { Shown } from '../pictures';
 import type { Say } from './Admin';
+import { DeskForm } from './DeskForm';
 import { Things } from './GardenForms';
 import { about, firstWords, HALL, kept, ROOM, stands } from './hallFiles';
 import { newId } from './noteFiles';
@@ -14,7 +15,7 @@ import { FilesBar, useRoomFiles } from './useRoomFiles';
 import { filed, newMark, plainName, readPicture, shownAt } from './workPictures';
 import { Wrong } from './WorkForms';
 
-/** The hall: its newspaper, story by story, its doorbell, and what it wears in Ramadan and at the Eids. server/hall.ts commits what is published. */
+/** The hall: its newspaper, story by story, its doorbell, what it wears in Ramadan and at the Eids, and my desk (/uses), which is kept in the same file. server/hall.ts commits what is published. */
 export function HallRoom({ say, onSignedOut }: { say: Say; onSignedOut: () => void }) {
   const { work, error, load, write, addPictures, wrong, bar } = useRoomFiles(HALL, say, onSignedOut);
   const [looking, setLooking] = useState(false), [now] = useState(() => new Date()), faults = useRef<HTMLDivElement>(null);
@@ -49,6 +50,7 @@ export function HallRoom({ say, onSignedOut }: { say: Say; onSignedOut: () => vo
           <PaperForm paper={paper} change={change} />
           <BellForm bell={bell} change={setBell} />
           <DressForm dress={dressOf(room)} now={now} change={setDress} />
+          {room.desk && <DeskForm desk={room.desk} change={(next) => write(ROOM, () => kept({ ...room, desk: { ...room.desk!, ...next } }))} />}
         </div>
         <div className="rooms-look"><Look room="hall" tell={{ hall: { paper, pictures } }} /></div>
       </div>

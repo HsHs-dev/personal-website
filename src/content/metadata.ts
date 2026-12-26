@@ -11,7 +11,7 @@ const home = {
     'I’m ' + me.name + ', a self-taught full-stack developer and medical student. The things I make, the books I read, and the ideas I’m still thinking through.',
 };
 /** What a search result is headed with, where the page's own name says too little by itself. */
-const titles: Record<string, string> = { '/about': 'About ' + me.name, '/cv': me.name + '’s CV', '/now': 'What I’m doing now' };
+const titles: Record<string, string> = { '/about': 'About ' + me.name, '/cv': me.name + '’s CV', '/now': 'What I’m doing now', '/uses': 'What’s on my desk' };
 
 const person = { '@type': 'Person', '@id': origin + '/#me', name: me.name, alternateName: me.otherNames, url: origin + '/', image: origin + '/icon-512.png', jobTitle: 'Full-stack developer', sameAs: Object.values(me.links) };
 const website = { '@type': 'WebSite', '@id': origin + '/#site', name: site, url: origin + '/', inLanguage: 'en', publisher: { '@id': person['@id'] } };

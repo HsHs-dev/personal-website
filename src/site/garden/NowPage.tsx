@@ -42,6 +42,7 @@ export function NowPage({ garden = here, books = shelves }: { garden?: Garden; b
               <ul className="garden-glance">{reading.map((book) => <li key={book.slug}><a href={'/library/' + book.slug} dir="auto" className={/[\u0600-\u06FF]/.test(book.title) ? 'is-arabic' : undefined}>{book.title}</a></li>)}</ul>
             </section>
           )}
+          {!old && <p className="garden-now-more"><a href="/uses">What’s on my desk</a></p>}
           {letters.length > 1 && (
             <section aria-label="Before this">
               <p className="garden-side-title">Before this</p>

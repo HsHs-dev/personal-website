@@ -3,7 +3,7 @@ import { books, entries, garden, projects } from './content/house';
 import { metadata } from './content/metadata';
 import { HouseCorner, RoomExit, RoomLightChain } from './site/HouseCorner';
 import { useRoute } from './site/useRoute';
-import { AboutJourney, Accessibility, Book, Colophon, Contact, Cv, GardenFollow, GardenIndex, GardenNote, NowPage, GuestBook, HomeRoom, Library, Lost, preloadRoute, Project, Work } from './site/pages';
+import { AboutJourney, Accessibility, Book, Colophon, Contact, Cv, GardenFollow, GardenIndex, GardenNote, NowPage, Uses, GuestBook, HomeRoom, Library, Lost, preloadRoute, Project, Work } from './site/pages';
 import { installSoundListeners } from './site/sound';
 import { PageBoundary } from './site/NotLoaded';
 
@@ -22,7 +22,7 @@ function roomOf(path: string) {
   if (first === 'cv') return 'work';
   // What I'm doing now grows in the Garden.
   if (first === 'now') return 'garden';
-  return ['about', 'work', 'library', 'garden', 'contact', 'colophon', 'guestbook', 'admin'].includes(first) ? first : path ? 'other' : 'home';
+  return ['about', 'work', 'library', 'garden', 'contact', 'colophon', 'guestbook', 'uses', 'admin'].includes(first) ? first : path ? 'other' : 'home';
 }
 
 export default function App({ initialPath }: { initialPath?: string } = {}) {
@@ -88,6 +88,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
       case '/library': return <Library />;
       case '/garden': return <GardenIndex />;
       case '/now': return garden.room.now.letters?.length ? <NowPage /> : <Lost />;
+      case '/uses': return <Uses />;
       case '/garden/follow': return <GardenFollow />;
       case '/contact': return <Contact />;
       case '/accessibility': return <Accessibility />;
@@ -120,7 +121,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
         </main>
       )}
       {path && (
-        <main ref={main} key={place.url} id="content" className={lost || path === '/about' || path === '/library' || path === '/colophon' || path.startsWith('/work') || path === '/cv' || path.startsWith('/guestbook') || path === '/admin' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
+        <main ref={main} key={place.url} id="content" className={lost || path === '/about' || path === '/library' || path === '/colophon' || path === '/uses' || path.startsWith('/work') || path === '/cv' || path.startsWith('/guestbook') || path === '/admin' ? 'page-shell page-shell--room' : 'page-shell'} tabIndex={-1}>
           <PageBoundary>{page()}</PageBoundary>
         </main>
       )}

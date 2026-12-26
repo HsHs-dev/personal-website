@@ -115,7 +115,7 @@ What every room of many files does at the desk (step 9): `online`, `edits`, and 
 ### `src/site/admin/LibraryRoom.tsx`, `src/site/admin/bookFiles.ts`
 The Library at the desk, and what can be done to its files. `bookFiles.ts` has no React in it.
 
-### `src/site/admin/HallRoom.tsx`, `src/site/admin/hallFiles.ts`
+### `src/site/admin/HallRoom.tsx`, `src/site/admin/DeskForm.tsx`, `src/site/admin/hallFiles.ts`
 The hall's newspaper: its stories in a list, a form for each with the blanks it knows, and the paper itself. It is a room of many files with only one file; the pictures it brings are asked for by that file (`own`).
 
 ### `src/site/admin/WorkRoom.tsx`, `src/site/admin/workFiles.ts`
