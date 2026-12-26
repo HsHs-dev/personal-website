@@ -4,6 +4,8 @@ import { books, garden, projects, rooms, shelfLabel } from './house';
 import { lettersOf, longDate } from './gardenModel';
 // The home page's picture is a photograph of the hall itself (scripts/hall-card.mjs), not drawn here.
 import hallCard from './hall-card.json';
+// (And that of the hall taken apart: scripts/apart-card.mjs.)
+import apartCard from './apart-card.json';
 
 /**
  * Link previews: the picture a page shows when its link is shared (WhatsApp, Telegram, iMessage, X…).
@@ -84,7 +86,9 @@ function build(): Card[] {
   }
   cards.push(card({ path: '/guestbook', palette: 'library', eyebrow: 'Guest book', title: 'Sign my guest book', text: 'Draw, write, paste a picture: leave a little mark.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/guestbook/sign', palette: 'library', eyebrow: 'Guest book', title: 'A page, all yours', text: 'Pens, brushes, stickers and pictures.', picture: { kind: 'door', door: 'plain' } }));
-  cards.push(card({ path: '/apart', palette: 'plain', eyebrow: 'About this site', title: 'The house, taken apart', text: 'Pull a lever, and my website’s hall comes apart into its layers.', picture: { kind: 'door', door: 'plain' } }));
+  cards.push({ ...card({ path: '/apart', palette: 'plain', eyebrow: 'About this site', title: 'The house, taken apart', picture: { kind: 'door', door: 'plain' },
+    alt: 'The hall of my website coming apart into its layers: a sketch of what is behind the wall, a photograph, the walls, a window, four doors, and the page’s own words in front.' }),
+    image: '/brand/apart-card.jpg?v=' + apartCard.v, drawn: false });
   cards.push(card({ path: '/uses', palette: 'plain', eyebrow: 'My desk', title: 'What’s on my desk', text: 'The things I work with, drawn from the real ones.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/contact', palette: 'plain', eyebrow: 'Contact', title: 'Say hello', text: 'Let’s connect like it’s 1995.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/cv', palette: 'work', eyebrow: 'CV', title: me.name, text: 'My CV, as a PDF to take with you, or awake.', picture: { kind: 'door', door: 'work' } }));
