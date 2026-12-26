@@ -108,6 +108,12 @@ npm run lint && npm run typecheck && npm test && npm run build
 git add -A && git commit -m "What changed, in words" && git push
 ```
 
+### `scripts/hall-weight.mjs`
+`npm run weight`, after a build: opens the hall in Chrome as a first visitor does and adds up what it downloads, by kind, with the five heaviest files. *Checks* on GitHub runs it too.
+
+### If the check about the hall's weight fails
+Nothing is broken, and the site is published. Something you added made a first visit heavier than `LIMIT`. The list it prints says what: usually a picture that is larger than it is shown, or a new package. Make it lighter, or raise `LIMIT` in `scripts/hall-weight.mjs` if it is worth it.
+
 ### If the check about the notes' weight fails
 Nothing is broken, and the site is published. Every page carries the text of every Garden note; once they pass 30 KB together (compressed), the *Checks* on GitHub say so. Then it is time to load a note's text only when it is opened: `gardenSources` in `src/content/house.ts` is where they are read.
 

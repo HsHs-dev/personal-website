@@ -96,7 +96,7 @@ A nudge that springs back by itself, for the icons on the sign.
 The doorbell beside my name. Whoever rings it is counted, once: the server keeps the same salted hash of an address that it tells guests apart by, and the browser only remembers that it has rung. What the plate says is in `content/hall.json`. The number stays unsaid until enough have rung.
 
 ### `src/site/paper/Newspaper.tsx`, `src/site/paper/paper.css`
-The newspaper: the front page (`FrontPage`), folded on the floor (`Folded`), and picked up (`Unfolded`), which is a dialog. The photographs are printed in dots with CSS alone: grey, times a screen of dots, with the contrast turned up.
+The newspaper: the front page (`FrontPage`), folded on the floor (`Folded`), and picked up (`Unfolded`), which is a dialog. The photographs are printed in dots with CSS alone: grey, times a screen of dots, with the contrast turned up. On the floor, a picture under the fold is left out (`folded`), and fetched when a hand comes near.
 
 ### `src/site/paper/facts.ts`
 What the rooms have to tell the paper today, for each thing a story can be about.

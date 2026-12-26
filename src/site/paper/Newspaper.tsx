@@ -8,12 +8,12 @@ import { play, preload } from '../sound';
 import { always, storiesOf, type Guests } from './facts';
 import './paper.css';
 
-/** A photograph as a press prints it: grey, in dots. */
-function Photo({ src, caption }: { src: string; caption: string }) {
+/** A photograph as a press prints it: grey, in dots. Under the fold, where nobody sees it, only its place is kept. */
+function Photo({ src, caption, folded = false }: { src: string; caption: string; folded?: boolean }) {
   const find = usePicture(), picture = find(src);
   return (
     <figure className="paper-photo">
-      <span data-cut={/hall-face/.test(src) || undefined}><img src={picture.src} width={picture.width} height={picture.height} alt="" decoding="async" /></span>
+      <span data-cut={/hall-face/.test(src) || undefined}>{!folded && <img src={picture.src} width={picture.width} height={picture.height} alt="" decoding="async" />}</span>
       {caption && <figcaption dir="auto">{caption}</figcaption>}
     </figure>
   );
@@ -49,7 +49,7 @@ export function FrontPage({ paper, stories, now, held = false }: { paper: Paper;
             <article key={story.id} data-notice={story.notice || undefined}>
               {story.kicker && <p className="paper-kicker" dir="auto">{story.kicker}</p>}
               <Head className="paper-head" dir="auto"><Way to={story.link} held={held}>{story.heading}</Way></Head>
-              {story.picture && <Photo src={story.picture} caption={story.caption} />}
+              {story.picture && <Photo src={story.picture} caption={story.caption} folded={!held && !!lead?.picture} />}
               {story.text && <p dir="auto">{story.text}</p>}
             </article>
           ))}
@@ -114,11 +114,13 @@ export function HallPaper({ paper, guests, active, place }: { paper: Paper; gues
   // Tomorrow has another paper.
   useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(timer); }, []);
   if (!active && reading) setReading(false);
-  const stories = storiesOf(paper, now, guests);
+  const stories = storiesOf(paper, now, guests), find = usePicture();
+  /** A hand is coming: its sounds, and the pictures under the fold. */
+  const reach = () => { preload('paper:up', 'paper:down'); for (const { picture } of stories) if (picture) new Image().src = find(picture).src; };
   if (!paper.shown || !stories.length || (place === 'stacked' && !paper.phones)) return null;
   return (
     <div className={'hall-paper hall-paper-' + place}>
-      <button ref={lies} type="button" aria-haspopup="dialog" aria-label={`Pick up the newspaper, ${paper.name}: ${stories[0].heading}`} title="Pick it up" data-press="none" data-away={reading || undefined} onPointerEnter={() => preload('paper:up', 'paper:down')} onClick={() => { play('paper:up'); setReading(true); }}>
+      <button ref={lies} type="button" aria-haspopup="dialog" aria-label={`Pick up the newspaper, ${paper.name}: ${stories[0].heading}`} title="Pick it up" data-press="none" data-away={reading || undefined} onPointerEnter={reach} onFocus={reach} onClick={() => { play('paper:up'); setReading(true); }}>
         <Folded paper={paper} stories={stories} now={now} />
       </button>
       {reading && <Unfolded paper={paper} stories={stories} now={now} from={() => lies.current?.querySelector('.paper-top')?.getBoundingClientRect()} onClosed={() => { setReading(false); lies.current?.focus({ preventScroll: true }); }} />}

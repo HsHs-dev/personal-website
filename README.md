@@ -56,6 +56,7 @@ npm test
 npm run test:api
 npm run test:doors
 npm run build
+npm run weight
 ```
 
 All but the browser tests also run on GitHub for every push and pull request (the “Checks” workflow; what the publishing workflows commit is built and tested by them, and does not start it). `npm run typecheck` covers the site and the server code. `npm run test:api` starts the guest book and the letterbox in Cloudflare’s local runtime with an empty database, tests them, and stops them; the first time it downloads that runtime.

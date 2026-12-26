@@ -47,3 +47,8 @@ jobs:
           weight=$(cat content/garden/*.md | gzip -9 | wc -c)
           echo "All notes together: $weight bytes, compressed. The limit is 30720."
           [ "$weight" -le 30720 ] || { echo "::error::The notes now weigh $weight bytes on every page. It is time to send a note's text only when it is opened: see gardenSources in src/content/house.ts."; exit 1; }
+
+      # The same kind of reminder, for what a first visit to the hall downloads.
+      - name: The hall is not too heavy
+        if: ${{ !cancelled() }}
+        run: npm run weight
