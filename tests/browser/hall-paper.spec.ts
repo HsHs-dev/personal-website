@@ -113,13 +113,16 @@ test('at the desk the paper gets a story about a book, a picture of its own and 
   await page.getByRole('button', { name: /^Tablecloth/ }).click();
   await page.getByRole('button', { name: 'Take it off the desk' }).click();
   await expect(page.getByRole('button', { name: 'Put back: the tablecloth' })).toBeVisible();
+  await page.getByRole('button', { name: /^The shade/ }).click();
+  await page.getByLabel('About this layer').fill('Where the light can’t reach.');
   await accessible(page, '.rooms-both > .room-form');
   // It waits here if the page is left.
   await page.reload();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page.getByText(/^Published\./)).toBeVisible();
-  const { paper, bell, dress, desk } = JSON.parse(sent[0].changes[0].text) as { desk: { things: { id: string }[] }; paper: Paper; bell: { words: string }; dress: { wear: string; moon: Record<string, number> } }, last = paper.stories.at(-1)!;
+  const { paper, bell, dress, desk, apart } = JSON.parse(sent[0].changes[0].text) as { apart: { layers: { id: string; text: string }[] }; desk: { things: { id: string }[] }; paper: Paper; bell: { words: string }; dress: { wear: string; moon: Record<string, number> } }, last = paper.stories.at(-1)!;
   expect([paper.name, paper.stories.length, last.source, last.heading]).toEqual(['The Desert News', 3, 'book', 'I read {book}!']);
+  expect(apart.layers.find(({ id }) => id === 'shade')!.text).toBe('Where the light can’t reach.');
   expect(bell.words).toBe('Knock knock');
   expect(desk.things.map(({ id }) => id)).not.toContain('cloth');
   expect(dress).toEqual({ wear: 'calendar', moon: { [Object.keys(dress.moon)[0]]: 1 } });

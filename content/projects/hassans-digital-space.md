@@ -8,4 +8,5 @@ Every page is written out as plain HTML when the site is built, so it can be rea
 
 - [A guest book](/guestbook) you can draw in.
 - [A letterbox](/contact) with a stamp from your country.
+- [The hall, taken apart](/apart), layer by layer.
 - [How it was all made](/colophon).

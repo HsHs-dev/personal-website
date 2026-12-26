@@ -1035,6 +1035,16 @@ export async function createDoorScene(options: SceneOptions) {
     // Keep the canvas context reusable for prop changes and React Fast Refresh.
     scene.clear(); renderer.dispose();
   }
-  return { hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setClockAway(away: boolean) { clockAway = away; if (hallParts) { hallParts.side.clock.group.visible = !away; relight(); } }, hoverLectern(on: boolean) { if (hallParts && !reduced) { hallParts.lectern.hover(on); invalidate(); } }, hoverNuke(on: boolean) { hallParts?.nuke.hover(on); invalidate(); }, armNuke(on: boolean) { hallParts?.nuke.arm(on); invalidate(); }, setGuests(names: string[]) { if (hallParts) { hallParts.lectern.setNames(names); relight(); } }, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
+  /**
+   * Gives the finished hall away, to be taken apart (src/site/apart/takeApart.ts). It stops drawing, laying itself out and
+   * listening for hands; whoever has it draws it from here on. `setMood` still lights it, at once, and `dispose` still puts it away.
+   */
+  function handOver() {
+    if (!hallParts || !occlusion) throw new Error('Only a hall can be taken apart');
+    renderer.setAnimationLoop(null); events.abort(); resize.disconnect(); visibility.disconnect();
+    reduced = true;
+    return { scene, renderer, camera, hallParts, occlusion, models, middle: baseTarget.clone() };
+  }
+  return { handOver, hover, preview, enter, exit, reset, setMood, pullChain() { hallParts?.side.lamp.pull(); invalidate(); }, holdChain(amount: number, side: number) { hallParts?.side.lamp.hold(amount, side); invalidate(); }, releaseChain() { hallParts?.side.lamp.release(); invalidate(); }, setClockAway(away: boolean) { clockAway = away; if (hallParts) { hallParts.side.clock.group.visible = !away; relight(); } }, hoverLectern(on: boolean) { if (hallParts && !reduced) { hallParts.lectern.hover(on); invalidate(); } }, hoverNuke(on: boolean) { hallParts?.nuke.hover(on); invalidate(); }, armNuke(on: boolean) { hallParts?.nuke.arm(on); invalidate(); }, setGuests(names: string[]) { if (hallParts) { hallParts.lectern.setNames(names); relight(); } }, setReducedMotion(value: boolean) { reduced = value; if (entry && value) { entry.reduced = true; entry.duration = REDUCED_ENTER_DURATION; entry.elapsed = 0; } }, dispose };
 }
 export type DoorScene = Awaited<ReturnType<typeof createDoorScene>>;

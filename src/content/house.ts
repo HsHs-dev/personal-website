@@ -93,6 +93,12 @@ export const entries = [
     type: 'Pages',
   },
   {
+    path: '/apart',
+    title: 'The house, taken apart',
+    description: 'Pull a lever, and the hall of my website comes apart into its layers: the words, the doors, the light, and the wires behind the wall.',
+    type: 'Pages',
+  },
+  {
     path: '/uses',
     title: 'My desk',
     description: 'What’s on my desk: the screen, the keyboard, the editor I live in, and a cloth full of bears.',

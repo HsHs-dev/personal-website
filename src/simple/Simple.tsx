@@ -133,6 +133,10 @@ function Uses() {
   const { title, things, inside } = hallRoom.desk!, list = (rows: { label: string; text: string }[]) => <dl>{rows.map(({ label, text }) => <Fragment key={label}><dt>{label}</dt><dd>{text}</dd></Fragment>)}</dl>;
   return <><Title>{title}</Title>{list(things.map(({ name, text }) => ({ label: name, text })))}<h2>{inside.title}</h2>{list(inside.rows)}</>;
 }
+function Apart() {
+  const { title, layers } = hallRoom.apart!;
+  return <><Title>{title}</Title><p>The hall of the full site is a pile of layers. From the front to the back:</p>{layers.map(({ id, name, text, fact }) => <section key={id}><h2 dir="auto">{name}</h2><p dir="auto">{text}</p>{fact && <p className="quiet" dir="auto">{fact}</p>}</section>)}</>;
+}
 function Now() {
   const [letter] = lettersOf(garden.room.now);
   return letter ? <><Title>Now</Title><p className="quiet">Written {longDate(letter.date)}.</p><Markdown blocks={parseMarkdown(letter.text)} links={{ resolve: garden.resolve }} /><p><a href="/garden">The Garden</a></p></> : <Lost />;
@@ -250,6 +254,7 @@ function page(path: string) {
     case '/garden': case '/garden/follow': return <Garden />;
     case '/now': return <Now />;
     case '/uses': return <Uses />;
+    case '/apart': return <Apart />;
     case '/guestbook': return <GuestBook />;
     case '/contact': return <Contact />;
     case '/cv': return <Cv />;

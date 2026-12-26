@@ -53,7 +53,14 @@ export type Desk = {
   things: { id: OnDesk; name: string; text: string }[];
   /** What can't be drawn: what runs inside the laptop. */ inside: { title: string; rows: { label: string; text: string }[] };
 };
-export type HallRoom = { paper: Paper; bell?: Bell; dress?: Dress; desk?: Desk };
+/** The layers the hall comes apart into, at /apart, from the front to the back (what each one is made of: site/apart/takeApart.ts). */
+export const LAYERS = { words: 'The words', shade: 'The shade', doors: 'The doors', window: 'The window', wall: 'The walls', floor: 'The floor', photo: 'The photograph', behind: 'What is behind the wall' } as const;
+export type LayerId = keyof typeof LAYERS;
+export type Apart = {
+  title: string; /** Under the title. */ words: string;
+  /** All of them, in the order they are told; what each is called, my words about it, and a small fact under them. */ layers: { id: LayerId; name: string; text: string; fact: string }[];
+};
+export type HallRoom = { paper: Paper; bell?: Bell; dress?: Dress; desk?: Desk; apart?: Apart };
 export const dressOf = ({ dress }: HallRoom): Dress => dress ?? { wear: 'calendar', moon: {} };
 /** (A hall that was written before there was a bell has this one.) */
 export const bellOf = ({ bell }: HallRoom): Bell => bell ?? { shown: true, words: 'Ring, I’m here', thanks: 'You’re the {nth}', after: '{count} people rang', early: 'One of the first', from: 10 };
@@ -112,6 +119,13 @@ export function hallFaults(room: HallRoom): string[] {
       else if (!words(name) || !name.trim() || name.length > 40 || !words(text) || !text.trim() || text.length > 240) faults.push(`${ON_DESK[id]} needs a name, and up to 240 letters about it`);
     }
     if (!inside || !words(inside.title) || !Array.isArray(inside.rows) || inside.rows.some(({ label, text }) => !words(label) || !label.trim() || label.length > 40 || !words(text) || !text.trim() || text.length > 160)) faults.push('Every line of what is inside the laptop needs both its halves');
+  }
+  if (room.apart) {
+    const { title, words: under, layers } = room.apart;
+    if (!words(title) || !title.trim() || title.length > 60) faults.push('The hall taken apart needs a title, of 60 letters at most');
+    if (!words(under) || under.length > 120) faults.push('The line under “taken apart” is 120 letters at most');
+    if (!Array.isArray(layers) || Object.keys(LAYERS).some((id) => layers.filter((layer) => layer.id === id).length !== 1) || layers.length !== Object.keys(LAYERS).length) faults.push('Each layer of the hall is told about once');
+    else for (const { id, name, text, fact } of layers) if (!words(name) || !name.trim() || name.length > 24 || !words(text) || !text.trim() || text.length > 320 || !words(fact) || fact.length > 160) faults.push(`${LAYERS[id]}, taken apart: a name of 24 letters, up to 320 about it, and up to 160 for the fact`);
   }
   if (!words(paper.name) || !paper.name.trim()) faults.push('The paper needs a name');
   else if (paper.name.length > 40) faults.push('The paper’s name is 40 letters at most');

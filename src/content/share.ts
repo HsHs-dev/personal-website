@@ -84,6 +84,7 @@ function build(): Card[] {
   }
   cards.push(card({ path: '/guestbook', palette: 'library', eyebrow: 'Guest book', title: 'Sign my guest book', text: 'Draw, write, paste a picture: leave a little mark.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/guestbook/sign', palette: 'library', eyebrow: 'Guest book', title: 'A page, all yours', text: 'Pens, brushes, stickers and pictures.', picture: { kind: 'door', door: 'plain' } }));
+  cards.push(card({ path: '/apart', palette: 'plain', eyebrow: 'About this site', title: 'The house, taken apart', text: 'Pull a lever, and my website’s hall comes apart into its layers.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/uses', palette: 'plain', eyebrow: 'My desk', title: 'What’s on my desk', text: 'The things I work with, drawn from the real ones.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/contact', palette: 'plain', eyebrow: 'Contact', title: 'Say hello', text: 'Let’s connect like it’s 1995.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/cv', palette: 'work', eyebrow: 'CV', title: me.name, text: 'My CV, as a PDF to take with you, or awake.', picture: { kind: 'door', door: 'work' } }));

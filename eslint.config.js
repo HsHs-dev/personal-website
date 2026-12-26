@@ -29,7 +29,7 @@ export default defineConfig([
   },
   // These also hold code that they run in a browser.
   {
-    files: ['scripts/hall-*.mjs', 'docs/design/export-brand.mjs'],
+    files: ['scripts/{hall,apart}-*.mjs', 'docs/design/export-brand.mjs'],
     languageOptions: {
       globals: globals.browser,
     },

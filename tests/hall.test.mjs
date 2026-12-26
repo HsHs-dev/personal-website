@@ -98,3 +98,12 @@ test('the desk has only what is drawn, each once and with its words', () => {
   const shown = readFileSync('src/site/uses/touch.ts', 'utf8').trimEnd().split('\n');
   assert.ok(shown.length <= 11 && shown.every((line) => line.length <= 56), 'touch.ts is too long for the drawn screen');
 });
+
+test('the hall taken apart: each of its layers is told about, once', () => {
+  const room = JSON.parse(readFileSync('content/hall.json', 'utf8')), { layers } = room.apart, wrong = (next) => hallFaults({ ...room, apart: { ...room.apart, ...next } }).join('\n');
+  assert.equal(wrong({}), '');
+  assert.match(wrong({ title: ' ' }), /needs a title/);
+  assert.match(wrong({ layers: layers.slice(1) }), /told about once/);
+  assert.match(wrong({ layers: [layers[0], ...layers.slice(0, -1)] }), /told about once/);
+  assert.match(wrong({ layers: layers.map((layer) => (layer.id === 'window' ? { ...layer, text: '' } : layer)) }), /The window, taken apart/);
+});

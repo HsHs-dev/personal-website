@@ -165,5 +165,59 @@
         "notice": true
       }
     ]
+  },
+  "apart": {
+    "title": "The house, taken apart",
+    "words": "Pull the lever. Then touch a layer, or drag to turn it.",
+    "layers": [
+      {
+        "id": "words",
+        "name": "The words",
+        "text": "Everything you can click lies on this sheet, and all of it is ordinary HTML. If the 3D never starts, these links still work, with a keyboard or a screen reader too.",
+        "fact": "The whole page, words and all, is 11 KB."
+      },
+      {
+        "id": "shade",
+        "name": "The shade",
+        "text": "The soft dark where things meet: under the doors, between the books, in the corner. It’s worked out apart from the light and laid over the hall. Take it out and the doors look glued on.",
+        "fact": "It’s worked out at half size and then smoothed. Nobody sees the difference."
+      },
+      {
+        "id": "doors",
+        "name": "The doors",
+        "text": "The only layer with real depth. The wood, the drawings and the book spines are painted by code while you wait: the doors don’t use a single picture file.",
+        "fact": "Four doors: about 116,000 triangles, and 56 pictures painted by code."
+      },
+      {
+        "id": "window",
+        "name": "The window",
+        "text": "There is no window. A lamp shines through this small picture of one, like a slide projector, with a tree drawn in front. The leaves move in the picture, so they move on the wall.",
+        "fact": "On the site the hall is lit twice, once with this light and once without, and both are kept. Every frame is a mix of the two."
+      },
+      {
+        "id": "wall",
+        "name": "The walls",
+        "text": "One of them is a trick. The right wall never turns: it faces you like the other one, and is painted as if it ran back into the room. Drag the hall around and it gives itself away.",
+        "fact": "The hall’s camera sees near and far at the same size, so a real side wall would be a thin line."
+      },
+      {
+        "id": "floor",
+        "name": "The floor",
+        "text": "Not 3D either. It’s a flat sheet drawn with CSS, and the sunlight on it is a second drawing, placed so that it carries on from the light on the wall.",
+        "fact": "Take out the window and watch the patch on the floor go with it."
+      },
+      {
+        "id": "photo",
+        "name": "The photograph",
+        "text": "This is what you see first. The 3D needs a moment to start, so a photograph of the finished hall hangs here until it’s ready. Both are placed by the same sums, so nothing jumps when they swap.",
+        "fact": "The photograph is 48 KB. The code for the 3D is about four times that."
+      },
+      {
+        "id": "behind",
+        "name": "Behind the wall",
+        "text": "Three things in the hall keep what you leave there: the guest book, the doorbell and the letterbox. Their wires run to two small programs and one database. If those fail, the hall still stands: the rest is files.",
+        "fact": "The doorbell shares the guest book’s program."
+      }
+    ]
   }
 }

@@ -1,4 +1,4 @@
-import { BOOK_FAR, bookBeside, onPage, planHall, type HallSpace } from '../../components/doors/layout';
+import { BOOK_FAR, bookBeside, onPage, planHall, type HallPlan, type HallSpace } from '../../components/doors/layout';
 import pictures from './hall-pictures.json';
 
 /** Wide enough for the hall's sign to stand on the floor, bottom left; narrower, it hangs along the top. */
@@ -19,6 +19,23 @@ export const WITH_PAPER: HallSpace = { ...HALL, more: 216 };
 export const picture = (name: string) => `/hall/${name}.webp?v=${pictures.v}`;
 
 const DOORS = ['about', 'work', 'library', 'garden'];
+
+/**
+ * How the hall's kept picture is laid out in a window `width` wide, px: which file, how wide that whole file is there and where it
+ * begins (`from`), and the strip of the window it is seen in.
+ */
+export function pictureParts(plan: HallPlan, width: number, shape: { left: number; up: number; tall: number; back: number; side: number }) {
+  const top = plan.floor - shape.up * plan.unit, tall = shape.tall * plan.unit;
+  // The back wall's picture has the guest book as far right as it ever stands. Where it stands nearer, the
+  // wall from just past the last door on is the same picture again, moved over by the difference.
+  const back = plan.centre - shape.left * plan.unit, end = Math.min(plan.centre * 2, back + shape.back * plan.unit);
+  const nearer = plan.grid ? 0 : (BOOK_FAR - bookBeside(plan)) * plan.unit;
+  const cut = plan.centre + (Math.max(...plan.doors.map(([x]) => x)) + 1.55) * plan.unit;
+  return ([['back', back, back, nearer ? cut : end], ['book', back - nearer, cut, nearer ? end : cut], ['side', width - plan.side, width - plan.side, width - plan.side + shape.side * plan.unit]] as const).map(([part, from, left, right]) => {
+    const file = part === 'side' ? 'side' : 'back';
+    return { part, file, left, right, from, whole: shape[file] * plan.unit, top, tall };
+  });
+}
 
 /**
  * Sets the hall out before there is any 3D: the floor line, the door names, and the hall's own finished
@@ -51,17 +68,10 @@ export function placeHall(room: HTMLElement) {
   const shape = name ? pictures.shapes[name] : null;
   if (!shape || plan.centre / plan.unit > shape.left + 0.05 || plan.floor / plan.unit > shape.up + 0.05) { delete room.dataset.picture; return; }
   const night = document.documentElement.dataset.theme === 'dark' ? 'night' : 'day';
-  const top = plan.floor - shape.up * plan.unit;
-  // The back wall's picture has the guest book as far right as it ever stands. Where it stands nearer, the
-  // wall from just past the last door on is the same picture again, moved over by the difference.
-  const back = plan.centre - shape.left * plan.unit, end = Math.min(plan.centre * 2, back + shape.back * plan.unit);
-  const nearer = plan.grid ? 0 : (BOOK_FAR - bookBeside(plan)) * plan.unit;
-  const cut = plan.centre + (Math.max(...plan.doors.map(([x]) => x)) + 1.55) * plan.unit;
-  for (const [part, from, left, right] of [['back', back, back, nearer ? cut : end], ['book', back - nearer, cut, nearer ? end : cut], ['side', width - plan.side, width - plan.side, width - plan.side + shape.side * plan.unit]] as const) {
+  for (const { part, file, left, right, from, whole, top, tall } of pictureParts(plan, width, shape)) {
     const el = room.querySelector<HTMLElement>('.hall-picture-' + part);
     if (!el) continue;
-    const file = part === 'side' ? 'side' : 'back', whole = shape[file] * plan.unit;
-    Object.assign(el.style, { left: left + 'px', top: top + 'px', width: Math.max(0, right - left) + 'px', height: shape.tall * plan.unit + 'px', backgroundPosition: `${from - left}px 0`, backgroundSize: `${whole}px 100%`, backgroundImage: `url("${picture(`${name}-${file}-${night}`)}")` });
+    Object.assign(el.style, { left: left + 'px', top: top + 'px', width: Math.max(0, right - left) + 'px', height: tall + 'px', backgroundPosition: `${from - left}px 0`, backgroundSize: `${whole}px 100%`, backgroundImage: `url("${picture(`${name}-${file}-${night}`)}")` });
   }
   room.dataset.picture = '';
 }

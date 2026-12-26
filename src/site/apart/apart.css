@@ -1,0 +1,79 @@
+/* The hall taken apart (Apart.tsx): a dark slate to work on, the hall over all of it, the lever under it, and the names of its layers in chalk. */
+@import '../../fonts/sriracha-400.css';
+@import '../../fonts/bricolage-grotesque.css';
+@import '../../fonts/door-body.css';
+@font-face { font-family: HDSCaveat; src: url('../../components/doors/assets/caveat-door-lettering.woff2') format('woff2'); font-weight: 400 600; font-display: swap; }
+
+.site[data-room="apart"] { --page: #22302c; --ink: #f3e6c8; --muted: #cbc8ae; --line: #4b5a53; background: #1a2522; color: var(--ink); }
+.apart { --paper: #f6ebcd; --on-paper: #35230f; font: 500 1rem/1.5 'Bricolage Grotesque Variable', sans-serif; color: var(--ink); }
+.apart:not(.apart--plain) { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(120% 90% at 40% 35%, #30423c 0, #22302c 45%, #1a2522 100%); }
+:root[data-theme="dark"] .apart:not(.apart--plain) { background: radial-gradient(120% 90% at 40% 35%, #25333a 0, #18222a 45%, #10171d 100%); }
+.apart-holder { position: fixed; top: 0; left: -4000px; visibility: hidden; }
+.apart-stage { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.apart-stage canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 500ms ease; }
+[data-state="ready"] .apart-stage canvas { opacity: 1; }
+.apart-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 400 1.5rem/1.2 'Sriracha', cursive; pointer-events: none; }
+
+.apart-head { position: absolute; top: 20px; left: 28px; max-width: calc(100% - 220px); pointer-events: none; }
+.apart-head h1 { margin: 0; font: 400 2rem/1.15 'Sriracha', cursive; outline: none; }
+.apart-head p { margin: 4px 0 0; color: var(--muted); }
+
+/* The names stand on the layers, where takeApart.ts puts them; in a narrow window they are a row of their own. */
+.apart-names button { position: absolute; top: 0; left: 0; padding: 0; border: 0; background: none; color: inherit; font: 400 1.12rem/1 'Sriracha', cursive; cursor: pointer; visibility: hidden; }
+.apart-names span { position: absolute; left: -4px; bottom: 4px; padding: 8px 12px; border-radius: 4px; white-space: nowrap; text-shadow: 0 1px 3px rgb(0 0 0 / .85); transition: background-color 150ms ease, color 150ms ease; }
+.apart-names [data-side="under"] span { top: 4px; bottom: auto; }
+@media (hover: hover) { .apart-names button:not([aria-pressed="true"]):hover span { background: rgb(26 37 34 / .82); box-shadow: inset 0 0 0 1px var(--ink); } }
+.apart-names [aria-pressed="true"] span { background: var(--ink); color: var(--on-paper); text-shadow: none; }
+.apart-names [data-out] span { text-decoration: line-through 2px; }
+.apart-names button:focus-visible { outline: none; }
+.apart-names button:focus-visible span { outline: 3px solid #e3bd63; outline-offset: 2px; }
+
+.apart-key { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 8px; background: linear-gradient(#f3da98, #d3a94f); box-shadow: 0 3px 0 #7a5517; color: #35230f; font: 650 1rem/1.2 'Bricolage Grotesque Variable', sans-serif; cursor: pointer; transition: translate 80ms ease, box-shadow 80ms ease, filter 150ms ease; }
+@media (hover: hover) { .apart-key:hover:enabled { filter: brightness(1.06); } }
+.apart-key:active:enabled { translate: 0 3px; box-shadow: 0 0 0 #7a5517; }
+.apart-key:disabled { background: #d9ccaa; box-shadow: none; color: #6a5c43; cursor: default; }
+.apart :is(.apart-key, .apart-shut, .apart-next, input):focus-visible { outline: 3px solid #e3bd63; outline-offset: 3px; }
+.apart-card :is(.apart-key, .apart-shut, .apart-next, input):focus-visible { outline-color: #7a3f12; }
+
+.apart-bench { position: absolute; bottom: 24px; left: 50%; display: grid; grid-template-columns: 1fr 172px; align-items: center; gap: 20px; box-sizing: border-box; width: min(560px, calc(100% - 200px)); padding: 12px 16px 16px 24px; border-radius: 12px; background: linear-gradient(#8a5230, #7b4527 40%, #633419); box-shadow: inset 0 1px 0 #b57a4d, inset 0 -2px 0 #3e1d0b, 0 16px 32px rgb(0 0 0 / .4); translate: -50% 0; }
+.apart-bench input { appearance: none; -webkit-appearance: none; width: 100%; height: 48px; margin: 0; border-radius: 8px; background: linear-gradient(#1c0d05, #3a1d0d) center / 100% 12px no-repeat; cursor: grab; }
+.apart-bench input:active { cursor: grabbing; }
+.apart-bench input::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 48px; border: 0; border-radius: 8px; background: linear-gradient(90deg, transparent 47%, rgb(80 50 5 / .55) 47% 53%, transparent 53%), linear-gradient(100deg, #a87a26, #f5dc95 38%, #d5a94c 62%, #8f6419); box-shadow: 0 4px 8px rgb(0 0 0 / .5), inset 0 1px 0 #fff3c9; }
+.apart-bench input::-moz-range-thumb { width: 36px; height: 48px; border: 0; border-radius: 8px; background: linear-gradient(90deg, transparent 47%, rgb(80 50 5 / .55) 47% 53%, transparent 53%), linear-gradient(100deg, #a87a26, #f5dc95 38%, #d5a94c 62%, #8f6419); box-shadow: 0 4px 8px rgb(0 0 0 / .5), inset 0 1px 0 #fff3c9; }
+.apart-all { position: absolute; bottom: 44px; left: calc(50% + 304px); }
+@media (max-width: 1160px) { .apart-all { bottom: 124px; left: 50%; translate: -50% 0; } .apart-all:active:enabled { translate: -50% 3px; } }
+
+.apart-card { position: absolute; top: calc(50% + 24px); right: 28px; box-sizing: border-box; width: 344px; max-height: calc(100% - 200px); overflow: auto; padding: 24px 24px 12px; border-radius: 4px; background: linear-gradient(170deg, #fbf3dc, var(--paper)); box-shadow: 0 20px 40px rgb(0 0 0 / .45); color: var(--on-paper); translate: 0 -50%; animation: apart-card 260ms var(--settle); }
+@keyframes apart-card { from { opacity: 0; transform: translateX(16px); } }
+.apart-card h2 { margin: 0 40px 8px 0; font: 400 1.65rem/1.2 'Sriracha', cursive; }
+.apart-card p { margin: 0 0 12px; }
+.apart-shut { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
+.apart-shut path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@media (hover: hover) { .apart-shut:hover { background: rgb(53 35 15 / .1); } }
+.apart-sun { display: block; margin: 0 0 12px; font-weight: 650; }
+.apart-sun input { display: block; width: 100%; height: 32px; margin: 0; accent-color: #9c5a1d; }
+.apart-wide { width: 100%; margin: 0 0 16px; }
+.apart-card .apart-signed { margin-top: -4px; font-weight: 650; }
+.apart-fact { font-size: .94rem; }
+.apart-card .apart-fact { padding-top: 12px; border-top: 1.5px solid rgb(53 35 15 / .22); }
+.apart-do { display: flex; gap: 12px; margin: 16px 0 8px; } .apart-do .apart-key { flex: 1; padding-inline: 8px; }
+.apart-next { width: 100%; min-height: 44px; border: 0; border-radius: 8px; background: none; color: inherit; font: 650 1rem/1.2 'Bricolage Grotesque Variable', sans-serif; text-decoration: underline 1.5px; text-underline-offset: 4px; cursor: pointer; }
+@media (hover: hover) { .apart-next:hover { background: rgb(53 35 15 / .08); } }
+
+/* Phones: the names under the hall, and the card over the lever. */
+@media (max-width: 859px) {
+  .apart-head { top: 16px; left: 16px; max-width: calc(100% - 136px); } .apart-head h1 { font-size: 1.5rem; } .apart-head p { font-size: .94rem; line-height: 1.4; }
+  .apart-bench { bottom: 16px; left: 12px; grid-template-columns: 1fr 132px; gap: 12px; width: calc(100% - 88px); padding: 8px 12px 12px 16px; translate: none; } .apart-bench .apart-key { padding-inline: 4px; font-size: .94rem; }
+  .apart-names { position: absolute; right: 12px; bottom: 104px; left: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; } [data-card] .apart-names, .apart-names[hidden] { display: none; }
+  .apart-names button { position: static; min-height: 44px; opacity: 1; visibility: visible; font-size: 1rem; } .apart-names span { position: static; display: block; text-shadow: none; box-shadow: inset 0 0 0 1px rgb(243 230 200 / .4); }
+  .apart-card { top: auto; right: 12px; bottom: 100px; left: 12px; width: auto; max-height: 52%; padding: 16px 16px 4px; font-size: .94rem; line-height: 1.45; translate: none; } .apart-card h2 { margin-bottom: 4px; font-size: 1.35rem; } .apart-card p { margin-bottom: 8px; } .apart-shut { top: 4px; right: 4px; } .apart-wide { margin-bottom: 12px; } .apart-do { margin: 8px 0 0; } .apart-card .apart-fact { padding-top: 8px; }
+  @keyframes apart-card { from { opacity: 0; transform: translateY(16px); } }
+  .apart-all { top: 88px; bottom: auto; left: 16px; translate: none; } .apart-all:active:enabled { translate: 0 3px; }
+}
+@media (max-height: 640px) and (min-width: 860px) { .apart-card { top: 12px; right: 132px; max-height: calc(100% - 24px); translate: none; } .apart-bench { bottom: 12px; } }
+
+/* Without 3D: the same words, to read. */
+.apart--plain { box-sizing: border-box; max-width: 720px; min-height: 100vh; margin: 0 auto; padding: 48px 24px 96px; }
+.apart--plain .apart-head { position: static; max-width: none; padding-right: 88px; } .apart--plain .apart-head p { margin-top: 8px; }
+.apart--plain .apart-told { display: grid; gap: 28px; margin: 40px 0; padding: 0; list-style: none; } .apart--plain h2 { margin: 0 0 4px; font: 400 1.5rem/1.2 'Sriracha', cursive; } .apart--plain li p { margin: 0 0 4px; } .apart--plain .apart-fact { color: var(--muted); } .apart--plain a { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .apart-card { animation: none; } .apart-stage canvas { transition: none; } }

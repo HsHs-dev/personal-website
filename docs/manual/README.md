@@ -51,6 +51,7 @@ Three facts explain most of the rest. The pages are **files**, made before anyon
 | 12 | [Checks, publishing, running it](12-checks-and-publishing.md) | tests as rules, deploys, rollback |
 | 13 | [Thinking like an architect](13-thinking-like-an-architect.md) | qualities, coupling, risk, what to untie next |
 | 14 | [Build it apart](14-build-it-apart.md) | eight projects to make from pieces of this one |
+| 15 | [The hall, taken apart](15-the-hall-taken-apart.md) | layers, cameras, and how to explain your own work |
 | | [The decisions](decisions/README.md) | what was decided, why, and what it cost |
 
 How the **content** gets in, room by room: [About](06-about-and-library.md#how-your-story-gets-in), [the Library](06-about-and-library.md#how-a-book-gets-in), [Work](07-rooms-of-words.md#how-a-project-gets-in), [the Garden](07-rooms-of-words.md#how-a-note-gets-in).

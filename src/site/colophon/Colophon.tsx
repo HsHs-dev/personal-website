@@ -74,6 +74,7 @@ export function Colophon() {
           <p className="colophon-chalk">About this site</p>
           <h1 tabIndex={-1}>How this house was made</h1>
           <p className="colophon-lead">Everything that went into it, pinned to the wall.</p>
+          <a className="colophon-lever" href="/apart" data-press="hi75-soft"><span className="colophon-slot" aria-hidden="true"><span /></span>Take the hall apart</a>
         </header>
         <Record />
       </div>
