@@ -277,6 +277,33 @@ test('the library draws one book at a time out of its shelf, by scrolling, the k
   await expect(page).toHaveURL(/\/library\/[a-z0-9-]+$/);
 });
 
+test('Enter opens the page of the book that is out, wherever on the shelf the focus is', async ({ page }) => {
+  await page.goto('/library');
+  const out = page.locator('.library-row li.is-current'), slug = async () => (await out.locator('a').getAttribute('href'))!;
+  // Straight away, with nothing chosen but by the arrow keys.
+  await expect(page.locator('.library-row > li.is-out')).toHaveCount(1);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  let to = await slug();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(to + '$'));
+  await page.goBack();
+  // A book is clicked, then the arrows go on: Enter is for the one that is out now, not for the one clicked.
+  await expect(page.locator('.library-row > li.is-out')).toHaveCount(1);
+  await page.locator('.library-row > li').nth(8).locator('a').evaluate((link) => { (link as HTMLElement).focus(); (link as HTMLElement).click(); });
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.library-heading')).toContainText('09 /');
+  to = await slug();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(to + '$'));
+  await page.goBack();
+  // On a button Enter is the button's.
+  await page.getByRole('button', { name: /^Read \d/ }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.library-heading')).toContainText('Read · 01');
+  await expect(page).toHaveURL(/\/library$/);
+});
+
 test('the library shows one category at a time, on every shelf or on one, from its bar or from a book', async ({ page }) => {
   const records = readdirSync('content/books').filter((file) => file.endsWith('.json')).map((file) => JSON.parse(readFileSync('content/books/' + file, 'utf8')) as { group: string; status: string });
   const group = 'Fiction', all = records.filter((book) => book.group === group), waiting = all.filter(({ status }) => status === 'want');

@@ -126,6 +126,8 @@
 /* What can be done with the book that is out: open its page, turn it over. */
 .library-do { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .library-over { min-height: 24px; margin-top: 16px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.9rem; text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+.library-enter { align-self: end; margin: 0 0 2px -8px; padding: 4px 8px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--muted); font: 600 0.7rem/1 system-ui, sans-serif; }
+@media (hover: none), (max-width: 760px) { .library-enter { display: none; } }
 .library-open span { transition: translate 300ms ease; }
 .library-empty { margin: 8px 0 0; font: italic 500 1.4rem/1.3 'Cormorant Garamond', Georgia, serif; color: var(--muted); }
 

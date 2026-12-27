@@ -458,6 +458,18 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
       if (searching || event.altKey || event.ctrlKey || event.metaKey || typing) return;
       if (event.key === 'Escape') setPanel(null);
       if ((event.target as HTMLElement).closest?.('.library-index')) return;
+      // Enter opens the page of the book that is out, wherever the focus was left on the shelf. On any other
+      // link or button it does what it always does.
+      if (event.key === 'Enter' && !event.shiftKey) {
+        const on = (event.target as HTMLElement).closest?.('a, button, summary, select, [role="button"]');
+        if (event.repeat || (on && !on.matches('.library-book'))) return;
+        const open = details.current?.querySelector<HTMLElement>('.library-open');
+        if (!open) return;
+        event.preventDefault();
+        clickSound('hi75-soft');
+        open.click();
+        return;
+      }
       const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1, Home: -Infinity, End: Infinity };
       const step = keys[event.key];
       if (!step) return;
@@ -491,7 +503,8 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
               </dl>
               {book.notes && <blockquote dir="auto">“{book.notes}”</blockquote>}
               <div className="library-do">
-                <a className="library-open" data-press="hi75-soft" href={'/library/' + book.slug}>{book.reflection ? 'Read my thoughts on it' : 'Open its page'} <span aria-hidden="true">→</span></a>
+                <a className="library-open" data-press="hi75-soft" aria-keyshortcuts="Enter" href={'/library/' + book.slug}>{book.reflection ? 'Read my thoughts on it' : 'Open its page'} <span aria-hidden="true">→</span></a>
+                <kbd className="library-enter" aria-hidden="true">Enter</kbd>
                 <button type="button" className="library-over" data-press="hi75-soft" onClick={() => motion.current?.over()}>Turn it over</button>
               </div>
             </div>
