@@ -53,20 +53,32 @@
 /* Shadows, the way the lamp above would lay them. The row of books stands a little off the wall, and the
    wall behind it is darker where they keep the light off it (a plane at the books' back, so the shelf's
    perspective places it, as it would a real wall). The book that is out casts its own soft shadow
-   behind and below it; it fades in as the book leaves the shelf. */
-
-.library-pose::after { content: ''; position: absolute; inset: -4% -12% -10% -8%; background: radial-gradient(closest-side, rgb(30 16 4 / 0.62), rgb(30 16 4 / 0.34) 55%, rgb(30 16 4 / 0)); transform: translate3d(-34px, 96px, calc(var(--t, 20px) / -2 - 110px)); opacity: 0; transition: opacity 420ms ease; pointer-events: none; }
-.library-row > li.is-out .library-pose::after { opacity: 1; }
+   behind and below it; it fades in as the book leaves the shelf (LibraryShelf.tsx moves it). There is one
+   shadow, and it is the first thing in the shelf: Firefox cuts what is see-through along the faces that come
+   before it, and paints it again for each piece, so a shadow inside the book went darker and lighter as it turned. */
+.library-shade { position: absolute; left: 0; bottom: 22px; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); transform-style: preserve-3d; opacity: 1; pointer-events: none; }
+.library-shade span { position: absolute; inset: -4% -12% -10% -8%; background: radial-gradient(closest-side, rgb(30 16 4 / 0.62), rgb(30 16 4 / 0.34) 55%, rgb(30 16 4 / 0)); transform: translate3d(-34px, 96px, -122px); opacity: 0; }
 .library-bracket { position: absolute; bottom: -34px; width: 30px; height: 36px; background: linear-gradient(135deg, #2b2b2b, #555 50%, #2b2b2b); clip-path: polygon(0 0, 100% 0, 100% 18%, 22% 100%, 0 100%); }
 .library-bracket.is-left { left: 8%; }
 .library-bracket.is-right { right: 8%; transform: scaleX(-1); }
 
 .library-row { position: relative; display: flex; align-items: flex-end; width: max-content; height: calc(var(--h) + 2px); margin: 0; padding: 0 0 0 12px; list-style: none; transform-style: preserve-3d; will-change: transform; }
 .library-row > li { position: relative; flex: none; height: var(--h); transform-style: preserve-3d; }
+.library-row > li:not(.library-bookend, .library-plant) { cursor: pointer; }
 .library-row > li:not(.library-bookend):not(.library-plant) { --t: calc(var(--tn) * 1px * var(--ts)); width: calc(var(--t) + 1px); }
 .library-pose { position: absolute; left: 50%; bottom: 0; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); transform-style: preserve-3d; transform: translateZ(calc(var(--w) / -2)) rotateY(90deg); }
 .library-row > li[data-rtl] .library-pose { transform: translateZ(calc(var(--w) / -2)) rotateY(-90deg); }
 .library-pose:not([data-out]) { transition: transform 420ms var(--spring); }
+/* Books stand cover to cover, so only their spines and tops are seen: the covers are drawn only where one can be. That is a
+   book pointed at or on its way, the one on either side of its gap, and the two at the ends. Drawn everywhere, two hundred
+   hidden faces touch, and Firefox puts some of them in front of the spines beside them. */
+.library-row > li :is(.book3d-cover, .book3d-back) { visibility: hidden; transition: visibility 0s 440ms; }
+.library-row > li:is(:hover, .is-current, :has(> [data-out]), :has(+ li > [data-out]), .library-bookend + li, :has(+ .library-bookend)) :is(.book3d-cover, .book3d-back),
+.library-row > li:has(> [data-out]) + li :is(.book3d-cover, .book3d-back) { visibility: visible; transition: none; }
+/* And no two faces touch: on the shelf a spine stands a pixel in front of its covers, and the covers end just under the top. */
+.library-row > li:not(:has(> [data-out])) :is(.book3d-cover, .book3d-back) { top: 4px; }
+.library-row > li:not(:has(> [data-out])) .book3d-spine { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2 + 1px)); }
+.library-row > li[data-rtl]:not(:has(> [data-out])) .book3d-spine { transform: rotateY(90deg) translateZ(calc(var(--w) / 2 + 1px)); }
 .library-book { display: block; width: 100%; height: 100%; transform-style: preserve-3d; color: inherit; outline: none; cursor: pointer; }
 /* The shelf can be taken hold of with the mouse and slid along (LibraryShelf.tsx). */
 @media (hover: hover) and (pointer: fine) {
@@ -196,9 +208,9 @@
   .library-views { left: 12px; right: 64px; translate: none; justify-content: space-between; gap: 0; overflow-x: auto; scrollbar-width: none; }
   .library-views::-webkit-scrollbar { display: none; }
   .library-views button { gap: 4px; min-width: 36px; justify-content: center; padding: 0 8px; font-size: 0.8rem; }
-  @media (max-width: 400px) { .library-views button { gap: 2px; padding: 0 4px; font-size: 0.78rem; } }
-  @media (max-width: 380px) { .library-views button { min-width: 28px; font-size: 0.74rem; } }
-  @media (max-width: 350px) { .library-views-count { display: none; } }
+  @media (max-width: 400px) { .library-views button { gap: 2px; padding: 0 4px; font-size: 0.75rem; } }
+  @media (max-width: 380px) { .library-views button { min-width: 28px; font-size: 0.72rem; } }
+  @media (max-width: 350px) { .library-views-count { display: none; } .library-views button { min-width: 24px; font-size: 0.7rem; } }
   .library-views-rule, .library-views kbd, .library-views-caret { display: none; }
   .library-views-list { display: inline; }
   .library-views-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

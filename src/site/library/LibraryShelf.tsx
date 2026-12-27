@@ -133,6 +133,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     leave: (velocity: number) => void;
     over: () => void;
   } | null>(null);
+  const shade = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const view = stage.current!, line = row.current!;
     const books = new Map<number, Taken>();
@@ -182,6 +183,8 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
         const bar = view.querySelector<HTMLElement>('.library-views');
         if (bar) targetY = Math.min(targetY, bar.getBoundingClientRect().top - view.getBoundingClientRect().top - 12 - half);
       }
+      // Whichever book is furthest out has the shadow; between two books, both are too close to the shelf for one.
+      let dark = 0;
       for (const [at, s] of books) {
         if (still) { s.x = s.to; s.v = 0; } else moving = stepSpring(s, SPRING_BOOK, dt) || moving;
         const slot = slots.current[at];
@@ -211,7 +214,14 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
         const x = (targetX - (m!.left + pan.x + m!.centers[at])) * t;
         const y = (targetY - (m!.shelfTop + slot.offsetTop + slot.offsetHeight / 2)) * t;
         pose.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, calc(${(t * lift).toFixed(1)}px + var(--w) / -2 * ${(1 - t).toFixed(3)})) rotateX(${(-9 * t).toFixed(2)}deg) rotateY(${(turn * (90 - 64 * t)).toFixed(2)}deg)`;
+        const cast = shade.current, much = Math.min(1, Math.max(0, (t - 0.55) / 0.4));
+        if (cast && much > dark) {
+          dark = much;
+          cast.style.setProperty('--w', slot.style.getPropertyValue('--w') || null);
+          cast.style.transform = `translateX(${(pan.x + m!.centers[at]).toFixed(1)}px) ${pose.style.transform}`;
+        }
       }
+      if (shade.current) (shade.current.firstElementChild as HTMLElement).style.opacity = dark.toFixed(3);
       if (moving) frame = requestAnimationFrame(draw);
       else last = 0;
     };
@@ -497,6 +507,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
         )}
 
         <div className="library-shelf">
+          <span className="library-shade" aria-hidden="true" ref={shade}><span /></span>
           <span className="library-bracket is-left" aria-hidden="true" />
           <span className="library-bracket is-right" aria-hidden="true" />
           <ul key={standingNow} className="library-row" ref={row} data-arriving={arranged ? '' : undefined}>
@@ -506,7 +517,10 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
               // A book as wide as its cover says (a square book is square), most about two thirds.
               const style = { '--at': Math.min(at, 14), '--tn': thickness(item), '--spine': spine, '--ink': inkOn(spine), ...(item.aspect ? { '--w': `calc(var(--h) * ${item.aspect})` } : {}) } as CSSProperties;
               return (
-                <li key={item.slug} ref={(node) => { slots.current[at] = node; }} className={at === out ? 'is-current' : undefined} data-rtl={isRtl(item) || undefined} style={style}>
+                <li key={item.slug} ref={(node) => { slots.current[at] = node; }} className={at === out ? 'is-current' : undefined} data-rtl={isRtl(item) || undefined} style={style}
+                  // The place a book stands in is as near as its spine, and where the book is seen edge-on a browser
+                  // finds only the place: a click there is for the book too. (By key, its link.)
+                  data-press="low-thumps" onClick={(event) => { if (event.target === event.currentTarget && at !== out) go(at); }}>
                   <div className="library-pose">
                     <a
                       className="library-book"

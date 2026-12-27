@@ -70,6 +70,26 @@ test('a letter that meets a dropped connection comes back out, and can be posted
   expect(posted).toHaveLength(1);
 });
 
+test('a hand can reach everything on the envelope: its back, turned away, takes no click', async ({ page }) => {
+  await open(page);
+  for (const [at, words] of [[page.getByLabel('Your name'), 'Leila'], [page.getByLabel('Your email, if you’d like a reply'), 'leila@example.com']] as const) {
+    // With the mouse, as a visitor does (`fill` does not need to be able to click).
+    await at.click();
+    await page.keyboard.type(words);
+    await expect(at).toHaveValue(words);
+  }
+  // What a click meets anywhere on the envelope is its front.
+  const met = await page.locator('.envelope-front').evaluate((front) => {
+    const { left, top, width, height } = front.getBoundingClientRect(), others = new Set<string>();
+    for (let x = 0.05; x < 1; x += 0.1) for (let y = 0.05; y < 1; y += 0.1) {
+      const hit = document.elementFromPoint(left + width * x, top + height * y);
+      if (hit && !front.contains(hit)) others.add(hit.outerHTML.slice(0, 80));
+    }
+    return [...others];
+  });
+  expect(met).toEqual([]);
+});
+
 test('the stamp opens to be looked at, can be changed, and gives the focus back', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: /Look at the stamp/ }).click();

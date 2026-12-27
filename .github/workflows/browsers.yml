@@ -1,5 +1,5 @@
-# The site in every engine: Actions → "Browsers" → Run workflow. Chromium, Firefox and WebKit (Safari's
-# engine) each run the whole browser suite and the screenshot matrix (key pages, nine screen sizes, day
+# The site in every engine: Actions → "Browsers" → Run workflow. Chromium, Firefox, WebKit (Safari's
+# engine) and Microsoft Edge each run the whole browser suite and the screenshot matrix (key pages, nine screen sizes, day
 # and night); the shots and the report are kept for a week as the run's artifacts.
 name: Browsers
 
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, firefox, webkit]
+        engine: [chromium, firefox, webkit, edge]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -26,7 +26,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npx playwright install --with-deps ${{ matrix.engine == 'edge' && 'msedge' || matrix.engine }}
       # Firefox finds no OpenGL driver when headless on a GPU-less runner, so its 3D hall never starts:
       # Mesa's software OpenGL and a virtual display, and Firefox runs in a window there (HEADED_FIREFOX).
       - if: matrix.engine == 'firefox'

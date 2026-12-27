@@ -58,4 +58,4 @@ npx playwright test tests/browser/doors.spec.ts
 
 The browser tests use your installed Chrome (`channel: chrome`) on a separate Vite server (port 5176):
 entering every door, focus and return, Escape cancelling an entry, label layout on phones, the rug's code, and
-the hall without WebGL. The GitHub "Browsers" workflow runs the same suite in Chromium, Firefox and WebKit.
+the hall without WebGL. The GitHub "Browsers" workflow runs the same suite in Chromium, Firefox, WebKit and Edge.

@@ -53,7 +53,9 @@ Look at that first line again. The two run side by side. A push that builds but 
 "Checks", for every push and pull request.
 
 ### `.github/workflows/browsers.yml`
-The browser suite in Chromium, Firefox and WebKit, with screenshots at nine sizes. Started by hand, before something big.
+The browser suite in Chromium, Firefox, WebKit and Microsoft Edge, with screenshots at nine sizes. Started by hand, before something big.
+
+Passing is not the same as working. In December 2026 this suite was green while nobody with Firefox could click into the letter's name or email: the tests *filled* the boxes, which needs no mouse. What catches that is to ask the page what is under the pointer, `document.elementFromPoint(x, y)`, in both browsers, and to compare. And look at the pictures side by side: Firefox draws CSS 3D its own way (the shelf in `shelf.css` says how), and says nothing in the console.
 
 ### `.github/workflows/add-book.yml`, `.github/workflows/add-books.yml`, `.github/workflows/change-cover.yml`
 The content buttons on GitHub. Each builds and tests before it publishes. (These belong to the pipelines that will change.)

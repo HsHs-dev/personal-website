@@ -217,6 +217,31 @@ test('share metadata follows internal navigation and browser history', async ({ 
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://hshsdev.pages.dev/garden/');
 });
 
+test('on the shelf every spine is the one that is seen and clicked, and covers are drawn only where they can be seen', async ({ page }) => {
+  await page.goto('/library');
+  await expect(page.locator('.library-row > li.is-out')).toHaveCount(1);
+  // (In Firefox a hidden cover lay over the spines beside it, and the shadow was painted once for each piece it was cut into.)
+  // (Once the book has come to rest.)
+  const wrong = () => page.evaluate(() => [...document.querySelectorAll('.library-row > li:not(.library-bookend, .library-plant, .is-out) .book3d-spine')].flatMap((spine) => {
+    const { left, top, width, height } = spine.getBoundingClientRect(), x = left + width / 2, y = top + height * 0.7;
+    const seen = x > 0 && x < innerWidth ? document.elementFromPoint(x, y) : null;
+    // Behind the book that is out, that book is met.
+    return !seen || seen.closest('.is-out') || seen.closest('li') === spine.closest('li') ? [] : [spine.textContent + ' < ' + seen.outerHTML.slice(0, 60)];
+  }));
+  await expect.poll(wrong, { timeout: 15_000 }).toEqual([]);
+  // The one straight in front of the eye, whose spine is all there is to see.
+  const middle = await page.evaluate(() => { const { left, width } = document.querySelector('.library-stage')!.getBoundingClientRect(); return left + width * 0.553; });
+  const foot = (await page.locator('.library-board').boundingBox())!.y - 40;
+  const title = await page.locator('.library-card h2').textContent();
+  await page.mouse.click(middle, foot);
+  await expect(page.locator('.library-card h2')).not.toHaveText(title!);
+  const drawn = () => page.locator('.library-row .book3d-cover').evaluateAll((covers) => covers.filter((cover) => getComputedStyle(cover).visibility === 'visible').length);
+  await expect.poll(drawn).toBeLessThan(10);
+  // The first thing in the shelf is its one shadow.
+  await expect(page.locator('.library-shelf > :first-child')).toHaveClass('library-shade');
+  await expect(page.locator('.library-shade > span')).toHaveCSS('opacity', '1');
+});
+
 test('the library draws one book at a time out of its shelf, by scrolling, the keyboard or the index, and filters by shelf', async ({ page }) => {
   await page.goto('/library');
   const title = page.locator('.library-card h2');

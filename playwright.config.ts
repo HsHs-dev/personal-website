@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // Locally: the browser suite in your own Chrome. On GitHub (the "Browsers" workflow, ENGINES=1): the
-// same suite in Chromium, Firefox and WebKit (Safari's engine), plus the screenshot matrix (MATRIX=1).
+// same suite in Chromium, Firefox, WebKit (Safari's engine) and Microsoft Edge, plus the screenshot matrix (MATRIX=1).
 const engines = !!process.env.ENGINES;
 
 export default defineConfig({
@@ -19,7 +19,7 @@ export default defineConfig({
         // A headless Linux runner has no GPU, and Firefox refuses WebGL there unless told to use its
         // software path, so the 3D hall would never be tested in Firefox.
         use: { browserName: 'firefox', headless: !process.env.HEADED_FIREFOX, launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false, 'webgl.enable-webgl2': true, 'layers.acceleration.disabled': true } } },
-      }, { name: 'webkit', use: { browserName: 'webkit' } }]
+      }, { name: 'webkit', use: { browserName: 'webkit' } }, { name: 'edge', use: { browserName: 'chromium', channel: 'msedge' } }]
     : undefined,
   webServer: { command: 'npm run dev -- --host 127.0.0.1 --port 5176 --strictPort', url: 'http://127.0.0.1:5176', reuseExistingServer: false },
 });

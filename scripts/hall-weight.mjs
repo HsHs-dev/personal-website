@@ -12,6 +12,8 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=s
 const files = [], reading = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 810 } });
+  // Somebody who has touched nothing yet. (Playwright's own looks at the page count as a touch, and the sounds would come.)
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userActivation', { value: undefined }));
   page.on('response', (response) => reading.push((async () => {
     const path = new URL(response.url()).pathname, body = await response.body().catch(() => Buffer.alloc(0));
     const text = /javascript|css|html|json|svg/.test(response.headers()['content-type'] ?? '');
