@@ -19,9 +19,8 @@
  * - The About room's pen: "Pencil #1" and "Pencil #4" by Joseph Sardin, BigSoundBank (CC0); its
  *   eraser: "pencil_erase" by damsur (Freesound), from AntumDeluge's "Pencil Sounds" on
  *   OpenGameArt (CC0).
- * - The Garden (src/site/garden/air.ts), cut by scripts/garden-sounds.py: its stream is "Relaxing River Sound" by
- *   IceVFX (Freesound 722875, CC0), its leaves "Wind in the Trees" by Joseph Sardin (CC0), and its birds are phrases
- *   out of "Forest quiet atmosphere with some birds" by Felix Blume (Freesound 414098, CC0).
+ * - The Garden (src/site/garden/air.ts), cut by scripts/garden-sounds.py: its leaves are "Wind in the Trees"
+ *   by Joseph Sardin, BigSoundBank (CC0), and its birds phrases out of "Forest quiet atmosphere with some birds" by Felix Blume (Freesound 414098, CC0).
  * - The hall clock's tick: "Tic tac mechanical alarm clock #4" by Joseph Sardin, BigSoundBank (CC0).
  */
 import type { Howl as HowlType } from 'howler';

@@ -38,22 +38,21 @@ The breeze is one recording of about 90 seconds. A loop would click at the seam.
 
 ### Step 6: air to read in
 
-The Garden is where people read, so its sound started with the research, not with a recording:
+The Garden is where people read, so its sound started with the research:
 
-- **Silence is best for reading.** [Putting many studies together](https://pmc.ncbi.nlm.nih.gov/articles/PMC6139986/), speech and music both cost a reader some understanding, and noise a little. So there is no music and no voice, it is very quiet, and the sound switch is always on the page.
-- **Water is the kindest sound there is, and birds ease stress.** That is what [another look across many studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC8040792/) found for sounds of nature. So: a stream, some leaves, few birds.
-- **Steady beats changing.** [In an office](https://journals.sagepub.com/eprint/2R46TIQWEFKWJRBTGS5U/full), water that hardly varies did better than sounds that do. So the bed moves by less than one decibel.
+- **Silence is best for reading.** [Putting many studies together](https://pmc.ncbi.nlm.nih.gov/articles/PMC6139986/), speech and music both cost a reader some understanding, and noise a little. So there is no music and no voice, and the sound switch is always on the page.
+- **Sounds of nature ease stress, and birds do it best.** That is what [another look across many studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC8040792/) found.
 
-How that became sound:
+The first version had a stream in it, at −44 LUFS, because water did well in those studies too. It lasted an afternoon. The numbers were right and the sound was wrong: a river that never stops, 8 dB above the hall, is heard as static. **A measurement tells you how loud a sound is, not whether it is pleasant.** So the stream went, and what is left is mostly quiet:
 
 | | In the Garden | In a note | At night |
 |---|---|---|---|
-| Stream and leaves | about −44 LUFS (the hall is −53) | 2.5 dB softer | softer still |
-| Birds | one every 14 to 34 s | one every 35 to 80 s, fainter | asleep |
+| Leaves at their loudest (the hall's breeze is at −53 LUFS) | about −57 LUFS | 4 dB softer | softer still |
+| Birds | one every 18 to 45 s | one every 45 to 100 s, fainter | asleep |
 
-The stream is brought further off by taking away what is bright in it: near water hisses, distant water does not. And no loop is heard, because there are two, 41.3 and 52.7 seconds long, that never meet in the same place.
+The wind breathes: it rises, falls, and nearly stops. Everything bright is taken out of it, because hiss is what the ear calls noise.
 
-Here a loop does not need two copies, as the breeze did. The script lays each recording's end over its own beginning, and the browser is told to turn *inside* the file (`loopStart`, `loopEnd`), away from the bit of silence that a codec adds at the front.
+Here the loop does not need two copies, as the breeze did. The script lays the recording's end over its own beginning, and the browser is told to turn *inside* the file (`loopStart`, `loopEnd`), away from the bit of silence that a codec adds at the front.
 
 ## Pieces
 
@@ -71,10 +70,10 @@ All of it. Its exports, by use:
 | mute | `setMuted(true)` |
 
 ### `src/site/garden/air.ts`, `src/site/garden/air.json`
-The Garden's air: two beds and the birds. All its numbers (how loud, how often, how slowly it changes) are at the top. `App.tsx` asks for it on every page of the Garden, so walking from note to note never starts it again. Someone on a data saver gets silence. The JSON says how long the loops are and where each bird begins; the script writes it.
+The Garden's air: the leaves and the birds. All its numbers (how loud, how often, how slowly it changes) are at the top. `App.tsx` asks for it on every page of the Garden, so walking from note to note never starts it again. Someone on a data saver gets silence. The JSON says how long the loop is and where each bird begins; the script writes it.
 
 ### `scripts/garden-sounds.py`
-Cuts those three files from the recordings named at its top.
+Cuts those two files from the recordings named at its top.
 
 ### `src/site/guestbook/pageSound.ts`
 Page rustles, never the same one twice in a row.
@@ -97,7 +96,7 @@ Add `data-press` with one of the names in the type `Press`. Done. Use `hi75-soft
 4. Write down where it came from and its licence, in the comment at the top of `sound.ts` and on the colophon.
 
 ### Make the Garden louder, softer or birdless
-At the top of `src/site/garden/air.ts`: twice the number is 6 dB louder. For fewer birds, make `APART` longer. For none, set `BIRDS` to 0.
+At the top of `src/site/garden/air.ts`, `LEAVES` and `BIRDS`: twice the number is 6 dB louder. For fewer birds, make `APART` longer. For none, set `BIRDS` to 0.
 
 ### Remove a sound
 Delete its line in `cueFiles`. TypeScript then shows every place that played it.
@@ -112,7 +111,7 @@ Make `isMuted` return `true` and take out the sound switch in `HouseCorner.tsx`.
 
 The book lists kinds of *cohesion*, from best to worst. `sound.ts` has *functional* cohesion: everything in it is about one job, deciding what is heard. It would be tempting to split it by room, with About's pen in About's folder. Then muting, the gesture rule and the volume balance would exist seven times. Larry Constantine's warning in chapter 3 is exactly this: cutting a cohesive module only gives you more coupling.
 
-It is still a long file, 479 lines. The honest question for later is whether the *engine* (start, mute, wake) and the *catalogue* (which file, how loud) should part. That cut would follow a real seam.
+It is still a long file, 478 lines. The honest question for later is whether the *engine* (start, mute, wake) and the *catalogue* (which file, how loud) should part. That cut would follow a real seam.
 
 ## Try it
 

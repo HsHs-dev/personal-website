@@ -1,14 +1,13 @@
-"""The Garden's air: public/audio/garden-{stream,leaves,birds}.{webm,m4a} and src/site/garden/air.json.
+"""The Garden's air: public/audio/garden-{leaves,birds}.{webm,m4a} and src/site/garden/air.json.
 
 Recordings, all CC0:
-  stream.ogg  "Relaxing River Sound" by IceVFX                             https://freesound.org/s/722875/
   birds.ogg   "Forest quiet atmosphere with some birds" by Felix Blume     https://freesound.org/s/414098/
-  (both as looped by https://github.com/funcoder/omarchy-ambient, sounds/)
+              (as looped by https://github.com/funcoder/omarchy-ambient, sounds/)
   leaves.ogg  "Wind in the Trees" by Joseph Sardin                         https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html
 
-  python3 scripts/garden-sounds.py <folder with the three>      (needs numpy, scipy and ffmpeg)
+  python3 scripts/garden-sounds.py <folder with the two>      (needs numpy, scipy and ffmpeg)
 
-The two beds are made to go round for ever: their end is laid over their beginning, and each file runs a little past both ends
+The leaves are made to go round for ever: their end is laid over their beginning, and the file runs a little past both ends
 of the round, so that whatever a codec adds in front, the player can turn anywhere (src/site/garden/air.ts).
 """
 import hashlib, json, pathlib, subprocess, sys
@@ -45,14 +44,9 @@ def save(name, x, webm, m4a):
     for ending, codec in (('webm', ['-c:a', 'libopus', '-b:a', webm, '-frame_duration', '60']), ('m4a', ['-c:a', 'aac', '-b:a', m4a, '-movflags', '+faststart'])):
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', '-', *codec, '-fflags', '+bitexact', str(root / f'public/audio/garden-{name}.{ending}')], input=x.astype(np.float32).tobytes(), check=True)
 
-STREAM, LEAVES = 41.3, 52.7   # seconds round; they meet again in the same place only after hours
-# The stream, from further off: what is bright in it is close water. Falling 3 to 4 dB an octave it is as soft as distant water is.
-# Recorded nearly in mono, so it is opened up: the difference between left and right is another stretch of the same water.
-here, other = (read('stream.ogg', at, STREAM + OVERLAP + 0.1).mean(1) for at in (60, 150))
-stream = shape(np.stack([here + 0.6 * other, here - 0.6 * other], 1), [(60, -30), (120, -6), (220, 0), (700, 0), (1400, -4), (2800, -8), (5600, -13), (11200, -21), (20000, -40)])
-# The leaves, outdoors: only the rumble goes.
-leaves = shape(read('leaves.ogg', 56, LEAVES + OVERLAP + 0.1), [(60, -40), (150, -9), (300, 0), (5000, 0), (9000, -3), (16000, -10), (20000, -30)])
-save('stream', round_(loud(stream, -26), STREAM), '56k', '72k')
+LEAVES = 52.7   # seconds round
+# The leaves, warm and some way off: no rumble, and none of the hiss that makes wind sound like a radio between two stations.
+leaves = shape(read('leaves.ogg', 56, LEAVES + OVERLAP + 0.1), [(60, -40), (150, -8), (300, 0), (600, 0), (1200, -5), (2400, -14), (4800, -26), (9600, -44), (20000, -70)])
 save('leaves', round_(loud(leaves, -26), LEAVES), '48k', '72k')
 
 # The birds: single phrases out of a real forest, with the distance and the air they were recorded in. (Where each begins, how long.)
@@ -69,5 +63,5 @@ for start, seconds in PHRASES:
     track += [x, np.zeros((int(0.2 * RATE), 2))]
 save('birds', np.concatenate(track), '56k', '72k')
 
-files = [(root / f'public/audio/garden-{name}.webm').read_bytes() for name in ('stream', 'leaves', 'birds')]
-(root / 'src/site/garden/air.json').write_text(json.dumps({'v': hashlib.sha256(b''.join(files)).hexdigest()[:8], 'margin': MARGIN, 'stream': STREAM, 'leaves': LEAVES, 'birds': sprite}) + '\n')
+files = [(root / f'public/audio/garden-{name}.webm').read_bytes() for name in ('leaves', 'birds')]
+(root / 'src/site/garden/air.json').write_text(json.dumps({'v': hashlib.sha256(b''.join(files)).hexdigest()[:8], 'margin': MARGIN, 'leaves': LEAVES, 'birds': sprite}) + '\n')

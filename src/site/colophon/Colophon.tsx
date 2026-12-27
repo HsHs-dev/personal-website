@@ -186,7 +186,6 @@ export function Colophon() {
             <li><strong>{link('https://buttons.joshwcomeau.com/', 'Button Sounds')}</strong> by Josh W. Comeau: keys, switches, the lamp</li>
             <li><strong>{link('https://kenney.nl/assets/rpg-audio', 'Kenney')}</strong>: doors, hinges, the rug</li>
             <li><strong>Joseph Sardin</strong>, {link('https://bigsoundbank.com/', 'BigSoundBank')}: the breeze, the garden’s leaves, the pen, the clock</li>
-            <li><strong>The garden’s stream</strong>, IceVFX on {link('https://freesound.org/s/722875/', 'Freesound')}</li>
             <li><strong>The garden’s birds</strong>, a forest recorded by Felix Blume, on {link('https://freesound.org/s/414098/', 'Freesound')}</li>
             <li><strong>{link('https://github.com/wyzowl/sfx-kit', 'SFX Kit')}</strong> by Wyzowl: the letterbox, its paper and bells, the guest book’s pages, the newspaper, the doorbell</li>
             <li><strong>The hall’s birds</strong>, from {link('https://www.inaturalist.org/', 'iNaturalist')}: radoslawpuchalka, kpmcfarland, lindanorbury</li>
