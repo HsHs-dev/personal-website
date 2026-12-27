@@ -21,9 +21,7 @@
  * - The About room's pen: "Pencil #1" and "Pencil #4" by Joseph Sardin, BigSoundBank (CC0); its
  *   eraser: "pencil_erase" by damsur (Freesound), from AntumDeluge's "Pencil Sounds" on
  *   OpenGameArt (CC0).
- * - The Garden (src/site/garden/air.ts), cut by scripts/garden-sounds.py: its leaves are "Wind in the Trees"
- *   by Joseph Sardin, BigSoundBank (CC0), and its birds phrases out of "Forest quiet atmosphere with some birds" by Felix Blume (Freesound 414098, CC0).
- * - The hall clock's tick: "Tic tac mechanical alarm clock #4" by Joseph Sardin, BigSoundBank (CC0).
+ * - The Garden's still water: made for this site (scripts/garden-sounds.py), over a breath of the same "Wind in the Trees".
  */
 import type { Howl as HowlType } from 'howler';
 import { canFetchAhead } from '../connection';
@@ -62,11 +60,10 @@ const listeners = new Set<(muted: boolean) => void>();
 let muted = readMuted();
 let lib: HowlerModule | null = null;
 let loading: Promise<HowlerModule | null> | null = null;
-/** A room that has one asks for its own background: the hall's afternoon, the Garden's air (quieter in a note), and both at night. */
-type Air = 'hall' | 'garden' | 'garden-note';
-export type Ambience = Air | `${Air}-night`;
+/** A room that has one asks for its own background: the hall's afternoon, the hall at night, or the Garden's still water. */
+export type Ambience = 'hall' | 'hall-night' | 'garden';
 let ambienceWanted: Ambience | null = null;
-let ambience: { room: Ambience; stop(): void; /** Becomes this one without beginning again. */ turn?(room: Ambience): void } | null = null;
+let ambience: { room: Ambience; stop(): void } | null = null;
 const cues = new Map<string, HowlType>();
 const pending = new Set<Cue>();
 const waitingForSound = new Set<() => unknown>();
@@ -195,28 +192,27 @@ export function preload(...names: Cue[]) {
 }
 
 function startAmbience(room: Ambience) {
-  return { room, ...(inGarden(room) ? gardenAmbience(room) : hallAmbience(room === 'hall-night')) };
+  return { room, ...(room === 'garden' ? gardenAmbience() : hallAmbience(room === 'hall-night')) };
 }
 
-const inGarden = (room: Ambience | null) => !!room?.startsWith('garden');
+/** How loud the Garden's water is: level 2 of 9, chosen by ear while reading. Twice the number is 6 dB louder. */
+const WATER = 0.0056;
 
-/** The Garden's air is its own small program, fetched with its recordings when it is first wanted. */
-function gardenAmbience(room: Ambience) {
-  const { Howler } = lib!;
-  const weather = (of: Ambience) => ({ night: of.endsWith('-night'), reading: of.startsWith('garden-note') });
-  let wanted = weather(room), stopped = false;
-  let air: ReturnType<typeof import('./garden/air').gardenAir> | null = null;
-  // Howler puts the audio engine to sleep half a minute after its own last sound, and does not know about these.
-  Howler.autoSuspend = false;
-  if (canFetchAhead()) void import('./garden/air').then(({ gardenAir }) => {
-    Howler.volume(); // (Sets the engine up, if nothing has yet.)
-    if (stopped || !Howler.ctx) return;
-    if (Howler.ctx.state !== 'running') void Howler.ctx.resume().catch(() => undefined);
-    air = gardenAir(Howler.ctx, Howler.masterGain, Howler.codecs('webm') ? 'webm' : 'm4a', wanted);
-  }).catch(() => undefined);
+/**
+ * The Garden's still water: a few low notes that swell and sink, with no tune and no beginning to any of them.
+ * Very quiet, and the same on every page of the Garden, day and night. Its 64 seconds go round without a seam:
+ * the file runs a little past both ends of the round, so the turn is made inside it.
+ */
+function gardenAmbience() {
+  if (!canFetchAhead()) return { stop() { /* Nothing was fetched. */ } };
+  const water = new lib!.Howl({ src: sources('garden-water'), volume: 0, sprite: { round: [250, 64000, true] } });
+  const id = water.play('round');
+  water.once('play', () => water.fade(0, WATER, 6000, id));
   return {
-    turn(to: Ambience) { wanted = weather(to); air?.turn(wanted); },
-    stop() { stopped = true; air?.stop(); Howler.autoSuspend = true; },
+    stop() {
+      water.fade(water.volume(id) as number, 0, 1600, id);
+      window.setTimeout(() => water.unload(), 1700);
+    },
   };
 }
 
@@ -300,16 +296,13 @@ function hallAmbience(night: boolean) {
 /** A room asks for its ambience while it is on screen, and lets it go (null) when it leaves. */
 export function wantAmbience(room: Ambience | null) {
   ambienceWanted = room;
-  if (ambience && ambience.room !== room) {
-    if (ambience.turn && inGarden(ambience.room) && inGarden(room)) { ambience.turn(room!); ambience.room = room!; }
-    else { ambience.stop(); ambience = null; }
-  }
+  if (ambience && ambience.room !== room) { ambience.stop(); ambience = null; }
   if (room && lib && !muted) ambience ??= startAmbience(room);
 }
 
-/** The Garden is many pages, and its air goes on from one to the next. Out of it, only its own air is let go. */
-export function wantGardenAir(room: Ambience | null) {
-  if (room || inGarden(ambienceWanted)) wantAmbience(room);
+/** The Garden is many pages, and its water goes on from one to the next. Out of it, only its own sound is let go. */
+export function wantGardenWater(here: boolean) {
+  if (here || ambienceWanted === 'garden') wantAmbience(here ? 'garden' : null);
 }
 
 /**

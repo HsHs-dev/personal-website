@@ -42,19 +42,21 @@ At night it is not the same sound made softer, but another one (a visitor asked 
 
 The Garden is where people read, so its sound started with the research:
 
-- **Silence is best for reading.** [Putting many studies together](https://pmc.ncbi.nlm.nih.gov/articles/PMC6139986/), speech and music both cost a reader some understanding, and noise a little. So there is no music and no voice, and the sound switch is always on the page.
-- **Sounds of nature ease stress, and birds do it best.** That is what [another look across many studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC8040792/) found.
+- **Silence is best for reading.** [Putting many studies together](https://pmc.ncbi.nlm.nih.gov/articles/PMC6139986/), speech and music both cost a reader some understanding, and noise a little. So there is no voice, no beat and no tune, it is barely there, and the sound switch is always on the page.
+- **Changing sounds pull at a reader, steady ones do not.** So nothing in it has a sharp beginning, and there is no tune to follow.
 
-The first version had a stream in it, at −44 LUFS, because water did well in those studies too. It lasted an afternoon. The numbers were right and the sound was wrong: a river that never stops, 8 dB above the hall as it was then, is heard as static. **A measurement tells you how loud a sound is, not whether it is pleasant.** So the stream went, and what is left is mostly quiet:
+It took four tries, and that is the useful part:
 
-| | In the Garden | In a note | At night |
-|---|---|---|---|
-| Leaves at their loudest (the hall's breeze is at −59 LUFS) | about −57 LUFS | 4 dB softer | softer still |
-| Birds | one every 18 to 45 s | one every 45 to 100 s, fainter | asleep |
+1. **A stream and leaves, at −44 LUFS.** Water did well in [another look across many studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC8040792/). But a river that never stops is heard as static.
+2. **Leaves and rare birds, much quieter.** Better, and still only weather.
+3. **Three candidates on a page**, with a level from 1 to 9 and something to read while they played.
+4. **Still water, at level 2.** That is what you hear.
 
-The wind breathes: it rises, falls, and nearly stops. Everything bright is taken out of it, because hiss is what the ear calls noise.
+The first two were chosen by measuring, the last by listening. **A measurement tells you how loud a sound is, not whether it is pleasant.** When you cannot judge something yourself, make it easy for someone who can.
 
-Here the loop does not need two copies, as the breeze did. The script lays the recording's end over its own beginning, and the browser is told to turn *inside* the file (`loopStart`, `loopEnd`), away from the bit of silence that a codec adds at the front.
+Still water is seven notes of one chord over a low D. Each swells and sinks two to five times in 64 seconds, never together, so it is always moving and never goes anywhere. The higher notes are fainter, and almost nothing is left above 1 kHz: that is what makes it feel like being under something. It plays at about −71 LUFS, far below the hall's −59.
+
+It also shows a second way to loop. The breeze needs two copies because the wind at its end is not the wind at its beginning. Here every wave fits a whole number of times into the round, so the end *is* the beginning. The player only has to turn inside the file, away from the bit of silence that a codec adds at the front.
 
 ## Pieces
 
@@ -67,18 +69,15 @@ All of it. Its exports, by use:
 | a recorded cue at a moment you choose | `play('rug')` |
 | it to be ready in time | `preload('rug')` |
 | a room's background | `wantAmbience('hall')`, and `wantAmbience(null)` when leaving |
-| the Garden's | `wantGardenAir('garden-note')`: it changes without beginning again |
+| the Garden's, on all its pages | `wantGardenWater(true)`: asking again does not begin it again |
 | About's pencil, the clock's tick, the letterbox | `pen`, `clockTick`, `foley` |
 | mute | `setMuted(true)` |
-
-### `src/site/garden/air.ts`, `src/site/garden/air.json`
-The Garden's air: the leaves and the birds. All its numbers (how loud, how often, how slowly it changes) are at the top. `App.tsx` asks for it on every page of the Garden, so walking from note to note never starts it again. Someone on a data saver gets silence. The JSON says how long the loop is and where each bird begins; the script writes it.
 
 ### `scripts/night-sounds.py`
 Makes the hall's cricket and owl out of the two recordings named at its top.
 
 ### `scripts/garden-sounds.py`
-Cuts those two files from the recordings named at its top.
+Makes the Garden's still water. The chord is the list called `NOTES`: change a line there and run it again.
 
 ### `src/site/guestbook/pageSound.ts`
 Page rustles, never the same one twice in a row.
@@ -100,8 +99,8 @@ Add `data-press` with one of the names in the type `Press`. Done. Use `hi75-soft
 3. `play('chime')`.
 4. Write down where it came from and its licence, in the comment at the top of `sound.ts` and on the colophon.
 
-### Make the Garden louder, softer or birdless
-At the top of `src/site/garden/air.ts`, `LEAVES` and `BIRDS`: twice the number is 6 dB louder. For fewer birds, make `APART` longer. For none, set `BIRDS` to 0.
+### Make the Garden louder or softer
+`WATER` in `sound.ts`: twice the number is 6 dB louder. For silence, take `wantGardenWater` out of `App.tsx`.
 
 ### Remove a sound
 Delete its line in `cueFiles`. TypeScript then shows every place that played it.
@@ -116,7 +115,7 @@ Make `isMuted` return `true` and take out the sound switch in `HouseCorner.tsx`.
 
 The book lists kinds of *cohesion*, from best to worst. `sound.ts` has *functional* cohesion: everything in it is about one job, deciding what is heard. It would be tempting to split it by room, with About's pen in About's folder. Then muting, the gesture rule and the volume balance would exist seven times. Larry Constantine's warning in chapter 3 is exactly this: cutting a cohesive module only gives you more coupling.
 
-It is still a long file, 502 lines. The honest question for later is whether the *engine* (start, mute, wake) and the *catalogue* (which file, how loud) should part. That cut would follow a real seam.
+It is still a long file, 495 lines. The honest question for later is whether the *engine* (start, mute, wake) and the *catalogue* (which file, how loud) should part. That cut would follow a real seam.
 
 ## Try it
 

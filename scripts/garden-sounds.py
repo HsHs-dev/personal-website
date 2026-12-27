@@ -1,67 +1,61 @@
-"""The Garden's air: public/audio/garden-{leaves,birds}.{webm,m4a} and src/site/garden/air.json.
+"""The Garden's still water: public/audio/garden-water.{webm,m4a}.
 
-Recordings, all CC0:
-  birds.ogg   "Forest quiet atmosphere with some birds" by Felix Blume     https://freesound.org/s/414098/
-              (as looped by https://github.com/funcoder/omarchy-ambient, sounds/)
-  leaves.ogg  "Wind in the Trees" by Joseph Sardin                         https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html
+A few low notes of one chord, made here out of plain waves, that swell and sink each in its own time, in a long soft room.
+Under them, very faint, a breath of real air:
+  leaves.ogg  "Wind in the Trees" by Joseph Sardin, CC0       https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html
 
-  python3 scripts/garden-sounds.py <folder with the two>      (needs numpy, scipy and ffmpeg)
+  python3 scripts/garden-sounds.py <folder with leaves.ogg>      (needs numpy and ffmpeg)
 
-The leaves are made to go round for ever: their end is laid over their beginning, and the file runs a little past both ends
-of the round, so that whatever a codec adds in front, the player can turn anywhere (src/site/garden/air.ts).
+It goes round for ever: every wave, swell and echo fits a whole number of times into the 64 seconds. The file runs half a
+second past both ends of that round, so whatever a codec adds in front, the player can turn anywhere (src/site/sound.ts).
 """
-import hashlib, json, pathlib, subprocess, sys
+import pathlib, subprocess, sys
 import numpy as np
-from scipy.signal import butter, sosfiltfilt
 
-RATE, MARGIN, OVERLAP = 48000, 0.5, 5.0
-src, root = pathlib.Path(sys.argv[1]), pathlib.Path(__file__).resolve().parent.parent
-
-def read(name, start, seconds):
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(src / name), '-af', f'atrim={start}:{start + seconds}', '-ar', str(RATE), '-ac', '2', '-f', 'f32le', '-'], capture_output=True, check=True).stdout
-    return np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
+RATE, ROUND, MARGIN = 48000, 64, 0.5
+n, t = ROUND * RATE, np.arange(ROUND * RATE) / RATE
+dice = np.random.default_rng(7)
+out = pathlib.Path(__file__).resolve().parent.parent / 'public/audio/garden-water'
+whole = lambda hertz: round(hertz * ROUND) / ROUND
+level = lambda x: x / np.sqrt((x ** 2).mean())
 
 def shape(x, points):
-    """Colours a sound: gain in dB at some frequencies, straight lines (over octaves) between them. No delay, no ringing."""
-    n = len(x); f = np.maximum(np.fft.rfftfreq(n, 1 / RATE), 1)
+    """Colours a sound: gain in dB at some frequencies, straight lines (over octaves) between them."""
+    f = np.maximum(np.fft.rfftfreq(len(x), 1 / RATE), 1)
     gain = 10 ** (np.interp(np.log2(f), np.log2([p[0] for p in points]), [p[1] for p in points]) / 20)
-    return np.fft.irfft(np.fft.rfft(x, axis=0) * gain[:, None], n, axis=0)
+    return np.fft.irfft(np.fft.rfft(x, axis=0) * gain[:, None], len(x), axis=0)
 
-def loud(x, to):
-    """To a loudness in LUFS, as ffmpeg measures it."""
-    out = subprocess.run(['ffmpeg', '-hide_banner', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', '-', '-af', 'loudnorm=print_format=json', '-f', 'null', '-'], input=x.astype(np.float32).tobytes(), capture_output=True, check=True).stderr.decode()
-    return x * 10 ** ((to - float(json.loads(out[out.rindex('{'):out.rindex('}') + 1])['input_i'])) / 20)
+def room(x, seconds):
+    """A long soft room, different left and right. Its echo goes on over the turn of the round."""
+    m = np.arange(int(seconds * RATE)) / RATE
+    echo = dice.standard_normal((len(m), 2)) * (np.exp(-m * 6.9 / seconds) * np.minimum(m / 0.12, 1))[:, None]
+    echo = shape(echo, [(80, -20), (200, 0), (1400, 0), (5600, -30), (20000, -60)])
+    echo = np.concatenate([echo / np.sqrt((echo ** 2).sum(0)), np.zeros((n - len(m), 2))])
+    return 0.3 * x + np.fft.irfft(np.fft.rfft(x, axis=0) * np.fft.rfft(echo, axis=0), n, axis=0)
 
-def round_(x, seconds):
-    """`seconds` of it that go round: the overlap after the end fades out over the beginning (equal power, for sounds unlike each other)."""
-    n, o, m = int(seconds * RATE), int(OVERLAP * RATE), int(MARGIN * RATE)
-    t = np.linspace(0, np.pi / 2, o)[:, None]
-    ring = x[:n].copy(); ring[:o] = x[:o] * np.sin(t) + x[n:n + o] * np.cos(t)
-    return np.concatenate([ring[-m:], ring, ring[:m]])
+# The chord, over a low D: how far above it, how loud, how many times it swells in a round, and when.
+NOTES = [(1, 0.9, 2, 0), (1.5, 0.8, 3, 0.31), (2, 0.75, 3, 0.72), (2.25, 0.4, 5, 0.12), (2.5, 0.42, 4, 0.55), (3, 0.38, 5, 0.83), (3.75, 0.13, 3, 0.4)]
+notes = np.zeros((n, 2))
+for above, loud, times, when in NOTES:
+    swell = (0.5 - 0.5 * np.cos(2 * np.pi * (times * t / ROUND + when))) ** 1.6 * loud
+    for side in (0, 1):
+        # Three voices a hair apart, so it moves like water and not like an organ.
+        for apart, share in ((-0.12, 0.6), (0, 0.8), (0.14, 0.6)):
+            f, start = whole(146.83 * above + apart * (1 if side else -1) * (1 + above * 0.3)), dice.uniform(0, 2 * np.pi)
+            notes[:, side] += swell * share * (np.sin(2 * np.pi * f * t + start) + 0.16 * np.sin(4 * np.pi * f * t + start * 2) + 0.05 * np.sin(6 * np.pi * f * t))
 
-def save(name, x, webm, m4a):
-    print(f'{name}: {len(x) / RATE:.1f}s, peak {20 * np.log10(np.abs(x).max()):.1f} dB')
-    for ending, codec in (('webm', ['-c:a', 'libopus', '-b:a', webm, '-frame_duration', '60']), ('m4a', ['-c:a', 'aac', '-b:a', m4a, '-movflags', '+faststart'])):
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', '-', *codec, '-fflags', '+bitexact', str(root / f'public/audio/garden-{name}.{ending}')], input=x.astype(np.float32).tobytes(), check=True)
+raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(pathlib.Path(sys.argv[1]) / 'leaves.ogg'), '-ar', str(RATE), '-ac', '2', '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+wind = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)[56 * RATE:]
+turn = 6 * RATE; over = np.linspace(0, np.pi / 2, turn)[:, None]
+air = wind[:n].copy(); air[:turn] = wind[:turn] * np.sin(over) + wind[n:n + turn] * np.cos(over)
+air = shape(air, [(60, -26), (110, -4), (180, 0), (330, 0), (600, -9), (1200, -24), (2400, -42), (20000, -90)]) * (0.4 + 0.6 * (0.5 - 0.5 * np.cos(2 * np.pi * 4 * t / ROUND)))[:, None]
 
-LEAVES = 52.7   # seconds round
-# The leaves, warm and some way off: no rumble, and none of the hiss that makes wind sound like a radio between two stations.
-leaves = shape(read('leaves.ogg', 56, LEAVES + OVERLAP + 0.1), [(60, -40), (150, -8), (300, 0), (600, 0), (1200, -5), (2400, -14), (4800, -26), (9600, -44), (20000, -70)])
-save('leaves', round_(loud(leaves, -26), LEAVES), '48k', '72k')
-
-# The birds: single phrases out of a real forest, with the distance and the air they were recorded in. (Where each begins, how long.)
-PHRASES = [(63.4, 3.4), (72.8, 2.2), (79.2, 3.4), (109.0, 2.8), (113.6, 3.4), (123.2, 2.8), (131.8, 2.4), (143.2, 2.4), (155.2, 3.0), (160.8, 2.4)]
-band = butter(3, [1700, 7800], 'bandpass', fs=RATE, output='sos')
-track, sprite, at = [np.zeros((int(0.1 * RATE), 2))], [], 0.1
-for start, seconds in PHRASES:
-    x = sosfiltfilt(band, read('birds.ogg', start - 0.5, seconds + 1), axis=0)[int(0.5 * RATE):int((0.5 + seconds) * RATE)]
-    level = np.sqrt((x ** 2).mean(1)); loudest = np.sqrt(np.convolve(level ** 2, np.ones(RATE // 5) / (RATE // 5), 'same').max())
-    x *= 10 ** (-24 / 20) / loudest   # every phrase as loud as the next, at its loudest fifth of a second
-    rise, fall = int(0.35 * RATE), int(0.7 * RATE)
-    x[:rise] *= np.sin(np.linspace(0, np.pi / 2, rise))[:, None] ** 2; x[-fall:] *= np.cos(np.linspace(0, np.pi / 2, fall))[:, None] ** 2
-    sprite.append([round(at, 3), seconds]); at += seconds + 0.2
-    track += [x, np.zeros((int(0.2 * RATE), 2))]
-save('birds', np.concatenate(track), '56k', '72k')
-
-files = [(root / f'public/audio/garden-{name}.webm').read_bytes() for name in ('leaves', 'birds')]
-(root / 'src/site/garden/air.json').write_text(json.dumps({'v': hashlib.sha256(b''.join(files)).hexdigest()[:8], 'margin': MARGIN, 'leaves': LEAVES, 'birds': sprite}) + '\n')
+water = level(room(notes, 7)) + 0.35 * level(air)
+water *= 0.05 / np.sqrt((water ** 2).mean())
+said = subprocess.run(['ffmpeg', '-hide_banner', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', '-', '-af', 'ebur128', '-f', 'null', '-'], input=water.astype(np.float32).tobytes(), capture_output=True, check=True).stderr.decode()
+loud = float(said[said.rindex('Integrated'):].split('I:')[1].split()[0])
+water *= 10 ** ((-26 - loud) / 20)
+print(f'{ROUND}s at -26 LUFS, peak {20 * np.log10(np.abs(water).max()):.1f} dB, step at the turn {np.abs(water[0] - water[-1]).max():.5f}')
+m = int(MARGIN * RATE)
+for ending, codec in (('webm', ['-c:a', 'libopus', '-b:a', '48k', '-frame_duration', '60']), ('m4a', ['-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart'])):
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', '-', *codec, '-fflags', '+bitexact', f'{out}.{ending}'], input=np.concatenate([water[-m:], water, water[:m]]).astype(np.float32).tobytes(), check=True)
