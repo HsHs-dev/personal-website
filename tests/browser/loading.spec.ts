@@ -122,7 +122,7 @@ test('the hall’s breeze fades away when you leave; it is not cut off', async (
   });
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.mouse.click(5, 450);
-  await expect.poll(breeze, { timeout: 20_000 }).toBeGreaterThan(0.03);
+  await expect.poll(breeze, { timeout: 20_000 }).toBeGreaterThan(0.02);
   const before = await breeze();
   await page.evaluate(() => { history.pushState(null, '', '/accessibility'); dispatchEvent(new PopStateEvent('popstate')); });
   await expect(page.getByRole('heading', { level: 1, name: /Accessibility/i })).toBeVisible();
@@ -130,4 +130,21 @@ test('the hall’s breeze fades away when you leave; it is not cut off', async (
   for (let i = 0; i < 12; i++) { levels.push(await breeze()); await page.waitForTimeout(60); }
   expect(levels.some((level) => level > 0 && level < before), `from ${before}: ${levels.map((l) => l.toFixed(3))}`).toBe(true);
   await expect.poll(breeze).toBe(0);
+});
+
+test('the hall at night is another sound: a cricket and an owl, and no birds', async ({ page }) => {
+  const files: string[] = [];
+  page.on('request', (request) => { const name = /\/audio\/([\w-]+)\.(webm|m4a)/.exec(request.url())?.[1]; if (name) files.push(name); });
+  await page.addInitScript(() => localStorage.setItem('hds-theme', 'dark'));
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.mouse.click(5, 450);
+  await expect.poll(() => files.filter((name) => /^night-/.test(name)).sort(), { timeout: 20_000 }).toEqual(['night-cricket', 'night-owl']);
+  expect(files.filter((name) => name.startsWith('bird'))).toEqual([]);
+  type Howls = { _src: string | string[]; _sounds: { _volume: number; _paused: boolean; _ended: boolean }[] }[];
+  const cricket = () => page.evaluate(() => Math.max(0, ...((window as unknown as { Howler?: { _howls: Howls } }).Howler?._howls ?? []).filter((h) => String(h._src).includes('night-cricket')).flatMap((h) => h._sounds.filter((s) => !s._paused && !s._ended).map((s) => s._volume))));
+  await expect.poll(cricket, { timeout: 20_000 }).toBeGreaterThan(0.004);
+  // By day, the cricket is gone.
+  await page.evaluate(() => (document.querySelector('[aria-label*="daytime" i]') as HTMLElement | null)?.click());
+  await expect.poll(() => files.some((name) => name.startsWith('bird-')), { timeout: 20_000 }).toBe(true);
+  await expect.poll(cricket).toBe(0);
 });

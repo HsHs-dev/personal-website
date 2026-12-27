@@ -36,6 +36,8 @@ The ear notices a repeated sample at once. So: several takes of each recording, 
 
 The breeze is one recording of about 90 seconds. A loop would click at the seam. Instead two copies overlap for seven seconds, one fading out while the other fades in. Birds come at random, 20 to 48 seconds apart, always from the left, because that is where the window is.
 
+At night it is not the same sound made softer, but another one (a visitor asked for that). The wind all but stops. One cricket sings for about ten seconds, then rests for as long or longer. Every minute or two there is an owl, far off. The cricket is played a quarter slower than it was recorded: crickets really are slower on a cool night, and it brings its note down from 4.4 to 3.3 kHz, where it no longer cuts.
+
 ### Step 6: air to read in
 
 The Garden is where people read, so its sound started with the research:
@@ -43,11 +45,11 @@ The Garden is where people read, so its sound started with the research:
 - **Silence is best for reading.** [Putting many studies together](https://pmc.ncbi.nlm.nih.gov/articles/PMC6139986/), speech and music both cost a reader some understanding, and noise a little. So there is no music and no voice, and the sound switch is always on the page.
 - **Sounds of nature ease stress, and birds do it best.** That is what [another look across many studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC8040792/) found.
 
-The first version had a stream in it, at −44 LUFS, because water did well in those studies too. It lasted an afternoon. The numbers were right and the sound was wrong: a river that never stops, 8 dB above the hall, is heard as static. **A measurement tells you how loud a sound is, not whether it is pleasant.** So the stream went, and what is left is mostly quiet:
+The first version had a stream in it, at −44 LUFS, because water did well in those studies too. It lasted an afternoon. The numbers were right and the sound was wrong: a river that never stops, 8 dB above the hall as it was then, is heard as static. **A measurement tells you how loud a sound is, not whether it is pleasant.** So the stream went, and what is left is mostly quiet:
 
 | | In the Garden | In a note | At night |
 |---|---|---|---|
-| Leaves at their loudest (the hall's breeze is at −53 LUFS) | about −57 LUFS | 4 dB softer | softer still |
+| Leaves at their loudest (the hall's breeze is at −59 LUFS) | about −57 LUFS | 4 dB softer | softer still |
 | Birds | one every 18 to 45 s | one every 45 to 100 s, fainter | asleep |
 
 The wind breathes: it rises, falls, and nearly stops. Everything bright is taken out of it, because hiss is what the ear calls noise.
@@ -71,6 +73,9 @@ All of it. Its exports, by use:
 
 ### `src/site/garden/air.ts`, `src/site/garden/air.json`
 The Garden's air: the leaves and the birds. All its numbers (how loud, how often, how slowly it changes) are at the top. `App.tsx` asks for it on every page of the Garden, so walking from note to note never starts it again. Someone on a data saver gets silence. The JSON says how long the loop is and where each bird begins; the script writes it.
+
+### `scripts/night-sounds.py`
+Makes the hall's cricket and owl out of the two recordings named at its top.
 
 ### `scripts/garden-sounds.py`
 Cuts those two files from the recordings named at its top.
@@ -111,7 +116,7 @@ Make `isMuted` return `true` and take out the sound switch in `HouseCorner.tsx`.
 
 The book lists kinds of *cohesion*, from best to worst. `sound.ts` has *functional* cohesion: everything in it is about one job, deciding what is heard. It would be tempting to split it by room, with About's pen in About's folder. Then muting, the gesture rule and the volume balance would exist seven times. Larry Constantine's warning in chapter 3 is exactly this: cutting a cohesive module only gives you more coupling.
 
-It is still a long file, 478 lines. The honest question for later is whether the *engine* (start, mute, wake) and the *catalogue* (which file, how loud) should part. That cut would follow a real seam.
+It is still a long file, 502 lines. The honest question for later is whether the *engine* (start, mute, wake) and the *catalogue* (which file, how loud) should part. That cut would follow a real seam.
 
 ## Try it
 

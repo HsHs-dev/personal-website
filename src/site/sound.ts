@@ -14,6 +14,8 @@
  * - Breeze: "Wind in the Trees" by Joseph Sardin, BigSoundBank (CC0).
  * - The contact page (air, paper, brass, bells): SFX Kit by Wyzowl (CC0), cut together by
  *   scripts/letterbox-sounds.py. The hall's newspaper and the guest book's pages too (scripts/paper-sounds.py).
+ * - The hall's night (scripts/night-sounds.py): "Field cricket" by Joseph Sardin, BigSoundBank (CC0), and a spotted
+ *   owl in Yosemite, NPS Sound Gallery (public domain).
  * - The bird phrases: iNaturalist observations released as CC0.
  * - The faraway chorus: Bryce Canyon National Park, NPS Sound Gallery (public domain).
  * - The About room's pen: "Pencil #1" and "Pencil #4" by Joseph Sardin, BigSoundBank (CC0); its
@@ -220,8 +222,8 @@ function gardenAmbience(room: Ambience) {
 
 /**
  * The hall's afternoon, heard from inside through the window on the left: only a small breeze in the
- * trees, and a bird here and there. Muffled and barely there. At night the birds are asleep and the
- * breeze is softer still.
+ * trees, and a bird here and there. Muffled and barely there. The night is another place: hardly any wind, a
+ * cricket that sings for a while and rests for a while, and from far off, now and then, an owl.
  */
 function hallAmbience(night: boolean) {
   const { Howl } = lib!;
@@ -235,7 +237,7 @@ function hallAmbience(night: boolean) {
 
   // The breeze loops by crossfading two copies, so the seam never shows (and no codec gap can click).
   const breeze = new Howl({ src: sources('breeze'), volume: 0 });
-  const BREEZE = night ? 0.05 : 0.07, XFADE = 7000;
+  const BREEZE = night ? 0.018 : 0.035, XFADE = 7000;
   function layer() {
     if (stopped) return;
     const id = sound(breeze);
@@ -247,7 +249,7 @@ function hallAmbience(night: boolean) {
 
   // Birds: a phrase now and then, from somewhere left or right of the window.
   const birds = (night ? [] : ['bird-chaffinch-1', 'bird-chaffinch-2', 'bird-blackbird', 'bird-robin-1', 'bird-robin-2', 'birds-far'])
-    .map((name) => new Howl({ src: sources(name), volume: name === 'birds-far' ? 0.06 : 0.05, preload: true }));
+    .map((name) => new Howl({ src: sources(name), volume: name === 'birds-far' ? 0.03 : 0.025, preload: true }));
   let last = -1;
   function sing() {
     if (stopped) return;
@@ -262,13 +264,35 @@ function hallAmbience(night: boolean) {
   }
   if (birds.length) later(between(8000, 14000), sing);
 
+  // The night's voices. The cricket: from anywhere in its song, some way off, ten seconds or so, then quiet.
+  const cricket = night ? new Howl({ src: sources('night-cricket'), volume: 0 }) : null;
+  const owl = night ? new Howl({ src: sources('night-owl'), volume: 0.035 }) : null;
+  function chirp() {
+    if (stopped || !cricket) return;
+    const loud = between(0.009, 0.015), long = between(7000, 13000), id = sound(cricket);
+    cricket.seek(between(0, 14), id);
+    cricket.stereo(between(-0.8, -0.2), id);
+    cricket.fade(0, loud, 1500, id);
+    later(long, () => cricket.fade(loud, 0, 2500, id));
+    later(long + 2700, () => { cricket.stop(id); playing.delete(id); });
+    later(long + between(9000, 24000), chirp);
+  }
+  function hoot() {
+    if (stopped || !owl) return;
+    const id = sound(owl);
+    owl.stereo(between(-0.6, 0), id);
+    owl.rate(between(0.95, 1), id);
+    later(between(50000, 110000), hoot);
+  }
+  if (night) { later(between(2500, 5000), chirp); later(between(16000, 28000), hoot); }
+
   return {
     stop() {
       stopped = true;
       timers.forEach((t) => clearTimeout(t));
       // Let everything fade out over a breath, from where it is, then free it.
       playing.forEach((howl, id) => howl.fade(howl.volume(id) as number, 0, 900, id));
-      for (const howl of [breeze, ...birds]) window.setTimeout(() => howl.unload(), 1000);
+      for (const howl of [breeze, cricket, owl, ...birds]) window.setTimeout(() => howl?.unload(), 1000);
     },
   };
 }
