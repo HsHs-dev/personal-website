@@ -28,6 +28,8 @@ Browsers start audio [only inside a user's gesture](https://developer.chrome.com
 
 That split was not planned; it was measured. On Windows, setting up the engine took a quarter of a second. Done inside the first click, it froze exactly the thing the click had started: a door opening.
 
+Until that first touch the page is silent, and the speaker button has to say so. It once showed the sound as on from the start. Someone who pressed it first *muted* a silent page, and had to press again to hear anything. Now `isSilent()` is what the button shows (muted, **or** not yet touched), and `isFirstTouch()` tells it that its own press was the one that began the sound, so that press does not mute it again.
+
 ### Step 4: do not sound like a machine
 
 The ear notices a repeated sample at once. So: several takes of each recording, never the same take twice in a row, and the speed changed by a few percent each time. Bells are the exception: they keep their note.
@@ -54,7 +56,7 @@ It took four tries, and that is the useful part:
 
 The first two were chosen by measuring, the last by listening. **A measurement tells you how loud a sound is, not whether it is pleasant.** When you cannot judge something yourself, make it easy for someone who can.
 
-Still water is seven notes of one chord over a low D. Each swells and sinks two to five times in 64 seconds, never together, so it is always moving and never goes anywhere. The higher notes are fainter, and almost nothing is left above 1 kHz: that is what makes it feel like being under something. It plays at about −71 LUFS, far below the hall's −59.
+Still water is seven notes of one chord over a low D. Each swells and sinks two to five times in 64 seconds, never together, so it is always moving and never goes anywhere. The higher notes are fainter, and almost nothing is left above 1 kHz: that is what makes it feel like being under something. It plays at about −67 LUFS, a little above level 2, and the hall's breeze was then set to the same.
 
 It also shows a second way to loop. The breeze needs two copies because the wind at its end is not the wind at its beginning. Here every wave fits a whole number of times into the round, so the end *is* the beginning. The player only has to turn inside the file, away from the bit of silence that a codec adds at the front.
 
@@ -115,7 +117,7 @@ Make `isMuted` return `true` and take out the sound switch in `HouseCorner.tsx`.
 
 The book lists kinds of *cohesion*, from best to worst. `sound.ts` has *functional* cohesion: everything in it is about one job, deciding what is heard. It would be tempting to split it by room, with About's pen in About's folder. Then muting, the gesture rule and the volume balance would exist seven times. Larry Constantine's warning in chapter 3 is exactly this: cutting a cohesive module only gives you more coupling.
 
-It is still a long file, 495 lines. The honest question for later is whether the *engine* (start, mute, wake) and the *catalogue* (which file, how loud) should part. That cut would follow a real seam.
+It is still a long file, 511 lines. The honest question for later is whether the *engine* (start, mute, wake) and the *catalogue* (which file, how loud) should part. That cut would follow a real seam.
 
 ## Try it
 

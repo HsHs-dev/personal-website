@@ -1,5 +1,5 @@
 import { useRef, useSyncExternalStore } from 'react';
-import { clickSound, isMuted, onMuteChange, setMuted, warmPress } from './sound';
+import { clickSound, isFirstTouch, isMuted, isSilent, onMuteChange, setMuted, warmPress } from './sound';
 import { toggleTheme, useTheme } from './theme';
 import { usePullChain } from './pullChain';
 import { doorArt as art, type Door } from './doorArt';
@@ -79,20 +79,28 @@ export function RoomLightChain() {
 }
 
 function SoundToggle() {
-  // The mute choice lives outside React (in the sound module and localStorage); the server render assumes sound on.
-  const muted = useSyncExternalStore(onMuteChange, isMuted, () => false);
+  // What is heard lives outside React (in the sound module and localStorage). Until the visitor touches the page the
+  // browser allows no sound, so the button says it is off, and pressing it first turns it on.
+  const silent = useSyncExternalStore(onMuteChange, isSilent, () => true);
+  // Whether the press going on is what began the sound; null while no press has been seen here.
+  const began = useRef<boolean | null>(null);
   return (
     <button
       className="sound-toggle"
       type="button"
-      aria-pressed={muted}
-      aria-label={muted ? 'Turn sound on' : 'Mute sound'}
+      aria-pressed={silent}
+      aria-label={silent ? 'Turn sound on' : 'Mute sound'}
       onPointerEnter={() => warmPress('guitar-toggle-off')}
-      onPointerDown={() => warmPress('guitar-toggle-off')}
+      onPointerDown={(event) => { began.current = isFirstTouch(event.nativeEvent); warmPress('guitar-toggle-off'); }}
+      onKeyDown={(event) => { began.current = isFirstTouch(event.nativeEvent); }}
       onFocus={() => warmPress('guitar-toggle-off')}
-      onClick={() => {
+      onClick={(event) => {
+        // (Pressed while the page was still waking up: the press itself was missed, and only its click arrives.)
+        const first = began.current ?? (event.detail > 0 || isFirstTouch(event.nativeEvent));
+        began.current = false;
         // A real footswitch: heard going off before the sound fades, and going on once it is back.
-        if (muted) { setMuted(false); clickSound('guitar-toggle-on'); warmPress('guitar-toggle-off'); }
+        if (isMuted()) { setMuted(false); clickSound('guitar-toggle-on'); warmPress('guitar-toggle-off'); }
+        else if (first) { clickSound('guitar-toggle-on'); warmPress('guitar-toggle-off'); }
         else { clickSound('guitar-toggle-off'); warmPress('guitar-toggle-on'); window.setTimeout(() => setMuted(true), 140); }
       }}
     >

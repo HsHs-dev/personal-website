@@ -13,12 +13,12 @@ test('the Garden is heard after a touch, goes on from page to page, and is let g
   expect(files).toEqual([]);
   await page.mouse.click(5, 450);
   // Up to its own quiet level, and no further.
-  await expect.poll(async () => (await water(page))[0]?.loud, { timeout: 30_000 }).toBeCloseTo(0.0056, 4);
+  await expect.poll(async () => (await water(page))[0]?.loud, { timeout: 30_000 }).toBeCloseTo(0.009, 4);
   const [{ id }] = await water(page);
   await go(page, '/garden/follow');
   await go(page, '/now');
   await page.waitForTimeout(2200);
-  expect(await water(page)).toEqual([{ id, loud: 0.0056 }]);
+  expect(await water(page)).toEqual([{ id, loud: 0.009 }]);
   expect(files).toHaveLength(1);
   // Out of the Garden it fades; into the hall, the hall's own air takes over.
   const breeze = page.waitForRequest((request) => request.url().includes('/audio/breeze'));

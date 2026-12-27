@@ -48,6 +48,9 @@ function buttonSounds() {
 }
 /** Whether the visitor has touched the page: before that, nothing is played or fetched. */
 let touched = false;
+/** The very first touch, so the speaker button can tell whether it was itself what began the sound. */
+let firstTouch: Event | null = null;
+export const isFirstTouch = (event: Event) => event === firstTouch;
 /** Get physical sounds ready before they are played. Before the first touch, or while muted, nothing is fetched. */
 export function warmPress(...names: Press[]) {
   if (muted || !touched) return;
@@ -70,7 +73,7 @@ const waitingForSound = new Set<() => unknown>();
 
 // One gain per cue, so the mix stays low and even. Door sounds sit a little forward.
 const cueFiles: Record<Cue, [file: string, volume: number]> = {
-  rug: ['rug', 0.4],
+  rug: ['rug', 0.2],
   // The screen in the hall between two channels: noise shaped for this site (scripts/static-sound.py).
   static: ['static', 0.13],
   // The red button there: a beep for each second, and the boom (scripts/nuke-sounds.py).
@@ -86,10 +89,10 @@ const cueFiles: Record<Cue, [file: string, volume: number]> = {
   'paper:down': ['paper-down', 0.3],
   // The doorbell beside my name: a real one, two notes (scripts/paper-sounds.py).
   bell: ['bell', 0.16],
-  'door:about': ['door-about', 0.45],
-  'door:work': ['door-work', 0.45],
-  'door:library': ['door-library', 0.5],
-  'door:garden': ['door-garden', 0.45],
+  'door:about': ['door-about', 0.2],
+  'door:work': ['door-work', 0.2],
+  'door:library': ['door-library', 0.22],
+  'door:garden': ['door-garden', 0.2],
 };
 
 const sources = (name: string) => [`/audio/${name}.webm`, `/audio/${name}.m4a`];
@@ -99,6 +102,8 @@ function readMuted() {
 }
 
 export function isMuted() { return muted; }
+/** Nothing is heard: it is muted, or the browser is still waiting for the first touch. What the speaker button shows. */
+export function isSilent() { return muted || !touched; }
 
 export function onMuteChange(listener: (value: boolean) => void) {
   listeners.add(listener);
@@ -195,8 +200,8 @@ function startAmbience(room: Ambience) {
   return { room, ...(room === 'garden' ? gardenAmbience() : hallAmbience(room === 'hall-night')) };
 }
 
-/** How loud the Garden's water is: level 2 of 9, chosen by ear while reading. Twice the number is 6 dB louder. */
-const WATER = 0.0056;
+/** How loud the Garden's water is: chosen by ear while reading. Twice the number is 6 dB louder. */
+const WATER = 0.009;
 
 /**
  * The Garden's still water: a few low notes that swell and sink, with no tune and no beginning to any of them.
@@ -233,11 +238,13 @@ function hallAmbience(night: boolean) {
 
   // The breeze loops by crossfading two copies, so the seam never shows (and no codec gap can click).
   const breeze = new Howl({ src: sources('breeze'), volume: 0 });
-  const BREEZE = night ? 0.018 : 0.035, XFADE = 7000;
+  const BREEZE = night ? 0.01 : 0.016, XFADE = 7000; // By day as loud as the Garden's water.
+  let first = true;
   function layer() {
     if (stopped) return;
     const id = sound(breeze);
-    breeze.fade(0, BREEZE, XFADE, id);
+    breeze.fade(0, BREEZE, first ? 3000 : XFADE, id);
+    first = false;
     const length = (breeze.duration() || 90) * 1000;
     later(length - XFADE - 1500, () => { breeze.fade(BREEZE, 0, XFADE, id); later(XFADE + 200, () => { breeze.stop(id); playing.delete(id); }); layer(); });
   }
@@ -245,7 +252,7 @@ function hallAmbience(night: boolean) {
 
   // Birds: a phrase now and then, from somewhere left or right of the window.
   const birds = (night ? [] : ['bird-chaffinch-1', 'bird-chaffinch-2', 'bird-blackbird', 'bird-robin-1', 'bird-robin-2', 'birds-far'])
-    .map((name) => new Howl({ src: sources(name), volume: name === 'birds-far' ? 0.03 : 0.025, preload: true }));
+    .map((name) => new Howl({ src: sources(name), volume: name === 'birds-far' ? 0.014 : 0.012, preload: true }));
   let last = -1;
   function sing() {
     if (stopped) return;
@@ -262,10 +269,10 @@ function hallAmbience(night: boolean) {
 
   // The night's voices. The cricket: from anywhere in its song, some way off, ten seconds or so, then quiet.
   const cricket = night ? new Howl({ src: sources('night-cricket'), volume: 0 }) : null;
-  const owl = night ? new Howl({ src: sources('night-owl'), volume: 0.035 }) : null;
+  const owl = night ? new Howl({ src: sources('night-owl'), volume: 0.017 }) : null;
   function chirp() {
     if (stopped || !cricket) return;
-    const loud = between(0.009, 0.015), long = between(7000, 13000), id = sound(cricket);
+    const loud = between(0.005, 0.008), long = between(7000, 13000), id = sound(cricket);
     cricket.seek(between(0, 14), id);
     cricket.stereo(between(-0.8, -0.2), id);
     cricket.fade(0, loud, 1500, id);
@@ -419,7 +426,11 @@ export function installSoundListeners() {
     const ctx = (lib ?? prewarmed)?.Howler.ctx;
     if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => undefined);
   };
-  const unlock = () => { touched = true; wake(); void start(); };
+  const unlock = (event?: Event) => {
+    if (!touched) { touched = true; firstTouch = event ?? null; listeners.forEach((listener) => listener(muted)); }
+    wake();
+    void start();
+  };
   const gestures = ['pointerdown', 'keydown', 'touchend', 'click'] as const;
   let held: { element: Element; name: Press } | null = null;
   const pressable = (target: EventTarget | null) => {
@@ -465,6 +476,10 @@ export function installSoundListeners() {
   }, 4000);
   window.addEventListener('pointerdown', unlock, { capture: true, once: true });
   window.addEventListener('keydown', unlock, { capture: true, once: true });
+  // (A screen reader clicks without a pointer or a key.)
+  window.addEventListener('click', unlock, { capture: true, once: true });
+  // The page was already touched while its scripts were on their way.
+  if (navigator.userActivation?.hasBeenActive) unlock();
   // Touch screens count only the end of a touch (or the click) as permission to start audio, so every
   // kind of gesture keeps waking it until it runs.
   gestures.forEach((type) => window.addEventListener(type, wake, { capture: true }));
@@ -481,6 +496,7 @@ export function installSoundListeners() {
     window.clearTimeout(later); cancelIdle(prewarm);
     window.removeEventListener('pointerdown', unlock, { capture: true });
     window.removeEventListener('keydown', unlock, { capture: true });
+    window.removeEventListener('click', unlock, { capture: true });
     gestures.forEach((type) => window.removeEventListener(type, wake, { capture: true }));
     window.removeEventListener('pointerdown', warm, { capture: true });
     document.removeEventListener('pointerover', reach, { capture: true });

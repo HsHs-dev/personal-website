@@ -103,7 +103,11 @@ test('sound turned off before it was ready stays off, and nothing more is downlo
   const arrived = new Promise<void>((resolve) => { arrive = resolve; });
   await page.route(/howler/, async (route) => { await arrived; await route.continue(); });
   const sounds = asked(page, '/audio/');
+  // (The test's own looking at the page counts as a touch, which the page would believe.)
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userActivation', { value: undefined }));
   await page.goto('/');
+  // The first press begins the sound (it is still on its way), the second turns it off.
+  await page.getByRole('button', { name: 'Turn sound on' }).click();
   await page.getByRole('button', { name: 'Mute sound' }).click();
   await expect(page.getByRole('button', { name: 'Turn sound on' })).toBeVisible();
   arrive();
@@ -122,7 +126,7 @@ test('the hall’s breeze fades away when you leave; it is not cut off', async (
   });
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.mouse.click(5, 450);
-  await expect.poll(breeze, { timeout: 20_000 }).toBeGreaterThan(0.02);
+  await expect.poll(breeze, { timeout: 20_000 }).toBeGreaterThan(0.008);
   const before = await breeze();
   await page.evaluate(() => { history.pushState(null, '', '/accessibility'); dispatchEvent(new PopStateEvent('popstate')); });
   await expect(page.getByRole('heading', { level: 1, name: /Accessibility/i })).toBeVisible();
@@ -142,7 +146,7 @@ test('the hall at night is another sound: a cricket and an owl, and no birds', a
   expect(files.filter((name) => name.startsWith('bird'))).toEqual([]);
   type Howls = { _src: string | string[]; _sounds: { _volume: number; _paused: boolean; _ended: boolean }[] }[];
   const cricket = () => page.evaluate(() => Math.max(0, ...((window as unknown as { Howler?: { _howls: Howls } }).Howler?._howls ?? []).filter((h) => String(h._src).includes('night-cricket')).flatMap((h) => h._sounds.filter((s) => !s._paused && !s._ended).map((s) => s._volume))));
-  await expect.poll(cricket, { timeout: 20_000 }).toBeGreaterThan(0.004);
+  await expect.poll(cricket, { timeout: 20_000 }).toBeGreaterThan(0.002);
   // By day, the cricket is gone.
   await page.evaluate(() => (document.querySelector('[aria-label*="daytime" i]') as HTMLElement | null)?.click());
   await expect.poll(() => files.some((name) => name.startsWith('bird-')), { timeout: 20_000 }).toBe(true);

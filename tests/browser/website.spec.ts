@@ -129,8 +129,29 @@ test('the clock on the side wall tells the time in Riyadh, and comes down for a 
   await expect(view).toHaveCount(0, { timeout: 60_000 });
 });
 
+test('the speaker button says the sound is off until the first touch, and pressing it first turns it on', async ({ page }) => {
+  const louder = () => page.evaluate(() => {
+    const howls = (window as unknown as { Howler?: { _howls: { _src: string | string[]; _sounds: { _volume: number; _paused: boolean }[] }[] } }).Howler?._howls ?? [];
+    return Math.max(0, ...howls.filter((howl) => String(howl._src).includes('breeze')).flatMap((howl) => howl._sounds.filter((one) => !one._paused).map((one) => one._volume)));
+  });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Turn sound on' }).click();
+  await expect(page.getByRole('button', { name: 'Mute sound' })).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(louder, { timeout: 20_000 }).toBeGreaterThan(0.008);
+  // The next press is the mute it always was.
+  await page.getByRole('button', { name: 'Mute sound' }).click();
+  await expect.poll(louder).toBe(0);
+  // Touched anywhere else first, it shows the sound as on by itself. (Not remembered as muted: that is a new visit.)
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.getByRole('button', { name: 'Turn sound on' })).toBeVisible();
+  await page.mouse.click(5, 450);
+  await expect(page.getByRole('button', { name: 'Mute sound' })).toBeVisible();
+});
+
 test('sound can be muted, and the choice is remembered', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.mouse.click(5, 450);
   await page.getByRole('button', { name: 'Mute sound' }).click();
   await expect(page.getByRole('button', { name: 'Turn sound on' })).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
