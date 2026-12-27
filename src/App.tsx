@@ -4,7 +4,8 @@ import { metadata } from './content/metadata';
 import { HouseCorner, RoomExit, RoomLightChain } from './site/HouseCorner';
 import { useRoute } from './site/useRoute';
 import { AboutJourney, Accessibility, Book, Colophon, Contact, Cv, GardenFollow, GardenIndex, GardenNote, NowPage, Uses, Apart, GuestBook, HomeRoom, Library, Lost, preloadRoute, Project, Work } from './site/pages';
-import { installSoundListeners } from './site/sound';
+import { installSoundListeners, wantGardenAir } from './site/sound';
+import { useTheme } from './site/theme';
 import { PageBoundary } from './site/NotLoaded';
 
 // The guest book's drawing desk and its admin page load only when visited (they carry the drawing tools).
@@ -113,6 +114,13 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
   // An address with no page behind it: the 404, on the hall's own wall.
   const lost = !!path && !entries.some((entry) => entry.path === path) && !guestPage(path) && path !== '/admin';
   const room = lost ? 'lost' : trying ?? roomOf(path);
+
+  // The Garden's air, heard on all its pages without a break, and quieter where there is something to read.
+  const night = useTheme() === 'dark';
+  const reading = path === '/now' || garden.notes.some((item) => path === '/garden/' + item.slug);
+  const air = room !== 'garden' || trying ? null : reading ? 'garden-note' as const : 'garden' as const;
+  useEffect(() => wantGardenAir(air && (night ? `${air}-night` as const : air)), [air, night]);
+
   return (
     <div className="site" data-room={room}>
       <a className="skip-link" href="#content">Skip to content</a>

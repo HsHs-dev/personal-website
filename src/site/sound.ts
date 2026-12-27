@@ -19,9 +19,13 @@
  * - The About room's pen: "Pencil #1" and "Pencil #4" by Joseph Sardin, BigSoundBank (CC0); its
  *   eraser: "pencil_erase" by damsur (Freesound), from AntumDeluge's "Pencil Sounds" on
  *   OpenGameArt (CC0).
+ * - The Garden (src/site/garden/air.ts), cut by scripts/garden-sounds.py: its stream is "Relaxing River Sound" by
+ *   IceVFX (Freesound 722875, CC0), its leaves "Wind in the Trees" by Joseph Sardin (CC0), and its birds are phrases
+ *   out of "Forest quiet atmosphere with some birds" by Felix Blume (Freesound 414098, CC0).
  * - The hall clock's tick: "Tic tac mechanical alarm clock #4" by Joseph Sardin, BigSoundBank (CC0).
  */
 import type { Howl as HowlType } from 'howler';
+import { canFetchAhead } from '../connection';
 import letterboxMap from './contact/letterbox-sprite.json';
 
 type HowlerModule = typeof import('howler');
@@ -57,10 +61,11 @@ const listeners = new Set<(muted: boolean) => void>();
 let muted = readMuted();
 let lib: HowlerModule | null = null;
 let loading: Promise<HowlerModule | null> | null = null;
-/** A room that has one asks for its own background: the hall's afternoon, or the hall at night. */
-export type Ambience = 'hall' | 'hall-night';
+/** A room that has one asks for its own background: the hall's afternoon, the Garden's air (quieter in a note), and both at night. */
+type Air = 'hall' | 'garden' | 'garden-note';
+export type Ambience = Air | `${Air}-night`;
 let ambienceWanted: Ambience | null = null;
-let ambience: { room: Ambience; stop(): void } | null = null;
+let ambience: { room: Ambience; stop(): void; /** Becomes this one without beginning again. */ turn?(room: Ambience): void } | null = null;
 const cues = new Map<string, HowlType>();
 const pending = new Set<Cue>();
 const waitingForSound = new Set<() => unknown>();
@@ -189,7 +194,29 @@ export function preload(...names: Cue[]) {
 }
 
 function startAmbience(room: Ambience) {
-  return { room, ...hallAmbience(room === 'hall-night') };
+  return { room, ...(inGarden(room) ? gardenAmbience(room) : hallAmbience(room === 'hall-night')) };
+}
+
+const inGarden = (room: Ambience | null) => !!room?.startsWith('garden');
+
+/** The Garden's air is its own small program, fetched with its recordings when it is first wanted. */
+function gardenAmbience(room: Ambience) {
+  const { Howler } = lib!;
+  const weather = (of: Ambience) => ({ night: of.endsWith('-night'), reading: of.startsWith('garden-note') });
+  let wanted = weather(room), stopped = false;
+  let air: ReturnType<typeof import('./garden/air').gardenAir> | null = null;
+  // Howler puts the audio engine to sleep half a minute after its own last sound, and does not know about these.
+  Howler.autoSuspend = false;
+  if (canFetchAhead()) void import('./garden/air').then(({ gardenAir }) => {
+    Howler.volume(); // (Sets the engine up, if nothing has yet.)
+    if (stopped || !Howler.ctx) return;
+    if (Howler.ctx.state !== 'running') void Howler.ctx.resume().catch(() => undefined);
+    air = gardenAir(Howler.ctx, Howler.masterGain, Howler.codecs('webm') ? 'webm' : 'm4a', wanted);
+  }).catch(() => undefined);
+  return {
+    turn(to: Ambience) { wanted = weather(to); air?.turn(wanted); },
+    stop() { stopped = true; air?.stop(); Howler.autoSuspend = true; },
+  };
 }
 
 /**
@@ -250,8 +277,16 @@ function hallAmbience(night: boolean) {
 /** A room asks for its ambience while it is on screen, and lets it go (null) when it leaves. */
 export function wantAmbience(room: Ambience | null) {
   ambienceWanted = room;
-  if (ambience && ambience.room !== room) { ambience.stop(); ambience = null; }
+  if (ambience && ambience.room !== room) {
+    if (ambience.turn && inGarden(ambience.room) && inGarden(room)) { ambience.turn(room!); ambience.room = room!; }
+    else { ambience.stop(); ambience = null; }
+  }
   if (room && lib && !muted) ambience ??= startAmbience(room);
+}
+
+/** The Garden is many pages, and its air goes on from one to the next. Out of it, only its own air is let go. */
+export function wantGardenAir(room: Ambience | null) {
+  if (room || inGarden(ambienceWanted)) wantAmbience(room);
 }
 
 /**
