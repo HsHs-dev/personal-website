@@ -136,7 +136,7 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.2; text-wrap: balance; 
 .page details { margin: 8px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; }
 .page summary { cursor: pointer; font-weight: 600; }
 .page details[open] summary { margin-bottom: 8px; }
-code { font: .9em/1.5 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+code { font: .9em/1.5 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; overflow-wrap: anywhere; unicode-bidi: isolate; }
 :not(pre) > code { padding: 1px 5px; border-radius: 4px; background: color-mix(in srgb, var(--wall) 10%, transparent); }
 .code { margin: 0 0 18px; }
 .code figcaption { font-size: 14px; color: var(--muted); }
@@ -157,7 +157,7 @@ th, td { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); text-ali
 .numbers th button { padding: 4px 0; border: 0; background: none; font-weight: 650; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
 .numbers td:not(:first-child), .numbers th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
-  .top { gap: 4px 12px; padding: 8px 12px; } .top strong { display: none; } .top nav { width: 100%; justify-content: space-between; } .top nav a { padding: 8px; } .find { flex: 1; margin: 0; }
+  .top { gap: 4px 12px; padding: 8px 12px; } .top strong { display: none; } .top nav { width: 100%; justify-content: space-between; } .top nav a { padding: 8px 5px; font-size: 15px; } .find { flex: 1; margin: 0; }
   .map { padding: 16px 12px; } .side { margin: 0 -12px; padding: 16px; }
   html { scroll-padding-top: 112px; }
 }
@@ -171,7 +171,7 @@ th, td { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); text-ali
 <body>
 <header class="top">
   <strong>The house, explained</strong>
-  <nav aria-label="Views"><a href="#map">Map</a><a href="#start">Chapters</a><a href="#decisions">Decisions</a><a href="#numbers">Numbers</a></nav>
+  <nav aria-label="Views"><a href="#map">Map</a><a href="#start">Chapters</a><a href="#decisions">Decisions</a><a href="#c14">Projects</a><a href="#numbers">Numbers</a></nav>
   <div class="find"><input id="find" type="search" placeholder="Find a file or a how-to" aria-label="Find a file or a how-to" autocomplete="off"><ul class="found" id="found" hidden></ul></div>
 </header>
 
@@ -352,11 +352,14 @@ journeys.forEach((j, n) => { const key = start(n, j.name); key.setAttribute('ari
 // The chapters.
 const chapters = docs.filter((d) => d.id[0] === 'c' || d.id === 'start' || d.id === 'journeys').sort((a, b) => (b.id === 'start') - (a.id === 'start') || (a.id === 'journeys') - (b.id === 'journeys') || a.id.localeCompare(b.id));
 const choices = docs.filter((d) => /^d/.test(d.id)).sort((a, b) => (b.id === 'decisions') - (a.id === 'decisions') || a.id.localeCompare(b.id));
+// The projects have their list, chapter 14, at their head: it stands among the chapters too.
+const projects = docs.filter((d) => d.id === 'c14' || d.id[0] === 'p').sort((a, b) => a.id.localeCompare(b.id));
 function read(doc) {
-  const shelf = chapters.includes(doc) ? chapters : choices, at = shelf.indexOf(doc), last = shelf[at - 1], next = shelf[at + 1];
+  const shelf = projects.includes(doc) ? projects : chapters.includes(doc) ? chapters : choices, at = shelf.indexOf(doc), next = shelf[at + 1];
+  const last = shelf[at - 1] ?? (shelf === projects ? chapters[chapters.indexOf(doc) - 1] : undefined);
   const links = el('ol', {}, ...shelf.map((d) => { const a = el('a', { href: '#' + d.id }, d.title); if (d === doc) a.setAttribute('aria-current', 'page'); return el('li', {}, a); }));
   const wide = matchMedia('(min-width: 900px)').matches;
-  $('contents').replaceChildren(wide ? links : el('details', {}, el('summary', {}, shelf === chapters ? 'All chapters' : 'All decisions'), links));
+  $('contents').replaceChildren(wide ? links : el('details', {}, el('summary', {}, shelf === chapters ? 'All chapters' : shelf === projects ? 'All projects' : 'All decisions'), links));
   $('page').innerHTML = doc.html;
   $('page').append(el('div', { className: 'turn' }, last ? el('a', { href: '#' + last.id }, 'Before: ' + last.title) : '', next ? el('a', { href: '#' + next.id }, 'Next: ' + next.title) : ''));
 }
@@ -412,7 +415,7 @@ document.addEventListener('click', (e) => {
 function route() {
   const hash = place, [name, part] = hash.split('--', 2), file = files.find((f) => f.id === hash), doc = docs.find((d) => d.id === name);
   if (doc) {
-    stop(); shelfNow = /^d/.test(doc.id) ? 'decisions' : 'start';
+    stop(); shelfNow = /^d/.test(doc.id) ? 'decisions' : projects.includes(doc) ? 'c14' : 'start';
     view('book');
     if (open !== doc) { read(doc); open = doc; }
     const at = part && document.getElementById(hash);

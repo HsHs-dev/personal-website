@@ -218,7 +218,7 @@ It is two lines, it touches a shared piece, and you will feel the difference. Th
 
 ## Build it apart
 
-Three pieces of this chapter are projects of their own: [the search](14-build-it-apart.md#9-a-search-that-forgives), [the Markdown parser](14-build-it-apart.md#6-a-markdown-parser) and [the colours for code](14-build-it-apart.md#10-colours-for-code).
+Three pieces of this chapter are projects of their own: [the search](projects/09-a-search-that-forgives.md), [the Markdown parser](projects/06-a-markdown-parser.md) and [the colours for code](projects/10-colours-for-code.md).
 
 ## The idea from the book
 

@@ -88,6 +88,7 @@ Documentation rots because nothing breaks when it is wrong. Here something does.
 - a source file has no entry in any chapter,
 - an entry names a file that is gone,
 - a quoted piece of code is no longer in its file,
-- a link between chapters leads nowhere.
+- a link between chapters leads nowhere,
+- a project of [chapter 14](14-build-it-apart.md) sends you to a file that is not there.
 
 So when you add a file, add its entry in the *Pieces* of the chapter it belongs to: `### ` and the path in backticks, then what it is for and why it exists. Two sentences are enough.

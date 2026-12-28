@@ -15,6 +15,8 @@ test('every file of the code is described in the manual, once', () => {
 
 test('the manual describes no file that is gone', () => {
   assert.deepEqual([...told.keys()].filter((path) => !existsSync(path)), []);
+  const named = docs.filter((doc) => /^(projects\/|14)/.test(doc.name)).flatMap((doc) => [...doc.text.matchAll(/`((?:src|server|scripts|tests|docs)\/[^`\s]+)`/g)].map(([, path]) => path));
+  assert.deepEqual(named.filter((path) => !existsSync(path)), [], 'A project sends you to a file that is not there');
   assert.deepEqual(journeys().flatMap((j) => j.steps.map((s) => s.path)).filter((path) => !files.includes(path)), []);
 });
 

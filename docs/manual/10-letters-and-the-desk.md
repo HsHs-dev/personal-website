@@ -197,7 +197,7 @@ Take `stamp` out of `Card`, and `StampView`, `StampAlbum`, `stamps.*` and `publi
 
 ## Build it apart
 
-A desk that publishes with real commits is [project 12](14-build-it-apart.md#12-a-desk-that-publishes).
+A desk that publishes with real commits is [project 12](projects/12-a-desk-that-publishes.md).
 
 ## The idea from the book
 

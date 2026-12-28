@@ -227,4 +227,4 @@ An asset's name contains a hash of its content, so a new version has a new name.
 
 ## Build it apart
 
-A static site generator from nothing is a good weekend project, and it teaches what Next.js, Astro and Jekyll have in common. See [project 1](14-build-it-apart.md#1-a-static-site-generator).
+A static site generator from nothing is a good weekend project, and it teaches what Next.js, Astro and Jekyll have in common. See [project 1](projects/01-a-static-site-generator.md).

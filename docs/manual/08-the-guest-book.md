@@ -130,4 +130,4 @@ Each version is a new list, but the items in it are the same objects, not copies
 
 ## Build it apart
 
-A drawing board with replay is a project people understand in five seconds. See [project 4](14-build-it-apart.md#4-a-board-that-remembers).
+A drawing board with replay is a project people understand in five seconds. See [project 4](projects/04-a-board-that-remembers.md).

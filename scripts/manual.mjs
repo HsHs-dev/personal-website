@@ -25,9 +25,9 @@ export function sourceFiles() {
 /** A heading's address, as GitHub makes it. */
 const slug = (text) => text.toLowerCase().replace(/<[^>]+>|&[a-z]+;/g, '').replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-');
 
-/** The chapters and the decisions: their words, their headings, and the quoted code. */
+/** The chapters, the decisions and the projects: their words, their headings, and the quoted code. */
 export function documents() {
-  const names = [...readdirSync(FOLDER).filter((name) => name.endsWith('.md')), ...readdirSync(FOLDER + '/decisions').map((name) => 'decisions/' + name)].sort();
+  const names = [...readdirSync(FOLDER).filter((name) => name.endsWith('.md')), ...['decisions', 'projects'].flatMap((folder) => readdirSync(`${FOLDER}/${folder}`).map((name) => `${folder}/${name}`))].sort();
   return names.map((name) => {
     const text = read(`${FOLDER}/${name}`);
     const tokens = marked.lexer(text);
@@ -113,7 +113,7 @@ const id = (path) => 'f-' + path.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$
 
 function build() {
   const files = sourceFiles(), known = new Set(files), docs = documents(), told = descriptions(docs);
-  const short = (name) => name === 'README.md' ? 'start' : name === 'journeys.md' ? 'journeys' : name === 'decisions/README.md' ? 'decisions' : name.startsWith('decisions/') ? 'd' + name.slice(10, 13) : 'c' + name.slice(0, 2);
+  const short = (name) => name === 'README.md' ? 'start' : name === 'journeys.md' ? 'journeys' : name === 'decisions/README.md' ? 'decisions' : name.startsWith('decisions/') ? 'd' + name.slice(10, 13) : name.startsWith('projects/') ? 'p' + name.slice(9, 11) : 'c' + name.slice(0, 2);
   const html = (text, doc) => {
     const seen = new Map();
     const renderer = {

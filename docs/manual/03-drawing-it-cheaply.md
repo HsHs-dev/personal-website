@@ -155,4 +155,4 @@ One frame of 400 ms (another tab, a garbage collection) pulls an average far up.
 
 ## Build it apart
 
-Two projects come out of this chapter: a [baked-light demo](14-build-it-apart.md#2-light-it-once) in WebGL, and the same idea in your own software renderer. The second fits your path tracer: a path tracer *is* the thing that bakes.
+Two projects come out of this chapter: a [baked-light demo](projects/02-light-it-once.md) in WebGL, and the same idea in your own software renderer. The second fits your path tracer: a path tracer *is* the thing that bakes.

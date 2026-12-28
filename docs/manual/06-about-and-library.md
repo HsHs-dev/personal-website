@@ -190,7 +190,7 @@ The Library's weight is covers. Look at the Network panel: only a handful should
 
 ## Build it apart
 
-The books are plain CSS, and a good weekend by themselves: see [project 11](14-build-it-apart.md#11-a-book-you-can-turn). The springs under the shelf are [project 3](14-build-it-apart.md#3-a-spring-and-a-clock).
+The books are plain CSS, and a good weekend by themselves: see [project 11](projects/11-a-book-you-can-turn.md). The springs under the shelf are [project 3](projects/03-a-spring-and-a-clock.md).
 
 ## The idea from the book
 
