@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { colour, css } from '../work/figures/colours';
-import { found, type Sheet } from './model';
+import type { Sheet } from './model';
 
 const parts = (zone: string | undefined, now: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit' }).format(now);
 /** My time and yours, and the working hours we share if we both keep nine to six. */
@@ -48,8 +48,8 @@ export function Sha() {
 }
 
 /** Every challenge, one dot each. The numbers are the CV's own. */
-export function Dots() {
-  const total = +found.dots[1], linux = +found.dots[2], web = +(/(\d+) of \d+ web-security/.exec(found.dots.input)?.[1] ?? 0);
+export function Dots({ said }: { said: RegExpExecArray }) {
+  const total = +said[1], linux = +said[2], web = +(/(\d+) of \d+ web-security/.exec(said.input)?.[1] ?? 0);
   return (
     <div>
       <div className="cv-dots" role="img" aria-label={`${total} dots: ${linux} for Linux Luminarium, ${web} for web security, and the rest.`}>{Array.from({ length: total }, (_, i) => <i key={i} style={css({ '--c': i < linux ? colour(4) : i < linux + web ? colour(0) : 'var(--quiet-bar)' })} />)}</div>

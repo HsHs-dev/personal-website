@@ -184,3 +184,7 @@ button.room-art { padding: 0; border: 2px solid transparent; }
 .dress-turns { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .dress-turns li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .desk .dress-turns select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--page); color: var(--ink); font: inherit; }
+
+/* What a new CV changes on its page. */
+.cv-check { display: grid; gap: 12px; padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.cv-check :is(p, ul, h4) { margin: 0; } .cv-check h4 { font-size: 0.95rem; } .cv-check ul { display: grid; gap: 4px; padding-left: 20px; } .cv-check .desk-hint { margin-top: 4px; }

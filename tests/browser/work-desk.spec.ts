@@ -204,7 +204,7 @@ test('sections, the room’s words, the cards and the CV are changed too', async
   await words.getByRole('button', { name: 'Move Gamma' }).press('ArrowUp');
   await choose(page, 'Replace the PDF', { name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not one') }, words);
   await expect(page.getByText('A CV has to be a PDF')).toBeVisible();
-  await choose(page, 'Replace the PDF', { name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 mine') }, words);
+  await choose(page, 'Replace the PDF', { name: 'cv.pdf', mimeType: 'application/pdf', buffer: readFileSync('public/cv.pdf') }, words);
   await expect(words.getByText('A new one is waiting to be published.')).toBeVisible();
   await words.getByRole('button', { name: 'Done' }).click();
   await expect(room.locator('.card h2')).toHaveText(['Gamma', 'Alpha']);
@@ -214,7 +214,44 @@ test('sections, the room’s words, the cards and the CV are changed too', async
   const [sent] = server.sent, its = sentRoom(sent);
   expect([its.lead, its.cards, its.sections.map(({ id, name }) => id + ' ' + name)]).toEqual(['Everything I made.', ['gamma', 'alpha'], ['two Engines', 'one Screens']]);
   expect(sent.pictures.map(({ name }) => name)).toEqual(['cv.pdf']);
-  expect(Buffer.from(server.pictures[0], 'base64').toString()).toBe('%PDF-1.7 mine');
+  expect(Buffer.from(server.pictures[0], 'base64').equals(readFileSync('public/cv.pdf'))).toBe(true);
+});
+
+test('a new CV is read before it is taken: what its page gains and loses, how it looks, and why one can’t be it', async ({ page, browser }) => {
+  // PDFs as a word processor makes them.
+  const printer = await browser.newPage(), pdf = async (body: string) => { await printer.setContent(`<style>body{font:11px Arial}h1{font-size:24px}h2{font-size:14px;font-weight:700}p,li{margin:2px 0}</style>${body}`); return printer.pdf({ format: 'A4' }); };
+  const pick = (name: string, buffer: Buffer) => choose(page, /PDF$/, { name, mimeType: 'application/pdf', buffer }, words);
+  await desk(page);
+  await page.getByRole('button', { name: 'The page itself' }).click();
+  const words = page.getByRole('dialog', { name: 'The page itself' }), check = words.locator('.cv-check'), wait = { timeout: 20_000 };
+  // One without text, and one without headings, would stop the site from being built: not taken.
+  await pick('scan.pdf', await pdf('<svg width="200" height="200"><circle cx="90" cy="90" r="80"/></svg>'));
+  await expect(words.getByRole('alert')).toContainText('“scan.pdf” can’t be the CV: there is no text in it', wait);
+  await pick('letter.pdf', await pdf('<h1>Hassan</h1><p>Dear reader,</p><p>one</p><p>two</p><p>three</p>'));
+  await expect(words.getByRole('alert')).toContainText('its sections were not found', wait);
+  await expect(words.getByText('A new one is waiting')).toHaveCount(0);
+  // The same again: nothing is different.
+  await pick('same.pdf', readFileSync('public/cv.pdf'));
+  await expect(check).toContainText('The page can be made from it. As before,', wait);
+  await expect(words.getByRole('alert')).toHaveCount(0);
+  // Another: some proofs are gone, one is new, a project is a stranger, and a telephone number would show.
+  await pick('new.pdf', await pdf('<h1>Hassan Siddig Mahmoud</h1><p>Saudi Arabia (UTC+3) | +966 50 123 4567</p><p>Words of an ordinary size, so that there are many of them.</p><h2>Projects</h2><p><b>Unknown Thing</b> | C<span style="float:right">Mar 2026</span></p><ul><li>Made with the Web Audio API sound of nine notes.</li><li>It is a finite state machine.</li></ul><h2>Skills</h2><p><b>Languages:</b> C</p><p><b>UI Design:</b> Typography</p><p>More words of an ordinary size.</p><p>And more.</p>'));
+  await expect(check).toContainText('on the one online', wait);
+  const part = (name: string) => check.locator('div', { has: page.getByRole('heading', { name }) });
+  await expect(part('No longer there')).toContainText('“SHA-1 blobs”');
+  await expect(part('No longer there')).not.toContainText('finite state machine');
+  await expect(part('New').getByRole('listitem')).toHaveText(['C']);
+  await expect(part('Projects that Work')).toContainText('Unknown Thing');
+  await expect(check).toContainText('A telephone number would be on the page: +966 50 123 4567.');
+  // Its page, awake, before it is online; and back to the room.
+  await words.getByRole('button', { name: 'Look at the new page' }).click();
+  const room = page.frameLocator('iframe');
+  await expect(room.locator('.cv-page h1')).toHaveText(/Hassan Siddig Mahmoud/);
+  await room.locator('.cv-mark', { hasText: 'finite state machine' }).click();
+  await expect(room.locator('.cv-proof h2')).toHaveText('Four states');
+  await page.getByRole('button', { name: 'In the room', exact: true }).click();
+  await expect(room.locator('.apps').first()).toBeVisible();
+  await expect(page.getByText('Not online yet: a new CV.')).toBeVisible();
 });
 
 test('a project is deleted and comes back; an older version too, with a picture that was gone', async ({ page }) => {

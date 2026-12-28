@@ -88,7 +88,7 @@ And why does a script measure the pictures? A browser that knows the size of a p
 
 ### Step 5: a PDF that is also a page
 
-The CV exists once, as a PDF. `scripts/cv.mjs` reads out of it every line with its exact place, size, weight and link. The page draws the same sheet from that. Then `model.ts` searches the *words* for claims it can prove: where the CV says "finite state machine", a click opens a playable one. If a new CV no longer says it, the mark is simply gone. The PDF stays the single source, and nothing has to be kept in step by hand.
+The CV exists once, as a PDF. `src/site/cv/read.ts` reads out of it every line with its exact place, size, weight and link. The page draws the same sheet from that. Then `model.ts` searches the *words* for claims it can prove: where the CV says "finite state machine", a click opens a playable one. If a new CV no longer says it, the mark is simply gone. The PDF stays the single source, and nothing has to be kept in step by hand.
 
 ## Pieces
 
@@ -164,6 +164,9 @@ Where claims are found. The phrases it looks for are in the list `claims`.
 ### `src/site/cv/proofs.tsx`, `src/site/cv/Answers.tsx`
 What opens for each claim.
 
+### `src/site/cv/read.ts`
+From a PDF to blocks and lines, and why a PDF can't be the CV. It is used twice: by the build, and by the desk, which reads a new CV in the browser before you publish it.
+
 ### `src/site/cv/cv.json`, `scripts/cv.mjs`
 The sheet as data (**generated**, never edit it) and the script that reads the PDF.
 
@@ -199,7 +202,7 @@ In `workModel.ts`: the type `ProjectRecord`, `KEYS`, and one line in `projectFau
 3. At the desk: the project, *Drawing…*. Or in `content/projects/<project>.md`: `![What to do with it](figure:mine)`.
 
 ### Teach the CV a new proof
-Add `['name', /the words on the CV/]` to `claims` in `model.ts`, and a case for `name` in `proofs.tsx`.
+Add `['name', /the words on the CV/, 'the same words']` to `claims` in `model.ts` (the last is what the desk says when they are gone), and a case for `name` in `proofs.tsx`.
 
 ### Add something to the Markdown
 Say, `==highlight==`. One alternative in `inlinePattern`, one kind in the type `Inline`. TypeScript now fails in every `switch` that does not handle it. Follow the errors, then add a case to `tests/garden.test.mjs`.

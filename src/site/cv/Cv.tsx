@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import '../../fonts/inter-opsz.css';
 import { cvFile } from '../../content/house';
 import { useTheme } from '../theme';
@@ -7,15 +7,14 @@ import { Back } from '../work/Back';
 import { Glass } from '../work/Glass';
 import { GlassStrip } from '../work/GlassStrip';
 import '../work/work.css';
-import { blocks, evidence, order, page, pageCount, projectOf, type Block, type Lens, type Piece } from './model';
+import { CvContext, type Block, type Cv as Model, type Lens, type Piece } from './model';
 import { proofOf } from './proofs';
 import './cv.css';
 
 const lensNames = new Set<string>(['type', 'width', 'order', 'tags', 'layers', 'motion'] satisfies Lens[]);
 const tags: Record<Block['kind'], string> = { name: 'h1', title: 'p', heading: 'h2', entry: 'h3', item: 'li', text: 'p' };
 /** Claims are marked in colour. Skills are many, so theirs is a quiet line. */
-const isClaim = (id: string) => !(id in evidence) && !lensNames.has(id);
-const claims = order.filter(isClaim);
+const claimsOf = ({ order, evidence }: Model) => order.filter((id) => !(id in evidence) && !lensNames.has(id));
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
 
 const luminance = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
@@ -24,6 +23,7 @@ const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), lumin
 const paper = { light: ['#ffffff', '#000000', '#1f4e79'], dark: ['#1b1b1e', '#ececf0', '#8fc1ea'] } as const;
 
 function Text({ pieces, open, onOpen, entry }: { pieces: Piece[]; open: string | null; onOpen: (id: string, mark: HTMLElement, keyboard: boolean) => void; entry: number | null }) {
+  const cv = useContext(CvContext), { order, projectOf } = cv, claims = claimsOf(cv), isClaim = (id: string) => claims.includes(id);
   return pieces.map((piece, i): ReactNode => {
     const style = piece.size ? vars({ '--s': piece.size }) : undefined;
     const inner = piece.bold ? <strong>{piece.text}</strong> : piece.text;
@@ -49,6 +49,7 @@ function Text({ pieces, open, onOpen, entry }: { pieces: Piece[]; open: string |
 }
 
 function Page({ still = false, open = null, lens = null, lit = null, onOpen = () => {} }: { still?: boolean; open?: string | null; lens?: string | null; lit?: number[] | null; onOpen?: (id: string, mark: HTMLElement, keyboard: boolean) => void }) {
+  const { blocks, page, pageCount } = useContext(CvContext);
   const line = (block: Block, first: boolean) => block.lines.map((l, n) => (
     <span key={n} className={'cv-line' + (l.right ? ' cv-line--right' : '')} data-order={first && n === 0 ? block.key + 1 : undefined} data-tag={first && n === 0 ? tags[block.kind] : undefined} data-size={first && n === 0 ? Math.round(l.size) : undefined} style={vars({ '--x': l.x, '--y': l.y, '--s': l.size, '--i': block.key, ...(l.space && { wordSpacing: l.space + 'em' }) })}>
       <Text pieces={still ? l.pieces.map((p) => ({ ...p, mark: undefined })) : l.pieces} open={open} onOpen={onOpen} entry={block.entry} />{' '}
@@ -93,7 +94,9 @@ function Pdf() {
   return <><h1 className="visually-hidden" tabIndex={-1}>CV</h1><p className="cv-open"><a className="pill" data-press="hi75-soft" href="/cv.pdf">Open</a><a className="pill pill--quiet" data-press="hi75-soft" href="/cv.pdf" download={cvFile}>Download</a></p><div className="cv-sheet cv-sheet--still"><Page still /></div></>;
 }
 
-export function Cv() {
+/** (`trial`: at the desk, a CV that is not online yet; there is no PDF to show or to take.) */
+export function Cv({ trial = false }: { trial?: boolean }) {
+  const cv = useContext(CvContext), { evidence } = cv;
   const [view, show] = useState<View>(() => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('view') === 'pdf' ? 'pdf' : 'interactive'));
   const [open, setOpen] = useState<string | null>(null);
   const [ink, setInk] = useState<string | null>(null);
@@ -149,10 +152,10 @@ export function Cv() {
 
   const lens = open && lensNames.has(open) ? open : null;
   const [back, text, accent] = paper[theme];
-  const proof = open ? proofOf(open, { ink, setInk, width, setWidth, replay: () => setRun(run + 1), contrast: [contrast(text, back), contrast(accent, back)] }) : null;
+  const proof = open ? proofOf(cv, open, { ink, setInk, width, setWidth, replay: () => setRun(run + 1), contrast: [contrast(text, back), contrast(accent, back)] }) : null;
   return (
     <div className="work cv" data-open={open ? '' : undefined}>
-      <Bar view={view} setView={setView} />
+      {!trial && <Bar view={view} setView={setView} />}
       {view === 'pdf' ? <Pdf /> : (
         <>
           <p className="cv-hint">The same CV, awake. <span>Tap anything with a line under it.</span><a className="pill cv-take" data-press="hi75-soft" href="/cv.pdf" download={cvFile}>Download the PDF</a></p>

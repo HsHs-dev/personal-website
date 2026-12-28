@@ -133,7 +133,7 @@ The quickest way to learn a codebase is not to read it file by file. It is to pi
 1. `.github/workflows/ci.yml` GitHub starts the checks. *At the same time* Cloudflare starts to build.
 2. `package.json` `npm run build` runs a chain. If one link breaks, nothing is published.
 3. `scripts/content.mjs` Is every book, note and project written correctly?
-4. `scripts/cv.mjs` The CV's PDF becomes data.
+4. `src/site/cv/read.ts` The CV's PDF becomes data (`scripts/cv.mjs` calls it).
 5. `vite.config.ts` TypeScript and CSS become small files with a hash in their name.
 6. `scripts/render-routes.mjs` Now every page is drawn once, and written as a file. Here the sitemap and the feed are made too.
 7. `src/content/share.ts` Does every page have its link preview? If not, the build stops here.

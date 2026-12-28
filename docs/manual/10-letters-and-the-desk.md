@@ -124,6 +124,9 @@ The Work room at the desk, and what can be done to its files: a project into a s
 ### `src/site/admin/ProjectRows.tsx`, `src/site/admin/ProjectForm.tsx`, `src/site/admin/WorkForms.tsx`
 The list with its headings; one project as a form; and the two windows for the rest: the sections, and the page itself with the cards and the CV.
 
+### `src/site/admin/cvReading.ts`, `src/site/admin/cvChanges.ts`, `src/site/admin/CvCheck.tsx`
+A new CV before it is online. The first reads the PDF in the browser exactly as the build will, and refuses one that would stop the build. The second compares it with the one online: which proofs and skills are gone or new, which projects Work doesn't have, whether a telephone number would show. The third says it. The preview then shows the page itself.
+
 ### `src/site/admin/GardenRoom.tsx`, `src/site/admin/noteFiles.ts`
 The Garden at the desk, and what can be done to its files: a note that grows (which is written down, once a day), one from a Markdown file, new addresses and ids. An id follows its name only for as long as nothing uses it.
 

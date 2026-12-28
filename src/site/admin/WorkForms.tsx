@@ -1,7 +1,10 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import type { Course, ProjectRecord, Section, WorkRoom } from '../../content/workModel';
+import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import type { Course, ProjectRecord, Section, Sections, WorkRoom } from '../../content/workModel';
+import type { CvFile } from '../cv/read';
 import { Handle, useReorder } from './Reorder';
 import { newSection } from './workFiles';
+
+const CvCheck = lazy(() => import('./CvCheck'));
 
 /** A window over the desk, for a part of the room. */
 export function Dialog({ name, onClose, children }: { name: string; onClose: () => void; children: ReactNode }) {
@@ -65,15 +68,20 @@ export function SectionsForm({ room, change, wrong, onClose }: Forms) {
 }
 
 /** The room's own words, the order of the cards at its top, and my CV. */
-export function RoomForm({ room, records, cv, setCv, say, change, wrong, onClose }: Forms & { records: Record<string, ProjectRecord>; /** The one that waits to be published. */ cv?: string; setCv: (data: string | null) => void; say: (words: string) => void }) {
+export function RoomForm({ room, groups, records, cv, read, setCv, lookAtCv, say, change, wrong, onClose }: Forms & { groups: Sections; records: Record<string, ProjectRecord>; /** The one that waits to be published. */ cv?: string; /** What is in it, once it is read. */ read?: CvFile; setCv: (data: string | null) => void; lookAtCv: () => void; say: (words: string) => void }) {
+  const [reading, setReading] = useState(false), [refused, setRefused] = useState<string | null>(null);
   const { cards, end } = room, file = useRef<HTMLInputElement>(null), name = useId();
   const { list, handle } = useReorder(cards.length, (from, to) => change({ ...room, cards: cards.toSpliced(from, 1).toSpliced(to, 0, cards[from]) }));
   const take = async (picked: File) => {
     if (picked.size > 3_900_000) { say('That PDF is larger than 4 MB'); return; }
     if ((await picked.slice(0, 5).text()) !== '%PDF-') { say('A CV has to be a PDF'); return; }
-    const reader = new FileReader();
-    reader.onload = () => setCv(reader.result as string);
-    reader.readAsDataURL(picked);
+    setReading(true); setRefused(null);
+    try {
+      const data = await new Promise<string>((done, failed) => { const reader = new FileReader(); reader.onload = () => done(reader.result as string); reader.onerror = () => failed(new Error('it could not be opened')); reader.readAsDataURL(picked); });
+      // One that the page can't be made from would stop the whole site from being built: it isn't taken.
+      await (await import('./cvReading')).readPdf(data);
+      setCv(data);
+    } catch (e) { setRefused(`“${picked.name}” can’t be the CV: ${(e as Error).message}. The one before stays.`); } finally { setReading(false); }
   };
   return (
     <Dialog name="The page itself" onClose={onClose}>
@@ -92,12 +100,15 @@ export function RoomForm({ room, records, cv, setCv, say, change, wrong, onClose
         <h3 className="room-heading">My CV</h3>
         <p className="desk-hint">{cv ? 'A new one is waiting to be published.' : 'The PDF is the only place it is written: the page at /cv is made from it when the site is built.'} One column, with its headings larger than the text, as now.</p>
         <div className="room-line">
-          <button type="button" className="desk-plain" onClick={() => file.current?.click()}>{cv ? 'Choose another PDF' : 'Replace the PDF'}</button>
-          {cv && <a className="desk-plain" href={cv} target="_blank" rel="noopener">Look at the new one</a>}
+          <button type="button" className="desk-plain" disabled={reading} onClick={() => file.current?.click()}>{reading ? 'Reading it…' : cv ? 'Choose another PDF' : 'Replace the PDF'}</button>
+          {read && <button type="button" className="desk-plain" onClick={lookAtCv}>Look at the new page</button>}
+          {cv && <a className="desk-plain" href={cv} target="_blank" rel="noopener">The new PDF</a>}
           <a className="desk-plain" href="/cv.pdf" target="_blank" rel="noopener">The one online</a>
           {cv && <button type="button" className="desk-plain" onClick={() => setCv(null)}>Keep the one online</button>}
           <input ref={file} type="file" accept="application/pdf,.pdf" hidden onChange={(event) => { const picked = event.target.files?.[0]; event.target.value = ''; if (picked) void take(picked); }} />
         </div>
+        {refused && <p className="room-wrong" role="alert">{refused}</p>}
+        {read && <Suspense fallback={null}><CvCheck file={read} groups={groups} /></Suspense>}
       </section>
       <Wrong wrong={wrong} />
     </Dialog>

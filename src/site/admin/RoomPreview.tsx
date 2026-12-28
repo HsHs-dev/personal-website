@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { About } from '../../content/aboutModel';
 import gardenFiles from 'virtual:garden-files';
 import { buildGarden, type GardenRoom } from '../../content/gardenModel';
@@ -7,6 +7,8 @@ import type { Shelf } from '../../content/libraryModel';
 import { parseMarkdown } from '../../content/markdown';
 import { wayTo, type Sections, type WorkRoom } from '../../content/workModel';
 import { AboutJourney } from '../about/AboutJourney';
+import { CvContext, understand } from '../cv/model';
+import type { CvFile } from '../cv/read';
 import { GardenIndex } from '../garden/GardenIndex';
 import { askRings } from '../home/useDoorbell';
 import { FrontPage, Folded } from '../paper/Newspaper';
@@ -28,6 +30,7 @@ export type Tell = {
   work?: { room: WorkRoom; groups: Sections; /** Pictures that are only at the desk yet. */ pictures: Record<string, Shown>; /** The project in the form: its row, or its page. */ show: string | null; page: string | null };
   garden?: { room: GardenRoom; /** Every note, as it is written. */ sources: Record<string, string>; pictures: Record<string, Shown>; show: string | null; page: boolean; /** The Now page instead. */ now: boolean };
   hall?: { paper: Paper; pictures: Record<string, Shown> };
+  /** A new CV, as its page would be; null: back to the room. */ cv?: { file: CvFile; groups: Sections } | null;
   theme?: Theme;
 };
 /** Shows where something is, once it is drawn. */
@@ -50,6 +53,12 @@ function WorkPreview({ room, groups, pictures, show, page }: NonNullable<Tell['w
   }, [way, isPage, groups]);
   useEffect(() => { if (isPage) window.scrollTo({ top: 0, behavior: 'instant' }); }, [isPage, show]);
   return <Borrowed value={pictures}>{isPage ? <Project key={show} project={project} groups={groups} blocks={blocks} /> : <Work room={room} groups={groups} />}</Borrowed>;
+}
+
+const Cv = lazy(() => import('../cv/Cv').then((m) => ({ default: m.Cv })));
+function CvPreview({ file, groups }: NonNullable<Tell['cv']>) {
+  const cv = useMemo(() => understand(file, groups), [file, groups]);
+  return <CvContext value={cv}><Suspense fallback={null}><Cv trial /></Suspense></CvContext>;
 }
 
 /** The newspaper: as it lies on the floor, and as it is read. */
@@ -85,6 +94,7 @@ export default function RoomPreview() {
     window.parent.postMessage('ready', location.origin);
     return () => { window.removeEventListener('message', listen); document.removeEventListener('click', stay, { capture: true }); };
   }, []);
+  if (told.cv) return <CvPreview {...told.cv} />;
   if (told.hall) return <PaperPreview {...told.hall} />;
   if (told.garden) return <div className="page-shell"><GardenPreview {...told.garden} /></div>;
   if (told.work) return <WorkPreview {...told.work} />;

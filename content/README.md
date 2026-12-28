@@ -129,7 +129,7 @@ A mistake stops the build and says where: `content/projects/pytri.json: Its sour
 
 ## The CV
 
-`public/cv.pdf` is the only source. Replace it in the back office (**Work**, **The page itself**), or replace that file (same name). Every build reads the text, places and links out of it into `src/site/cv/cv.json`, and `/cv` draws the same sheet again: `/cv` is the interactive one, `/cv?view=pdf` the file itself. To look at it first, run `npm run dev`.
+`public/cv.pdf` is the only source. Replace it in the back office (**Work**, **The page itself**), or replace that file (same name). Every build reads the text, places and links out of it into `src/site/cv/cv.json`, and `/cv` draws the same sheet again: `/cv` is the interactive one, `/cv?view=pdf` the file itself. In the back office a new one is read as soon as you pick it: it says what can still be clicked and what is gone, and **Look at the new page** shows it. One that the page can’t be made from is not taken.
 
 - The PDF is served exactly as it is, **phone number included**. The page leaves the number out.
 - A skill gets a line under it only when a project in the Work room uses it. It is matched by name with what the projects are written in.

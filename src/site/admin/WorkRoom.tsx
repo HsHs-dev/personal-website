@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { written } from '../../content/files';
 import { movingOf, type ProjectRecord, type WorkRoom as Room } from '../../content/workModel';
+import type { CvFile } from '../cv/read';
 import type { Shown } from '../pictures';
 import { AddProject } from './AddProject';
 import type { Say } from './Admin';
@@ -46,14 +47,22 @@ export function WorkRoom({ say, onSignedOut }: { say: Say; onSignedOut: () => vo
     const moving = ['gif', 'webp'].map((kind) => `${movingOf(name)}.${kind}`).find((other) => here![other]);
     return [['/work/' + name, { src: shownAt(name, here![name]), ...sizes[name], ...(moving && { moving: shownAt(moving, here![moving]) }) }]];
   })), [here, sizes]);
-  const cv = here?.['cv.pdf'];
+  // A new CV that waits here: what is in it, and whether its page is looked at instead of the room.
+  const cv = here?.['cv.pdf'], [reading, setReading] = useState<{ of: string; file: CvFile } | null>(null), [atCv, setAtCv] = useState(false);
+  useEffect(() => {
+    if (!cv) return;
+    let gone = false;
+    void import('./cvReading').then(({ readPdf }) => readPdf(cv)).then((file) => { if (!gone) setReading({ of: cv, file }); }, () => undefined);
+    return () => { gone = true; };
+  }, [cv]);
+  const newCv = cv && reading?.of === cv ? reading.file : undefined;
   if (!work || !now) return error ? <p className="desk-error" role="alert">{error} <button type="button" onClick={() => void load()}>Try again</button></p> : <p className="desk-wait">Opening the room…</p>;
 
   const { room, groups, records } = now, project = groups.flatMap(({ projects }) => projects).find(({ slug }) => slug === open), slugs = Object.keys(records);
   const words = open === null ? null : textOf(pageOf(open), work.online, work.edits);
   const setRoom = (make: (room: Room) => Room) => write(ROOM, (text) => written(make(JSON.parse(text!) as Room)));
   const setProject = (slug: string, next: Partial<ProjectRecord>) => write(recordOf(slug), (text) => text && changed(text, next));
-  const show = (slug: string | null) => { setOpen(slug); setVisit((n) => n + 1); setPage(false); setDialog(null); };
+  const show = (slug: string | null) => { setOpen(slug); setVisit((n) => n + 1); setPage(false); setAtCv(false); setDialog(null); };
   const start = (slug: string, record: ProjectRecord, section: string) => { write(recordOf(slug), () => changed(written(record), {})); setRoom((it) => into(it, slug, section, 0)); show(slug); };
 
   /** One that began without a name has an address nobody would type; until it is online, its name can still give it a better one. */
@@ -130,18 +139,19 @@ export function WorkRoom({ say, onSignedOut }: { say: Say; onSignedOut: () => vo
           <Gone slugs={deleted} nameOf={nameOf} forget={again} />
         </div>
         <div className="rooms-look">
-          {project && (
+          {(project || newCv) && (
             <div className="desk-filters" role="group" aria-label="Look at">
-              <button type="button" aria-pressed={!page} onClick={() => setPage(false)}>In the room</button>
-              <button type="button" aria-pressed={page} onClick={() => setPage(true)}>Its page</button>
+              <button type="button" aria-pressed={!page && !(newCv && atCv)} onClick={() => { setPage(false); setAtCv(false); }}>In the room</button>
+              {project && <button type="button" aria-pressed={page && !(newCv && atCv)} onClick={() => { setPage(true); setAtCv(false); }}>Its page</button>}
+              {newCv && <button type="button" aria-pressed={atCv} onClick={() => setAtCv(true)}>The new CV</button>}
             </div>
           )}
-          <Look room="work" tell={{ work: { room, groups, pictures, show: project?.slug ?? null, page: project && page ? words ?? '' : null } }} />
+          <Look room="work" tell={{ cv: newCv && atCv ? { file: newCv, groups } : null, work: { room, groups, pictures, show: project?.slug ?? null, page: project && page ? words ?? '' : null } }} />
         </div>
       </div>
       {dialog === 'add' && <AddProject records={records} sections={room.sections} busy={coming} failure={failure} add={(name, section) => void fromGitHub(name, section)} byHand={(name, section) => start(newAddress([...slugs, ...deleted], name), { name, line: '', tech: [] }, section)} show={show} onSignedOut={onSignedOut} onClose={() => setDialog(null)} />}
       {dialog === 'sections' && <SectionsForm room={room} change={(next) => setRoom(() => next)} wrong={wrong.get('') ?? []} onClose={() => setDialog(null)} />}
-      {dialog === 'room' && <RoomForm room={room} records={records} change={(next) => setRoom(() => next)} wrong={wrong.get('') ?? []} say={say} cv={cv && shownAt('cv.pdf' + cv.length, cv)} setCv={(data) => (data ? addPictures({ 'cv.pdf': data }) : setWork((w) => w && { ...w, pictures: Object.fromEntries(Object.entries(w.pictures).filter(([name]) => name !== 'cv.pdf')) }))} onClose={() => setDialog(null)} />}
+      {dialog === 'room' && <RoomForm room={room} groups={groups} read={newCv} lookAtCv={() => { setAtCv(true); setLooking(true); setDialog(null); }} records={records} change={(next) => setRoom(() => next)} wrong={wrong.get('') ?? []} say={say} cv={cv && shownAt('cv.pdf' + cv.length, cv)} setCv={(data) => (data ? addPictures({ 'cv.pdf': data }) : setWork((w) => w && { ...w, pictures: Object.fromEntries(Object.entries(w.pictures).filter(([name]) => name !== 'cv.pdf')) }))} onClose={() => setDialog(null)} />}
       {dialog === 'older' && project && (
         <Older<{ text: string; words: string | null; pictures: Record<string, string> }>
           from={'rooms/work/versions?of=' + project.slug} one={(id) => `rooms/work/versions?of=${project.slug}&at=${id}`} hint={`“${project.title}” as it was, its page included. It goes into the form first: nothing changes online until you publish it.`}

@@ -50,7 +50,7 @@ A version for lecture slides, a paper, a menu. A mark that shows a *running* thi
 
 ## Then compare with the site
 
-`scripts/cv.mjs` reads one CV, yours, and may assume a lot. `src/site/cv/model.ts` finds its claims by their words. Make a list of everything it takes for granted. That list is the difference between a script and a product.
+`src/site/cv/read.ts` reads one CV, yours, and may assume a lot. `src/site/cv/model.ts` finds its claims by their words. Make a list of everything it takes for granted. That list is the difference between a script and a product.
 
 ## Sources, in this order
 
