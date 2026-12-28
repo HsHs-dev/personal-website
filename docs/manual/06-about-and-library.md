@@ -129,7 +129,10 @@ The paper, the ink, the dark.
 The Library's rules: what a record holds and what is wrong with one, how books stand, when two books are the same book, the address of a new one, the colour of a spine.
 
 ### `src/site/library/LibraryShelf.tsx`
-The room: the bookcase, springs, wheel and trackpad, taking hold of it, turning the book in your hand, swipe, keys (left and right are the next book, up and down the next shelf, Enter opens the page of the book that is out), the shelves and categories that choose which books come out, the index, the details card, and the puff of dust.
+The room: the bookcase, springs, wheel and trackpad, taking hold of it, turning the book in your hand, swipe, keys (the wheel reads along the shelves, book by book; left and right are the next book, up and down the next shelf, Enter opens the page of the book that is out), the shelves and categories that choose which books come out, the index, the details card, and the puff of dust.
+
+### `src/site/library/left.ts`
+How the Library was left: the book that was out, the shelf and category, how far down. So the way back from a book's page leads to that book, and not to the first. In memory, for one visit.
 
 ### `src/site/library/Book3D.tsx`, `src/site/library/book3d.css`
 One book: cover, spine, pages and back. `PlainCover` is also what stands in the bookcase until a picture has arrived. A book with no picture of its cover or its back gets a cloth one.

@@ -254,35 +254,32 @@ test('every book in the bookcase has its cover to you, and a click takes it out,
   await expect(page.locator('.library-shade > span')).toHaveCSS('opacity', '1');
 });
 
-test('the bookcase runs up and down with the wheel, a trackpad and the hand; to the side it is the next book', async ({ page }) => {
+test('the wheel and a trackpad read along a shelf and on to the next; the arrow keys go every way, and the hand runs the bookcase', async ({ page }) => {
   await page.goto('/library');
   await expect(page.locator('.library-held.is-out')).toHaveCount(1);
   const number = async () => Number(/(\d+) \//.exec((await page.locator('.library-heading').textContent())!)![1]);
   const stands = () => page.locator('.library-row').evaluate((row) => new DOMMatrix(getComputedStyle(row).transform).m42);
   const across = await page.locator('.library-row > li').evaluateAll((all) => all.filter((slot) => (slot as HTMLElement).offsetTop === (all[0] as HTMLElement).offsetTop).length);
+  // A notch is a book: along the shelf, then the first of the next one.
   await page.mouse.move(900, 500);
-  // A notch is a shelf: the book under this one. Two shelves further the bookcase has moved up too.
-  await page.mouse.wheel(0, 100);
-  await expect.poll(number).toBe(1 + across);
-  for (let i = 0; i < 2; i++) { await page.waitForTimeout(220); await page.mouse.wheel(0, 100); }
-  await expect.poll(number).toBe(1 + 3 * across);
-  await expect.poll(stands).toBeLessThan(-150);
-  // Sideways, the next one on the same shelf. So are the arrow keys, and up and down are the shelves.
-  await page.waitForTimeout(220);
-  await page.mouse.wheel(100, 0);
-  await expect.poll(number).toBe(2 + 3 * across);
-  await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowUp');
-  await expect.poll(number).toBe(1 + 2 * across);
-  // A trackpad: exactly as far as the fingers, and what is still in sight stays out.
+  for (let at = 2; at <= across + 1; at++) { await page.mouse.wheel(0, 100); await expect.poll(number).toBe(at); await page.waitForTimeout(110); }
+  // And back, over the edge to the last one of the shelf above.
+  await page.mouse.wheel(0, -100);
+  await expect.poll(number).toBe(across);
+  // A trackpad: a book for every so many pixels.
+  await page.waitForTimeout(300);
+  for (let i = 0; i < 10; i++) { await page.mouse.wheel(0, 14); await page.waitForTimeout(16); }
+  await page.waitForTimeout(400);
+  expect(await number()).toBe(across + 2);
+  // The arrow keys: to the side the next book, up and down the one on the next shelf. Further down the bookcase runs up.
+  for (const key of ['ArrowLeft', 'ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowUp']) await page.keyboard.press(key);
+  await expect.poll(number).toBe(2 + 2 * across);
+  await expect.poll(stands).toBeLessThan(-100);
   await page.waitForTimeout(1200);
   const before = await stands(), out = await number();
-  for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, 16); await page.waitForTimeout(12); }
-  await page.waitForTimeout(500);
-  expect(Math.round(before - (await stands()))).toBe(80);
-  expect(await number()).toBe(out);
   // The hand: as far as it goes; thrown, further, and then a book is out that is in sight.
   await page.mouse.move(900, 600); await page.mouse.down(); await page.mouse.move(900, 540, { steps: 6 });
-  await expect.poll(async () => Math.round(before - (await stands()))).toBe(140);
+  await expect.poll(async () => Math.round(before - (await stands()))).toBe(60);
   await page.waitForTimeout(200); await page.mouse.up();
   await expect(async () => {
     await page.mouse.move(900, 700); await page.mouse.down();
@@ -327,6 +324,36 @@ test('the library draws one book at a time out of its shelf, by scrolling, the k
   await page.locator('.library-row li.is-current .library-book').focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/library\/[a-z0-9-]+$/);
+});
+
+test('coming back from a book, the Library is as it was left: that book out, on the same shelf and category, as far down', async ({ page }) => {
+  await page.goto('/library');
+  await expect(page.locator('.library-held.is-out')).toHaveCount(1);
+  const title = page.locator('.library-card h2'), room = page.locator('.library-heading');
+  const stands = () => page.locator('.library-row').evaluate((row) => Math.round(new DOMMatrix(getComputedStyle(row).transform).m42));
+  await page.getByRole('button', { name: /^Antilibrary \d/ }).click();
+  await page.keyboard.press('PageDown'); await page.keyboard.press('PageDown'); await page.keyboard.press('ArrowRight');
+  await expect.poll(stands).toBeLessThan(-300);
+  await page.waitForTimeout(1200);
+  const [name, where, down] = [await title.textContent(), await room.textContent(), await stands()];
+  const same = async () => {
+    await expect(title).toHaveText(name!); await expect(room).toHaveText(where!);
+    await expect(page.locator('.library-held.is-out')).toHaveCount(1);
+    expect(Math.abs((await stands()) - down)).toBeLessThan(130);
+  };
+  // With the browser's own way back, and with the page's.
+  await page.locator('.library-open').click();
+  await expect(page).toHaveURL(/\/library\/[a-z0-9-]+$/);
+  await page.goBack();
+  await same();
+  await page.locator('.library-open').click();
+  await page.getByRole('link', { name: 'Back to the library' }).click();
+  await same();
+  // A book reached another way is the one that is out, on whichever shelf it is.
+  await page.goto('/library/the-art-of-learning');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('The Art of Learning');
+  await page.getByRole('link', { name: 'Back to the library' }).click();
+  await expect(title).toHaveText(/^The Art of Learning/);
 });
 
 test('Enter opens the page of the book that is out, wherever on the shelf the focus is', async ({ page }) => {

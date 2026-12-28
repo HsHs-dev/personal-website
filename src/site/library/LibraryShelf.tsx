@@ -7,6 +7,7 @@ import type { Shelf } from '../../content/libraryModel';
 import { parseMarkdown } from '../../content/markdown';
 import { Markdown } from '../Markdown';
 import { Book3D, PlainCover } from './Book3D';
+import { left } from './left';
 import { LibrarySearch } from './LibrarySearch';
 import { inkOn, isRtl, mac, spineOf, thickness, titleParts } from './books';
 import './shelf.css';
@@ -83,10 +84,12 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
   const hand = useRef<HTMLDivElement>(null);
   const details = useRef<HTMLElement>(null);
   const slots = useRef<(HTMLLIElement | null)[]>([]);
-  const [filter, setFilter] = useState<string | null>(null);
-  const [current, setCurrent] = useState(() => Math.max(0, shelved.findIndex(({ slug }) => slug === show)));
+  // As I left it, if I was here before or come from a book's page (not at the desk: there the form says which book).
+  const mine = shelved === standing, [was] = useState(() => (mine ? left.now(shelved) : null));
+  const [filter, setFilter] = useState<string | null>(was?.filter ?? null);
   /** A category of books, on whichever shelf is chosen. */
-  const [group, setGroup] = useState<string | null>(null);
+  const [group, setGroup] = useState<string | null>(was?.group ?? null);
+  const [current, setCurrent] = useState(() => Math.max(0, shelved.filter((item) => (!was?.filter || item.status === was.filter) && (!was?.group || item.group === was.group)).findIndex(({ slug }) => slug === (was?.slug ?? show))));
   /** Another choice was made since the room was entered (it opens with its books in place). */
   const [arranged, setArranged] = useState(false);
   /** What is open over the bar: the index, or the categories. */
@@ -106,8 +109,8 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
   const [taken, setTaken] = useState<{ on: string; at: number[] }>({ on: standingNow, at: out === undefined ? [] : [out] });
   if (taken.on !== standingNow || (out !== undefined && !taken.at.includes(out))) setTaken({ on: standingNow, at: [...(taken.on === standingNow ? taken.at : []), ...(out === undefined ? [] : [out])] });
 
-  /** A cover that was clicked is in sight already: the bookcase stays where it is. */
-  const stay = useRef(false);
+  /** A cover that was clicked is in sight already: the bookcase stays where it is. (So does one that was out before.) */
+  const stay = useRef(!!was);
   const go = (to: number | ((from: number) => number), here = false) => { stay.current = here; if (count) setCurrent((from) => Math.min(count - 1, Math.max(0, typeof to === 'number' ? to : to(from)))); };
 
   // Changing the shelf or the category keeps the same book out if it is among the new ones (and going back to all).
@@ -155,7 +158,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
   useEffect(() => {
     const view = stage.current!, line = row.current!, holding = hand.current!;
     const books = new Map<number, Taken>();
-    const pan: Spring = { x: NaN, v: 0, to: 0 };
+    const pan: Spring = { x: NaN, v: 0, to: was && standingNow === `${was.filter ?? ''}|${was.group ?? ''}` ? was.stands : 0 };
     let chosen: number | undefined;
     let frame = 0, last = 0;
     let held: number | null = null; // where the bookcase stood when it was taken hold of
@@ -176,7 +179,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     const lowest = () => Math.min(0, m!.inner - m!.length);
     const inSight = (at: number, x: number) => m!.tops[at] + x > -m!.pitch * 0.12 && m!.tops[at] + m!.pitch + x < m!.inner + m!.pitch * 0.12;
     const panFor = (at: number | undefined, here: boolean) => {
-      const now = Number.isNaN(pan.x) ? 0 : pan.to;
+      const now = pan.to;
       if (at === undefined) return 0;
       if (here && inSight(at, now)) return now;
       return Math.min(0, Math.max(lowest(), m!.inner / 2 - m!.tops[at] - m!.pitch / 2));
@@ -342,10 +345,11 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     const observer = new ResizeObserver(onResize);
     observer.observe(view);
     void document.fonts?.ready.then(onResize);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); motion.current = null; };
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); motion.current = null; if (mine) left.at(pan.to); };
     // (Other books on the shelf: another shelf, measured anew, and the chosen one is drawn out of it.)
-  }, [standingNow]);
+  }, [standingNow, mine, was]);
   useEffect(() => { motion.current?.target(out, stay.current); stay.current = false; }, [out, standingNow]);
+  useEffect(() => { if (mine && book) left.with(book.slug, filter, group); }, [mine, book, filter, group]);
 
   // A cover's picture is fetched when its shelf comes near the window and stays there a moment: running through the
   // whole bookcase doesn't fetch it all. Until then the book has a plain cover, with its title.
@@ -380,48 +384,29 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     return () => window.clearTimeout(timer);
   }, [out]);
 
-  // The wheel and the trackpad. A notch of a mouse wheel is a shelf: the book under this one comes out. A trackpad runs
-  // the bookcase up and down as the fingers go, and when it has come to rest a book is out that is in sight. Sideways,
-  // either is the next book, one for each stroke.
+  // The wheel and the trackpad read the shelves as one reads a page: along a shelf, book by book, then on from the first
+  // of the next. A notch of a mouse wheel is a book. A trackpad has a book for every so many pixels; its glide goes on
+  // for a little, but never so fast that it races through the bookcase.
   useEffect(() => {
     const view = stage.current!;
-    let sum = 0, quietUntil = 0, lastEvent = 0, lastStep = 0, run = 0, resting = 0, running = false;
-    const step = (to: (from: number) => number, now: number) => {
-      lastStep = now;
-      setCurrent((k) => Math.min(Math.max(0, count - 1), Math.max(0, to(k))));
-    };
+    let sum = 0, lastEvent = 0, lastStep = 0;
     const wheel = (event: WheelEvent) => {
       if ((event.target as HTMLElement).closest('.library-index, .site-search') || event.ctrlKey) return;
       event.preventDefault();
-      const now = performance.now(), along = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
-      const raw = along ? event.deltaX || event.deltaY : event.deltaY;
+      const now = performance.now();
+      const raw = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
       const delta = event.deltaMode === 1 ? raw * 40 : event.deltaMode === 2 ? raw * window.innerHeight : raw;
-      if (now - lastEvent > 220) { sum = 0; quietUntil = 0; } // a new stroke
+      if (now - lastEvent > 220 || sum * delta < 0) sum = 0; // a new stroke, or back again
       lastEvent = now;
-      // A mouse wheel: big, whole steps. One for each notch, at most one every 170 ms.
-      if (!running && (event.deltaMode !== 0 || Math.abs(delta) >= 60)) {
-        if (now - lastStep > 170) step((k) => (along ? k + Math.sign(delta) : motion.current?.shelves(k, Math.sign(delta)) ?? k), now);
-        return;
-      }
-      // A trackpad, sideways: small, smooth deltas. A stroke of 110 px is a book; then its glide is let go.
-      if (along && !running) {
-        if (now < quietUntil) return;
-        sum += delta;
-        if (Math.abs(sum) >= 110) { const by = Math.sign(sum); step((k) => k + by, now); sum = 0; quietUntil = now + 480; }
-        return;
-      }
-      if (along) return;
-      if (!running) { running = true; run = 0; motion.current?.grab(); }
-      motion.current?.slide(run -= delta);
-      window.clearTimeout(resting);
-      resting = window.setTimeout(() => {
-        running = false;
-        const at = motion.current?.release(0, false);
-        if (at !== undefined) setCurrent(at);
-      }, 140);
+      const notch = event.deltaMode !== 0 || Math.abs(delta) >= 60;
+      sum = notch ? Math.sign(delta) * 64 : sum + delta;
+      if (Math.abs(sum) < 64 || now - lastStep < 100) { sum = Math.max(-64, Math.min(64, sum)); return; }
+      const by = Math.sign(sum);
+      sum = 0; lastStep = now;
+      setCurrent((k) => Math.min(Math.max(0, count - 1), Math.max(0, k + by)));
     };
     view.addEventListener('wheel', wheel, { passive: false });
-    return () => { view.removeEventListener('wheel', wheel); window.clearTimeout(resting); };
+    return () => view.removeEventListener('wheel', wheel);
   }, [count]);
 
   // Touch: a finger moving up or down takes the bookcase with it, as the mouse does; a swipe to the side is the next
