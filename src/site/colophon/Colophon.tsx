@@ -178,7 +178,7 @@ export function Colophon() {
         <Poster kind="library" tilt={1.2} label="The Library">
           <h2>Library</h2>
           <p className="poster-sub">knowledge I am building</p>
-          <p>One book at a time, after Ravi Klaassens’ {link('https://a24.raviklaassens.com/', 'A24 library')}. Books are built in CSS 3D from their covers, found through Goodreads, Open Library and Google Books, and resized by {link('https://sharp.pixelplumbing.com/', 'sharp')}, which also picks each spine’s colour.</p>
+          <p>A bookcase like the one on the first iPads. One book at a time comes off it, after Ravi Klaassens’ {link('https://a24.raviklaassens.com/', 'A24 library')}. Books are built in CSS 3D from their covers, found through Goodreads, Open Library and Google Books, and resized by {link('https://sharp.pixelplumbing.com/', 'sharp')}, which also picks each spine’s colour.</p>
         </Poster>
 
         <Poster kind="flyer" tilt={-3} label="The sounds">

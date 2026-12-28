@@ -30,7 +30,7 @@ export function Book3D({ book, near }: { book: Book; near: boolean }) {
 
 
 /** A cover for a book with no picture: a cloth binding with its title and author stamped on it. */
-function PlainCover({ book }: { book: Book }) {
+export function PlainCover({ book }: { book: Book }) {
   const [title, subtitle] = titleParts(book.title);
   return (
     <span className="book3d-plain" dir={isRtl(book) ? 'rtl' : 'ltr'}>

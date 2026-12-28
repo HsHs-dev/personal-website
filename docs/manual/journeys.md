@@ -12,7 +12,7 @@ The quickest way to learn a codebase is not to read it file by file. It is to pi
 4. `src/main.tsx` The code arrives. It does not start React yet. First it asks for the code of *this* page.
 5. `src/site/pages.ts` The table of pages says which file `/library` needs. Only that one is downloaded.
 6. `src/App.tsx` React draws the same page again, now alive. The `switch` picks `<Library />`.
-7. `src/site/library/LibraryShelf.tsx` The shelf listens to scroll, keys and the wheel. The books can be turned.
+7. `src/site/library/LibraryShelf.tsx` The bookcase listens to the wheel, a finger and the keys. A book in the hand can be turned.
 8. `src/site/home/HomeRoom.tsx` When the browser has nothing to do, the hall's code is fetched quietly. The visitor will probably go there next.
 
 ## They click Garden

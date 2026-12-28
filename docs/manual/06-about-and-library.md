@@ -34,7 +34,7 @@ What sounds hard is step 5's other half: *what is one flick?* A mouse sends one 
 
 ### Step 3: the Library is a simulation
 
-Each book has a spring: 0 on the shelf, 1 in front of you. The shelf itself has one for where it stands. The draw loop does three things: step every spring, compute each book's CSS transform from its number, and **stop when nothing moves**.
+Each book in the hand has a spring: 0 in its place, 1 in front of you. The bookcase has one for how far it has run up. The draw loop does three things: step every spring, compute each book's CSS transform from its number, and **stop when nothing moves**.
 
 ```ts src/site/library/LibraryShelf.tsx
       if (moving) frame = requestAnimationFrame(draw);
@@ -45,19 +45,23 @@ Choosing another book only changes two targets: the old book's to 0, the new one
 
 React does not take part in this. It knows *which* book is chosen. Where each book is at this instant lives outside React, in refs. Sixty state changes a second would re-render a hundred books each time.
 
-### Step 4: a book from six flat pieces
+### Step 4: a book from flat pieces
 
-`Book3D` is CSS, not Three.js. A cover, a spine, pages, a top and a back, each a flat element, turned and pushed into place with `transform-style: preserve-3d`. For a hundred boxes this is enough, the text stays real text, and the browser does the drawing. Choosing the smaller tool here saved a second 3D scene.
+`Book3D` is CSS, not Three.js. A cover, a spine, pages, a top and a back, each a flat element, turned and pushed into place with `transform-style: preserve-3d`. For a book or two this is enough, the text stays real text, and the browser does the drawing. Choosing the smaller tool here saved a second 3D scene.
 
-### Step 5: faces that touch
+### Step 5: the cheapest book is a flat one
 
-A shelf of books is two hundred covers pressed together, and every one of them is in the same place as its neighbour. For the eye that is nothing. For the browser it is a question asked two hundred times: *which of these two is in front?* Browsers answer it differently, and three faults came from it, none of them in the console:
+The Library was first one long shelf with every book in 3D, spine out. Two hundred faces pressed together, and for the browser each pair is a question: *which of these two is in front?* Browsers answered it differently. Firefox drew hidden covers over spines and painted a shadow twice, and in Chrome some books could not be clicked. Each was repaired by hand.
 
-- **Firefox drew hidden covers over spines.** So a cover is only drawn where it can be seen: a book pointed at, one on its way, the two beside its gap, and the two at the ends. And no two faces touch any more: on the shelf a spine stands one pixel in front.
-- **Firefox painted the shadow twice**, once for each piece that the book's own planes cut it into, so it flickered while a book was turned. Now there is one shadow for the whole shelf, and it is the first thing in it: nothing that comes later can cut it.
-- **Some books could not be clicked**, in Chrome as well. The place a book stands in (the `<li>`) was exactly as near as its spine, and took the click. Now a click on the place is for the book too.
+Now the books are in a bookcase with their covers to you, and all of those questions are gone, because of one decision: **a book in the case is a flat picture in a grid, and only a book in the hand is in 3D.** The two are different elements. At the first instant of its way the 3D book has exactly the place and the size of its picture, which then disappears, so nobody sees the change:
 
-The keys had a question of the same kind: *whom is Enter for?* The arrows move the shelf without moving the focus, so the focus may still be on a book chosen long ago. Enter opens the one that is out; only on another link or button is it theirs.
+- `measure` writes down where each cover is, and how large.
+- `holdFor` says where the book goes: under its details, or beside them where `shelf.css` keeps a place. It takes what room is left there, so a long title makes the book smaller and never covers it.
+- `draw` goes between the two with one number, 0 to 1. The book is laid out at the size it has *in the hand*, and made smaller for the shelf. The other way round it would be blurred just when you look at it.
+
+What was left of the old faults is one rule: the shadow is the first thing in the hand's layer, so that Firefox can't cut it with the faces of the book.
+
+The keys had a question of the same kind: *whom is Enter for?* The arrows go from book to book without moving the focus, so the focus may still be on a book chosen long ago. Enter opens the one that is out; only on another link or button is it theirs.
 
 ### How your story gets in
 
@@ -125,10 +129,10 @@ The paper, the ink, the dark.
 The Library's rules: what a record holds and what is wrong with one, how books stand, when two books are the same book, the address of a new one, the colour of a spine.
 
 ### `src/site/library/LibraryShelf.tsx`
-The room: springs, wheel, drag, turning the book in your hand, swipe, keys (Enter opens the page of the book that is out), the shelves and categories that choose which books come out, the index, the details card, and the puff of dust.
+The room: the bookcase, springs, wheel and trackpad, taking hold of it, turning the book in your hand, swipe, keys (left and right are the next book, up and down the next shelf, Enter opens the page of the book that is out), the shelves and categories that choose which books come out, the index, the details card, and the puff of dust.
 
 ### `src/site/library/Book3D.tsx`, `src/site/library/book3d.css`
-One book: cover, spine, pages and back. Pictures are fetched only for books near the one that is out. A book with no picture of its cover or its back gets a cloth one.
+One book: cover, spine, pages and back. `PlainCover` is also what stands in the bookcase until a picture has arrived. A book with no picture of its cover or its back gets a cloth one.
 
 ### `src/site/library/barcode.ts`
 The bars on a book's back, from its ISBN ([EAN-13](https://en.wikipedia.org/wiki/International_Article_Number)). A scanner reads them.
@@ -137,7 +141,10 @@ The bars on a book's back, from its ISBN ([EAN-13](https://en.wikipedia.org/wiki
 From a book's record to how it looks: how thick, what ink colour is readable on its spine, whether it reads from the right.
 
 ### `src/site/library/LibrarySearch.tsx`, `src/site/library/shelf.css`
-The search with this room's wording, and the room's look.
+The search with this room's wording, and the room's look. How large the books are and how high a shelf is: `--h`, `--board` and `--row` at the top of `shelf.css`. How many stand beside each other follows from the width.
+
+### `scripts/wood.py`
+Makes the bookcase's wood, `public/hall/oak.webp`: one small grey tile without a seam. `shelf.css` colours it (`--oak` and its three shades), light by day and walnut by night.
 
 ### `src/site/library/Reflection.tsx`, `src/site/library/reflection.css`
 Your essay on a book, shown on its page.
@@ -176,7 +183,7 @@ The outlines take turns: `SHAPES` and `shapeAt` in `aboutModel.ts`, drawn in `in
 ### Give a keepsake a new way to be written
 One more case in `keepsakesIn` and in `writeDraft`, both in `aboutModel.ts`, one test in `tests/about.test.mjs`, one row in the content guide.
 
-### Change the feel of the shelf
+### Change the feel of the bookcase
 `SPRING_BOOK = 9` and `SPRING_PAN = 6.5`. Higher is quicker. Change one, by one or two, and use it for a minute before judging.
 
 ### Change what a book shows when it is out
@@ -186,7 +193,7 @@ The `library-card` part of `LibraryShelf.tsx`.
 In About, make `still` always `true`: it becomes the plain page that reduced-motion visitors get. In the Library, remove the wheel effect; keys, clicks and the index stay.
 
 ### Make it faster
-The Library's weight is covers. Look at the Network panel: only a handful should load at the start. If the shelf stutters with many more books, draw only those near the middle: at 300 books each has six pieces, and that is 1800 elements in 3D.
+The Library's weight is covers. Look at the Network panel: at the start only the shelves in sight and the next ones should load, and running to the end should not load what you rush past (`fetch` in `LibraryShelf.tsx`). With many hundreds of books, make small pictures for the shelf and keep the large ones for the hand.
 
 ## Build it apart
 

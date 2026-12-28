@@ -34,19 +34,19 @@ The narrow ones have to stand in the middle first: `left: calc(50% - var(--t) / 
 6. **The book without a picture.** Cloth, a frame, the title set well. Try *It* and *The Structure and Interpretation of Computer Programs*. Container units (`cqw`) let the letters follow the size of the cover.
 7. **The barcode.** Worked out, not a picture: the steps are in [one evening each](14-one-evening-each.md#a-barcode-from-thirteen-digits). *Check:* a phone reads it from the screen.
 8. **Arabic.** The spine is on the other side, and the book opens the other way.
-9. **A shelf.** Fifty books, spines out. One comes out when you click it.
+9. **A bookcase.** Fifty books with their covers to you, and one flies into your hand when you click it. Draw the ones that stand there *flat*, and only the one in the hand in 3D. The trick is the first instant: the same place, the same size.
 
 ## Traps
 
 - **Flat for no reason.** `overflow: hidden`, `opacity` under 1, or a `filter` on the element with `preserve-3d` flattens everything inside it. This will cost you an hour. Look here first.
 - **Blurred letters.** Pushing the front towards the eye makes it larger than drawn. Push the whole book back by half its thickness.
 - **Mirror writing.** `backface-visibility: hidden` on both covers.
-- **Clicks that hit something else.** Browsers don't agree on which side is under the pointer when two lie at the same depth. Keep a pixel between sides, and put the click on a plain flat element around the book. This site had to repair that twice.
-- **Two hundred books** are more than a thousand elements in 3D. Draw covers only for those near the middle.
+- **Clicks that hit something else.** Browsers don't agree on which side is under the pointer when two lie at the same depth. Keep a pixel between sides, and put the click on a plain flat element around the book. This site had to repair that twice, and in the end stopped drawing books in 3D that nobody holds.
+- **Two hundred books** in 3D are more than a thousand elements. Flat ones are two hundred pictures.
 
 ## How you know it works
 
-Look, in three browsers, at four angles. Then the keyboard: can the book be turned without a mouse? Then `prefers-reduced-motion`. And with a hundred books, the performance panel while you scroll.
+Look, in three browsers, at four angles. Then the keyboard: can the book be turned without a mouse? Then `prefers-reduced-motion`. And with a hundred books, the performance panel while the bookcase runs.
 
 **Done when:** somebody types the ISBN of a book beside them and smiles.
 
@@ -58,7 +58,7 @@ A record, a cassette, a game box, a stack of letters. As a small package, or as 
 
 ## Then compare with the site
 
-`src/site/library/Book3D.tsx` and `src/site/library/book3d.css`: five sides, because the bottom is never seen. Compare your spine with `.book3d-spine`: how does the text stay readable on a thin one?
+`src/site/library/Book3D.tsx` and `src/site/library/book3d.css`: five sides, because the bottom is never seen. Compare your spine with `.book3d-spine`: how does the text stay readable on a thin one? Then read `measure`, `holdFor` and `draw` in `src/site/library/LibraryShelf.tsx`: a book's way from the bookcase to the hand.
 
 ## Sources, in this order
 

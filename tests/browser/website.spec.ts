@@ -217,29 +217,81 @@ test('share metadata follows internal navigation and browser history', async ({ 
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://hshsdev.pages.dev/garden/');
 });
 
-test('on the shelf every spine is the one that is seen and clicked, and covers are drawn only where they can be seen', async ({ page }) => {
+test('every book in the bookcase has its cover to you, and a click takes it out, wherever it stands', async ({ page }) => {
   await page.goto('/library');
-  await expect(page.locator('.library-row > li.is-out')).toHaveCount(1);
-  // (In Firefox a hidden cover lay over the spines beside it, and the shadow was painted once for each piece it was cut into.)
-  // (Once the book has come to rest.)
-  const wrong = () => page.evaluate(() => [...document.querySelectorAll('.library-row > li:not(.library-bookend, .library-plant, .is-out) .book3d-spine')].flatMap((spine) => {
-    const { left, top, width, height } = spine.getBoundingClientRect(), x = left + width / 2, y = top + height * 0.7;
-    const seen = x > 0 && x < innerWidth ? document.elementFromPoint(x, y) : null;
-    // Behind the book that is out, that book is met.
-    return !seen || seen.closest('.is-out') || seen.closest('li') === spine.closest('li') ? [] : [spine.textContent + ' < ' + seen.outerHTML.slice(0, 60)];
-  }));
+  await expect(page.locator('.library-held.is-out')).toHaveCount(1);
+  // The middle of each cover in sight is that book's own: nothing lies over it.
+  const wrong = () => page.evaluate(() => {
+    const pane = document.querySelector('.library-window')!.getBoundingClientRect(), floor = document.querySelector('.library-views')!.getBoundingClientRect().top;
+    return [...document.querySelectorAll('.library-row > li:not(.library-plant)')].flatMap((slot) => {
+      const { left, top, width, height } = slot.querySelector('.library-cover')!.getBoundingClientRect(), x = left + width / 2, y = top + height / 2;
+      if (y < pane.top || y > floor) return [];
+      const seen = document.elementFromPoint(x, y);
+      return seen?.closest('li') === slot ? [] : [slot.textContent + ' < ' + seen?.outerHTML.slice(0, 60)];
+    });
+  });
   await expect.poll(wrong, { timeout: 15_000 }).toEqual([]);
-  // The one straight in front of the eye, whose spine is all there is to see.
-  const middle = await page.evaluate(() => { const { left, width } = document.querySelector('.library-stage')!.getBoundingClientRect(); return left + width * 0.553; });
-  const foot = (await page.locator('.library-board').boundingBox())!.y - 40;
-  const title = await page.locator('.library-card h2').textContent();
-  await page.mouse.click(middle, foot);
-  await expect(page.locator('.library-card h2')).not.toHaveText(title!);
-  const drawn = () => page.locator('.library-row .book3d-cover').evaluateAll((covers) => covers.filter((cover) => getComputedStyle(cover).visibility === 'visible').length);
-  await expect.poll(drawn).toBeLessThan(10);
-  // The first thing in the shelf is its one shadow.
-  await expect(page.locator('.library-shelf > :first-child')).toHaveClass('library-shade');
+  // A click: that book comes out, its place is empty, and the one before is back in its own.
+  const slots = page.locator('.library-row > li'), title = page.locator('.library-card h2');
+  await expect(slots.first()).toHaveAttribute('data-gone', '1');
+  await slots.nth(6).click();
+  await expect(page.locator('.library-heading')).toContainText('07 /');
+  await expect(slots.nth(6)).toHaveAttribute('data-gone', '1');
+  await expect(page.locator('[data-gone]')).toHaveCount(1);
+  await expect(page.locator('.library-held')).toHaveCount(1);
+  const name = await title.textContent();
+  // It is held beside the bookcase, under its details.
+  await expect.poll(() => page.evaluate(() => {
+    const [book, words, bookcase] = ['.library-held.is-out .book3d-cover', '.library-do', '.library-case'].map((one) => document.querySelector(one)!.getBoundingClientRect());
+    return book.right < bookcase.left && book.top > words.bottom;
+  })).toBe(true);
+  // An empty place is not a link to be clicked.
+  await slots.nth(6).click();
+  await expect(page).toHaveURL(/\/library\/?$/);
+  await expect(title).toHaveText(name!);
+  // The first thing in the hand's layer is its one shadow.
+  await expect(page.locator('.library-hand > :first-child')).toHaveClass('library-shade');
   await expect(page.locator('.library-shade > span')).toHaveCSS('opacity', '1');
+});
+
+test('the bookcase runs up and down with the wheel, a trackpad and the hand; to the side it is the next book', async ({ page }) => {
+  await page.goto('/library');
+  await expect(page.locator('.library-held.is-out')).toHaveCount(1);
+  const number = async () => Number(/(\d+) \//.exec((await page.locator('.library-heading').textContent())!)![1]);
+  const stands = () => page.locator('.library-row').evaluate((row) => new DOMMatrix(getComputedStyle(row).transform).m42);
+  const across = await page.locator('.library-row > li').evaluateAll((all) => all.filter((slot) => (slot as HTMLElement).offsetTop === (all[0] as HTMLElement).offsetTop).length);
+  await page.mouse.move(900, 500);
+  // A notch is a shelf: the book under this one. Two shelves further the bookcase has moved up too.
+  await page.mouse.wheel(0, 100);
+  await expect.poll(number).toBe(1 + across);
+  for (let i = 0; i < 2; i++) { await page.waitForTimeout(220); await page.mouse.wheel(0, 100); }
+  await expect.poll(number).toBe(1 + 3 * across);
+  await expect.poll(stands).toBeLessThan(-150);
+  // Sideways, the next one on the same shelf. So are the arrow keys, and up and down are the shelves.
+  await page.waitForTimeout(220);
+  await page.mouse.wheel(100, 0);
+  await expect.poll(number).toBe(2 + 3 * across);
+  await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowUp');
+  await expect.poll(number).toBe(1 + 2 * across);
+  // A trackpad: exactly as far as the fingers, and what is still in sight stays out.
+  await page.waitForTimeout(1200);
+  const before = await stands(), out = await number();
+  for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, 16); await page.waitForTimeout(12); }
+  await page.waitForTimeout(500);
+  expect(Math.round(before - (await stands()))).toBe(80);
+  expect(await number()).toBe(out);
+  // The hand: as far as it goes; thrown, further, and then a book is out that is in sight.
+  await page.mouse.move(900, 600); await page.mouse.down(); await page.mouse.move(900, 540, { steps: 6 });
+  await expect.poll(async () => Math.round(before - (await stands()))).toBe(140);
+  await page.waitForTimeout(200); await page.mouse.up();
+  await expect(async () => {
+    await page.mouse.move(900, 700); await page.mouse.down();
+    for (let i = 1; i <= 10; i++) { await page.mouse.move(900, 700 - i * 40); await page.waitForTimeout(10); }
+    await page.mouse.up();
+    await expect.poll(number, { timeout: 1500 }).toBeGreaterThan(out + across);
+  }).toPass();
+  await page.keyboard.press('Home');
+  await expect.poll(async () => Math.round(await stands())).toBe(0);
 });
 
 test('the library draws one book at a time out of its shelf, by scrolling, the keyboard or the index, and filters by shelf', async ({ page }) => {
@@ -264,7 +316,7 @@ test('the library draws one book at a time out of its shelf, by scrolling, the k
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect(room).toContainText(name + ' · 01 / ' + String(total).padStart(2, '0'));
-    // Only its books stand on the shelf.
+    // Only its books stand in the bookcase.
     await expect(page.locator('.library-row li:not(.library-bookend):not(.library-plant)')).toHaveCount(total);
     await expect(page.locator('.library-card dd').nth(1)).toHaveText(shelf);
   }
@@ -281,7 +333,7 @@ test('Enter opens the page of the book that is out, wherever on the shelf the fo
   await page.goto('/library');
   const out = page.locator('.library-row li.is-current'), slug = async () => (await out.locator('a').getAttribute('href'))!;
   // Straight away, with nothing chosen but by the arrow keys.
-  await expect(page.locator('.library-row > li.is-out')).toHaveCount(1);
+  await expect(page.locator('.library-held.is-out')).toHaveCount(1);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   let to = await slug();
@@ -289,8 +341,8 @@ test('Enter opens the page of the book that is out, wherever on the shelf the fo
   await expect(page).toHaveURL(new RegExp(to + '$'));
   await page.goBack();
   // A book is clicked, then the arrows go on: Enter is for the one that is out now, not for the one clicked.
-  await expect(page.locator('.library-row > li.is-out')).toHaveCount(1);
-  await page.locator('.library-row > li').nth(8).locator('a').evaluate((link) => { (link as HTMLElement).focus(); (link as HTMLElement).click(); });
+  await expect(page.locator('.library-held.is-out')).toHaveCount(1);
+  await page.locator('.library-row > li').nth(7).locator('a').evaluate((link) => { (link as HTMLElement).focus(); (link as HTMLElement).click(); });
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.library-heading')).toContainText('09 /');
   to = await slug();
@@ -334,7 +386,7 @@ test('the library shows one category at a time, on every shelf or on one, from i
   }
 });
 
-test('on a phone the shelf slides sideways with the finger, and is thrown; up and down still turn from book to book', async ({ browser, browserName, baseURL }) => {
+test('on a phone the bookcase runs with the finger, and is thrown; to the side still turns from book to book', async ({ browser, browserName, baseURL }) => {
   test.skip(browserName !== 'chromium', 'made-up fingers are Chromium’s');
   const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }), page = await context.newPage();
   await page.goto('/library');
@@ -344,50 +396,58 @@ test('on a phone the shelf slides sideways with the finger, and is thrown; up an
     if (pause) { await page.waitForTimeout(pause); await device.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: points.at(-1)![0], y: points.at(-1)![1] }] }); }
     await device.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
-  const shelf = () => page.locator('.library-row').evaluate((row) => new DOMMatrix(getComputedStyle(row).transform).m41);
-  // Up, once the page has come alive.
-  await expect(async () => { await finger([[200, 420], [200, 380], [200, 350]]); expect(await number()).toBeGreaterThan(1); }).toPass();
-  const line = (from: number, to: number, y = 480): [number, number][] => Array.from({ length: 9 }, (_, i) => [from + ((to - from) * i) / 8, y]);
-  // Held, the shelf goes exactly as far as the finger (less the little it takes to tell which way it goes).
+  const stands = () => page.locator('.library-row').evaluate((row) => new DOMMatrix(getComputedStyle(row).transform).m42);
+  // To the side, once the page has come alive.
+  await expect(async () => { await finger([[260, 520], [215, 520], [180, 520]]); expect(await number()).toBeGreaterThan(1); }).toPass();
+  const line = (from: number, to: number, x = 150): [number, number][] => Array.from({ length: 9 }, (_, i) => [x, from + ((to - from) * i) / 8]);
+  // Held, the bookcase goes exactly as far as the finger (less the little it takes to tell which way it goes).
   await page.waitForTimeout(900);
-  const before = await shelf();
-  for (const [i, [x, y]] of line(340, 100).entries()) await device.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] });
-  await expect.poll(async () => Math.round(before - (await shelf()))).toBe(210);
+  const before = await stands();
+  for (const [i, [x, y]] of line(660, 420).entries()) await device.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] });
+  await expect.poll(async () => Math.round(before - (await stands()))).toBe(210);
   await page.waitForTimeout(200);
   await device.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.waitForTimeout(900);
-  expect(await number()).toBeGreaterThan(5);
+  // Its shelf is out of sight now: another book is out, from one that is in sight.
+  expect(await number()).toBeGreaterThan(3);
   // Thrown, it carries on.
-  await expect(async () => { const from = await number(); await finger(line(340, 140)); await expect.poll(number, { timeout: 1500 }).toBeGreaterThan(from + 10); }).toPass();
-  // Back past the beginning: the first book. A small push from there: the second.
-  for (let i = 0; i < 6 && (await number()) > 1; i++) { await finger(line(40, 380)); await page.waitForTimeout(300); }
-  expect(await number()).toBe(1);
+  await expect(async () => { const from = await number(); await finger(line(680, 440)); await expect.poll(number, { timeout: 1500 }).toBeGreaterThan(from + 5); }).toPass();
+  // Back past the beginning, it stops there.
+  for (let i = 0; i < 8 && Math.round(await stands()) < 0; i++) { await finger(line(420, 720)); await page.waitForTimeout(500); }
+  await expect.poll(async () => Math.round(await stands())).toBe(0);
+  // On the book itself, the finger turns the book and leaves the bookcase where it is.
   await page.waitForTimeout(900);
-  await finger([[380, 480], [365, 480], [352, 480]], 200);
-  await expect.poll(number).toBeGreaterThan(1);
-  // On the book itself, the finger turns the book and leaves the shelf where it is.
-  await page.waitForTimeout(900);
-  const [now, still] = [await number(), Math.round(await shelf())];
-  await finger(line(150, 240, 420), 200);
-  const spin = await page.locator('.library-row li.is-current').evaluate((slot) => parseFloat((slot as HTMLElement).style.getPropertyValue('--spin')));
+  const now = await number(), held = (await page.locator('.library-held.is-current .book3d-cover').boundingBox())!, [x, y] = [held.x + held.width / 2, held.y + held.height / 2];
+  await finger(Array.from({ length: 9 }, (_, i): [number, number] => [x - 50 + i * 11, y]), 200);
+  const spin = await page.locator('.library-held.is-current').evaluate((book) => parseFloat((book as HTMLElement).style.getPropertyValue('--spin')));
   expect(spin).toBeGreaterThan(20);
-  expect([await number(), Math.round(await shelf())]).toEqual([now, still]);
+  expect([await number(), Math.round(await stands())]).toEqual([now, 0]);
   await context.close();
 });
 
-test('a long title keeps its details clear of the books, on a short screen too', async ({ page }) => {
-  for (const [width, height] of [[1280, 720], [1366, 768], [1440, 881], [1920, 1080]]) {
+test('the book in the hand is clear of its words, the bookcase and the bar, on every screen', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [1024, 768], [820, 1180], [844, 390], [390, 844], [360, 640]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/library');
-    await expect(page.locator('.library-card h2')).toHaveText(/^The 7 Habits/);
-    const [link, shelf] = [(await page.locator('.library-open').boundingBox())!, (await page.locator('.library-row').boundingBox())!];
-    expect(link.y + link.height, `${width}x${height}`).toBeLessThanOrEqual(shelf.y);
+    await expect(page.locator('.library-held.is-out')).toHaveCount(1);
+    const over = () => page.evaluate(() => {
+      const at = (one: string) => [...document.querySelectorAll<HTMLElement>(one)].filter((node) => node.offsetParent).map((node) => node.getBoundingClientRect());
+      const [book] = at('.library-held.is-current .book3d-cover'), words = at('.library-card h2, .library-card dl, .library-card blockquote, .library-do');
+      const touch = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4;
+      return [...words, ...at('.library-case, .library-views')].filter((box) => touch(book, box)).length + words.filter((box) => touch(box, at('.library-crown')[0])).length;
+    });
+    // The first, with its long title; a square one; and the widest there is.
+    for (const key of ['Home', 'ArrowRight', 'ArrowRight', 'End']) {
+      await page.keyboard.press(key);
+      await expect.poll(over, `${width}x${height} ${key}`).toBe(0);
+    }
   }
 });
 
 test('the book that is out is turned by hand, thrown, and turned over; the next one comes out facing you', async ({ page }) => {
   await page.goto('/library');
-  const slot = page.locator('.library-row li.is-current'), spin = () => slot.evaluate((node) => parseFloat((node as HTMLElement).style.getPropertyValue('--spin') || '0')), over = page.getByRole('button', { name: 'Turn it over' });
+  const slot = page.locator('.library-held.is-current'), spin = () => slot.evaluate((node) => parseFloat((node as HTMLElement).style.getPropertyValue('--spin') || '0')), over = page.getByRole('button', { name: 'Turn it over' });
   await expect(async () => { await over.click(); await expect.poll(async () => Math.abs(await spin()), { timeout: 1500 }).toBeGreaterThan(179); }).toPass();
   await expect(slot.locator('.book3d-back .book3d-plain')).toBeVisible();
   await over.click();
@@ -402,8 +462,8 @@ test('the book that is out is turned by hand, thrown, and turned over; the next 
   await expect(page).toHaveURL(/\/library\/?$/);
   // Thrown: it goes on.
   await expect(async () => {
-    await page.mouse.move(x - 60, y); await page.mouse.down();
-    for (let i = 1; i <= 8; i++) { await page.mouse.move(x - 60 + i * 15, y); await page.waitForTimeout(12); }
+    await page.mouse.move(x - 40, y); await page.mouse.down();
+    for (let i = 1; i <= 8; i++) { await page.mouse.move(x - 40 + i * 15, y); await page.waitForTimeout(12); }
     await page.mouse.up();
     const thrown = await spin();
     await expect.poll(spin, { timeout: 1500 }).toBeGreaterThan(thrown + 20);
@@ -411,7 +471,7 @@ test('the book that is out is turned by hand, thrown, and turned over; the next 
   await expect(page.locator('.library-card h2')).toHaveText(title!);
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.library-card h2')).not.toHaveText(title!);
-  expect(await spin()).toBe(0);
+  await expect.poll(spin).toBe(0);
 });
 
 test('the library is searched with Ctrl K, in English or Arabic, and the book found comes out', async ({ page }) => {
@@ -707,21 +767,20 @@ test('the antilibrary says what it is, and its card can be put away', async ({ p
   await expect(card).toHaveCount(0);
   await shelf.click();
   await expect(card).toContainText('haven’t read yet');
-  // With room on the wall it stays while the books are looked through.
-  await page.keyboard.press('ArrowRight');
-  await expect(card).toBeVisible();
   await card.getByRole('button', { name: 'Put the card away' }).click();
   await expect(card).toHaveCount(0);
   await shelf.click(); await shelf.click();
   await card.getByRole('link', { name: 'his book' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('The Black Swan');
-  // On a phone it lies over the shelf, and leaves with the next book.
-  await page.setViewportSize({ width: 390, height: 664 });
-  await page.goto('/library');
-  await shelf.click();
-  await expect(card).toBeVisible();
-  await page.keyboard.press('ArrowRight');
-  await expect(card).toBeHidden();
+  // It lies over the lowest shelves, and leaves with the next book.
+  for (const viewport of [{ width: 390, height: 664 }, { width: 1366, height: 800 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/library');
+    await shelf.click();
+    await expect(card).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(card).toBeHidden();
+  }
 });
 
 test('a chosen filter in the Garden can still be read when it is pointed at', async ({ page }) => {

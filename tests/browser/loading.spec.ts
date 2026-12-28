@@ -6,32 +6,29 @@ const asked = (page: Page, folder: string) => {
   return files;
 };
 
-const books = '.library-row li:not(.library-bookend):not(.library-plant)';
-/** The book that is out shows its picture (or, if it has none, its plain cover). */
-const shown = (page: Page) => expect.poll(() => page.locator('.library-row li.is-current .book3d-cover').evaluate((cover) => {
+/** The book in the hand shows its picture (or, if it has none, its plain cover). */
+const shown = (page: Page) => expect.poll(() => page.locator('.library-held.is-current .book3d-cover').evaluate((cover) => {
   const picture = cover.querySelector('img');
   return picture ? picture.complete && picture.naturalWidth > 0 : !!cover.querySelector('.book3d-plain');
 })).toBe(true);
 
 for (const [name, viewport] of [['a desktop', { width: 1440, height: 900 }], ['a phone', { width: 390, height: 844 }]] as const) {
-  test(`the library loads the covers of the books at hand, not the whole shelf: ${name}`, async ({ page }) => {
+  test(`the library loads the covers on the shelves in sight and the next ones, not the whole bookcase: ${name}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     const covers = asked(page, '/covers/');
     await page.goto('/library', { waitUntil: 'networkidle' });
     await shown(page);
-    expect(new Set(covers).size).toBeLessThanOrEqual(3);
-    // Wherever you go, the book that comes out has its cover, and the one put back keeps its own while it turns.
-    const slot = await page.locator(books).evaluateAll((all) => all.findIndex((li) => li.classList.contains('is-current')));
-    const putBack = page.locator(books).nth(slot).locator('.book3d-cover > *');
-    await expect(putBack.first()).toBeAttached();
+    expect(new Set(covers).size).toBeLessThanOrEqual(32);
+    // All that are in sight have their picture.
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.library-cover img')].filter((picture) => { const { top } = picture.parentElement!.getBoundingClientRect(); return top < innerHeight && !(picture.complete && picture.naturalWidth); }).length)).toBe(0);
+    // Running through all of it to the end and back fetches only the shelves at both ends.
     await page.keyboard.press('End');
     await shown(page);
-    await expect(page.locator(books).nth(slot)).not.toHaveClass(/is-current/);
-    await expect(putBack.first()).toBeAttached();
+    await page.waitForTimeout(1500);
     await page.keyboard.press('Home');
     await shown(page);
     for (let i = 0; i < 4; i++) { await page.keyboard.press('ArrowRight'); await shown(page); }
-    expect(new Set(covers).size).toBeLessThanOrEqual(12);
+    expect(new Set(covers).size).toBeLessThanOrEqual(75);
   });
 }
 
@@ -41,7 +38,7 @@ test('a book that comes out before its picture has arrived is a plain one with i
   await page.goto('/library', { waitUntil: 'networkidle' });
   await page.route('**/covers/*', async (route) => { await arrived; await route.continue(); });
   await page.keyboard.press('End');
-  const out = page.locator('.library-row li.is-current .book3d-cover'), title = await page.locator('.library-card h2').textContent();
+  const out = page.locator('.library-held.is-current .book3d-cover'), title = await page.locator('.library-card h2').textContent();
   await expect(out.locator('.book3d-plain')).toBeVisible();
   expect(title).toContain(await out.locator('.book3d-plain-title').textContent());
   arrive();
@@ -54,16 +51,8 @@ test('a title under the pointer in the index gets its cover before it is chosen'
   await page.goto('/library', { waitUntil: 'networkidle' });
   const covers = asked(page, '/covers/');
   await page.getByRole('button', { name: /^Index/ }).click();
-  await page.locator('.library-index button').nth(12).hover();
+  await page.locator('.library-index button').nth(60).hover();
   await expect.poll(() => covers.length).toBe(1);
-});
-
-test('a book under the pointer gets its cover before it is chosen', async ({ page }) => {
-  await page.goto('/library', { waitUntil: 'networkidle' });
-  const far = page.locator(books).nth(12);
-  await expect(far.locator('.book3d-cover img')).toHaveCount(0);
-  await far.locator('.book3d-spine').hover();
-  await expect(far.locator('.book3d-cover img')).toHaveCount(1);
 });
 
 test('a first click loads the sound of a key; the others wait until their button is reached', async ({ page }) => {

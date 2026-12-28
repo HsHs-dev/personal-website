@@ -1,12 +1,15 @@
-/* The Library: a room with one long shelf, a screen tall, that stays still: papered wall, wood
-   panelling, a hanging lamp, the shelf on its brackets, and the book that has been drawn out, floating in
-   front. The wheel, a swipe, the keys or a click choose the book; the page itself does not scroll. */
+/* The Library: a room a screen tall that stays still: papered wall, wood panelling, a hanging lamp, and a bookcase with
+   every cover to you. The book that has been taken out floats beside it, under its details. The wheel, a finger, the
+   keys or a click choose the book; the page itself does not scroll, the bookcase does. */
 .library { position: relative; height: 100svh; overflow: hidden; }
 
 .library-stage {
-  --h: min(30svh, 250px);     /* a book's height on the shelf */
-  --w: calc(var(--h) * 0.68);
-  --ts: 1.42;                 /* spines, as thick as at this size */
+  --h: clamp(112px, 19svh, 196px); /* a book's height in the bookcase */
+  --board: 16px;              /* a shelf, seen from the front */
+  --row: calc(var(--h) + var(--board) + 34px);
+  --side: min(390px, 34vw);   /* the details, and the book in the hand under them */
+  --edge: clamp(20px, 5vw, 72px);
+  --oak: #d9a066; --oak-light: #f0c48c; --oak-dark: #8b5427; --oak-line: #5b3315;
   --wall: #e3e3cf;
   --wall-stripe: #d8dcc3;
   --panel: #6b4226;
@@ -15,8 +18,6 @@
   touch-action: pinch-zoom;
   overscroll-behavior: contain;
   overflow: hidden;
-  perspective: 1200px;
-  perspective-origin: 55% 38%;
   color: var(--ink);
   /* The wall: a papered stripe and a faint repeating motif, never a flat colour. */
   background:
@@ -38,84 +39,103 @@
     linear-gradient(180deg, var(--panel), #4e2f1a);
   box-shadow: 0 -10px 24px -14px rgb(0 0 0 / 0.5);
 }
-/* The lamp: a green glass library shade on a brass rod, over the middle of the shelf. */
-.library-lamp { position: absolute; left: 58%; top: 0; width: 2px; height: 9svh; background: linear-gradient(90deg, #8a6220, #e6c27a, #8a6220); }
+/* The lamp: a green glass library shade on a brass rod, over the middle of the bookcase. */
+.library-lamp { position: absolute; z-index: 1; left: calc((100% + var(--edge) + var(--side) + clamp(28px, 6vw, 104px) - 142px) / 2); top: 0; width: 2px; height: 34px; background: linear-gradient(90deg, #8a6220, #e6c27a, #8a6220); }
 .library-lamp-shade { position: absolute; left: 50%; top: 100%; width: 150px; height: 46px; margin-left: -75px; border-radius: 75px 75px 8px 8px / 46px 46px 8px 8px; background: radial-gradient(70% 90% at 50% 20%, #3c9a6a, #1d6b45 50%, #0f3b2a); box-shadow: inset 0 -6px 8px rgb(0 0 0 / 0.35), 0 8px 16px -6px rgb(0 0 0 / 0.45); }
 .library-lamp-shade::before { content: ''; position: absolute; left: 50%; top: -8px; width: 18px; height: 12px; margin-left: -9px; border-radius: 4px 4px 2px 2px; background: linear-gradient(90deg, #8a6220, #f0d38c, #8a6220); }
 .library-lamp-shade::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: -3px; height: 5px; border-radius: 50%; background: #fff4d6; opacity: 0.5; }
 
-/* ——— The shelf ——— */
-.library-dust { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* ——— The bookcase ——— */
+.library-dust { position: absolute; z-index: 20; inset: 0; pointer-events: none; overflow: hidden; }
 .library-dust span { position: absolute; border-radius: 50%; background: rgb(255 242 214); box-shadow: 0 0 0 0.5px rgb(140 95 45 / 0.35), 0 0 6px 1px rgb(255 214 150 / 0.7); }
 :root[data-theme="dark"] .library-dust span { background: rgb(255 214 150); box-shadow: 0 0 8px 2px rgb(255 200 120 / 0.5); }
-.library-shelf { position: absolute; left: clamp(16px, 5vw, 80px); right: clamp(16px, 5vw, 80px); bottom: calc(15svh + 16px); height: calc(var(--h) + 24px); transform-style: preserve-3d; }
-.library-board { position: absolute; left: -14px; right: -14px; bottom: 0; height: 24px; border-radius: 2px; background: linear-gradient(180deg, rgb(40 18 4 / 0.55), rgb(40 18 4 / 0) 5px), linear-gradient(180deg, #b07a4a 0 5px, #8a5a34 5px 7px, #6b4226 7px, #55331c); box-shadow: 0 3px 2px -1px rgb(0 0 0 / 0.35), 0 16px 22px -8px rgb(0 0 0 / 0.5), 0 34px 40px -18px rgb(40 25 5 / 0.35); }
-/* Shadows, the way the lamp above would lay them. The row of books stands a little off the wall, and the
-   wall behind it is darker where they keep the light off it (a plane at the books' back, so the shelf's
-   perspective places it, as it would a real wall). The book that is out casts its own soft shadow
-   behind and below it; it fades in as the book leaves the shelf (LibraryShelf.tsx moves it). There is one
-   shadow, and it is the first thing in the shelf: Firefox cuts what is see-through along the faces that come
-   before it, and paints it again for each piece, so a shadow inside the book went darker and lighter as it turned. */
-.library-shade { position: absolute; left: 0; bottom: 22px; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); transform-style: preserve-3d; opacity: 1; pointer-events: none; }
-.library-shade span { position: absolute; inset: -4% -12% -10% -8%; background: radial-gradient(closest-side, rgb(30 16 4 / 0.62), rgb(30 16 4 / 0.34) 55%, rgb(30 16 4 / 0)); transform: translate3d(-34px, 96px, -122px); opacity: 0; }
-.library-bracket { position: absolute; bottom: -34px; width: 30px; height: 36px; background: linear-gradient(135deg, #2b2b2b, #555 50%, #2b2b2b); clip-path: polygon(0 0, 100% 0, 100% 18%, 22% 100%, 0 100%); }
-.library-bracket.is-left { left: 8%; }
-.library-bracket.is-right { right: 8%; transform: scaleX(-1); }
-
-.library-row { position: relative; display: flex; align-items: flex-end; width: max-content; height: calc(var(--h) + 2px); margin: 0; padding: 0 0 0 12px; list-style: none; transform-style: preserve-3d; will-change: transform; }
-.library-row > li { position: relative; flex: none; height: var(--h); transform-style: preserve-3d; }
-.library-row > li:not(.library-bookend, .library-plant) { cursor: pointer; }
-.library-row > li:not(.library-bookend):not(.library-plant) { --t: calc(var(--tn) * 1px * var(--ts)); width: calc(var(--t) + 1px); }
-.library-pose { position: absolute; left: 50%; bottom: 0; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); transform-style: preserve-3d; transform: translateZ(calc(var(--w) / -2)) rotateY(90deg); }
-.library-row > li[data-rtl] .library-pose { transform: translateZ(calc(var(--w) / -2)) rotateY(-90deg); }
-.library-pose:not([data-out]) { transition: transform 420ms var(--spring); }
-/* Books stand cover to cover, so only their spines and tops are seen: the covers are drawn only where one can be. That is a
-   book pointed at or on its way, the one on either side of its gap, and the two at the ends. Drawn everywhere, two hundred
-   hidden faces touch, and Firefox puts some of them in front of the spines beside them. */
-.library-row > li :is(.book3d-cover, .book3d-back) { visibility: hidden; transition: visibility 0s 440ms; }
-.library-row > li:is(:hover, .is-current, :has(> [data-out]), :has(+ li > [data-out]), .library-bookend + li, :has(+ .library-bookend)) :is(.book3d-cover, .book3d-back),
-.library-row > li:has(> [data-out]) + li :is(.book3d-cover, .book3d-back) { visibility: visible; transition: none; }
-/* And no two faces touch: on the shelf a spine stands a pixel in front of its covers, and the covers end just under the top. */
-.library-row > li:not(:has(> [data-out])) :is(.book3d-cover, .book3d-back) { top: 4px; }
-.library-row > li:not(:has(> [data-out])) .book3d-spine { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2 + 1px)); }
-.library-row > li[data-rtl]:not(:has(> [data-out])) .book3d-spine { transform: rotateY(90deg) translateZ(calc(var(--w) / 2 + 1px)); }
-.library-book { display: block; width: 100%; height: 100%; transform-style: preserve-3d; color: inherit; outline: none; cursor: pointer; }
-/* The shelf can be taken hold of with the mouse and slid along (LibraryShelf.tsx). */
+/* Two posts, and the crown on top of them; it stands on the floor, below the screen. Its wood is one grey tile
+   (scripts/wood.py), coloured here. */
+.library-case {
+  position: absolute; z-index: 10; bottom: 0; top: 116px;
+  left: calc(var(--edge) + var(--side) + clamp(28px, 6vw, 104px)); right: 142px;
+  padding: 0 16px;
+  background: linear-gradient(90deg, var(--oak-line) 0 1px, var(--oak-light) 1px 3px, transparent 3px 12px, var(--oak-dark) 15px, var(--oak-line) 16px, transparent 16px calc(100% - 16px), var(--oak-line) calc(100% - 16px), var(--oak-dark) calc(100% - 15px), transparent calc(100% - 12px) calc(100% - 3px), rgb(0 0 0 / 0.22) calc(100% - 3px) calc(100% - 1px), var(--oak-line) calc(100% - 1px)), url('/hall/oak.webp') 40px 0, var(--oak);
+  background-blend-mode: normal, multiply;
+  box-shadow: -18px 20px 40px -14px rgb(50 30 8 / 0.45), 18px 20px 40px -14px rgb(50 30 8 / 0.45);
+}
+.library-crown {
+  position: absolute; z-index: 3; left: -12px; right: -12px; top: -24px; height: 28px; border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(180deg, var(--oak-light) 0 2px, transparent 2px 13px, var(--oak-line) 13px 14px, rgb(255 236 200 / 0.4) 14px 15px, transparent 15px 25px, var(--oak-line) 28px), linear-gradient(180deg, transparent 14px, rgb(60 30 8 / 0.32)), url('/hall/oak.webp') 0 200px, var(--oak);
+  background-blend-mode: normal, normal, multiply;
+  box-shadow: 0 10px 14px -4px rgb(40 18 4 / 0.6);
+}
+.library-window { position: relative; height: 100%; overflow: hidden; }
+/* The light in it: the shadow of the crown and the posts, and the lamp's pool. It stays while the shelves go by. */
+.library-window::after { content: ''; position: absolute; z-index: 2; inset: 0; pointer-events: none; background: radial-gradient(70% 380px at 50% 0, rgb(255 240 200 / 0.24), transparent), linear-gradient(90deg, rgb(48 22 4 / 0.5), transparent 26px calc(100% - 26px), rgb(48 22 4 / 0.5)), linear-gradient(180deg, rgb(48 22 4 / 0.55), transparent 34px); }
+.library-row { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--h) * 0.78), 1fr)); grid-auto-rows: var(--row); min-height: 100%; margin: 0; padding: 0 12px; list-style: none; will-change: transform; }
+/* The shelves and the wall behind them, one drawn over and over, and some beyond either end for a pull past it. From
+   the top of each: the shadow of the shelf above on the back wall, the shelf's own top, its front edge. */
+.library-row::before {
+  content: ''; position: absolute; inset: calc(var(--row) * -2) 0 calc(var(--row) * -9);
+  background:
+    linear-gradient(180deg, rgb(46 20 4 / 0.62), rgb(46 20 4 / 0.26) 14px, rgb(46 20 4 / 0.07) 46px, transparent 80px calc(100% - var(--board) - 30px), rgb(46 20 4 / 0.24) calc(100% - var(--board) - 9px), transparent calc(100% - var(--board) - 9px)) 0 0 / 100% var(--row),
+    linear-gradient(180deg, transparent calc(100% - var(--board) - 9px), color-mix(in srgb, var(--oak) 72%, var(--oak-dark)) calc(100% - var(--board) - 9px), var(--oak-light) calc(100% - var(--board)), rgb(255 246 222 / 0.9) calc(100% - var(--board)) calc(100% - var(--board) + 1.5px), var(--oak) calc(100% - var(--board) + 1.5px), color-mix(in srgb, var(--oak) 60%, var(--oak-dark)) calc(100% - 2px), var(--oak-line) calc(100% - 1px)) 0 0 / 100% var(--row),
+    url('/hall/oak.webp') 0 0, var(--oak);
+  background-blend-mode: normal, normal, multiply;
+}
+.library-row > li { position: relative; }
+/* A book in the case is flat: its cover, a sliver of its pages beside it, and its shadow on the wall behind. As high as the
+   others, unless it is so wide that it would touch its neighbours. */
+.library-book { display: block; color: inherit; outline: none; cursor: pointer; }
+.library-row .library-book { position: absolute; bottom: calc(var(--board) + 3px); left: 50%; width: min(calc(var(--h) * var(--shape)), calc(100% - 12px)); aspect-ratio: var(--shape); translate: -50% 0; }
+.library-cover { position: absolute; inset: 0; container-type: size; overflow: hidden; border-radius: 1px 2px 2px 1px; background: var(--spine); box-shadow: 1px 0 0 #efe5cf, 2px 1px 0 #c9b893, 3px 1px 1px rgb(40 16 2 / 0.5), 5px -2px 9px rgb(40 16 2 / 0.36), 1px 3px 3px rgb(40 16 2 / 0.6); transition: transform 320ms var(--spring); }
+.library-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.library-cover img:not([src]) { visibility: hidden; }
+.library-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.35), rgb(255 255 255 / 0.12) 4%, transparent 9%, transparent 85%, rgb(0 0 0 / 0.12)); }
+/* The place of a book that is out: empty. */
+.library-row > li[data-gone] .library-cover { opacity: 0; }
+.library-row .library-book:focus-visible { outline: 3px solid var(--focus, #f0a76c); outline-offset: 4px; border-radius: 2px; }
+.library-plant { pointer-events: none; }
+.library-plant svg { position: absolute; bottom: calc(var(--board) + 3px); left: 50%; width: auto; height: calc(var(--h) * 0.6); translate: -50% 0; filter: drop-shadow(3px 4px 4px rgb(40 16 2 / 0.45)); }
 @media (hover: hover) and (pointer: fine) {
-  .library-shelf { cursor: grab; }
+  /* The bookcase can be taken hold of with the mouse and run up and down (LibraryShelf.tsx). */
+  .library-case { cursor: grab; }
   .library-stage[data-grabbing], .library-stage[data-grabbing] * { cursor: grabbing !important; user-select: none; }
+  /* Pointed at, a book comes forward a little: it can be taken out. */
+  .library-stage:not([data-grabbing]) .library-row > li:not(.is-current) .library-book:hover .library-cover { transform: translateY(-5px) scale(1.035); }
 }
-/* Pointed at, a book on the shelf comes forward a little: it can be drawn out. */
-@media (hover: hover) and (pointer: fine) {
-  .library-row > li:hover .library-pose:not([data-out]) { transform: translateZ(calc(var(--w) / -2 + 18px)) rotateY(90deg); }
-  .library-row > li[data-rtl]:hover .library-pose:not([data-out]) { transform: translateZ(calc(var(--w) / -2 + 18px)) rotateY(-90deg); }
-}
-/* Turned by hand: how far, LibraryShelf.tsx says. Dragged, it is the book's; the shelf is taken beside it. */
+
+/* ——— The book in the hand ——— */
+/* A layer over the whole room, seen from straight in front of where the book is held (LibraryShelf.tsx says where). */
+.library-hand { position: absolute; z-index: 500; inset: 0; perspective: 1200px; pointer-events: none; }
+.library-held { --w: calc(var(--h) * var(--shape)); position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); transform-style: preserve-3d; }
+.library-held:not([data-out]) { visibility: hidden; }
+.library-held .library-book { width: 100%; height: 100%; transform-style: preserve-3d; }
+.library-held.is-out .library-book { pointer-events: auto; cursor: grab; }
+/* Turned by hand: how far, LibraryShelf.tsx says. Dragged, it is the book's; the bookcase is taken beside it. */
 .library-turn { display: block; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(var(--tip, 0deg)) rotateY(var(--spin, 0deg)); }
-.library-row > li.is-out .library-book { cursor: grab; }
-/* The one that is out leans towards the pointer and floats. */
-.library-row > li.is-out .library-book { transform: rotateY(calc(var(--px, 0) * 9deg)) rotateX(calc(var(--py, 0) * -6deg)); transition: transform 700ms var(--settle); }
-.library-row > li.is-out .book3d { animation: library-float 6s ease-in-out infinite; }
+/* It leans towards the pointer and floats. */
+.library-held.is-out .library-book { transform: rotateY(calc(var(--px, 0) * 9deg)) rotateX(calc(var(--py, 0) * -6deg)); transition: transform 700ms var(--settle); }
+.library-held.is-out .book3d { animation: library-float 6s ease-in-out infinite; }
 @keyframes library-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
-.library-book:focus-visible .book3d-cover { outline: 3px solid var(--focus, #f0a76c); outline-offset: 4px; }
-/* At this size the spine lettering is a little larger. */
-.library-row .book3d-spine span { font-size: clamp(0.62rem, 1.2svh, 0.82rem); }
-.library-row .is-rtl .book3d-spine span { font-size: clamp(0.7rem, 1.45svh, 0.95rem); }
+.library-held .book3d-spine span { font-size: calc(var(--t) * 0.42); max-height: 84%; }
+/* Its soft shadow on the wall, behind and below it; it fades in as the book leaves its shelf. There is one, and it is the
+   first thing in the layer: Firefox cuts what is see-through along the faces that come before it, and paints it again for
+   each piece, so a shadow inside the book went darker and lighter as it turned. */
+.library-shade { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.library-shade span { position: absolute; inset: -4% -14% -12% -10%; background: radial-gradient(closest-side, rgb(30 16 4 / 0.6), rgb(30 16 4 / 0.32) 55%, rgb(30 16 4 / 0)); transform: translate3d(-22px, 40px, -90px); opacity: 0; }
 
 /* Another shelf or category: its books are put down one after the other. */
-.library-row[data-arriving] > li:not(.library-bookend, .library-plant) { animation: library-put 340ms var(--bounce) calc(var(--at) * 22ms) backwards; }
-@keyframes library-put { from { translate: 0 -40px; } }
-.library-bookend { width: 12px; align-self: flex-end; height: calc(var(--h) * 0.56) !important; margin: 0 4px; border-radius: 3px 3px 0 0; background: linear-gradient(90deg, #8a6220, #f0d38c 40%, #a9792c); box-shadow: 3px 0 6px rgb(0 0 0 / 0.35); }
-.library-plant { width: 64px; height: 96px !important; margin-left: 24px; }
-.library-plant svg { display: block; width: 100%; height: 100%; filter: drop-shadow(4px 6px 6px rgb(0 0 0 / 0.3)); }
+.library-row[data-arriving] > li:not(.library-plant) { animation: library-put 340ms var(--bounce) calc(var(--at) * 22ms) backwards; }
+@keyframes library-put { from { translate: 0 -24px; opacity: 0; } }
+
 
 /* ——— The details, top left ——— */
-.library-details { position: absolute; z-index: 600; top: clamp(20px, 5svh, 56px); left: clamp(20px, 5vw, 72px); width: min(390px, 34vw); }
+.library-details { position: absolute; z-index: 600; top: clamp(20px, 5svh, 56px); left: var(--edge); width: var(--side); pointer-events: none; }
+/* (Its empty parts are not in the way of the book beside its words.) */
+.library-heading, .library-card > * { pointer-events: auto; }
 .library-heading { margin: 0 0 16px; font: 600 1rem/1 system-ui, sans-serif; color: var(--muted); outline: none; }
 .library-heading span { font-variant-numeric: tabular-nums; }
 .library-card { animation: library-in 520ms var(--settle) both; }
 @keyframes library-in { from { opacity: 0; translate: 0 10px; } }
 .library-card h2 { margin: 0 0 16px; text-align: left; font: 600 clamp(1.8rem, 3.2vw, 2.8rem)/1.02 'Cormorant Garamond', 'Aref Ruqaa', Georgia, serif; text-transform: uppercase; text-wrap: balance; color: var(--ink); }
+.library-card h2:dir(rtl) { padding-top: 0.22em; }
 .library-card h2 small { display: block; margin-top: 4px; font-size: 0.55em; line-height: 1.15; }
 .library-card dl { margin: 0; border-top: 1px solid var(--ink); }
 .library-card dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 50%, transparent); }
@@ -149,21 +169,14 @@
 .library-index-shelf { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
 
 /* ——— The shelves and the index, a pill at the bottom centre ——— */
-/* What a shelf's name means, when it needs saying: a card pinned to the wall beside the lamp. Where there is no wall free
-   it lies over the shelf instead, until the next book is looked at. */
-.library-word { position: absolute; z-index: 44; box-sizing: border-box; left: calc(58% + var(--h) + 4px); top: 21svh; width: min(272px, 42% - var(--h) - 32px); padding: 24px 20px 20px; border-radius: 2px; background: #fbf5e3; color: #2b2a20; font-size: 0.94rem; line-height: 1.5; box-shadow: 0 1px 1px rgb(60 40 10 / 0.25), 0 16px 26px -14px rgb(50 30 5 / 0.6); rotate: 1.2deg; transform-origin: 50% 0; animation: library-pinned 620ms var(--settle) both; }
-.library-word::before { content: ''; position: absolute; left: 50%; top: 8px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9b0, #c0913b 55%, #7d5a1c); box-shadow: 2px 4px 4px rgb(50 30 5 / 0.45); }
-.library-word strong { display: block; margin: 4px 0; font: 600 1.6rem/1.1 'Cormorant Garamond', serif; }
+/* What a shelf's name means, when it needs saying: a card that lies over the lowest shelves until the next book is looked at. */
+.library-word { position: absolute; z-index: 510; left: 50%; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 64px); box-sizing: border-box; width: min(420px, 100% - 32px); padding: 16px 48px 16px 20px; border-radius: 12px; background: #fbf5e3; color: #2b2a20; font-size: 0.94rem; line-height: 1.5; translate: -50% 0; box-shadow: 0 16px 40px -10px rgb(30 14 2 / 0.7); animation: library-in 320ms var(--settle) both; }
+.library-word[data-left] { display: none; }
+.library-word strong { display: block; margin: 0 0 4px; font: 600 1.4rem/1.1 'Cormorant Garamond', serif; }
 .library-word p { margin: 0; } .library-word a { color: inherit; text-underline-offset: 3px; }
 .library-word button { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: #6b644d; cursor: pointer; }
 .library-word :focus-visible { outline: 2px solid #1f4a38; outline-offset: -4px; }
-@keyframes library-pinned { from { opacity: 0; rotate: -5deg; } }
-:root[data-theme="dark"] .library-word { background: #d9cba6; box-shadow: 0 16px 26px -14px #000; }
-@media (max-width: 1199px), (max-height: 639px) {
-  .library-word { left: 50%; right: auto; top: auto; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 64px); width: min(420px, 100% - 32px); padding: 16px 48px 16px 20px; border-radius: 12px; rotate: none; translate: -50% 0; box-shadow: 0 16px 40px -10px rgb(30 14 2 / 0.7); animation: library-in 320ms var(--settle) both; }
-  .library-word::before, .library-word[data-left] { display: none; }
-  .library-word strong { margin: 0 0 4px; font-size: 1.4rem; }
-}
+:root[data-theme="dark"] .library-word { background: #d9cba6; }
 
 .library-views { position: fixed; z-index: 45; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 2px; translate: -50% 0; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--page) 97%, var(--ink)); box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.4), inset 0 0 0 1px var(--line); }
 .library-views button { position: relative; display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; white-space: nowrap; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 500 0.9rem/1 inherit; cursor: pointer; transition: color 160ms ease, background-color 160ms ease; }
@@ -178,31 +191,53 @@
 .library-views :focus-visible { outline: 2px solid var(--focus, #f0a76c); outline-offset: 2px; }
 
 /* ——— Night: deep green paper, dark walnut, the lamp lit ——— */
-:root[data-theme="dark"] .library-stage { --wall: #1c2822; --wall-stripe: #18221d; --panel: #2c1a10; }
-:root[data-theme="dark"] .library-light { background: radial-gradient(42% 46% at 58% 20%, rgb(255 214 140 / 0.3), rgb(255 190 100 / 0.08) 60%, transparent 80%), radial-gradient(140% 100% at 50% 40%, transparent 50%, rgb(0 0 0 / 0.5)); }
+:root[data-theme="dark"] .library-stage { --wall: #1c2822; --wall-stripe: #18221d; --panel: #2c1a10; --oak: #6e4524; --oak-light: #a8713f; --oak-dark: #3a2110; --oak-line: #1d0f06; }
+:root[data-theme="dark"] .library-window::after { background: radial-gradient(64% 520px at 50% 0, rgb(255 214 140 / 0.3), rgb(255 200 120 / 0.06) 60%, transparent), linear-gradient(90deg, rgb(8 3 0 / 0.6), transparent 34px calc(100% - 34px), rgb(8 3 0 / 0.6)), linear-gradient(180deg, transparent 38%, rgb(8 4 0 / 0.5)); }
+:root[data-theme="dark"] .library-case { box-shadow: -18px 20px 40px -10px rgb(0 0 0 / 0.6), 18px 20px 40px -10px rgb(0 0 0 / 0.6); }
+:root[data-theme="dark"] .library-light { background: radial-gradient(46% 46% at 62% 12%, rgb(255 214 140 / 0.3), rgb(255 190 100 / 0.08) 60%, transparent 80%), radial-gradient(140% 100% at 50% 40%, transparent 50%, rgb(0 0 0 / 0.5)); }
 :root[data-theme="dark"] .library-lamp-shade::after { opacity: 1; box-shadow: 0 0 26px 10px rgb(255 220 150 / 0.55); }
 /* The lamp is the room's own now: the page-wide one is not needed here. */
 :root[data-theme="dark"] .site[data-room="library"]::before { display: none; }
 
 /* A laptop's screen is short: with a long title, the details would reach down into the books. */
-@media (min-width: 761px) and (max-height: 960px) {
+@media (min-width: 761px) and (max-height: 960px) and (orientation: landscape) {
   .library-details { top: 20px; }
   .library-heading { margin-bottom: 12px; }
   .library-card h2 { margin-bottom: 12px; font-size: clamp(1.5rem, 4.2svh, 2.2rem); }
   .library-card dl > div { padding: 4px 0; } .library-card blockquote { display: -webkit-box; margin-top: 8px; overflow: hidden; font-size: 1.05rem; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   :is(.library-open, .library-over) { margin-top: 8px; }
 }
-@media (max-width: 760px) {
-  .library-stage { --h: min(24svh, 190px); --ts: 1.1; perspective-origin: 50% 46%; }
+/* A phone on its side: the book in the hand is beside its words, not under them. */
+@media (min-width: 761px) and (max-height: 480px) {
+  .library-stage { --h: 104px; --side: 45vw; --edge: 24px; }
+  .library-card { padding-right: 148px; }
+  .library-card h2 { display: -webkit-box; overflow: hidden; font-size: 1.4rem; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .library-card dl > div:nth-child(n + 3), .library-card blockquote, .library-card h2 small { display: none; }
+}
+/* A phone, or a tablet held upright: the bookcase is under the details, and as wide as the screen. */
+@media (max-width: 760px), (max-width: 1000px) and (orientation: portrait) {
+  .library-stage { --h: clamp(92px, 14.6svh, 128px); --board: 13px; --row: calc(var(--h) + var(--board) + 22px); --hold: calc(max(110px, 14svh) + 28px); --beside: 148px; }
   .library-details { top: max(110px, 14svh); left: 20px; right: 20px; width: auto; }
-  .library-card h2 { font-size: clamp(1.4rem, 7vw, 2rem); margin-bottom: 8px; }
+  /* The book in the hand is at the right, its words beside it. */
+  .library-card { padding-right: var(--beside); }
+  .library-card h2 { display: -webkit-box; overflow: hidden; margin-bottom: 8px; padding-block: 2px; font-size: clamp(1.25rem, 5.8vw, 1.6rem); line-height: 1.04; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .library-card h2 small { display: none; }
+  .library-card dl > div { gap: 8px; padding: 4px 0; } .library-card dt { font-size: 0.8rem; } .library-card dt { flex: none; } .library-card dd { overflow: hidden; font-size: 0.88rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
   .library-card dl > div:nth-child(n + 3), .library-card blockquote { display: none; }
-  :is(.library-open, .library-over) { margin-top: 8px; }
+  .library-do { gap: 0 12px; } .library-do :is(.library-open, .library-over) { gap: 4px; margin-top: 8px; font-size: 0.82rem; }
+  .library-case { left: 8px; right: 8px; top: calc(var(--hold) + 236px); padding: 0 12px; }
+  .library-crown { left: -6px; right: -6px; }
+  .library-row { padding: 0 4px; }
   .library-lamp { left: 26%; height: 4svh; }
   .library-lamp-shade { width: 100px; height: 32px; margin-left: -50px; }
-  .library-wainscot { height: 12svh; }
-  .library-shelf { bottom: calc(12svh + 70px); }
-  .library-plant { display: none; }
+}
+@media (max-width: 760px) and (max-height: 700px) { .library-card h2 { -webkit-line-clamp: 2; } }
+@media (min-width: 561px) and (max-width: 1000px) and (orientation: portrait) {
+  .library-stage { --h: clamp(120px, 15svh, 190px); --beside: 270px; --hold: calc(max(110px, 9svh) + 28px); }
+  .library-details { top: max(110px, 9svh); left: 40px; right: 40px; }
+  .library-case { left: 28px; right: 28px; top: calc(var(--hold) + 330px); padding: 0 16px; }
+  .library-card h2 { font-size: 2.2rem; } .library-card :is(dt, dd) { font-size: 1rem; }
+  .library-card dl > div:nth-child(n + 3) { display: flex; }
 }
 @media (max-width: 560px) {
   /* One line, always: Index gives way to its list icon (its word
@@ -218,9 +253,9 @@
   .library-views-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .library-row > li.is-out .book3d { animation: none; }
-  .library-row > li.is-out .library-book { transform: none; }
-  .library-card, .library-index, .library-row[data-arriving] > li:not(.library-bookend, .library-plant) { animation: none; }
+  .library-held.is-out .book3d { animation: none; }
+  .library-held.is-out .library-book { transform: none; }
+  .library-card, .library-index, .library-row[data-arriving] > li:not(.library-plant) { animation: none; }
 }
 
 /* Hover only on devices that hover, so a tap never leaves a stuck hover state. */

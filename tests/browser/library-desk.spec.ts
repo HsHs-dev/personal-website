@@ -239,11 +239,13 @@ test('on a phone the book is drawn out when the room is looked at, though the ro
   await desk(page);
   await page.getByRole('button', { name: /^Alpha/ }).click();
   await page.getByRole('button', { name: 'Look', exact: true }).click();
-  const stage = page.frameLocator('iframe').locator('.library-stage'), book = stage.locator('.library-row li.is-current .book3d-cover');
+  const stage = page.frameLocator('iframe').locator('.library-stage'), book = stage.locator('.library-held.is-current .book3d-cover');
   await expect(async () => {
     const [room, out] = [(await stage.boundingBox())!, (await book.boundingBox())!];
-    // In the middle of the room, not still on the shelf or beside the page.
-    expect(Math.abs(out.x + out.width / 2 - room.x - room.width / 2)).toBeLessThan(room.width / 6);
+    // In the hand, beside its words, not still in the bookcase or beside the page.
+    const bookcase = (await stage.locator('.library-case').boundingBox())!;
+    expect(out.x + out.width).toBeLessThan(room.x + room.width);
+    expect(out.y + out.height).toBeLessThan(bookcase.y);
     expect(out.width).toBeGreaterThan(80);
   }).toPass({ timeout: 8000 });
 });
