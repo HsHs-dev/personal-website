@@ -239,7 +239,7 @@ for (const [key, name, about, tint, where] of rooms) {
   const box = el('div', { className: 'files' });
   for (const file of files.filter((f) => f.room === key)) {
     const chip = el('button', { type: 'button', className: 'chip', title: file.path }, label(file));
-    chip.onclick = () => { location.hash = file.id; };
+    chip.onclick = () => moveTo(file.id);
     chip.onpointerenter = (e) => { if (e.pointerType === 'mouse' && !walk) wire(file.i); };
     chip.onpointerleave = () => { if (!walk) wire(chosen); };
     chips[file.i] = chip; box.append(chip);
@@ -281,7 +281,7 @@ let size = 0;
 new ResizeObserver(() => { cancelAnimationFrame(size); size = requestAnimationFrame(() => wire(walk ? walk.steps[walk.at].file : chosen)); }).observe(section);
 document.fonts?.ready.then(() => wire(walk ? walk.steps[walk.at].file : chosen));
 
-$('every').onclick = (e) => { every = !every; e.currentTarget.setAttribute('aria-pressed', every); e.currentTarget.textContent = every ? 'Hide the connections' : 'Show every connection'; if (chosen !== null || walk) location.hash = 'map'; else wire(null); };
+$('every').onclick = (e) => { every = !every; e.currentTarget.setAttribute('aria-pressed', every); e.currentTarget.textContent = every ? 'Hide the connections' : 'Show every connection'; if (chosen !== null || walk) moveTo('map'); else wire(null); };
 
 const measures = [['nothing', () => 0], ['longer', (f) => f.lines], ['used by more files', (f) => f.used.length], ['a change is felt further', (f) => f.reach.size]];
 measures.forEach(([name, of], n) => {
@@ -328,7 +328,7 @@ function seen(i) {
 function step(n, at) {
   const { name, steps } = journeys[n];
   walk = { n, at, steps }; chosen = null;
-  if (location.hash !== '#map') history.pushState(null, '', '#map');
+  if (place !== 'map') note('map');
   view('map');
   const now = steps[at], file = files[now.file];
   side.className = 'side';
@@ -388,7 +388,7 @@ find.oninput = look; find.onfocus = look;
 find.onkeydown = (e) => { if (e.key === 'Escape') { found.hidden = true; } if (e.key === 'Enter' && !found.hidden) found.querySelector('a')?.click(); };
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.find')) found.hidden = true; });
 document.querySelector('.find').addEventListener('focusout', (e) => { if (!e.currentTarget.contains(e.relatedTarget) && e.relatedTarget) found.hidden = true; });
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.target.closest?.('.find') && (walk || chosen !== null)) { stop(); if (chosen !== null) location.hash = 'map'; else route(); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.target.closest?.('.find') && (walk || chosen !== null)) { stop(); moveTo('map'); } });
 
 // Where we are.
 function view(name) {
@@ -397,8 +397,20 @@ function view(name) {
   document.querySelectorAll('.top nav a').forEach((a) => { const to = a.hash.slice(1); a.toggleAttribute('aria-current', to === (here ?? shelfNow)); });
 }
 let shelfNow = '', open = null;
+// The address follows along where it can, so Back works and a place can be linked to. In a preview (a page inside another,
+// with no address of its own) the browser refuses, and the manual only remembers it here.
+const address = () => decodeURIComponent(location.hash.slice(1));
+var place = address();
+function note(to) { place = to; try { history.pushState(null, '', '#' + to); } catch { /* No address here. */ } }
+function moveTo(to) { if (to !== place) note(to); route(); }
+document.addEventListener('click', (e) => {
+  const link = e.target.closest?.('a[href^="#"]');
+  if (!link || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  moveTo(decodeURIComponent(link.getAttribute('href').slice(1)));
+});
 function route() {
-  const hash = decodeURIComponent(location.hash.slice(1)), [name, part] = hash.split('--', 2), file = files.find((f) => f.id === hash), doc = docs.find((d) => d.id === name);
+  const hash = place, [name, part] = hash.split('--', 2), file = files.find((f) => f.id === hash), doc = docs.find((d) => d.id === name);
   if (doc) {
     stop(); shelfNow = /^d/.test(doc.id) ? 'decisions' : 'start';
     view('book');
@@ -416,7 +428,7 @@ function route() {
     if (file) seen(file.i); else if (was) scrollTo(0, 0);
   }
 }
-addEventListener('hashchange', route);
+addEventListener('popstate', () => { place = address(); route(); });
 route();
 }
 </script>
