@@ -188,6 +188,10 @@ In About, make `still` always `true`: it becomes the plain page that reduced-mot
 ### Make it faster
 The Library's weight is covers. Look at the Network panel: only a handful should load at the start. If the shelf stutters with many more books, draw only those near the middle: at 300 books each has six pieces, and that is 1800 elements in 3D.
 
+## Build it apart
+
+The books are plain CSS, and a good weekend by themselves: see [project 11](14-build-it-apart.md#11-a-book-you-can-turn). The springs under the shelf are [project 3](14-build-it-apart.md#3-a-spring-and-a-clock).
+
 ## The idea from the book
 
 Chapter 4 separates characteristics you were asked for from *implicit* ones: things nobody writes down but everyone expects. Here the implicit one is **accessibility**. Taking over the scroll wheel is a debt. You then owe the visitor arrow keys, Page Up and Down, Home and End, pinch zoom that still zooms, a version without motion, and a way for a screen reader to read everything in order. All of that is in these two files, and it is a good part of their length. Whenever you replace something the browser does for free, list first what else it was doing.

@@ -195,6 +195,10 @@ A line in `stamps.txt`, `npm run stamps`, commit the text, the JSON and the pict
 ### Remove the stamps
 Take `stamp` out of `Card`, and `StampView`, `StampAlbum`, `stamps.*` and `public/stamps` with it: about 400 pictures. Do the same in `server/contact.ts`, `Letters.tsx` and `src/simple/Simple.tsx`; `npm run typecheck` names every place you forgot. The letter still works.
 
+## Build it apart
+
+A desk that publishes with real commits is [project 12](14-build-it-apart.md#12-a-desk-that-publishes).
+
 ## The idea from the book
 
 Chapter 9 lists the *fallacies of distributed computing*, things people wrongly take for granted. The first is "the network is reliable". The letterbox makes four trips over a network: visitor to server, server to Turnstile, server to database, server to email. For each one, ask what happens if it never answers. The code has an answer each time: the draft stays in the browser; the check has 30 seconds; nothing is promised before the database has it; the email has 10 seconds and is allowed to fail.

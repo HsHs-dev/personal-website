@@ -216,6 +216,10 @@ The search dialog opens a page with `window.location.assign(...)`. That works, b
 
 It is two lines, it touches a shared piece, and you will feel the difference. That makes it a better first change than any exercise.
 
+## Build it apart
+
+Three pieces of this chapter are projects of their own: [the search](14-build-it-apart.md#9-a-search-that-forgives), [the Markdown parser](14-build-it-apart.md#6-a-markdown-parser) and [the colours for code](14-build-it-apart.md#10-colours-for-code).
+
 ## The idea from the book
 
 Chapter 8 compares two ways of cutting a system at the top. *Technical partitioning* puts all components together, all styles together, all data together. *Domain partitioning* puts everything about one subject together. This site is cut by domain: `about/`, `library/`, `garden/`, each with its components, its CSS and its logic. To change the Library you open one folder, and to remove it you delete one.

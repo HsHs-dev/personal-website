@@ -50,7 +50,7 @@ Three facts explain most of the rest. The pages are **files**, made before anyon
 | 11 | [When things break](11-when-things-break.md) | layers, debugging, the simple site |
 | 12 | [Checks, publishing, running it](12-checks-and-publishing.md) | tests as rules, deploys, rollback |
 | 13 | [Thinking like an architect](13-thinking-like-an-architect.md) | qualities, coupling, risk, what to untie next |
-| 14 | [Build it apart](14-build-it-apart.md) | eight projects to make from pieces of this one |
+| 14 | [Pieces worth building by themselves](14-build-it-apart.md) | thirteen projects from this site: the search, the Markdown parser, the books and more |
 | 15 | [The hall, taken apart](15-the-hall-taken-apart.md) | layers, cameras, and how to explain your own work |
 | | [The decisions](decisions/README.md) | what was decided, why, and what it cost |
 
@@ -78,6 +78,7 @@ How the **content** gets in, room by room: [About](06-about-and-library.md#how-y
 | find a bug | [11](11-when-things-break.md#find-a-fault-by-yourself) |
 | undo a bad release | [12](12-checks-and-publishing.md#undo-a-bad-release) |
 | change a password, update packages, move to my own domain | [12](12-checks-and-publishing.md#running-the-site) |
+| build a piece of this site as its own project | [14](14-build-it-apart.md) |
 | know what to improve next | [13](13-thinking-like-an-architect.md#knots-you-could-untie) |
 
 ## Keeping it true
