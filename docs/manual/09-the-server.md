@@ -1,6 +1,6 @@
 # 9. The server: a small one, with strangers at the door
 
-**In short:** four files of TypeScript run on Cloudflare's machines, next to one SQL database. There is no server to look after. Anyone in the world can send them anything, so most of the code is about what to refuse.
+**In short:** a small folder of TypeScript, `server/`, runs on Cloudflare's machines, next to one SQL database. There is no server to look after. Anyone in the world can send them anything, so most of the code is about what to refuse.
 
 After this chapter you can add a route or a table, look into the database, and explain every check to an interviewer.
 

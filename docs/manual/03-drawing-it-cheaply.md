@@ -83,7 +83,7 @@ You cannot know the visitor's machine. So the scene watches its own frames. It l
 ## Pieces
 
 ### `src/components/doors/plates.ts`
-The kept pictures: `bake` lights the hall twice, `draw` mixes, `keep` and `layKept` hold one finished frame for the fade between day and night. 170 lines, and the most reusable idea in the project.
+The kept pictures: `bake` lights the hall twice, `draw` mixes, `keep` and `layKept` hold one finished frame for the fade between day and night. Under 200 lines, and the most reusable idea in the project.
 
 ### `src/site/home/clockEngine.ts`, `src/site/home/ClockView.tsx`
 The clock up close has its own small 3D view with finer geometry. `clockEngine` prepares it in idle time, in steps, so a click opens it at once. The hall behind it holds still meanwhile: two drawings at once would cost double.

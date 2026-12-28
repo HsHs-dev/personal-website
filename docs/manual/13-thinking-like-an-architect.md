@@ -37,7 +37,7 @@ The interactive map computes this for every file from the real imports. Look at 
 
 - `src/content/me.ts`: used by seven files, uses nothing. Stable, and it should be: a few constants.
 - `src/site/home/HomeRoom.tsx`: uses more than twenty files, and almost nothing uses it. Free to change every week, and it does.
-- `src/site/sound.ts`: used by eighteen files *and* 438 lines long. That is the combination to watch: a big file that everybody leans on. It is not wrong today. It is where a careless change hurts most.
+- `src/site/sound.ts`: used by more than twenty files *and* some 500 lines long. That is the combination to watch: a big file that everybody leans on. It is not wrong today. It is where a careless change hurts most.
 
 ## Risk
 
@@ -46,7 +46,7 @@ Chapter 20 rates risk as *impact* times *likelihood*, each from 1 to 3. An hones
 | Risk | Impact | Likelihood | | What helps |
 |---|---|---|---|---|
 | a Three.js update changes how the hall looks | 2 | 3 | **6** | update alone, look by eye, photographs show the old state |
-| `scene.ts` (1040 lines) can only be changed by someone who knows it | 2 | 2 | **4** | chapters 2 and 3; split off `placeMovers` and `setMood` first |
+| `scene.ts` (over 1000 lines) can only be changed by someone who knows it | 2 | 2 | **4** | chapters 2 and 3; split off `placeMovers` and `setMood` first |
 | the guest book fills with rubbish overnight | 2 | 2 | **4** | person check, limits, three reports hide a page |
 | a bad push is live before the checks finish | 2 | 2 | **4** | run them before pushing; rollback in seconds |
 | the back office's password leaks | 3 | 1 | 3 | long, only in Cloudflare; changing it signs everyone out. Whoever has it can change the words of a room, never code, and every version can be brought back |
@@ -62,8 +62,8 @@ Nothing here is broken. These are places where the code is more tangled than it 
 1. **Search reloads the page.** `SearchDialog.tsx` uses `location.assign`; the router offers `navigate` ([chapter 7](07-rooms-of-words.md#a-good-first-change)).
 2. **Two lists that must agree** about which addresses have no simple version: `index.html` and `simple/mode.ts`. A test that compares them would turn a silent rule into a loud one.
 3. **The desk lives in the guest book.** Login, history and the routes for letters are in `server/guestbook.ts`. Give them `server/desk.ts`.
-4. **`Editor.tsx`, 906 lines.** The pointer logic (what does a touch mean?) could be a hook with its own tests. It is the hard part, and it is buried between buttons.
-5. **`scene.ts`, 1040 lines.** Judge, movers and mood are three separate subjects sharing one function's variables. Untying them means first deciding what each needs to know. That is real design work, so do it last.
+4. **`Editor.tsx`, some 900 lines.** The pointer logic (what does a touch mean?) could be a hook with its own tests. It is the hard part, and it is buried between buttons.
+5. **`scene.ts`, over 1000 lines.** Judge, movers and mood are three separate subjects sharing one function's variables. Untying them means first deciding what each needs to know. That is real design work, so do it last.
 
 Before each, write one paragraph: context, decision, consequences. If you cannot name a consequence you dislike, you have not understood the decision yet.
 

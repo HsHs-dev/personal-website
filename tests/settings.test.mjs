@@ -42,3 +42,14 @@ test('every typeface comes in its two parts (scripts/fonts.py), so that a page l
   assert.deepEqual(files.filter((file) => !file.startsWith('src/fonts/') && readFileSync(file, 'utf8').includes('@fontsource')), [], 'import src/fonts/<name>.css instead: scripts/fonts.py makes it');
   for (const file of files.filter((name) => name.startsWith('src/fonts/'))) for (const [, own] of readFileSync(file, 'utf8').matchAll(/url\(\.\/([^)]+)\)/g)) assert.ok(existsSync('src/fonts/' + own), file + ' asks for ' + own);
 });
+
+test('the colophon tells the truth: its colours are used on the site, and every typeface of the site is on it', () => {
+  const code = readdirSync('src', { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && /\.(css|tsx?)$/.test(entry.name))
+    .map((entry) => readFileSync(entry.parentPath + '/' + entry.name, 'utf8').toLowerCase()).join('\n');
+  const { colors } = JSON.parse(readFileSync('docs/design/tokens.json', 'utf8'));
+  assert.deepEqual(Object.keys(colors).filter((name) => !code.includes(colors[name].toLowerCase())), []);
+  const wall = readFileSync('src/site/colophon/Colophon.tsx', 'utf8').toLowerCase();
+  const packages = Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies).filter((name) => name.startsWith('@fontsource'));
+  assert.ok(packages.length > 5);
+  assert.deepEqual(packages.map((name) => name.split('/')[1].replaceAll('-', ' ')).filter((name) => !wall.includes(name)), []);
+});

@@ -35,7 +35,7 @@ and the keyboard all work without the animation.
 | `onError(error)` | Called when WebGL can't start: the page then lays the hall out as plain links (`data-scene="none"`). |
 
 A `DoorGalleryHandle` ref exposes `reset`, the lamp chain (`pullChain`, `holdChain`, `releaseChain`), the clock
-(`setClockAway`), and the lectern (`hoverLectern`, `setGuests`, `lecternPicture`).
+(`setClockAway`), and the lectern (`hoverLectern`, `setGuests`), and the red button (`hoverNuke`, `armNuke`).
 
 ## What's in the folder
 

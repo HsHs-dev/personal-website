@@ -60,7 +60,7 @@ The sticker sheet as SVG.
 Every request to the guest book's server, with its types. Components call these functions and never `fetch` themselves.
 
 ### `src/site/guestbook/Editor.tsx`
-The desk. 906 lines, the largest component of the site: tools, history, pointer logic, panels, the sign sheet. It works and it is well tested, and it is the first place to split if it grows.
+The desk. Some 900 lines, the largest component of the site: tools, history, pointer logic, panels, the sign sheet. It works and it is well tested, and it is the first place to split if it grows.
 
 ### `src/site/guestbook/GuestBook.tsx`
 The book: the cover, turning leaves, reading more pages before you reach the end, stamps and reports.

@@ -65,7 +65,7 @@ One bundle with everything means the CV downloads Three.js. `src/site/pages.ts` 
 
 `??=` means the download happens once, however often it is asked for. The router awaits `preloadRoute` before it changes the page, and starts it early when a pointer rests on a link.
 
-### Step 6: a router in 88 lines
+### Step 6: a router in under a hundred lines
 
 `src/site/useRoute.ts` listens to every click on the document. If it is a plain click on a link inside the site, it stops the browser, changes the address with `history.pushState`, and tells React. Three details are worth stealing:
 
@@ -165,14 +165,14 @@ The whole site's tokens (colours, type sizes, the `--space-*` steps on a 4px gri
 
 ### Add a page
 
-Say `/uses`, what you work with.
+Say `/music`, what you listen to while you work.
 
-1. Write `src/site/uses/Uses.tsx`, exporting `Uses`. Start from `<article className="page-column prose">` and give it one `<h1 tabIndex={-1}>` (the router moves the keyboard's focus there).
-2. In `src/site/pages.ts`: add `export const Uses = page('src/site/uses/Uses.tsx', () => import('./uses/Uses').then((m) => m.Uses));`, add it to `all`, and add a `case 'uses'` in `pagesFor`.
-3. In `src/App.tsx`: import it and add `case '/uses': return <Uses />;`.
+1. Write `src/site/music/Music.tsx`, exporting `Music`. Start from `<article className="page-column prose">` and give it one `<h1 tabIndex={-1}>` (the router moves the keyboard's focus there).
+2. In `src/site/pages.ts`: add `export const Music = page('src/site/music/Music.tsx', () => import('./music/Music').then((m) => m.Music));`, add it to `all`, and add a `case 'music'` in `pagesFor`.
+3. In `src/App.tsx`: import it and add `case '/music': return <Music />;`.
 4. In `src/content/house.ts`: add it to `entries`.
 5. In `src/content/share.ts`: add its card. If you forget, the build tells you.
-6. In `src/simple/Simple.tsx`: write its content once more without the fuss, and add a `case '/uses'` in `page`. Forget it, and visitors who pressed the red button read "Nothing here" ([chapter 11](11-when-things-break.md#add-a-page-to-the-simple-site)).
+6. In `src/simple/Simple.tsx`: write its content once more without the fuss, and add a `case '/music'` in `page`. Forget it, and visitors who pressed the red button read "Nothing here" ([chapter 11](11-when-things-break.md#add-a-page-to-the-simple-site)).
 7. Link to it from somewhere. Nothing lists pages by itself except the sitemap.
 8. `npm run build`, then `npm run preview`.
 
@@ -187,7 +187,7 @@ Change it in `house.ts`, `App.tsx`, `pages.ts`, `share.ts` and `simple/Simple.ts
 
 ### Remove a page
 
-The steps of *Add a page* backwards. Then `npm run typecheck` (it finds imports of what is gone) and search for the address: `grep -rn "/uses" src content tests`.
+The steps of *Add a page* backwards. Then `npm run typecheck` (it finds imports of what is gone) and search for the address: `grep -rn "/music" src content tests`.
 
 ### Make it faster
 

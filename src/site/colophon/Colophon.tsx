@@ -84,12 +84,14 @@ export function Colophon() {
         <Poster kind="hall" tilt={-1.5} label="The hall">
           <p className="poster-kicker">Now showing</p>
           <h2>The Hall</h2>
-          <p className="poster-sub">four doors, a clock, a lamp, a rug, a screen and a red button</p>
+          <p className="poster-sub">four doors, a clock, a lamp, a rug, a screen, a newspaper and a red button</p>
           <ul>
             <li>Doors, wall and afternoon light in {link('https://threejs.org/', 'Three.js')}: real wood and glass, the sun from a window you never see, the moon at night</li>
             <li>A schoolhouse clock on Riyadh time; take it down and it ticks</li>
             <li>A lamp whose chain switches the whole house between day and night</li>
             <li>A Sadu rug in hand-written SVG, which knows a code</li>
+            <li>A newspaper that writes itself from what is new in the rooms, its photographs printed in dots with CSS</li>
+            <li>Lanterns in Ramadan, balloons and a sheep at the Eids, by the Umm al‑Qura calendar</li>
           </ul>
         </Poster>
 
@@ -111,7 +113,7 @@ export function Colophon() {
             <div><dt>Frame</dt><dd>{link('https://react.dev/', 'React')} &amp; {link('https://www.typescriptlang.org/', 'TypeScript')}</dd></div>
             <div><dt>Builder</dt><dd>{link('https://vite.dev/', 'Vite')}</dd></div>
             <div><dt>Ground</dt><dd>{link('https://pages.cloudflare.com/', 'Cloudflare Pages')}</dd></div>
-            <div><dt>Inspectors</dt><dd>{link('https://playwright.dev/', 'Playwright')} &amp; {link('https://github.com/dequelabs/axe-core', 'axe')}, on every push</dd></div>
+            <div><dt>Inspectors</dt><dd>{link('https://playwright.dev/', 'Playwright')} &amp; {link('https://github.com/dequelabs/axe-core', 'axe')}, in Chrome, Edge, Firefox and Safari’s engine</dd></div>
             <div><dt>Drawings</dt><dd>{link('https://github.com/HsHs-dev/personal-website', 'on GitHub')}</dd></div>
           </dl>
           <p className="poster-small">Every page is written out as plain HTML first, then comes alive.</p>
@@ -176,7 +178,7 @@ export function Colophon() {
         <Poster kind="library" tilt={1.2} label="The Library">
           <h2>Library</h2>
           <p className="poster-sub">knowledge I am building</p>
-          <p>One book at a time, after Ravi Klaassens’ {link('https://a24.raviklaassens.com/', 'A24 library')}. Books are built in CSS 3D from their covers, found through Open Library and Google Books, and resized by {link('https://sharp.pixelplumbing.com/', 'sharp')}, which also picks each spine’s colour.</p>
+          <p>One book at a time, after Ravi Klaassens’ {link('https://a24.raviklaassens.com/', 'A24 library')}. Books are built in CSS 3D from their covers, found through Goodreads, Open Library and Google Books, and resized by {link('https://sharp.pixelplumbing.com/', 'sharp')}, which also picks each spine’s colour.</p>
         </Poster>
 
         <Poster kind="flyer" tilt={-3} label="The sounds">

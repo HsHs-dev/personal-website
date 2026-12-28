@@ -24,7 +24,7 @@ An error boundary around the whole app turns any fault into a blank site. One ar
 
 ### Step 3: the red button
 
-"This website is too complex." The button agrees: it keeps the content and drops the rest. The simple site is the same addresses, the same texts, the same guest book and letters, in 275 lines of React and 40 of CSS.
+"This website is too complex." The button agrees: it keeps the content and drops the rest. The simple site is the same addresses, the same texts, the same guest book and letters, in some 300 lines of React and 40 of CSS.
 
 How it is switched matters. The choice is one entry in `localStorage`, read by a line in `index.html` before anything else is fetched:
 

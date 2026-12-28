@@ -1,6 +1,6 @@
 # Hassan’s Digital Space
 
-A React/TypeScript personal website organized around four rooms: About, Work, Library, and Garden. The homepage leads into them through Three.js doors, with plain links alongside for direct navigation. In the hall there is also a guest book that anyone can sign, and a letterbox: both have a small backend.
+A React/TypeScript personal website organized around four rooms: About, Work, Library, and Garden. The homepage leads into them through Three.js doors, with plain links alongside for direct navigation. In the hall there is also a guest book that anyone can sign, a letterbox and a doorbell, which have a small backend; a screen with eight channels, a newspaper, and a red button that swaps the site for a plain one. `/uses` is my desk, `/now` what I am doing, and `/apart` the hall taken apart.
 
 ## Development
 
@@ -61,7 +61,7 @@ npm run weight
 
 All but the browser tests also run on GitHub for every push and pull request (the “Checks” workflow; what the publishing workflows commit is built and tested by them, and does not start it). `npm run typecheck` covers the site and the server code. `npm run test:api` starts the guest book and the letterbox in Cloudflare’s local runtime with an empty database, tests them, and stops them; the first time it downloads that runtime.
 
-Browser tests use installed Google Chrome and start an isolated Vite server on port 5176. They cover every route on phone and desktop, theme, touch targets, metadata, and door navigation from the real homepage (including keyboard, reduced motion, and WebGL failure). Production files are generated in `dist/`; `npm run preview` serves that build locally.
+Browser tests use installed Google Chrome and start an isolated Vite server on port 5176. They cover every route on phone and desktop, theme, touch targets, metadata, and door navigation from the real homepage (including keyboard, reduced motion, and WebGL failure). The “Browsers” workflow on GitHub, started by hand, runs them in Chromium, Firefox, WebKit and Microsoft Edge. Production files are generated in `dist/`; `npm run preview` serves that build locally.
 
 The lazy-loaded Three.js chunk exceeds Vite’s 500 kB advisory threshold. It loads after the page is usable, but it remains a performance consideration.
 

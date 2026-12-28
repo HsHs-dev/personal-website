@@ -1,6 +1,6 @@
 # 4. Things in the hall
 
-**In short:** the lamp, the clock, the rug, the screen and the red button. Each is one small idea with its own file. The screen is the one to study: it takes new channels without being changed itself.
+**In short:** the lamp, the clock, the rug, the screen, the newspaper, the doorbell and the red button. Each is one small idea with its own file. The screen is the one to study: it takes new channels without being changed itself.
 
 After this chapter you can add a channel in ten minutes, change what the button does, and hide a new secret.
 
