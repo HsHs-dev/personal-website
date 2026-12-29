@@ -80,8 +80,8 @@ function Bar({ view, setView }: { view: View; setView: (view: View) => void }) {
       <Glass />
       <a className="pill pill--quiet cv-back" data-press="hi75-soft" href="/work"><Back />All work</a>
       <GlassStrip marked={view} role="group" aria-label="Show the CV as">
-        <button type="button" aria-pressed={view === 'interactive'} onClick={() => { touch('glass'); setView('interactive'); }}>Interactive</button>
-        <button type="button" aria-pressed={view === 'pdf'} onClick={() => { touch('glass'); setView('pdf'); }}>PDF</button>
+        <button type="button" data-press="hi75-soft" aria-pressed={view === 'interactive'} onClick={() => setView('interactive')}>Interactive</button>
+        <button type="button" data-press="hi75-soft" aria-pressed={view === 'pdf'} onClick={() => setView('pdf')}>PDF</button>
       </GlassStrip>
       <a className="pill cv-download" data-press="hi75-soft" href="/cv.pdf" download={cvFile}>Download</a>
     </div>

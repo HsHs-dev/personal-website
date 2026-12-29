@@ -29,7 +29,7 @@
  * - The About room's pen: "Pencil #1" and "Pencil #4" by Joseph Sardin, BigSoundBank (CC0); its
  *   eraser: "pencil_erase" by damsur (Freesound), from AntumDeluge's "Pencil Sounds" on
  *   OpenGameArt (CC0).
- * - Things you touch (glass, a card, a book, a sticker, wood): Wyzowl's kit and Kenney's pack again, cut and brought to one
+ * - Things you touch (a card, a book, a sticker, wood): Wyzowl's kit and Kenney's pack again, cut and brought to one
  *   loudness by scripts/thing-sounds.py.
  * - The Garden's still water: made for this site (scripts/garden-sounds.py), over a breath of the same "Wind in the Trees".
  */
@@ -426,14 +426,14 @@ export function foley(name: Foley, { after = 0, volume = 1 }: { after?: number; 
 export function preloadLetterbox() { if (!muted) { if (lib) letterboxSounds(); else waitingForSound.add(letterboxSounds); } }
 
 /**
- * Things, when they are touched: `glass` (Work's bar), a card slid `out` and back `in` (the CV's answers), a book you `take`
+ * Things, when they are touched: a card slid `out` and back `in` (the CV's answers), a book you `take`
  * off its shelf or `turn` over, a sticker you `stick` on a page, and a `wood` panel that slides out and `knock`s home.
  */
-export type Thing = 'glass' | 'out' | 'in' | 'take' | 'turn' | 'stick' | 'wood' | 'knock';
+export type Thing = 'out' | 'in' | 'take' | 'turn' | 'stick' | 'wood' | 'knock';
 const thingVolume: Record<Thing, number> = {
-  glass: 0.19, out: 0.24, in: 0.18, take: 0.27, turn: 0.24, stick: 0.21, wood: 0.27, knock: 0.27,
+  out: 0.24, in: 0.18, take: 0.27, turn: 0.24, stick: 0.21, wood: 0.27, knock: 0.27,
 };
-const thingTakes: Record<Thing, string[]> = { glass: [], out: [], in: [], take: [], turn: [], stick: [], wood: [], knock: [] };
+const thingTakes: Record<Thing, string[]> = { out: [], in: [], take: [], turn: [], stick: [], wood: [], knock: [] };
 for (const take of Object.keys(thingsMap.sprite)) thingTakes[take.replace(/\d+$/, '') as Thing].push(take);
 const lastThing: Partial<Record<Thing, string>> = {};
 let thingsHowl: HowlType | null = null;

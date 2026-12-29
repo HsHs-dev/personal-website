@@ -14,7 +14,7 @@ async function listen(page: Page) {
   return () => page.evaluate(() => (window as unknown as { heard: number[] }).heard.length);
 }
 
-test('Work: scrolling past the sections is silent, tapping one is one touch of glass', async ({ page }) => {
+test('Work: scrolling past the sections is silent, tapping one is one click', async ({ page }) => {
   const heard = await listen(page);
   await page.goto('/work');
   await page.locator('.work-top p').first().click(); // the first touch lets sound begin
@@ -24,9 +24,9 @@ test('Work: scrolling past the sections is silent, tapping one is one touch of g
   await expect(page.locator('.work-bar-row [aria-current]')).toHaveCount(1);
   expect(await heard()).toBe(0);
   await page.locator('.work-bar-row a').nth(1).click();
-  await expect.poll(heard).toBe(1);
+  await expect.poll(heard).toBe(2); // a key: down, and up again
   await page.waitForTimeout(900);
-  expect(await heard()).toBe(1);
+  expect(await heard()).toBe(2);
 });
 
 test('CV: a card is heard coming out and going back, once each', async ({ page }) => {

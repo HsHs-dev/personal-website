@@ -1,4 +1,4 @@
-"""What things sound like when they are touched: glass, a card, a book, a sticker, wood. One file, public/audio/things, and
+"""What things sound like when they are touched: a card, a book, a sticker, wood. One file, public/audio/things, and
 where each one starts in it, src/site/things-sprite.json.
 
 Recordings, both CC0:
@@ -19,8 +19,6 @@ AUDIO, SPRITE, RATE, LEVEL = ROOT / 'public/audio', ROOT / 'src/site/things-spri
 
 # name: (recording, seconds of it, speed, nothing much below, nothing much above)
 takes = {
-    # A fingernail on a thick glass. Three pieces of the same glass, a shade apart.
-    'glass1': ('foley-glass-touch', 0.4, 0.86, 300, 2100), 'glass2': ('foley-glass-touch', 0.4, 0.91, 300, 2200), 'glass3': ('foley-glass-touch', 0.4, 0.81, 300, 2000),
     # A card slid out from under a sheet, and put back.
     'out1': ('foley-card-slide', 0.36, 0.8, 160, 2300), 'out2': ('foley-paper-slide', 0.42, 0.72, 160, 2100),
     'in1': ('foley-card-slide', 0.28, 0.68, 160, 1700), 'in2': ('foley-paper-slide', 0.3, 0.62, 160, 1600),
@@ -29,8 +27,8 @@ takes = {
     'turn1': ('book_flip_2', 0.42, 0.72, 140, 2200), 'turn2': ('foley-fabric-slide', 0.5, 0.95, 140, 1900),
     # A sticker pressed on to paper.
     'stick1': ('foley-paper-touch', 0.18, 0.84, 140, 2300), 'stick2': ('foley-paper-touch', 0.16, 0.76, 140, 2100),
-    # A wooden panel sliding out of its frame; and home again, where it knocks.
-    'wood1': ('foley-wood-slide', 0.58, 0.78, 90, 1500), 'knock1': ('foley-wood-touch', 0.13, 0.7, 70, 1200),
+    # A wooden panel sliding out of its frame; and home again, with a dull thud (a real knock on wood is a note).
+    'wood1': ('foley-wood-slide', 0.58, 0.78, 90, 1500), 'knock1': ('book_place_1', 0.24, 0.72, 80, 1100), 'knock2': ('book_place_3', 0.22, 0.7, 80, 1100),
 }
 
 
@@ -55,7 +53,7 @@ def make(folders):
         x = x[max(0, np.argmax(np.abs(x) > np.abs(x).max() * 0.02) - 96):][:round(long * RATE)]
         x = np.interp(np.arange(0, len(x) - 1, speed), np.arange(len(x)), x)
         x = sosfilt(butter(2, low, 'highpass', fs=RATE, output='sos'), sosfilt(butter(3, high, 'lowpass', fs=RATE, output='sos'), x))
-        up, down = 0.004 if name[:-1] in ('glass', 'take', 'stick', 'knock') else 0.05, min(0.12, len(x) / RATE / 2)
+        up, down = 0.004 if name[:-1] in ('take', 'stick', 'knock') else 0.05, min(0.12, len(x) / RATE / 2)
         x[:round(up * RATE)] *= np.sin(np.linspace(0, np.pi / 2, round(up * RATE)))
         x[-round(down * RATE):] *= np.cos(np.linspace(0, np.pi / 2, round(down * RATE)))
         x *= 10 ** ((LEVEL - loudness(x)) / 20)
