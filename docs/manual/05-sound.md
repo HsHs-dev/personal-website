@@ -56,7 +56,7 @@ It took four tries, and that is the useful part:
 
 The first two were chosen by measuring, the last by listening. **A measurement tells you how loud a sound is, not whether it is pleasant.** When you cannot judge something yourself, make it easy for someone who can.
 
-Still water is seven notes of one chord over a low D. Each swells and sinks two to five times in 64 seconds, never together, so it is always moving and never goes anywhere. The higher notes are fainter, and almost nothing is left above 1 kHz: that is what makes it feel like being under something. It plays at about −63 LUFS: it was turned up twice since, because level 2 could not be heard over an ordinary room. The hall's breeze sits about there too.
+Still water is seven notes of one chord over a low D. Each swells and sinks two to five times in 64 seconds, never together, so it is always moving and never goes anywhere. The higher notes are fainter, and almost nothing is left above 1 kHz: that is what makes it feel like being under something. It plays at about −63 LUFS: it was turned up twice since, by ear. The hall's breeze sits about there too.
 
 It also shows a second way to loop. The breeze needs two copies because the wind at its end is not the wind at its beginning. Here every wave fits a whole number of times into the round, so the end *is* the beginning. The player only has to turn inside the file, away from the bit of silence that a codec adds at the front.
 
