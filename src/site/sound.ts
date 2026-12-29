@@ -228,7 +228,7 @@ function startAmbience(room: Ambience) {
 }
 
 /** How loud the Garden's water is: chosen by ear while reading. Twice the number is 6 dB louder. */
-const WATER = 0.009;
+const WATER = 0.014;
 
 /**
  * The Garden's still water: a few low notes that swell and sink, with no tune and no beginning to any of them.
@@ -265,7 +265,7 @@ function hallAmbience(night: boolean) {
 
   // The breeze loops by crossfading two copies, so the seam never shows (and no codec gap can click).
   const breeze = new Howl({ src: sources('breeze'), volume: 0 });
-  const BREEZE = night ? 0.01 : 0.016, XFADE = 7000; // By day as loud as the Garden's water.
+  const BREEZE = night ? 0.01 : 0.016, XFADE = 7000; // By day about as loud as the Garden's water.
   let first = true;
   function layer() {
     if (stopped) return;
