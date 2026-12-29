@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import '../../fonts/inter-opsz.css';
 import { cvFile, workGroups, workRoom } from '../../content/house';
 import { wayTo, type Sections as Groups, type WorkRoom } from '../../content/workModel';
-import { clickSound } from '../sound';
 import { AppIcon } from './AppIcon';
 import { CardArt } from './Figure';
 import { Glass } from './Glass';
@@ -58,7 +57,7 @@ function Sections({ groups }: { groups: Groups }) {
     <nav className="work-bar work-bar--glass work-bar--sections" aria-label="Sections">
       <Glass />
       <GlassStrip marked={here}>
-        {groups.map((group) => { const id = group.id; return <a key={id} href={'#' + id} onClick={() => { clickSound('hi75-soft'); go(id); }} aria-current={here === id ? 'true' : undefined}>{group.name}</a>; })}
+        {groups.map((group) => { const id = group.id; return <a key={id} href={'#' + id} onClick={() => go(id)} aria-current={here === id ? 'true' : undefined}>{group.name}</a>; })}
       </GlassStrip>
     </nav>
   );
