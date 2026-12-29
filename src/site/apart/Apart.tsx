@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Apart as Words, LayerId } from '../../content/hallModel';
 import { useSystemReducedMotion } from '../../components/doors/useSystemReducedMotion';
-import { play, preload } from '../sound';
+import { play, preload, preloadThings, touch } from '../sound';
 import { useTheme } from '../theme';
 import { STAGE } from './stage';
 import type { Look, Taken } from './takeApart';
@@ -67,6 +67,7 @@ export function Apart({ words = theApart }: { words?: Words }) {
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   });
+  useEffect(preloadThings, []);
   useEffect(() => {
     const shut = (event: KeyboardEvent) => { if (event.key === 'Escape') choose(null); };
     window.addEventListener('keydown', shut);
@@ -102,7 +103,7 @@ export function Apart({ words = theApart }: { words?: Words }) {
           {layer.id === 'behind' && <><button type="button" className="apart-key apart-wide" data-press="hi75-soft" disabled={/…$/.test(signed)} onClick={() => { setSigned('On its way to the database…'); taken.current?.sign(); }}>Sign the guest book</button><p className="apart-signed" role="status">{signed || 'Only for show: nothing is sent.'}</p></>}
           {layer.fact && <p className="apart-fact" dir="auto">{layer.fact}</p>}
           <div className="apart-do">
-            <button type="button" className="apart-key" data-press="hi75-soft" disabled={!!only} onClick={() => setOut((was) => { const now = new Set(was); if (!now.delete(layer.id)) now.add(layer.id); return now; })}>{out.has(layer.id) ? 'Put it back' : 'Take it out'}</button>
+            <button type="button" className="apart-key" disabled={!!only} onClick={() => { touch(out.has(layer.id) ? 'knock' : 'wood'); setOut((was) => { const now = new Set(was); if (!now.delete(layer.id)) now.add(layer.id); return now; }); }}>{out.has(layer.id) ? 'Put it back' : 'Take it out'}</button>
             <button type="button" className="apart-key" data-press="hi75-soft" onClick={() => setOnly(only ? null : layer.id)}>{only ? 'Show the rest' : 'Only this'}</button>
           </div>
           <button type="button" className="apart-next" data-press="hi75-soft" onClick={() => choose(next!.id)}>Next: <span dir="auto">{next!.name}</span></button>
@@ -110,9 +111,9 @@ export function Apart({ words = theApart }: { words?: Words }) {
       )}
       <div className="apart-bench">
         <input ref={lever} type="range" min="0" max="1000" defaultValue="0" aria-label="How far the hall is taken apart" onChange={(event) => pull(Number(event.target.value) / 1000)} />
-        <button type="button" className="apart-key" data-press="hi75-soft" onClick={() => pull(apart ? 0 : 1)}>{apart ? 'Put it together' : 'Take it apart'}</button>
+        <button type="button" className="apart-key" onClick={() => { touch('wood'); pull(apart ? 0 : 1); }}>{apart ? 'Put it together' : 'Take it apart'}</button>
       </div>
-      {missing && <button type="button" className="apart-key apart-all" data-press="hi75-soft" onClick={() => { setOut(NOTHING); setOnly(null); }}>Put everything back</button>}
+      {missing && <button type="button" className="apart-key apart-all" onClick={() => { touch('knock'); setOut(NOTHING); setOnly(null); }}>Put everything back</button>}
     </div>
   );
 }

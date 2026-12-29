@@ -5,6 +5,14 @@
  * key press. Howler (https://howlerjs.com/) plays everything through Web Audio; it is fetched and its
  * (silent, suspended) audio engine set up once the page is idle, so the first click never waits for it. The mute choice is remembered in localStorage.
  *
+ * The rules, which are most of the work:
+ * - Only when somebody touches a thing. Scrolling, hovering, typing, links in a text, and what the page does by
+ *   itself make no sound. (The hall's guest book, whose pages stir as you come near, is the one exception.)
+ * - A sound is what the thing is made of. Keys are for buttons, and nothing else.
+ * - One level for all (python3 scripts/thing-sounds.py --table), quieter the more often it is heard, quieter again when
+ *   it is repeated, and in the Garden, where people read.
+ * - It never says anything that cannot also be seen.
+ *
  * Few sounds, each a real recording of something that makes sense for what was touched (after Josh
  * Comeau's approach: quiet, sparing, never the identical sample twice). Credited on the colophon page:
  * - Keys and switches: Josh Comeau's Button Sounds (MIT), multisampled recordings of real keyboards,
@@ -21,11 +29,14 @@
  * - The About room's pen: "Pencil #1" and "Pencil #4" by Joseph Sardin, BigSoundBank (CC0); its
  *   eraser: "pencil_erase" by damsur (Freesound), from AntumDeluge's "Pencil Sounds" on
  *   OpenGameArt (CC0).
+ * - Things you touch (glass, a card, a book, a sticker, wood): Wyzowl's kit and Kenney's pack again, cut and brought to one
+ *   loudness by scripts/thing-sounds.py.
  * - The Garden's still water: made for this site (scripts/garden-sounds.py), over a breath of the same "Wind in the Trees".
  */
 import type { Howl as HowlType } from 'howler';
 import { canFetchAhead } from '../connection';
 import letterboxMap from './contact/letterbox-sprite.json';
+import thingsMap from './things-sprite.json';
 
 type HowlerModule = typeof import('howler');
 type Door = 'about' | 'work' | 'library' | 'garden';
@@ -55,6 +66,20 @@ export const isFirstTouch = (event: Event) => event === firstTouch;
 export function warmPress(...names: Press[]) {
   if (muted || !touched) return;
   void start().then(() => buttonSounds()).then((module) => { if (!muted) names.forEach((name) => module.load(name)); }).catch(() => undefined);
+}
+
+/**
+ * How much of its volume a sound gets now. Somebody clicking fast hears each click softer, down to about a third, and
+ * after a second or two of quiet it is as before: a sound heard ten times running says nothing new the tenth time.
+ */
+let tired = 0, heardAt = 0;
+function easing() {
+  const now = performance.now();
+  tired *= Math.exp((heardAt - now) / 900);
+  heardAt = now;
+  const part = Math.max(0.35, 1 / (1 + 0.22 * tired));
+  tired += 1;
+  return part * (ambienceWanted === 'garden' ? 0.6 : 1);
 }
 
 const { sprite: letterboxSprite, version: letterboxVersion } = letterboxMap;
@@ -181,6 +206,8 @@ function cue(name: Cue) {
 /** Play a cue; `share` is a part of its usual volume. Before the first gesture or while muted this does nothing. */
 export function play(name: Cue, share = 1) {
   if (muted) return;
+  // What can be done many times in a row, like turning pages, tires the ear like a key does.
+  if (/^(page|paper|static|book)/.test(name)) share *= easing();
   void start().then((module) => {
     if (!module || muted) return;
     const howl = cue(name);
@@ -377,7 +404,7 @@ export function preloadTick() {
  */
 export type Foley = keyof typeof letterboxSprite;
 const foleyVolume: Record<Foley, number> = {
-  air: 0.8, puff: 0.5, slide: 1, postmark: 0.55, clack: 0.6, knock: 0.5,
+  air: 0.42, puff: 0.5, slide: 1, postmark: 0.45, clack: 0.6, knock: 0.5,
   lift: 1, set: 0.4, close: 0.6, bell1: 0.6, bell2: 0.6, bell3: 0.6, bell4: 0.55,
 };
 let letterbox: HowlType | null = null;
@@ -398,12 +425,52 @@ export function foley(name: Foley, { after = 0, volume = 1 }: { after?: number; 
 /** Fetch them as soon as sound is allowed, so the first is not late. */
 export function preloadLetterbox() { if (!muted) { if (lib) letterboxSounds(); else waitingForSound.add(letterboxSounds); } }
 
+/**
+ * Things, when they are touched: `glass` (Work's bar), a card slid `out` and back `in` (the CV's answers), a book you `take`
+ * off its shelf or `turn` over, a sticker you `stick` on a page, and a `wood` panel that slides out and `knock`s home.
+ */
+export type Thing = 'glass' | 'out' | 'in' | 'take' | 'turn' | 'stick' | 'wood' | 'knock';
+const thingVolume: Record<Thing, number> = {
+  glass: 0.19, out: 0.24, in: 0.18, take: 0.27, turn: 0.24, stick: 0.21, wood: 0.27, knock: 0.27,
+};
+const thingTakes: Record<Thing, string[]> = { glass: [], out: [], in: [], take: [], turn: [], stick: [], wood: [], knock: [] };
+for (const take of Object.keys(thingsMap.sprite)) thingTakes[take.replace(/\d+$/, '') as Thing].push(take);
+const lastThing: Partial<Record<Thing, string>> = {};
+let thingsHowl: HowlType | null = null;
+const thingSounds = () => (thingsHowl ??= new lib!.Howl({ src: sources('things').map((file) => file + '?v=' + thingsMap.version), sprite: thingsMap.sprite as unknown as Record<string, [number, number]> }));
+
+/** Touch a thing. Never the same take twice in a row, where there are more. */
+export function touch(name: Thing) {
+  if (muted) return;
+  const part = easing();
+  void start().then((module) => {
+    if (!module || muted) return;
+    const others = thingTakes[name].filter((take) => take !== lastThing[name]), from = others.length ? others : thingTakes[name];
+    const take = lastThing[name] = from[Math.floor(Math.random() * from.length)];
+    const howl = thingSounds(), id = howl.play(take);
+    howl.volume(thingVolume[name] * part, id);
+    howl.rate(0.97 + Math.random() * 0.06, id);
+  });
+}
+/** Fetch them as soon as sound is allowed, on a page where they are about to be wanted. */
+export function preloadThings() { if (!muted) { if (lib) thingSounds(); else waitingForSound.add(thingSounds); } }
+
+/** For a sound made on the spot (the nine-key game's notes): the house's own audio engine, and the way out through its switch. */
+export function withAudio(make: (ctx: AudioContext, out: AudioNode) => void) {
+  if (muted) return;
+  void start().then((module) => { if (module?.Howler.ctx && !muted) make(module.Howler.ctx, module.Howler.masterGain); });
+}
+
+/** How loud the key that is down is, so that its way up is as loud. */
+let pressShare = 1;
 /** Press or release a physical sound (a random take each time, as the library does). */
 export function pressSound(name: Press, variant: 'press' | 'release' = 'press') {
   if (muted) return;
+  if (variant === 'press') pressShare = easing();
+  const part = pressShare;
   void start().then(() => buttonSounds()).then((module) => {
     if (muted) return;
-    module[variant](name, { volume: pressVolume[name], playbackRate: 0.97 + Math.random() * 0.06 });
+    module[variant](name, { volume: pressVolume[name] * part, playbackRate: 0.97 + Math.random() * 0.06 });
   }).catch(() => undefined);
 }
 

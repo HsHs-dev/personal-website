@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import '../../fonts/inter-opsz.css';
 import { cvFile } from '../../content/house';
+import { preloadThings, touch } from '../sound';
 import { useTheme } from '../theme';
 import { colour } from '../work/figures/colours';
 import { Back } from '../work/Back';
@@ -79,8 +80,8 @@ function Bar({ view, setView }: { view: View; setView: (view: View) => void }) {
       <Glass />
       <a className="pill pill--quiet cv-back" data-press="hi75-soft" href="/work"><Back />All work</a>
       <GlassStrip marked={view} role="group" aria-label="Show the CV as">
-        <button type="button" data-press="hi75-soft" aria-pressed={view === 'interactive'} onClick={() => setView('interactive')}>Interactive</button>
-        <button type="button" data-press="hi75-soft" aria-pressed={view === 'pdf'} onClick={() => setView('pdf')}>PDF</button>
+        <button type="button" aria-pressed={view === 'interactive'} onClick={() => { touch('glass'); setView('interactive'); }}>Interactive</button>
+        <button type="button" aria-pressed={view === 'pdf'} onClick={() => { touch('glass'); setView('pdf'); }}>PDF</button>
       </GlassStrip>
       <a className="pill cv-download" data-press="hi75-soft" href="/cv.pdf" download={cvFile}>Download</a>
     </div>
@@ -115,7 +116,9 @@ export function Cv({ trial = false }: { trial?: boolean }) {
     history.replaceState(history.state, '', location.pathname + (next === 'pdf' ? '?view=pdf' : ''));
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
+  useEffect(preloadThings, []);
   const close = useCallback((back: boolean) => {
+    touch('in');
     setOpen(null);
     setInk(null);
     setWidth(820);
@@ -124,6 +127,7 @@ export function Cv({ trial = false }: { trial?: boolean }) {
   }, []);
   const onOpen = (id: string, mark: HTMLElement, keyboard: boolean) => {
     if (id === open) { close(false); return; }
+    touch('out');
     from.current = mark;
     setInk(null);
     setWidth(820);
@@ -165,7 +169,7 @@ export function Cv({ trial = false }: { trial?: boolean }) {
             </div>
             {proof && (
               <aside key={open} id="cv-proof" className="cv-proof" ref={panel} tabIndex={-1} aria-label={proof.title}>
-                <header><h2>{proof.title}</h2><button type="button" className="cv-close" data-press="hi75-soft" aria-label="Close" onClick={() => close(true)}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg></button></header>
+                <header><h2>{proof.title}</h2><button type="button" className="cv-close" aria-label="Close" onClick={() => close(true)}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg></button></header>
                 {proof.text && <p>{proof.text}</p>}
                 {proof.show}
               </aside>

@@ -97,6 +97,7 @@ Builds the interactive version of this manual: reads these chapters and the real
 | `tests/guestbook-api.mjs`, `tests/contact-api.mjs` | both services in Cloudflare's own runtime (`npm run test:api`) |
 | `tests/share.test.mjs`, `tests/settings.test.mjs`, `tests/spacing.test.mjs`, `tests/workflows.test.mjs`, `tests/manual.test.mjs` | rules: link previews, caching, the grid, the workflows, this manual |
 | `tests/browser/website.spec.ts`, `tests/browser/links.spec.ts`, `tests/browser/loading.spec.ts`, `tests/browser/broken-load.spec.ts` | every page opens; going back; links; loading; what happens when it fails |
+| `tests/browser/sound.spec.ts` | what is silent stays silent (scrolling, a held key), and what is touched is heard once |
 | `tests/browser/garden-water.spec.ts` | the Garden's sound: after a touch, from page to page without a break, silent when muted |
 | `tests/browser/doors.spec.ts`, `tests/browser/screen.spec.ts`, `tests/browser/hall-paper.spec.ts`, `tests/browser/apart.spec.ts` | the hall, its screen, its newspaper from the desk to the hand, and the hall taken apart |
 | `tests/browser/about.spec.ts`, `tests/browser/work.spec.ts`, `tests/browser/cv.spec.ts`, `tests/browser/guestbook.spec.ts`, `tests/browser/contact.spec.ts`, `tests/browser/admin.spec.ts`, `tests/browser/rooms.spec.ts`, `tests/browser/library-desk.spec.ts`, `tests/browser/work-desk.spec.ts`, `tests/browser/garden-desk.spec.ts`, `tests/browser/simple.spec.ts` | one for each room |

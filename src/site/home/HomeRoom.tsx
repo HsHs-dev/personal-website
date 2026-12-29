@@ -20,7 +20,7 @@ import { asksRings, theBell, theDress, thePaper, type Guests } from '../paper/fa
 import { DoorGallery } from '../../components/doors';
 import type { DoorGalleryHandle, DoorId, HallReport } from '../../components/doors/types';
 import { navigate } from '../useRoute';
-import { play, preload, wantAmbience } from '../sound';
+import { play, preload, preloadThings, touch, wantAmbience } from '../sound';
 import { Doorbell } from './Doorbell';
 import { useDress } from './useDress';
 import { askRings, useDoorbell } from './useDoorbell';
@@ -95,6 +95,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
   const near = useRef(false);
   const nearLectern = (on: boolean) => {
     gallery.current?.hoverLectern(on);
+    if (on) preloadThings(); // it will be heard if it is taken
     if (on && !near.current && performance.now() - rustled.current > 700) pageTurn(0.5);
     if (!on && near.current) rustled.current = performance.now();
     near.current = on;
@@ -290,6 +291,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
             <a
               className="hall-guestbook"
               href="/guestbook"
+              onClick={() => touch('take')}
               aria-label="Guest book: sign it, draw in it, read who came before you"
               style={{ left: report.lectern.left, top: report.lectern.top, width: report.lectern.width, height: report.lectern.height }}
               onPointerEnter={() => nearLectern(true)}
@@ -310,7 +312,7 @@ export function HomeRoom({ active = true, exitFrom = null }: { active?: boolean;
       <div className="home-front">
         {/* (Shown when the doors are stacked, or there is no scene: home.css.) */}
         <div className="hall-floor-things">
-        <a className="hall-guestbook-floor" href="/guestbook" onPointerEnter={(e) => { if (e.pointerType === 'mouse') nearLectern(true); }} onPointerLeave={() => nearLectern(false)}>
+        <a className="hall-guestbook-floor" href="/guestbook" onClick={() => touch('take')} onPointerEnter={(e) => { if (e.pointerType === 'mouse') nearLectern(true); }} onPointerLeave={() => nearLectern(false)}>
           <span className="hall-guestbook-picture"><img src={picture(theme === 'dark' ? 'lectern-night' : 'lectern-day')} alt="" width={pictures.lectern.width} height={pictures.lectern.height} loading="lazy" /></span>
           <span className="hall-guestbook-sign">Sign the guest book</span>
         </a>

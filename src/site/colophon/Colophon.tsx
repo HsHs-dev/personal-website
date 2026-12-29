@@ -186,9 +186,9 @@ export function Colophon() {
           <h2>The Sounds</h2>
           <ul>
             <li><strong>{link('https://buttons.joshwcomeau.com/', 'Button Sounds')}</strong> by Josh W. Comeau: keys, switches, the lamp</li>
-            <li><strong>{link('https://kenney.nl/assets/rpg-audio', 'Kenney')}</strong>: doors, hinges, the rug</li>
+            <li><strong>{link('https://kenney.nl/assets/rpg-audio', 'Kenney')}</strong>: doors, hinges, the rug, the Library’s books</li>
             <li><strong>Joseph Sardin</strong>, {link('https://bigsoundbank.com/', 'BigSoundBank')}: the breeze, the air over the garden’s water, the night’s cricket, the pen, the clock</li>
-            <li><strong>{link('https://github.com/wyzowl/sfx-kit', 'SFX Kit')}</strong> by Wyzowl: the letterbox, its paper and bells, the guest book’s pages, the newspaper, the doorbell</li>
+            <li><strong>{link('https://github.com/wyzowl/sfx-kit', 'SFX Kit')}</strong> by Wyzowl: the letterbox, its paper and bells, the guest book’s pages, the newspaper, the doorbell, Work’s glass, the CV’s cards</li>
             <li><strong>The hall’s birds</strong>, from {link('https://www.inaturalist.org/', 'iNaturalist')}: radoslawpuchalka, kpmcfarland, lindanorbury</li>
             <li><strong>Dawn chorus</strong>, {link('https://www.nps.gov/subjects/sound/sounds-dawnchorus_bryce.htm', 'Bryce Canyon, NPS')}</li>
             <li><strong>The night’s owl</strong>, {link('https://www.nps.gov/subjects/sound/sounds-spotted-owl.htm', 'Yosemite, NPS')}</li>

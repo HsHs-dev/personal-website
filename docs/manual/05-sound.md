@@ -60,6 +60,18 @@ Still water is seven notes of one chord over a low D. Each swells and sinks two 
 
 It also shows a second way to loop. The breeze needs two copies because the wind at its end is not the wind at its beginning. Here every wave fits a whole number of times into the round, so the end *is* the beginning. The player only has to turn inside the file, away from the bit of silence that a codec adds at the front.
 
+### Step 7: decide what stays silent
+
+A key on every button was easy, and it was wrong: a book, a card and a pane of glass all sounded like a keyboard. The second pass over the whole site began with four sources: [Apple's talk on designing sound](https://developer.apple.com/videos/play/wwdc2017/803), [Google's guide](https://m2.material.io/design/sound/applying-sound-to-ui.html), [Microsoft's](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-sound) ("when in doubt, don't") and [a game's sound designer on tired ears](https://www.asoundeffect.com/game-audio-immersion/). They agree more than they differ. What came out is five rules, written at the top of `sound.ts`:
+
+1. **Only when somebody touches a thing.** Scrolling, hovering, typing, links in a text and what the page does by itself are silent. The section marked in Work's bar changes as you scroll, without a sound; tap it, and there is one.
+2. **A sound is what the thing is made of.** Glass, card, book, wood. Keys are for buttons.
+3. **One level for all.** Measured, not guessed: `python3 scripts/thing-sounds.py --table` prints how loud each sound comes out. Almost everything sits between -27 and -36 LUFS, and what you hear often is at the quiet end. Before this, the nine-key game was some 10 dB above the rest, and nobody had noticed why it felt rude.
+4. **Repeats get softer.** `easing()` adds up what was just heard and lets it fade over a second or so. Ten fast clicks end at about half the volume of the first. An arrow key held down in the Library is one book, not forty.
+5. **It never says anything that cannot be seen.** The site is complete without sound.
+
+`tests/browser/sound.spec.ts` counts the recordings that start, so the first rule cannot be broken by accident.
+
 ## Pieces
 
 ### `src/site/sound.ts`
@@ -72,6 +84,8 @@ All of it. Its exports, by use:
 | it to be ready in time | `preload('rug')` |
 | a room's background | `wantAmbience('hall')`, and `wantAmbience(null)` when leaving |
 | the Garden's, on all its pages | `wantGardenWater(true)`: asking again does not begin it again |
+| glass, a card, a book, a sticker, wood | `touch('glass')`, and `preloadThings()` on a page that will want it |
+| a sound made on the spot, like the game's notes | `withAudio((ctx, out) => …)`: connect to `out`, so the sound switch works on it |
 | About's pencil, the clock's tick, the letterbox | `pen`, `clockTick`, `foley` |
 | mute | `setMuted(true)` |
 
@@ -80,6 +94,12 @@ Makes the hall's cricket and owl out of the two recordings named at its top.
 
 ### `scripts/garden-sounds.py`
 Makes the Garden's still water. The chord is the list called `NOTES`: change a line there and run it again.
+
+### `scripts/thing-sounds.py`
+Cuts what is touched (glass, cards, books, a sticker, wood) out of two free packs, takes off what is sharp, and brings each to one loudness. That is why the volumes in `thingVolume` can be compared: twice the number is always 6 dB more. With `--table` it only measures, and prints every sound on the site from loud to soft.
+
+### `src/site/things-sprite.json`
+Where each of those starts in the file, and a version. A name with a number (`take2`) is a take; `touch('take')` picks one, never the same twice in a row.
 
 ### `src/site/guestbook/pageSound.ts`
 Page rustles, never the same one twice in a row.
@@ -101,6 +121,12 @@ Add `data-press` with one of the names in the type `Press`. Done. Use `hi75-soft
 3. `play('chime')`.
 4. Write down where it came from and its licence, in the comment at the top of `sound.ts` and on the colophon.
 
+### Add a thing to touch
+1. In `scripts/thing-sounds.py`, add a line to `takes`: the recording, how much of it, its speed, and what to cut off below and above. End the name in a number.
+2. Run it (the two downloads are at its top). In `sound.ts`, add the name to `Thing`, `thingVolume` and `thingTakes`.
+3. `touch('name')` where the thing *happens*, in the click's own handler, not on the press: the ear forgives a late picture less than you think.
+4. Run it with `--table` and compare with its neighbours.
+
 ### Make the Garden louder or softer
 `WATER` in `sound.ts`: twice the number is 6 dB louder. For silence, take `wantGardenWater` out of `App.tsx`.
 
@@ -117,7 +143,7 @@ Make `isMuted` return `true` and take out the sound switch in `HouseCorner.tsx`.
 
 The book lists kinds of *cohesion*, from best to worst. `sound.ts` has *functional* cohesion: everything in it is about one job, deciding what is heard. It would be tempting to split it by room, with About's pen in About's folder. Then muting, the gesture rule and the volume balance would exist seven times. Larry Constantine's warning in chapter 3 is exactly this: cutting a cohesive module only gives you more coupling.
 
-It is still a long file, some 500 lines. The honest question for later is whether the *engine* (start, mute, wake) and the *catalogue* (which file, how loud) should part. That cut would follow a real seam.
+It is still a long file, some 600 lines. The honest question for later is whether the *engine* (start, mute, wake) and the *catalogue* (which file, how loud) should part. That cut would follow a real seam.
 
 ## Try it
 

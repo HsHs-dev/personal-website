@@ -155,6 +155,13 @@ The game's notes made with Web Audio, the nine colours every figure uses, and wh
 ### `src/site/work/AppIcon.tsx`, `src/site/work/Glass.tsx`, `src/site/work/GlassStrip.tsx`, `src/site/work/work.css`
 Icons (a new project gets its first letter), the glass bar, the drop that flows to the section you tap, and the look.
 
+### `src/site/work/lens.ts`
+Why the bar looks like glass and not like fog. Blur alone is frost. Real glass is clear, and shows its shape by *bending* what is behind it, most at the rim. So the bar has three layers: a clear sheet whose rim bends, frost over the middle where the names are, and light on top that follows the pointer.
+
+The bending is a picture. For every point of the pill, its red and green say how far to the side the page is seen there, and an SVG `feDisplacementMap` does the rest. Only Chrome, Edge and their relatives run such a filter behind an element ([Safari and Firefox don't yet](https://bugs.webkit.org/show_bug.cgi?id=245510)); elsewhere `bends()` says no, and the frost goes all the way to the edge.
+
+`RIM` is how wide the bent part is, `BEND` how strongly. How clear the middle is, is `--tint` in `work.css`: lower is clearer. It cannot go much lower at night: with white letters passing under it, the names are at 4.6 to 1, and 4.5 is the least that counts as readable.
+
 ### `src/site/cv/Cv.tsx`, `src/site/cv/cv.css`
 The sheet, the *lenses* (Typography shows the type sizes, Responsive narrows the page) and the panel with a proof.
 

@@ -81,7 +81,7 @@ test('with the sound off, nothing is downloaded for it', async ({ page }) => {
 test('on a touch screen, where nothing hovers, the first touch gets the sounds of the page’s own buttons ready', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, hasTouch: true, viewport: { width: 390, height: 844 } }), page = await context.newPage();
   const sounds = asked(page, '/audio/buttons/');
-  await page.goto('/library', { waitUntil: 'networkidle' });
+  await page.goto('/guestbook/sign', { waitUntil: 'networkidle' });
   await page.touchscreen.tap(200, 330);
   await expect.poll(() => [...sounds].sort()).toEqual(['hi75-soft.mp3', 'low-thumps.mp3']);
   await context.close();
@@ -108,10 +108,11 @@ test('sound turned off before it was ready stays off, and nothing more is downlo
 });
 
 test('the hall’s breeze fades away when you leave; it is not cut off', async ({ page }) => {
-  type Playing = { _volume: number; _paused: boolean; _ended: boolean };
+  // What is really let out: Howler's own number moves in steps of a hundredth, and the breeze is quieter than two of them.
+  type Playing = { _node: GainNode; _paused: boolean; _ended: boolean };
   const breeze = () => page.evaluate(() => {
     const howls = (window as unknown as { Howler?: { _howls: { _src: string | string[]; _sounds: Playing[] }[] } }).Howler?._howls ?? [];
-    return Math.max(0, ...howls.filter((h) => String(h._src).includes('breeze')).flatMap((h) => h._sounds.filter((s) => !s._paused && !s._ended).map((s) => s._volume)));
+    return Math.max(0, ...howls.filter((h) => String(h._src).includes('breeze')).flatMap((h) => h._sounds.filter((s) => !s._paused && !s._ended).map((s) => s._node.gain.value)));
   });
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.mouse.click(5, 450);

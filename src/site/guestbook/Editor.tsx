@@ -13,7 +13,8 @@ import { bounds, drawFitted, drawItems, drawPaper, drawPortraitFrame, fontFamily
 import type { Pictures } from '../../guestbook/render';
 import { stickerArt, stickerNames, STICKER_SIZE } from '../../guestbook/stickers';
 import { navigate } from '../useRoute';
-import { clickSound } from '../sound';
+import { foley, preloadLetterbox, preloadThings, touch } from '../sound';
+import { pageTurn } from './pageSound';
 import './guestbook.css';
 
 /**
@@ -204,6 +205,7 @@ export default function Editor() {
   const redo = () => { if (!future.length || busy()) return; setPast((p) => [...p, items]); setItems(future[0]); setFuture((f) => f.slice(1)); setSelected(null); };
 
   // Keep the draft (without pictures) as the guest works.
+  useEffect(preloadThings, []);
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try { localStorage.setItem(DRAFT, JSON.stringify({ name, doc: { ...doc, items: doc.items.filter((it) => it.type !== 'image') }, pictures: doc.items.filter((it) => it.type === 'image').length } satisfies Draft)); } catch { /* full or private: no draft */ }
@@ -379,7 +381,7 @@ export default function Editor() {
     if (tool === 'sticker') {
       const it: Item = { type: 'sticker', t: now(), sticker, x: round(clamp(p.x)), y: round(clamp(p.y)), scale: 1, rotate: Math.round((Math.random() - 0.5) * 16) };
       commit((old) => [...old, it]);
-      clickSound('hi75-soft');
+      touch('stick');
       return;
     }
     if (tool === 'shape') {
@@ -833,6 +835,7 @@ function SignSheet({ name, doc, pictures, blobs, onClose, onSigned }: { name: st
   const [error, setError] = useState<string | null>(null);
   const kept = doc.items.some((it) => it.type === 'image') ? 'Your draft is kept, but not its pictures' : 'Your draft is kept';
 
+  useEffect(preloadLetterbox, []);
   useEffect(() => { if (preview.current) drawFitted(preview.current, doc, pictures.current); }, [doc, pictures]);
   useEffect(() => {
     let id = '';
@@ -868,6 +871,8 @@ function SignSheet({ name, doc, pictures, blobs, onClose, onSigned }: { name: st
       }
       if (blob) form.append('thumb', blob, 'thumb');
       const out = await signPage(form);
+      // It is in the book: the stamp comes down on it, or the page is turned.
+      if (postmark) foley('postmark'); else pageTurn();
       onSigned(out.id);
     } catch (e) {
       setError((e as Error).message);

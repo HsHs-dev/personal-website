@@ -43,16 +43,18 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 
 /* The bar: a pill of glass at the top of every page in this room. */
 .work-bar { position: fixed; z-index: 30; top: 16px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 20px; padding: 8px 20px; border-radius: 999px; }
-.work-bar--glass { --tall: 52px; --quiet: color-mix(in srgb, var(--ink) 78%, transparent); background: color-mix(in srgb, var(--page) 94%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent), 0 8px 28px rgb(0 0 0 / 0.1); }
-.work-bar > :not(.glass, .glass-edge) { position: relative; }
-.glass, .glass-edge { display: none; pointer-events: none; }
+.work-bar--glass { --tall: 52px; --quiet: color-mix(in srgb, var(--ink) 90%, transparent); background: color-mix(in srgb, var(--page) 94%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent), 0 8px 28px rgb(0 0 0 / 0.1); }
+.work-bar > :not(.glass, .glass-rim, .glass-light, .glass-lens) { position: relative; }
+.glass, .glass-rim, .glass-light { display: none; pointer-events: none; }
+.glass-lens { position: absolute; }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
-  .work-bar--glass { background: none; box-shadow: 0 0 0 5px color-mix(in srgb, var(--ink) 7%, transparent), 0 8px 28px rgb(0 0 0 / 0.1); }
-  .glass, .glass-edge { display: block; position: absolute; }
-  /* Three blurs' worth on each side; above there are only the 16px to the top of the screen, past which
+  /* What it casts: a dark line where it touches the page, and light gathered under it, as under a glass on a table. */
+  .work-bar--glass { background: none; box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--ink) var(--line-dark, 22%), transparent), 0 2px 4px rgb(0 0 0 / 0.06), 0 12px 32px -4px rgb(0 0 0 / var(--cast, 0.2)); }
+  .glass, .glass-rim, .glass-light { display: block; position: absolute; }
+  /* The body. It reaches past the bar; above there are only the 16px to the top of the screen, past which
      nothing is blurred. What leaves there would make the glass blink, so it is a little thicker at the top. */
   .glass {
-    --reach: 44px; --above: 16px;
+    --reach: 44px; --above: 16px; --frost: 7px; --rich: 190%;
     inset: calc(-1 * var(--above)) calc(-1 * var(--reach)) calc(-1 * var(--reach));
     /* Cut with a mask: clip-path or overflow would also hide what is near from the blur. A pill is a disc at each end and a block between. */
     --end: calc(var(--tall) / 2); --disc: #000 calc(var(--end) - 0.5px), transparent calc(var(--end) + 0.5px);
@@ -61,19 +63,39 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
       radial-gradient(circle at calc(100% - var(--reach) - var(--end)) calc(var(--above) + var(--end)), var(--disc)),
       linear-gradient(#000 0 0) calc(var(--reach) + var(--end)) var(--above) / calc(100% - 2 * var(--reach) - var(--tall)) var(--tall) no-repeat;
     -webkit-mask: var(--pill); mask: var(--pill);
-    background: linear-gradient(to bottom, color-mix(in srgb, var(--page) 78%, transparent) var(--above), color-mix(in srgb, var(--page) var(--tint, 54%), transparent) calc(100% - var(--reach)));
-    -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--page) calc(var(--tint, 50%) + 6%), transparent) var(--above), color-mix(in srgb, var(--page) var(--tint, 50%), transparent) calc(100% - var(--reach)));
+    -webkit-backdrop-filter: blur(var(--frost)) saturate(var(--rich)); backdrop-filter: blur(var(--frost)) saturate(var(--rich));
   }
-  /* The edge: a thin ring outside the pill, clearer and brighter, as light gathers in the rim of real glass. */
-  .glass-edge {
-    inset: -4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, #ffffff var(--rim, 34%), transparent);
+  /* Where there is a clear, bent rim (Glass.tsx), the frost thins out before it. */
+  .glass[data-rim] {
+    --disc: #000 calc(var(--end) - 11px), transparent calc(var(--end) - 3px);
+    --pill:
+      radial-gradient(circle at calc(var(--reach) + var(--end)) calc(var(--above) + var(--end)), var(--disc)) 0 0 / calc(var(--reach) + var(--end)) 100% no-repeat,
+      radial-gradient(circle at 0 calc(var(--above) + var(--end)), var(--disc)) 100% 0 / calc(var(--reach) + var(--end)) 100% no-repeat,
+      linear-gradient(to bottom, transparent 3px, #000 11px calc(100% - 11px), transparent calc(100% - 3px)) calc(var(--reach) + var(--end)) var(--above) / calc(100% - 2 * var(--reach) - var(--tall)) var(--tall) no-repeat;
+  }
+  .glass-rim { --lit: 1.06; inset: 0; border-radius: 999px; background: color-mix(in srgb, var(--page) var(--rim, 14%), transparent); }
+  /* The light on it: a bright lip above and a fainter one below, the shade of its thickness inside the rim, */
+  .glass-light {
+    inset: 0; border-radius: 999px;
+    box-shadow: inset 0 1px 0.5px color-mix(in srgb, #ffffff var(--lip-top, 95%), transparent), inset 0 -1px 0.5px color-mix(in srgb, #ffffff var(--lip-low, 70%), transparent),
+      inset 0 0 0 0.5px color-mix(in srgb, #ffffff var(--lip-side, 60%), transparent),
+      inset 0 -6px 10px -6px rgb(0 0 0 / var(--deep, 0.16)), inset 0 6px 10px -6px rgb(0 0 0 / calc(var(--deep, 0.16) * 0.55)), inset 8px 0 14px -10px rgb(0 0 0 / var(--deep, 0.16)), inset -8px 0 14px -10px rgb(0 0 0 / var(--deep, 0.16));
+  }
+  /* and what follows the pointer: a glow inside the glass, and a glint on the rim nearest to it. */
+  .glass-light::before, .glass-light::after { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity 320ms ease; }
+  .glass-light::before { background: radial-gradient(90px 60px at var(--x, 50%) var(--y, 0), color-mix(in srgb, #ffffff var(--glow, 60%), transparent), transparent); }
+  .glass-light::after {
+    inset: -0.5px; padding: 2px; opacity: 1; background: radial-gradient(150px 90px at var(--x, 22%) var(--y, 0px), color-mix(in srgb, #ffffff var(--glint, 100%), transparent), transparent);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-    -webkit-backdrop-filter: blur(5px) saturate(150%) brightness(1.06); backdrop-filter: blur(5px) saturate(150%) brightness(1.06);
   }
+  .glass-light[data-on]::before { opacity: 1; }
+  :root[data-theme="dark"] .work-bar--glass { --line-dark: 10%; --cast: 0.6; }
   :root[data-theme="dark"] .glass { --tint: 66%; }
-  :root[data-theme="dark"] .glass-edge { --rim: 9%; -webkit-backdrop-filter: blur(5px) saturate(150%) brightness(1.35); backdrop-filter: blur(5px) saturate(150%) brightness(1.35); }
+  :root[data-theme="dark"] .glass-rim { --rim: 24%; --lit: 1.15; }
+  :root[data-theme="dark"] .glass-light { --lip-top: 34%; --lip-low: 16%; --lip-side: 12%; --deep: 0; --glow: 13%; --glint: 70%; background: linear-gradient(to bottom, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04)); }
 }
-@media (prefers-reduced-transparency: reduce) { .work-bar--glass { background: var(--page); } .glass, .glass-edge { display: none; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .work-bar--glass { background: var(--page); box-shadow: 0 0 0 1px var(--ink); } .glass, .glass-rim, .glass-light { display: none; } }
 /* It slides in whole. Fading the bar itself would switch the glass off while it fades. */
 .work-bar--named { padding: 8px; animation: bar-in 320ms var(--settle); }
 @keyframes bar-in { from { transform: translateY(-76px); } }
@@ -89,6 +111,8 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
 .work-bar--sections { --tall: 48px; padding: 0; max-width: calc(100vw - 320px); }
 .work-bar-strip { min-width: 0; padding: 4px; border-radius: 999px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .work-bar-strip :is(a:not(.pill), button) { min-height: 40px; margin: 0; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 550; transition: background-color 200ms ease, color 200ms ease; }
+/* A breath of the page around each name, so it stays readable when something dark passes under it. */
+.work-bar--glass :is(a:not(.pill), button, span) { text-shadow: 0 0 6px var(--page), 0 0 3px color-mix(in srgb, var(--page) 70%, transparent); }
 .work-bar-strip button { border: 0; background: none; color: var(--quiet); font-family: inherit; letter-spacing: inherit; cursor: pointer; }
 .work-bar-strip :is(a[aria-current], button[aria-pressed="true"]) { color: var(--ink); }
 .work-bar-strip :is(a:not(.pill), button):active { transform: scale(0.96); }
@@ -103,7 +127,7 @@ html:has(.site[data-room="work"]), html:has(.site[data-room="work"]) body { back
   -webkit-backdrop-filter: saturate(170%) brightness(1.04); backdrop-filter: saturate(170%) brightness(1.04);
   transition: left var(--left, 0ms) var(--bounce), right var(--right, 0ms) var(--bounce), opacity 200ms ease, transform 320ms var(--settle);
 }
-:root[data-theme="dark"] .work-bar-drop { --shine: 16%; --lip: 34%; --ring: 9%; -webkit-backdrop-filter: saturate(170%) brightness(1.5); backdrop-filter: saturate(170%) brightness(1.5); }
+:root[data-theme="dark"] .work-bar-drop { --shine: 15%; --lip: 40%; --ring: 11%; -webkit-backdrop-filter: saturate(170%) brightness(1.08); backdrop-filter: saturate(170%) brightness(1.08); }
 .work-bar-drop[data-on] { opacity: 1; transform: none; }
 .work-bar-drop[data-going="right"] { --left: 520ms; --right: 300ms; }
 .work-bar-drop[data-going="left"] { --left: 300ms; --right: 520ms; }

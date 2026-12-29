@@ -1,5 +1,5 @@
 import { langOf } from '../../content/me';
-import { clickSound } from '../sound';
+import { clickSound, play, preload, preloadThings, touch } from '../sound';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { books as standing, libraryRoom, type Book } from '../../content/house';
@@ -498,6 +498,8 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
     return () => window.removeEventListener('pointermove', move);
   }, []);
 
+  useEffect(() => { preloadThings(); preload('book:open'); }, []);
+
   // The arrow keys (and Page Up/Down, Home, End) go from book to book; Escape closes the index.
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -529,7 +531,6 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
         const open = details.current?.querySelector<HTMLElement>('.library-open');
         if (!open) return;
         event.preventDefault();
-        clickSound('hi75-soft');
         open.click();
         return;
       }
@@ -543,6 +544,8 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
       const to = keys[event.key];
       if (!to) return;
       event.preventDefault();
+      // Held down, the key runs along the shelf: one book is heard, not forty.
+      if (!event.repeat && Math.min(count - 1, Math.max(0, to(current))) !== current) touch('take');
       go(to);
     };
     window.addEventListener('keydown', key);
@@ -572,9 +575,9 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
               </dl>
               {book.notes && <blockquote dir="auto">“{book.notes}”</blockquote>}
               <div className="library-do">
-                <a className="library-open" data-press="hi75-soft" aria-keyshortcuts="Enter" href={'/library/' + book.slug}>{book.reflection ? 'Read my thoughts on it' : 'Open its page'} <span aria-hidden="true">→</span></a>
+                <a className="library-open" onClick={() => play('book:open')} aria-keyshortcuts="Enter" href={'/library/' + book.slug}>{book.reflection ? 'Read my thoughts on it' : 'Open its page'} <span aria-hidden="true">→</span></a>
                 <kbd className="library-enter" aria-hidden="true">Enter</kbd>
-                <button type="button" className="library-over" data-press="hi75-soft" onClick={() => motion.current?.over()}>Turn it over</button>
+                <button type="button" className="library-over" onClick={() => { touch('turn'); motion.current?.over(); }}>Turn it over</button>
               </div>
             </div>
           )}
@@ -584,7 +587,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
           <aside key={shelf.id} className="library-word" aria-label={`What “${shelf.button}” means`} data-left={current !== began || undefined}>
             <strong dir="auto">{shelf.button}</strong>
             <Markdown blocks={parseMarkdown(shelf.about)} />
-            <button type="button" aria-label="Put the card away" data-press="hi75-soft" onClick={() => setAway(shelf.id)}><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1.5 1.5l9 9m0-9l-9 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg></button>
+            <button type="button" aria-label="Put the card away" onClick={() => { touch('in'); setAway(shelf.id); }}><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1.5 1.5l9 9m0-9l-9 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg></button>
           </aside>
         )}
 
@@ -596,12 +599,11 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
                 <li key={item.slug} ref={(node) => { slots.current[at] = node; }} className={at === out ? 'is-current' : undefined} style={looks(item, { '--at': Math.min(at, 14) })}>
                   <a
                     className="library-book"
-                    data-press="low-thumps"
                     href={'/library/' + item.slug}
                     tabIndex={at === out ? 0 : -1}
                     aria-label={`${item.title}, by ${item.author}`}
                     // The book that is out is not here to be clicked; by key, its link opens its page.
-                    onClick={(event) => { if (at !== out) { event.preventDefault(); go(at, true); } else if (event.detail) event.preventDefault(); }}
+                    onClick={(event) => { if (at !== out) { event.preventDefault(); touch('take'); go(at, true); } else if (event.detail) event.preventDefault(); }}
                   >
                     <span className="library-cover" aria-hidden="true">
                       <PlainCover book={item} />
@@ -623,7 +625,7 @@ export function LibraryShelf({ books: shelved = standing, shelves = libraryRoom.
             const item = order.at(at);
             return item && (
               <div key={item.slug} className={at === out ? 'library-held is-current' : 'library-held'} data-at={at} data-rtl={isRtl(item) || undefined} data-thick={thickness(item)} style={looks(item)}>
-                <a className="library-book" data-press="low-thumps" href={'/library/' + item.slug} tabIndex={-1}>
+                <a className="library-book" href={'/library/' + item.slug} tabIndex={-1}>
                   <span className="library-turn"><Book3D book={item} near /></span>
                 </a>
               </div>
