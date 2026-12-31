@@ -110,6 +110,15 @@ test('the pictures a note asks for are known by their names', () => {
   assert.deepEqual(picturesOfNote('---\ntitle: X\nplanted: 2026-12-01\ncover: /garden/covers/x--a.webp\npreview: /garden/previews/x--b.jpg\n---\n![](/garden/images/x/one-a1.webp)\n\n![Old](old.png "A line")\n\n![](https://elsewhere.example/y.png)\n'), ['covers/x--a.webp', 'previews/x--b.jpg', 'images/x/one-a1.webp', 'images/old.png']);
 });
 
+test('words with a card behind them, and a star with an aside; links on a card count', () => {
+  assert.deepEqual(parseMarkdown('A [wild *idea*]{Not **yet** [[Moss]].} here.[*]{By the way.} An [x] {y}, [a](/b){c}, []{d}.')[0].lines[0], [
+    { kind: 'text', text: 'A ' }, { kind: 'tip', text: 'wild *idea*', note: [{ kind: 'text', text: 'Not ' }, { kind: 'strong', text: 'yet' }, { kind: 'text', text: ' ' }, { kind: 'wiki', target: 'Moss', text: 'Moss' }, { kind: 'text', text: '.' }] },
+    { kind: 'text', text: ' here.' }, { kind: 'tip', text: '', note: [{ kind: 'text', text: 'By the way.' }] },
+    { kind: 'text', text: ' An [x] {y}, ' }, { kind: 'link', text: 'a', href: '/b' }, { kind: 'text', text: '{c}, []{d}.' },
+  ]);
+  assert.deepEqual(wikiLinks(parseMarkdown('A [word]{See [[Moss]].}')).map(({ target }) => target), ['Moss']);
+});
+
 test('highlights and slips of paper', () => {
   assert.deepEqual(parseMarkdown('A ==word or two== here, 1 == 2.\n\n> [!By the way] First.\n> Second, with [[a link]].'), [
     { kind: 'paragraph', lines: [[{ kind: 'text', text: 'A ' }, { kind: 'mark', text: 'word or two' }, { kind: 'text', text: ' here, 1 == 2.' }]] },

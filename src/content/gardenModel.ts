@@ -16,7 +16,7 @@ import type { Block, Inline } from './markdown.ts';
  *   tended: 2026-12-16       (the last time you worked on it; else the newest "grew", else planted)
  *   summary: One line for the index (else the start of the note).
  *   sure: How sure I am, and what it rests on.
- *   cover: /garden/covers/debugging--a1b2c.webp   (else public/garden/covers/<name>.*, else a sketch)
+ *   cover: /garden/covers/debugging--a1b2c.webp   (else public/garden/covers/<name>.*, else a painted bed)
  *   preview: /garden/previews/debugging--a1b2c.jpg (its picture where its link is shared, drawn whole)
  *   colour: #3f7a4a          (its own light: its links, its marks, its sketch)
  *   paper: ruled             (what it is written on: plain, ruled, squared or dotted)
@@ -283,18 +283,5 @@ export function picturesOfNote(source: string | null): string[] {
   } catch { return []; }
 }
 
-/** A note's stand-in drawing until a real one is drawn: two lines of hills and three dots, the same for a
- *  note every time (seeded by its name). Drawn on 520x220. Used by its cover and its link preview. */
-export function sketch(slug: string) {
-  let seed = 0;
-  for (const char of slug) seed = (seed * 31 + char.charCodeAt(0)) >>> 0;
-  const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-  const line = (y: number) => {
-    let d = 'M20 ' + y, x = 20;
-    while (x < 500) { x += 40 + random() * 50; y = Math.max(40, Math.min(190, y + (random() - 0.5) * 90)); d += 'H' + x.toFixed(0) + 'V' + y.toFixed(0); }
-    return d;
-  };
-  const lines = [line(170), line(120)];
-  const dots = Array.from({ length: 3 }, () => [80 + random() * 360, 50 + random() * 120]);
-  return { lines, dots };
-}
+/** Which of the four painted beds stands in for a note's drawing: always the same one for the same note. */
+export const bedOf = (slug: string) => ([...slug].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7) % 4) + 1;

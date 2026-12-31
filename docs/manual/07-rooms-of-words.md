@@ -93,10 +93,13 @@ The CV exists once, as a PDF. `src/site/cv/read.ts` reads out of it every line w
 ## Pieces
 
 ### `src/content/markdown.ts`
-The parser: text to blocks and inline pieces, the header between `---` lines, `wikiLinks`, `plainText`. No imports, so the site and the scripts share it.
+The parser: text to blocks and inline pieces, the header between `---` lines, `wikiLinks`, `plainText`. A tooltip, `[words]{what pops up}`, is a kind like any other: its card holds inline pieces of its own. No imports, so the site and the scripts share it.
 
 ### `src/site/Markdown.tsx`
-Blocks to elements. A room can show pictures its own way through the `picture` prop.
+Blocks to elements. A room can show pictures its own way through the `picture` prop. In the feed nothing can pop up, so `plain: true` in its links puts a tooltip's words in brackets instead.
+
+### `src/site/Tip.tsx`, `src/site/tip.css`
+A tooltip: words with dots under them, or a star, and a card. The card is a *popover*: the browser puts it over everything, and closes it with Escape or a click elsewhere. What is left for us is where it stands (above the words, below them when there is no room, and never over the edge) and the mouse: it opens after 90 ms, so that passing over doesn't, and stays for 220 ms after you leave, so that you can reach a link on it. A tap, Enter and Space open it too. The words are a `<span role="button">`, because a real button can't go on over the end of a line.
 
 ### `src/content/code.ts`, `src/site/Code.tsx`, `src/site/code.css`
 Colours for the code in a note. `tokens` cuts the code into comments, strings, numbers, keywords, types and functions, with one regular expression a language; it is not a parser, and doesn't need to be. The name after the three backticks chooses the language: c, cpp, java, js, ts, python, sh, sql, lua, asm, css, html, json. Any other is shown in one colour. The colours are in `code.css`, and only the Garden has them.
@@ -108,7 +111,7 @@ My desk, at `/uses`: one drawing, and the same things in words under it for whoe
 What makes a thing jump when it is touched, and also what stands on the drawn screen: the drawing imports this file twice, once as code and once as text (`?raw`). So keep it short enough for the screen: 11 lines of 60 letters.
 
 ### `src/content/gardenModel.ts`
-All notes at once: reads each header (`readNote`) and writes it back letter for letter (`writeNote`), says what is wrong with a note or with the room, resolves links, collects backlinks and topics, and puts the notes into their sections (`notesOf`). `problems` stop the build; `warnings` only tell. The drawing for a note without one, `sketch`, is made from the note's name, so it is the same every time.
+All notes at once: reads each header (`readNote`) and writes it back letter for letter (`writeNote`), says what is wrong with a note or with the room, resolves links, collects backlinks and topics, and puts the notes into their sections (`notesOf`). `problems` stop the build; `warnings` only tell. `bedOf` gives a note without a drawing one of the four painted beds, from its name, so it is the same every time.
 
 ### `src/site/garden/GardenIndex.tsx`, `src/site/garden/GardenNote.tsx`, `src/site/garden/GardenFollow.tsx`
 The front page with its sections and filters, one note with its margins, and how to follow by feed. The first two take a `garden`, so the desk can show them one that isn't online yet.
@@ -117,7 +120,13 @@ The front page with its sections and filters, one note with its margins, and how
 The page at `/now`: what I'm doing these days, from `now.letters` in `content/garden.json`. It exists once there is one; the older ones can still be read there. The Now card's lines and the open book stand beside it.
 
 ### `src/site/garden/GardenSearch.tsx`, `src/site/garden/Plants.tsx`, `src/site/garden/garden.css`
-The search's wording and shortcut; the plants, the phases' labels, the rubber stamps and a note's cover; the look.
+The search's wording and shortcut; the plants, the phases' labels, the rubber stamps, a note's cover and the small paintings beside the headings (`Drawing`); the look. The green over the top of the pages and the meadow under them are backgrounds of the room itself, `--paint-top` and `--paint-end` in `garden.css`, with other pictures at night. In a note, `---` is a small bed of plants.
+
+### `src/site/garden/Contents.tsx`
+What is in a note. In the margin it rests as a stem with a twig for every heading; the green on it is how far you have read, and the leaf is where you are. Come near and the names unfold. On a phone, or a window without a margin, it is a slip over the text that opens with a tap. It is one list in the page: only `garden.css` knows of the two shapes.
+
+### `scripts/garden-paint.py`
+Paints all of it, into `public/garden/paint`, by day and by night: `python3 scripts/garden-paint.py` for everything, or with names (`meadow snail`) for some. No photograph or stock drawing is in it. A plant is a function with a few outlines, `Sheet.wash` fills an outline like watercolour does (thin in the middle, dark at the rim, grain from the paper), and a pen goes round it, a little beside the colour. The same seed gives the same hand, so the night is the same picture under other paints: `DAY` and `NIGHT`, at the top.
 
 ### `src/site/search/search.ts`
 Matching and ranking. Text is *folded* first: no accents, no tashkeel, one form of alef. Each folded letter remembers where it came from, so the right letters of the original can be marked.
@@ -190,6 +199,12 @@ The 404. It compares the wrong address with every real one by *edit distance*, t
 How the keypad's photographs were made in Blender, and cut to size.
 
 ## Do it yourself
+
+### Put a tooltip in a note
+Write `[these words]{what pops up}`, or `[*]{a side note}` after a sentence for a star. **Bold**, links and `[[notes]]` work on the card. At the desk, choose the words and press *Tooltip*. It stays on one line, and there are no `{` or `}` on a card.
+
+### Move or change a painting
+Beside a heading: `<Drawing of="snail" />`; the names are in `DRAWN` in `Plants.tsx`. A flower in the meadow: its line in `meadow` in `scripts/garden-paint.py`, then run the script with `meadow`.
 
 ### Plant a note, add a phase, a stamp or a section
 At the desk: `/admin`, **Rooms**, **Garden**. By hand: the files above, as the [content guide](../../content/README.md#the-garden) says.

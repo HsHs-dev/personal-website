@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- the plants, and what the desk says of them. */
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { readOutline } from '../../content/aboutModel';
-import { sketch, type GardenNote, type GardenRoom, type Stage, type Stamp as Rubber } from '../../content/gardenModel';
+import { bedOf, type GardenNote, type GardenRoom, type Stage, type Stamp as Rubber } from '../../content/gardenModel';
 import { usePicture } from '../pictures';
 
 /** What can grow here, on a sheet of 24. A phase names one of these, or brings an outline of its own. */
@@ -73,22 +73,19 @@ export function Pressed({ stamps, on }: { stamps: Rubber[]; on: string }) {
   );
 }
 
+/** The paintings beside headings (scripts/garden-paint.py). A section of the front page takes them in turn. */
+export const DRAWN = ['tulip', 'mushroom', 'fir', 'butterfly', 'snail'] as const;
+export const Drawing = ({ of }: { of: 'can' | 'pot' | 'root' | (typeof DRAWN)[number] }) => <i className="garden-drawing" style={{ '--day': `url(/garden/paint/${of}.webp)`, '--night': `url(/garden/paint/${of}-night.webp)` } as CSSProperties} aria-hidden="true" />;
+
 /**
  * A note's cover: its drawing (given at the desk, or public/garden/covers/<note>.png, .jpg, .webp or .svg) if there
- * is one; otherwise a sketch made from its name, with a pencil note that a drawing is coming.
+ * is one; otherwise one of four painted beds, always the same for the same note, with a pencil note that a drawing is coming.
  */
 export function Cover({ note, room }: { note: GardenNote; room: GardenRoom }) {
   const pictureAt = usePicture();
   if (note.cover) return <img className="garden-cover" src={pictureAt(note.cover).src} alt="" loading="lazy" decoding="async" />;
-  const { lines, dots } = sketch(note.slug);
   return (
-    <span className="garden-cover garden-sketch" {...tint(note.colour)}>
-      <svg viewBox="0 0 520 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <rect width="520" height="220" className="sketch-ground" />
-        <path d={lines[0]} className="sketch-line" />
-        <path d={lines[1]} className="sketch-line is-gold" />
-        {dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="5" className="sketch-dot" />)}
-      </svg>
+    <span className="garden-cover garden-sketch" data-bed={bedOf(note.slug)} {...tint(note.colour)}>
       {room.words.drawing && <span className="sketch-note" aria-hidden="true">{room.words.drawing}</span>}
     </span>
   );

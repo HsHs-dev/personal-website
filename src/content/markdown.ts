@@ -12,7 +12,8 @@
  *   ---                  a break
  *   anything else        a paragraph (single line breaks are kept)
  * Inline: **bold**, *italic* or _italic_, ==highlighted==, `code`, [a link](https://…), and [[Another note]] or
- * [[another-note|shown words]] for a link inside the house.
+ * [[another-note|shown words]] for a link inside the house. [Some words]{what they mean} opens a small card at those words,
+ * and [*]{an aside} does it at a star. What is on the card may have marks and links of its own.
  *
  * Plain TypeScript with no imports, so the site and the Node scripts (the content check) share it.
  */
@@ -21,7 +22,8 @@ export type Inline =
   | { kind: 'text'; text: string }
   | { kind: 'strong' | 'em' | 'code' | 'mark'; text: string }
   | { kind: 'link'; text: string; href: string }
-  | { kind: 'wiki'; target: string; text: string };
+  | { kind: 'wiki'; target: string; text: string }
+  | { kind: 'tip'; /** Nothing, for a star. */ text: string; note: Inline[] };
 
 export type Block =
   | { kind: 'heading'; level: 2 | 3; content: Inline[]; plain: string; id: string }
@@ -34,7 +36,7 @@ export type Block =
   | { kind: 'rule' };
 
 const inlinePattern =
-  /`([^`\n]+)`|\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]|\[([^\]\n]+)\]\(((?:https?:\/\/|\/(?!\/)|mailto:)[^()\s\\]+)\)|\*\*([^*\n]+)\*\*|(?<![\p{L}\p{N}*])\*([^*\s][^*\n]*?)\*(?![\p{L}\p{N}*])|(?<![\p{L}\p{N}])_([^_\s][^_\n]*)_(?![\p{L}\p{N}])|==([^=\s](?:[^=\n]*[^=\s])?)==/gu;
+  /`([^`\n]+)`|\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]|\[([^\]\n]+)\]\(((?:https?:\/\/|\/(?!\/)|mailto:)[^()\s\\]+)\)|\[([^[\]\n]+)\]\{([^{}\n]*[^{}\s][^{}\n]*)\}|\*\*([^*\n]+)\*\*|(?<![\p{L}\p{N}*])\*([^*\s][^*\n]*?)\*(?![\p{L}\p{N}*])|(?<![\p{L}\p{N}])_([^_\s][^_\n]*)_(?![\p{L}\p{N}])|==([^=\s](?:[^=\n]*[^=\s])?)==/gu;
 
 /** One line of text, as its inline pieces. */
 export function inline(text: string): Inline[] {
@@ -45,9 +47,10 @@ export function inline(text: string): Inline[] {
     if (m[1] !== undefined) out.push({ kind: 'code', text: m[1] });
     else if (m[2] !== undefined) out.push({ kind: 'wiki', target: m[2].trim(), text: (m[3] ?? m[2]).trim() });
     else if (m[4] !== undefined) out.push({ kind: 'link', text: m[4], href: m[5] });
-    else if (m[6] !== undefined) out.push({ kind: 'strong', text: m[6] });
-    else if (m[9] !== undefined) out.push({ kind: 'mark', text: m[9] });
-    else out.push({ kind: 'em', text: m[7] ?? m[8] });
+    else if (m[6] !== undefined) out.push({ kind: 'tip', text: m[6].trim() === '*' ? '' : m[6].trim(), note: inline(m[7].trim()) });
+    else if (m[8] !== undefined) out.push({ kind: 'strong', text: m[8] });
+    else if (m[11] !== undefined) out.push({ kind: 'mark', text: m[11] });
+    else out.push({ kind: 'em', text: m[9] ?? m[10] });
     start = m.index + m[0].length;
   }
   if (start < text.length) out.push({ kind: 'text', text: text.slice(start) });
@@ -120,7 +123,10 @@ export function parseMarkdown(source: string): Block[] {
 export function wikiLinks(blocks: Block[]) {
   const found: { target: string; context: Inline[] }[] = [];
   const scan = (pieces: Inline[]) => {
-    for (const piece of pieces) if (piece.kind === 'wiki') found.push({ target: piece.target, context: pieces });
+    for (const piece of pieces) {
+      if (piece.kind === 'wiki') found.push({ target: piece.target, context: pieces });
+      if (piece.kind === 'tip') scan(piece.note);
+    }
   };
   for (const b of blocks) {
     if (b.kind === 'paragraph' || b.kind === 'quote' || b.kind === 'aside') b.lines.forEach(scan);

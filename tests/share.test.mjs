@@ -7,13 +7,13 @@ import sharp from 'sharp';
 import { createRenderer } from '../scripts/share-cards.mjs';
 
 const door = () => '<rect width="60" height="96" fill="#7a4a2b"/>';
-const sketch = () => ({ lines: ['M20 170H520', 'M20 120H520'], dots: [[100, 100]] });
+const bedOf = () => 1;
 const cards = await createRenderer();
 
 test('a link preview is a 1200x630 JPEG', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'share-'));
   const card = { path: '/library/x', palette: 'library', eyebrow: 'Library · Want to read', title: 'Deep Work', text: 'by Cal Newport', picture: { kind: 'cover', aspect: 0.66, spine: '#6b4a2e', title: 'Deep Work' } };
-  await cards.render(card, join(dir, 'x.jpg'), { door, sketch });
+  await cards.render(card, join(dir, 'x.jpg'), { door, bedOf });
   const { width, height, format } = await sharp(await readFile(join(dir, 'x.jpg'))).metadata();
   assert.deepEqual([width, height, format], [1200, 630, 'jpeg']);
 });

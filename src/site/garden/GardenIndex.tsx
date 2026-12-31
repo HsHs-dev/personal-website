@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { books as shelves, garden as here, type Book } from '../../content/house';
 import { fits, longDate, notesOf, type Fits, type Garden, type GardenNote, type Section } from '../../content/gardenModel';
-import { Cover, Plant, Pot, SearchButton } from './Plants';
+import { Cover, Drawing, DRAWN, Plant, Pot, SearchButton } from './Plants';
 import { useGardenSearch } from './GardenSearch';
 import './garden.css';
 
@@ -78,7 +78,7 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
   const all = (
     <section key="all" className="garden-list" aria-labelledby="garden-tended">
       <div className="garden-list-head">
-        <h2 id="garden-tended" dir="auto">{every.name}</h2>
+        <h2 id="garden-tended" dir="auto"><Drawing of="can" />{every.name}</h2>
         <p aria-live="polite">{shown.length === inTopic.length ? 'all ' + shown.length : shown.length + ' of ' + inTopic.length}</p>
       </div>
       {every.line && !filtered && <p className="garden-section-line" dir="auto">{every.line}</p>}
@@ -114,6 +114,7 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
       </header>
 
       <nav className="garden-filters" aria-label="Filter notes">
+        <i className="garden-bed" aria-hidden="true" />
         <SearchButton onOpen={search.open} />
         <div role="group" aria-label="Growth stage">
           <button type="button" className="garden-chip" aria-pressed={!chosen.stage} onClick={() => choose('stage')} data-press="hi75-soft">All stages</button>
@@ -138,12 +139,12 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
         {meaning && <p className="garden-meaning" dir="auto">{meaning}</p>}
       </nav>
 
-      {filtered ? all : room.sections.map((section) => {
+      {filtered ? all : room.sections.map((section, i) => {
         if (section.id === 'all') return all;
         const notes = notesOf(section, garden.notes);
         return notes.length > 0 && (
           <section key={section.id} className="garden-section" aria-label={section.quiet ? section.name : undefined} aria-labelledby={section.quiet ? undefined : 'garden-' + section.id}>
-            {!section.quiet && <h2 id={'garden-' + section.id} dir="auto">{section.name}</h2>}
+            {!section.quiet && <h2 id={'garden-' + section.id} dir="auto"><Drawing of={DRAWN[i % DRAWN.length]} />{section.name}</h2>}
             {section.line && <p className="garden-section-line" dir="auto">{section.line}</p>}
             {section.look === 'list' ? <div className="garden-list"><Notes notes={notes} look="list" garden={garden} /></div> : <Notes notes={notes} look={section.look} garden={garden} />}
           </section>

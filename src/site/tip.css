@@ -1,0 +1,32 @@
+/* Words with a card behind them. The line under them is dots, so that they are not taken for a link. */
+.tip-words { text-decoration: underline dotted 2px color-mix(in srgb, var(--g-leaf, var(--accent)) 75%, transparent); text-underline-offset: 4px; border-radius: 3px; cursor: help; transition: background-color 160ms ease; }
+.tip-words[aria-expanded="true"] { background: color-mix(in srgb, var(--g-leaf, var(--accent)) 16%, transparent); }
+.tip-star { position: relative; display: inline-block; margin-inline: 2px 1px; color: var(--g-terra, var(--accent)); vertical-align: super; line-height: 0; cursor: help; border-radius: 50%; }
+.tip-star svg { width: 0.62em; height: 0.62em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; transition: rotate 320ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.tip-star[aria-expanded="true"] svg { rotate: 60deg; }
+/* A finger is wider than a star. */
+.tip-star::after { content: ''; position: absolute; inset: 50% auto auto 50%; width: 28px; height: 28px; translate: -50% -50%; }
+.tip-words:focus-visible, .tip-star:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.tip {
+  --up: 6px;
+  position: absolute; inset: auto; box-sizing: border-box; width: max-content; max-width: min(320px, calc(100vw - 24px)); margin: 0; padding: 12px 16px; overflow: visible;
+  border: 1px solid var(--g-paper-edge, var(--line)); border-radius: 8px; background: var(--g-paper, var(--surface)); color: var(--ink);
+  font: 400 0.95rem/1.5 system-ui, sans-serif; text-align: start; text-wrap: pretty; box-shadow: 0 16px 36px -14px var(--g-shadow, rgb(0 0 0 / 0.4));
+  opacity: 0; scale: 0.92; translate: 0 var(--up); transform-origin: var(--at, 50%) 100%;
+  transition: opacity 140ms ease, scale 260ms cubic-bezier(0.3, 1.5, 0.5, 1), translate 260ms cubic-bezier(0.3, 1.5, 0.5, 1), display 140ms allow-discrete, overlay 140ms allow-discrete;
+}
+.tip[data-below] { --up: -6px; transform-origin: var(--at, 50%) 0; }
+.tip:popover-open { opacity: 1; scale: 1; translate: 0 0; }
+@starting-style { .tip:popover-open { opacity: 0; scale: 0.92; translate: 0 var(--up); } }
+.tip::before { content: ''; position: absolute; left: calc(var(--at, 50%) - 6px); bottom: -7px; width: 12px; height: 12px; border: solid var(--g-paper-edge, var(--line)); border-width: 0 1px 1px 0; background: inherit; rotate: 45deg; }
+.tip[data-below]::before { top: -7px; bottom: auto; border-width: 1px 0 0 1px; }
+/* Between the words and the card there is a gap; the mouse may cross it. */
+.tip::after { content: ''; position: absolute; inset: 100% 0 auto; height: 12px; }
+.tip[data-below]::after { inset: auto 0 100%; }
+
+@media (hover: hover) { .tip-words:hover { background: color-mix(in srgb, var(--g-leaf, var(--accent)) 16%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .tip { scale: 1; translate: 0 0; transition: opacity 120ms ease; } .tip-star svg { transition: none; } }
+/* Without scripts, what is on the card stands in the text. */
+@media (scripting: none) { .tip { display: inline; position: static; padding: 0 4px; border: 0; background: none; box-shadow: none; color: var(--muted); opacity: 1; scale: 1; translate: 0 0; } .tip::before, .tip[data-below]::before { content: '('; position: static; border: 0; } .tip::after { content: ')'; position: static; } }
+@media print { .tip { display: none; } }

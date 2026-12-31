@@ -303,3 +303,35 @@ for (const theme of ['light', 'dark'] as const) test(`the desk and what it makes
   await expect(room(page).locator('.garden-slips li')).toHaveCount(2);
   await look('iframe');
 });
+
+test('a tooltip is written with a button, and opens for a mouse and a key; the contents follow the reading', async ({ page }) => {
+  const files = garden(), long = Array(12).fill('Words to read for a while.').join('\n\n');
+  files['garden/fern.md'] = note('Fern', 'stage: seedling\n', `A frond unrolls.[*]{Slowly, see [[Moss]].}\n\n## Shade\n\n${long}\n\n### Damp\n\n${long}\n\n## Light\n\n${long}`);
+  await desk(page, files);
+  await row(page, 'Fern').click();
+  const box = page.getByRole('textbox', { name: /^The note/ }).first();
+  await box.evaluate((el: HTMLTextAreaElement) => { el.focus(); el.setSelectionRange(2, 7); });
+  await page.getByRole('button', { name: 'Tooltip' }).click();
+  await page.keyboard.type('A leaf of a fern.');
+  await expect(box).toHaveValue(/^A \[frond\]\{A leaf of a fern\.\} unrolls/);
+  const words = room(page).getByRole('button', { name: 'frond' }), star = room(page).getByRole('button', { name: 'A side note' }), card = room(page).locator('.tip:popover-open');
+  await words.hover();
+  await expect(card).toHaveText('A leaf of a fern.');
+  await star.hover();
+  await expect(card).toHaveText('Slowly, see Moss.');
+  // It has grown first: Playwright scrolls about for a thing that moves, and the star would leave the mouse.
+  await card.evaluate((el) => Promise.all(el.getAnimations().map(({ finished }) => finished)));
+  await card.getByRole('link').hover();
+  await page.waitForTimeout(400);
+  await expect(card).toBeVisible();
+  await words.press('Enter');
+  await expect(card).toHaveText('A leaf of a fern.');
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  const contents = room(page).getByRole('navigation', { name: 'In this note' });
+  await expect(contents.getByRole('link', { includeHidden: true })).toHaveText(['Shade', 'Damp', 'Light']);
+  await room(page).locator('.garden-back').evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(contents.locator('[aria-current]')).toHaveCount(0);
+  await room(page).locator('#light').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await expect(contents.locator('[aria-current]')).toHaveText('Light');
+});

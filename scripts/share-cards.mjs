@@ -257,18 +257,12 @@ export async function createRenderer({ cache = 'node_modules/.cache/share-fonts'
         `<rect x="${x + 0.75}" y="${y + 0.75}" width="${w - 1.5}" height="${h - 1.5}" rx="15.25" fill="none" stroke="${p.ink}" stroke-opacity="0.16" stroke-width="1.5"/>`;
     }
     if (pic.kind === 'drawing') {
-      // A note's drawing on a sheet of paper; until it is drawn, its seeded sketch (as on the note).
+      // A note's drawing on a sheet of paper; until it is drawn, a painted bed (the one on the note's card).
       const w = ZONE.w, h = 340, x = ZONE.x, y = ZONE.y + (ZONE.h - h) / 2;
       const image = pic.src && !pic.src.endsWith('.svg') ? await picture(pic.src, 900) : null;
-      let inner;
-      if (image) inner = `<image href="${image.href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
-      else {
-        const { lines, dots } = extras.sketch(pic.seed);
-        const s = h / 220, ox = x + (w - 520 * s) / 2;
-        inner = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#16302a"/><g transform="translate(${ox} ${y}) scale(${s})" fill="none" stroke-width="3" stroke-linejoin="round">` +
-          `<path d="${lines[0]}" stroke="${p.muted}" stroke-opacity="0.7"/><path d="${lines[1]}" stroke="${p.accent}"/>` +
-          dots.map(([dx, dy]) => `<circle cx="${dx}" cy="${dy}" r="6" fill="#ebc878" stroke="none"/>`).join('') + '</g>';
-      }
+      const bed = image ? null : await picture(`/garden/paint/cover-${extras.bedOf(pic.seed)}-night.webp`, 1100);
+      const inner = image ? `<image href="${image.href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`
+        : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#16302a"/><image href="${bed.href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax slice"/>`;
       return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="20" fill="#000" filter="url(#shadow)"/><clipPath id="sheet"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="20"/></clipPath>` +
         `<g clip-path="url(#sheet)">${inner}</g><rect x="${x + 0.75}" y="${y + 0.75}" width="${w - 1.5}" height="${h - 1.5}" rx="19.25" fill="none" stroke="${p.ink}" stroke-opacity="0.14" stroke-width="1.5"/>`;
     }

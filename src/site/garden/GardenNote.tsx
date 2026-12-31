@@ -4,7 +4,8 @@ import { longDate, type Garden, type GardenNote as Note } from '../../content/ga
 import type { Inline } from '../../content/markdown';
 import { Markdown } from '../Markdown';
 import type { Links } from '../Markdown';
-import { Cover, Plant, Pressed, SearchButton, Stamp, StageKey } from './Plants';
+import { Contents } from './Contents';
+import { Cover, Drawing, Plant, Pressed, SearchButton, Stamp, StageKey } from './Plants';
 import { useGardenSearch } from './GardenSearch';
 import './garden.css';
 
@@ -46,7 +47,7 @@ export function GardenNote({ note, garden = here }: { note: Note; garden?: Garde
     return () => { window.removeEventListener('scroll', hide); window.removeEventListener('keydown', key); };
   }, [peek]);
 
-  const headings = note.blocks.filter((block) => block.kind === 'heading' && block.level === 2);
+  const headings = note.blocks.filter((block) => block.kind === 'heading');
   // How it has grown, newest first, ending where it was planted.
   const growth = note.grew.some((entry) => entry.date === note.planted) ? note.grew : [...note.grew, { date: note.planted, stage: undefined, text: 'Planted' }];
 
@@ -70,6 +71,7 @@ export function GardenNote({ note, garden = here }: { note: Note; garden?: Garde
       {note.cover && <figure className="garden-note-cover"><Cover note={note} room={room} /></figure>}
 
       <div className="garden-note-body">
+        {headings.length > 1 && <Contents title={words.inside} headings={headings} />}
         <div className="garden-note-text">
           {note.sure && (
             <aside className="garden-sure" aria-label={words.sure}>
@@ -80,16 +82,8 @@ export function GardenNote({ note, garden = here }: { note: Note; garden?: Garde
           <Markdown blocks={note.blocks} links={links} className="garden-prose" />
         </div>
         <aside className="garden-note-side">
-          {headings.length > 1 && (
-            <nav aria-label={words.inside}>
-              <p className="garden-side-title">{words.inside}</p>
-              <ol className="garden-toc">
-                {headings.map((h) => h.kind === 'heading' && <li key={h.id}><a href={'#' + h.id} dir="auto">{h.plain}</a></li>)}
-              </ol>
-            </nav>
-          )}
           <section aria-label={words.grown}>
-            <p className="garden-side-title">{words.grown}</p>
+            <p className="garden-side-title"><Drawing of="pot" />{words.grown}</p>
             <ol className="garden-growth">
               {growth.map((entry, i) => (
                 <li key={entry.date + i} className={i === 0 ? 'is-latest' : undefined}>
@@ -107,7 +101,7 @@ export function GardenNote({ note, garden = here }: { note: Note; garden?: Garde
       </div>
 
       <section className="garden-backlinks" aria-labelledby="garden-backlinks">
-        <h2 id="garden-backlinks">{words.links}</h2>
+        <h2 id="garden-backlinks"><Drawing of="root" />{words.links}</h2>
         {note.backlinks.length ? (
           <>
             <p className="garden-backlinks-lead">{words.rooted}</p>

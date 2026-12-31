@@ -16,6 +16,14 @@ export function Words({ label, hint, value, change, page = false, rich = false, 
     change(value.slice(0, from) + before + chosen + after + value.slice(to));
     requestAnimationFrame(() => { at.focus(); at.setSelectionRange(from + before.length, from + before.length + chosen.length); });
   };
+  /** A small card at the chosen words, or at a star where nothing is chosen; what stands on it is written next. */
+  const tip = () => {
+    const at = box.current!, { selectionStart: from, selectionEnd: to } = at, raw = value.slice(from, to), chosen = raw.trim(), says = 'What pops up';
+    if (/[\n[\]{}]/.test(chosen)) return;
+    const start = from + (raw.length - raw.trimStart().length), before = `[${chosen || '*'}]{`;
+    change(value.slice(0, start) + before + says + '}' + value.slice(start + chosen.length));
+    requestAnimationFrame(() => { at.focus(); at.setSelectionRange(start + before.length, start + before.length + says.length); });
+  };
   /** Puts a mark before every line that is chosen (or the one being written), or takes it away again. */
   const begin = (mark: string) => {
     const at = box.current!, from = value.lastIndexOf('\n', at.selectionStart - 1) + 1, next = value.indexOf('\n', at.selectionEnd), to = next < 0 ? value.length : next;
@@ -59,6 +67,7 @@ export function Words({ label, hint, value, change, page = false, rich = false, 
         </>}
         {rich && <>
           <button type="button" className="desk-plain" onClick={() => around('==', '==', 'worth remembering')}>Highlight</button>
+          <button type="button" className="desk-plain" title="A small card that opens at the words you select, or at a star if you select none" onClick={tip}>Tooltip</button>
           <button type="button" className="desk-plain" onClick={() => put('> [!By the way]\n> What stands on the slip.')}>Slip</button>
           <button type="button" className="desk-plain" onClick={() => { const { selectionStart, selectionEnd } = box.current!, chosen = value.slice(selectionStart, selectionEnd); if (chosen && !chosen.includes('\n')) around('`', '`', ''); else put('```c\nint main(void) { return 0; }\n```'); }}>Code</button>
           <button type="button" className="desk-plain" onClick={() => put('---')}>Break</button>

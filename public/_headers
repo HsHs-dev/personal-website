@@ -36,6 +36,8 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /garden/images/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/garden/paint/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /garden/previews/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /work/*.webp

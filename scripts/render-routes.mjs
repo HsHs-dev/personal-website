@@ -118,7 +118,7 @@ try {
   const absolute = (html) => html.replace(/(href|src)="\/(?!\/)/g, '$1="' + origin + '/');
   const feedEntries = garden.notes.map((note) => {
     const link = origin + '/garden/' + note.slug + '/';
-    const html = absolute(renderToStaticMarkup(createElement(Markdown, { blocks: note.blocks, links: { resolve: garden.resolve } })));
+    const html = absolute(renderToStaticMarkup(createElement(Markdown, { blocks: note.blocks, links: { resolve: garden.resolve, plain: true } })));
     return [
       '<entry>',
       '<title>' + escape(note.title) + '</title>',
@@ -145,13 +145,13 @@ try {
   // Link previews: a picture for every page (scripts/share-cards.mjs, cards listed in src/content/share.ts).
   const { shareCards } = await server.ssrLoadModule('/src/content/share.ts');
   const { doorMarkup } = await server.ssrLoadModule('/src/site/share/doorMarkup.tsx');
-  const { sketch } = await server.ssrLoadModule('/src/content/gardenModel.ts');
+  const { bedOf } = await server.ssrLoadModule('/src/content/gardenModel.ts');
   const { createRenderer } = await import('./share-cards.mjs');
   const cards = await createRenderer();
   const missing = routes.filter((path) => !shareCards.some((card) => card.path === path));
   if (missing.length) throw new Error('Pages with no link preview (add them to src/content/share.ts): ' + missing.join(', '));
   const drawn = shareCards.filter((card) => card.drawn);
-  for (const card of drawn) await cards.render(card, join(dist, card.image.slice(1).split('?')[0]), { door: doorMarkup, sketch });
+  for (const card of drawn) await cards.render(card, join(dist, card.image.slice(1).split('?')[0]), { door: doorMarkup, bedOf });
   console.log('Drew ' + drawn.length + ' link previews.');
   await writeFile(
     join(dist, 'robots.txt'),

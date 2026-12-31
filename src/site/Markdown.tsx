@@ -5,11 +5,14 @@ import type { LinkTarget } from '../content/gardenModel';
 import { Code } from './Code';
 import { Moving } from './Moving';
 import { usePicture } from './pictures';
+import { Tip } from './Tip';
 
 /** How [[links]] are shown: where they lead (or nothing, for one not planted yet), and an optional peek. */
 export type Links = {
   resolve: (target: string) => LinkTarget | undefined;
   peek?: (note: NonNullable<LinkTarget['note']> | undefined, anchor: HTMLElement | null) => void;
+  /** Where nothing can pop up (the feed), a card's words stand in the text, in brackets. */
+  plain?: boolean;
 };
 
 /** A picture named in a note: a file in public/garden/images, or a full address. */
@@ -31,6 +34,10 @@ export function Pieces({ pieces, links }: { pieces: Inline[]; links?: Links }) {
           case 'code': return <code key={i}>{piece.text}</code>;
           case 'mark': return <mark key={i}>{withArabic(piece.text)}</mark>;
           case 'link': return <a key={i} href={piece.href} {...(/^https?:/.test(piece.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{piece.text}</a>;
+          case 'tip': {
+            const card = <Pieces pieces={piece.note} links={links && { resolve: links.resolve }} />;
+            return links?.plain ? <Fragment key={i}>{piece.text} ({card})</Fragment> : <Tip key={i} words={piece.text}>{card}</Tip>;
+          }
           case 'wiki': {
             const found = links?.resolve(piece.target);
             if (!found) return <span key={i} className="wiki-link is-missing" title="Not planted yet">{piece.text}</span>;

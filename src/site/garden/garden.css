@@ -1,4 +1,4 @@
-/* The Garden: a greenhouse journal. Sage paper and pond-green ink by day, moonlit by night; terracotta
+/* The Garden: a greenhouse journal, with painted plants round its edges (scripts/garden-paint.py). Sage paper and pond-green ink by day, moonlit by night; terracotta
    for the kind of note; plants for how grown it is. Fraunces (soft) for headings, Caveat for the hand. */
 @import '../../fonts/fraunces-soft.css';
 @import '../../fonts/fraunces-soft-italic.css';
@@ -8,9 +8,14 @@
 .site[data-room="garden"] {
   --page: #eef0e2; --surface: #f7f8ee; --ink: #173a33; --muted: #4f6a5e; --line: #c9d2bd; --accent: #173a33; --soft-accent: #dfe7cf; --honey: #e7c06a;
   --g-leaf: #3f7a4a; --g-terra: #94502b; --g-paper: #f7f3e6; --g-paper-edge: #ddd6bf; --g-pot: #dfe7cf; --g-wiki: #cfe0b4; --g-ever: #173a33; --g-ever-ink: #f4f1e4; --g-ever-leaf: #a9d1a0; --g-shadow: rgb(23 58 51 / 0.55);
-  background: var(--page);
+  --paint-top: url('/garden/paint/top.webp'); --paint-end: url('/garden/paint/meadow.webp'); --paint-bed: url('/garden/paint/bed.webp');
+  /* Green comes down over the top of every page, and at the bottom there is a meadow. */
+  background: var(--paint-top) 0 0 / max(100%, 1200px) auto no-repeat, var(--paint-end) 50% 100% / max(100%, 1200px) auto no-repeat, var(--page);
 }
+/* (The meadow is 270 high for every 1600 across.) */
+.site[data-room="garden"] > main { padding-bottom: calc(max(100vw, 1200px) * 0.155); }
 :root[data-theme="dark"] .site[data-room="garden"] {
+  --paint-top: url('/garden/paint/top-night.webp'); --paint-end: url('/garden/paint/meadow-night.webp'); --paint-bed: url('/garden/paint/bed-night.webp');
   --g-leaf: #8fd19e; --g-terra: #f0a27a; --g-paper: #16302a; --g-paper-edge: #0a1614; --g-pot: #183a30; --g-wiki: #24503e; --g-ever: #a5e6b6; --g-ever-ink: #0c1a1a; --g-ever-leaf: #1d5a3c; --g-shadow: rgb(0 0 0 / 0.7);
 }
 
@@ -43,7 +48,7 @@
 .garden-now-more { margin: 12px 0 0; font-size: 0.9rem; } .garden-now .garden-now-more a { display: inline-flex; align-items: center; min-height: 32px; color: var(--g-leaf); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
 .garden-now .is-arabic { font: 700 1.05rem/1.2 'Aref Ruqaa', serif; }
 
-.garden-filters { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; margin-top: 56px; padding: 16px 0; border-block: 1px solid var(--line); }
+.garden-filters { position: relative; display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; margin-top: 88px; padding: 16px 0; border-block: 1px solid var(--line); }
 .garden-filters [role="group"] { display: flex; flex-wrap: wrap; gap: 8px; }
 .garden-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font: 500 0.875rem/1 system-ui, sans-serif; cursor: pointer; transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease; }
 .garden-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--page); }
@@ -70,14 +75,18 @@
 .garden-meta .plant { color: var(--g-leaf); }
 
 .garden-cover { display: block; width: 100%; height: 100%; object-fit: cover; }
-.sketch-ground { fill: var(--g-ever); }
-.sketch-line { fill: none; stroke: #7fb08a; stroke-width: 1.6; opacity: 0.85; }
-.sketch-line.is-gold { stroke: #e7c06a; }
-.sketch-dot { fill: #e7c06a; }
-.garden-sketch { position: relative; display: block; background: var(--g-ever); }
-.garden-sketch svg { display: block; width: 100%; height: 100%; }
-.sketch-note { position: absolute; right: 18px; bottom: 12px; font: 600 1.6rem/1 'Caveat Variable', cursive; color: #f4f1e4; }
-:root[data-theme="dark"] .sketch-ground { fill: #102a24; }
+.garden-sketch { position: relative; display: block; background: url('/garden/paint/cover-1.webp') 50% 100% / cover no-repeat, var(--g-paper); }
+.garden-sketch[data-bed="2"] { background-image: url('/garden/paint/cover-2.webp'); } .garden-sketch[data-bed="3"] { background-image: url('/garden/paint/cover-3.webp'); } .garden-sketch[data-bed="4"] { background-image: url('/garden/paint/cover-4.webp'); }
+:root[data-theme="dark"] .garden-sketch { background-image: url('/garden/paint/cover-1-night.webp'); }
+:root[data-theme="dark"] .garden-sketch[data-bed="2"] { background-image: url('/garden/paint/cover-2-night.webp'); } :root[data-theme="dark"] .garden-sketch[data-bed="3"] { background-image: url('/garden/paint/cover-3-night.webp'); } :root[data-theme="dark"] .garden-sketch[data-bed="4"] { background-image: url('/garden/paint/cover-4-night.webp'); }
+.sketch-note { position: absolute; right: 20px; top: 16px; font: 600 1.4rem/1 'Caveat Variable', cursive; color: var(--g-terra); }
+
+/* ——— The paintings ——— */
+.garden-drawing { flex: none; display: inline-block; width: 44px; height: 44px; margin-inline-end: 8px; background: var(--day) 50% 100% / contain no-repeat; vertical-align: -8px; }
+:root[data-theme="dark"] .garden-drawing { background-image: var(--night); }
+.garden-side-title .garden-drawing { width: 32px; height: 32px; margin-inline-end: 4px; vertical-align: -4px; }
+/* A small bed that grows on the line under the title. */
+.garden-bed { position: absolute; left: 0; bottom: calc(100% - 9px); width: min(330px, 100%); height: 57px; background: var(--paint-bed) 0 100% / contain no-repeat; pointer-events: none; }
 
 .garden-list { margin-top: 64px; }
 .garden-list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 8px; }
@@ -113,7 +122,7 @@
 :is(.garden, .site-search, .on-paper) [data-tint], .garden[data-tint] { --leaf: oklch(from var(--tint) min(l, 0.46) c h); --g-leaf: var(--leaf); --g-ever: oklch(from var(--tint) min(l, 0.34) c h); --g-ever-ink: #ffffff; --g-ever-leaf: oklch(from var(--tint) 0.86 min(c, 0.1) h); --g-pot: color-mix(in oklab, var(--tint) 18%, var(--surface)); }
 :root[data-theme="dark"] :is(:is(.garden, .site-search, .on-paper) [data-tint], .garden[data-tint]) { --leaf: oklch(from var(--tint) max(l, 0.8) min(c, 0.13) h); --g-ever: var(--leaf); --g-ever-ink: #0c1a1a; --g-ever-leaf: oklch(from var(--tint) 0.36 c h); --g-pot: color-mix(in oklab, var(--tint) 26%, var(--page)); }
 .garden[data-tint] { --g-terra: var(--leaf); --g-wiki: color-mix(in oklab, var(--tint) 30%, var(--page)); --honey: var(--tint); }
-.garden-sketch[data-tint] .sketch-line { stroke: oklch(from var(--tint) 0.72 min(c, 0.12) h); } .garden-sketch[data-tint] .sketch-ground { fill: oklch(from var(--tint) 0.26 min(c, 0.07) h); }
+.garden-sketch[data-tint] { background-color: color-mix(in oklab, var(--tint) 14%, var(--g-paper)); }
 
 /* ——— Rubber stamps ——— */
 .pressed { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 24px 0 0; padding: 0; list-style: none; }
@@ -162,21 +171,64 @@
 .garden-note-cover .garden-cover { height: auto; max-height: 560px; }
 .garden-note-cover .garden-sketch { aspect-ratio: 520 / 220; }
 
-.garden-note-body { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; margin-top: 44px; }
+.garden-note-body { position: relative; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; margin-top: 44px; }
 .garden-note-text { flex: 999 1 560px; min-width: 0; max-width: 680px; }
 .garden-sure { margin: 0 0 36px; padding: 20px 24px 16px; border-radius: 4px; background: var(--g-paper); box-shadow: 0 1px 0 var(--g-paper-edge); }
 .garden-sure p { margin: 0; font-size: 1rem; line-height: 1.6; }
 .garden-sure .garden-hand { margin-bottom: 8px; font-size: 1.6rem; line-height: 1; }
 .garden-note-side { position: sticky; top: 32px; flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 28px; font-size: 0.875rem; }
 .garden-side-title { margin: 0 0 12px; font: 600 1.15rem/1.2 'Fraunces Variable', Georgia, serif; font-variation-settings: 'SOFT' 100; color: var(--ink); }
-.garden-toc { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.garden-toc a { text-decoration: none; }
 .garden-growth { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0 0 0 16px; list-style: none; border-left: 2px solid var(--line); }
 .garden-growth li { position: relative; }
 .garden-growth li::before { content: ''; position: absolute; left: -25px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); box-shadow: 0 0 0 3px var(--page); }
 .garden-growth li.is-latest::before { background: var(--g-leaf); }
 .garden-growth strong { display: block; }
 .garden-growth span { color: var(--muted); }
+/* ——— What is in the note (Contents.tsx) ——— */
+/* A slip above the text, that opens with a tap. */
+.garden-margin { flex: 1 0 100%; margin-bottom: -20px; }
+.garden-contents { --step: 35ms; border-radius: 8px; background: var(--g-paper); box-shadow: 0 1px 0 var(--g-paper-edge); font-size: 0.9rem; }
+p.garden-contents-title { display: none; }
+.garden-contents-title { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; width: 100%; min-height: 48px; margin: 0; padding: 0 20px; border: 0; background: none; color: var(--ink); font: 600 1.05rem/1.2 'Fraunces Variable', Georgia, serif; font-variation-settings: 'SOFT' 100; cursor: pointer; }
+.garden-contents-title svg { transition: rotate 240ms var(--settle); } [aria-expanded="true"] > svg { rotate: 180deg; }
+.garden-contents ol { position: relative; margin: 0; padding: 0 20px 16px; list-style: none; }
+.garden-contents:not([data-open]) ol { display: none; }
+.garden-contents a { position: relative; display: flex; align-items: center; min-height: 36px; padding-left: 28px; color: var(--muted); text-decoration: none; }
+.garden-contents li[data-level="3"] a { padding-left: 40px; }
+.garden-contents a[aria-current] { color: var(--ink); font-weight: 600; }
+.garden-contents a:focus-visible, .garden-contents-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+/* The stem; over it, the part that has been read. */
+.garden-contents ol::before, .garden-contents ol::after { content: ''; position: absolute; top: 4px; bottom: 20px; left: 24px; width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 20%, transparent); }
+.garden-contents ol::after { background: var(--g-leaf); transform: scaleY(var(--read, 0)); transform-origin: top; transition: transform 200ms ease-out; }
+/* A twig for every heading. The one that is being read has a leaf. */
+.garden-contents i { position: absolute; left: 5px; top: 50%; width: calc(10px + 18px * var(--long)); height: 2px; border-radius: 0 2px 2px 0; background: color-mix(in srgb, var(--ink) 20%, transparent); transform-origin: 0 50%; rotate: -10deg; transition: width 260ms var(--settle), background-color 200ms ease; }
+.garden-contents li[data-level="3"] i { width: calc(6px + 14px * var(--long)); }
+.garden-contents li[data-read] i { background: var(--g-leaf); }
+.garden-contents i::after { content: ''; position: absolute; left: calc(100% - 2px); bottom: 0; width: 9px; height: 9px; border-radius: 0 100% 0 100%; background: var(--g-leaf); transform-origin: 0 100%; scale: 0; transition: scale 320ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.garden-contents a[aria-current] i::after { scale: 1; }
+.garden-contents[data-open] i { width: 14px; }
+/* (The door hangs over the corner of a page this wide.) */
+@media (min-width: 760px) and (max-width: 1130px) { .garden-back { padding-inline-end: 60px; } }
+@media (min-width: 1240px) and (hover: hover) {
+  /* In the margin: it rests as twigs, and unfolds when you come near. */
+  .garden-margin { position: absolute; z-index: 5; inset-block: 0; left: calc(50% - 50vw + 28px); width: 116px; margin: 0; pointer-events: none; }
+  .garden-contents { position: sticky; top: 96px; box-sizing: border-box; width: 116px; margin: -12px 0 0 -12px; padding: 12px; background: transparent; box-shadow: none; pointer-events: auto; font-size: 0.875rem; transition: background-color 220ms ease, box-shadow 220ms ease; }
+  p.garden-contents-title { display: block; min-height: 0; margin-bottom: 8px; padding: 0; font-size: 0.95rem; white-space: nowrap; cursor: default; } button.garden-contents-title { display: none; }
+  .garden-contents ol, .garden-contents:not([data-open]) ol { display: block; padding: 4px 0 8px; }
+  .garden-contents ol::before, .garden-contents ol::after { top: 0; bottom: 0; left: 4px; }
+  .garden-contents li { height: 24px; transition: height 380ms var(--settle); }
+  .garden-contents a { min-height: 0; height: 100%; padding: 0 0 0 28px; } .garden-contents li[data-level="3"] a { padding-left: 40px; }
+  .garden-contents i { left: 5px; }
+  .garden-contents span { overflow: hidden; width: 228px; flex: none; white-space: nowrap; text-overflow: ellipsis; opacity: 0; filter: blur(8px); pointer-events: none; transition: opacity 300ms ease, filter 300ms ease, color 160ms ease; }
+  .garden-contents:is(:hover, :focus-within) { overflow: hidden auto; width: 292px; max-height: calc(100vh - 120px); background: var(--g-paper); box-shadow: 0 1px 0 var(--g-paper-edge), 0 18px 40px -22px var(--g-shadow); }
+  .garden-contents:is(:hover, :focus-within) li { height: 32px; }
+  .garden-contents:is(:hover, :focus-within) i { width: 14px; }
+  .garden-contents:is(:hover, :focus-within) span { opacity: 1; filter: blur(0); pointer-events: auto; transition-delay: calc(var(--i) * var(--step)), calc(var(--i) * var(--step)), 0ms; }
+  .garden-contents a:hover { color: var(--g-leaf); }
+}
+@media (scripting: none) { .garden-contents:not([data-open]) ol { display: block; } }
+@media (prefers-reduced-motion: reduce) { .garden-contents :is(li, i, span, svg), .garden-contents ol::after, .garden-contents i::after { transition-duration: 0s; transition-delay: 0s !important; } .garden-contents span { filter: none !important; } }
+
 /* The Now page. */
 .garden-now-page .garden-note-head h1 { margin-top: 0; }
 .garden-glance { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; } .garden-glance dt { font-weight: 600; } .garden-glance dd { margin: 4px 0 0; color: var(--muted); }
@@ -195,7 +247,7 @@
 .garden-prose li + li { margin-top: 0.3em; }
 .garden-prose li::marker { color: var(--g-leaf); }
 .garden-prose a:not(.wiki-link) { text-decoration-color: var(--g-terra); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.garden-prose hr { width: 60px; margin: 2.2em auto; border: 0; border-top: 2px solid var(--honey); }
+.garden-prose hr { width: 260px; height: 45px; margin: 2.2em auto; border: 0; background: var(--paint-bed) 50% 100% / contain no-repeat; }
 .garden-prose code { padding: 0.1em 0.35em; border-radius: 4px; background: var(--soft-accent); font: 0.88em/1.4 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; }
 .md-code { margin: 0 0 1.4em; padding: 16px 20px; overflow-x: auto; border-radius: 8px; font: 0.9rem/1.6 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; tab-size: 2; }
 .md-code code { padding: 0; background: none; font: inherit; }
@@ -276,7 +328,6 @@
   .garden-shelf a:hover .garden-pot { translate: 0 -4px; }
   .garden .garden-slips li > a:hover { rotate: 0deg; background: var(--g-paper); }
   .garden-back a:hover { color: var(--ink); }
-  .garden-toc a:hover { text-decoration: underline; }
   .wiki-link:hover { background-size: 100% 100%; }
   .garden-backlink-cards > a:hover { transform: translateY(-2px); }
 }
