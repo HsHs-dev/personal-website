@@ -3,6 +3,7 @@ import { books as shelves, garden as here, type Book } from '../../content/house
 import { lettersOf, longDate, type Garden } from '../../content/gardenModel';
 import { parseMarkdown } from '../../content/markdown';
 import { Markdown } from '../Markdown';
+import { BackSign } from './Plants';
 import './garden.css';
 
 /** "2026-12-25" as "December 2026". */
@@ -19,7 +20,7 @@ export function NowPage({ garden = here, books = shelves }: { garden?: Garden; b
   if (!letter) return null;
   return (
     <article className="garden garden-note garden-now-page">
-      <p className="garden-back"><a href="/garden">← {title}</a></p>
+      <p className="garden-back"><BackSign>{title}</BackSign></p>
       <header className="garden-note-head">
         <h1 tabIndex={-1}>{old ? 'Then' : 'Now'}</h1>
         <p className="garden-dates" aria-live="polite"><span>Written <time dateTime={letter.date}>{longDate(letter.date)}</time></span>{now.place && !old && <span dir="auto">{now.place}</span>}{old && <button type="button" onClick={() => setChosen(null)}>Back to now</button>}</p>

@@ -26,11 +26,14 @@ def rgb(colour):
 class Sheet:
     """Paper of w by h, painted at twice that size. Points are in its own measure, y going down."""
 
+    loose = 0.55  # how far the pen may be from the colour
+
     def __init__(self, w, h, night, seed, zoomed=2):
         self.w, self.h, self.z, self.p = w, h, zoomed, NIGHT if night else DAY
         self.W, self.H = round(w * zoomed), round(h * zoomed)
         self.rgb, self.a = np.zeros((self.H, self.W, 3)), np.zeros((self.H, self.W))
         self.r = np.random.default_rng(seed)
+        self.fine = max(1, round(zoomed / 3))  # painted large, a line needs more points to stay round
         self.grain = gaussian_filter(np.random.default_rng(1).standard_normal((512, 512)), 0.9, mode='wrap')
         self.grain /= self.grain.std()
 
@@ -87,6 +90,8 @@ class Sheet:
         press = 0.72 + 0.28 * np.interp(np.arange(n), np.linspace(0, n - 1, max(3, n // 9)), self.r.uniform(-1, 1, max(3, n // 9)))
         if fade:
             press = press * np.clip(np.minimum(np.arange(n) + 2, n - np.arange(n) + 1) / (n * 0.22 + 1), 0.35, 1)
+        if self.fine > 1:
+            shaken, press, n = smooth(shaken, n * self.fine), np.interp(np.linspace(0, n - 1, n * self.fine), np.arange(n), press), n * self.fine
         pts, pad = shaken * z, int(4 * z + width * z)
         x0, y0 = np.clip(np.floor(pts.min(0)).astype(int) - pad, 0, None)
         x1, y1 = np.minimum((self.W, self.H), np.ceil(pts.max(0)).astype(int) + pad)
@@ -117,16 +122,16 @@ class Sheet:
         along = b - a
         size = np.hypot(*along) + 1e-6
         side = np.array([-along[1], along[0]]) / size
-        t = np.linspace(0, 1, 18)
+        t = np.linspace(0, 1, 18 * self.fine)
         mid = a + along * t[:, None] + side * (np.sin(t * pi) * bend * size)[:, None]
         half = (np.sin(t ** 0.82 * pi) ** 0.9 * wide / 2)[:, None] * side
         shape = np.concatenate([mid + half, (mid - half)[::-1]])
         self.wash(shape, colour or self.green(), thick)
         if ink:
-            off = self.r.normal(0, 0.55, 2)
+            off = self.r.normal(0, self.loose, 2)
             self.pen(mid + half + off, width); self.pen(mid - half + off, width)
             if rib:
-                self.pen(mid[:-3] + off, width * 0.75)
+                self.pen(mid[:-3 * self.fine] + off, width * 0.75)
         return mid
 
     def stem(self, points, width=1.6, colour=None):

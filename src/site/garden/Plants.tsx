@@ -73,6 +73,9 @@ export function Pressed({ stamps, on }: { stamps: Rubber[]; on: string }) {
   );
 }
 
+/** The way back: a wooden board that points there. */
+export const BackSign = ({ children }: { children: string }) => <a className="garden-sign" href="/garden" aria-label={'Back to ' + children} data-press="hi75-soft"><span dir="auto">{children}</span></a>;
+
 /** The paintings beside headings (scripts/garden-paint.py). A section of the front page takes them in turn. */
 export const DRAWN = ['tulip', 'mushroom', 'fir', 'butterfly', 'snail'] as const;
 export const Drawing = ({ of }: { of: 'can' | 'pot' | 'root' | (typeof DRAWN)[number] }) => <i className="garden-drawing" style={{ '--day': `url(/garden/paint/${of}.webp)`, '--night': `url(/garden/paint/${of}-night.webp)` } as CSSProperties} aria-hidden="true" />;

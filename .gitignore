@@ -45,3 +45,4 @@ dist-ssr
 
 # Browser results from the Browsers workflow
 test-results-ci/
+__pycache__/

@@ -125,6 +125,9 @@ The search's wording and shortcut; the plants, the phases' labels, the rubber st
 ### `src/site/garden/Contents.tsx`
 What is in a note. In the margin it rests as a stem with a twig for every heading; the green on it is how far you have read, and the leaf is where you are. Come near and the names unfold. On a phone, or a window without a margin, it is a slip over the text that opens with a tap. It is one list in the page: only `garden.css` knows of the two shapes.
 
+### `scripts/paintbox.py`
+The same brushes, for things that are looked at closely. `Card.wash` is watercolour near enough for that: a sharp wet edge where the pigment dries last, back-runs where the water stood, and the tooth of the paper. `python3 scripts/paintbox.py sign` paints the wooden board that leads back to the Garden (`BackSign` in `Plants.tsx`).
+
 ### `scripts/garden-paint.py`
 Paints all of it, into `public/garden/paint`, by day and by night: `python3 scripts/garden-paint.py` for everything, or with names (`meadow snail`) for some. No photograph or stock drawing is in it. A plant is a function with a few outlines, `Sheet.wash` fills an outline like watercolour does (thin in the middle, dark at the rim, grain from the paper), and a pen goes round it, a little beside the colour. The same seed gives the same hand, so the night is the same picture under other paints: `DAY` and `NIGHT`, at the top.
 

@@ -5,7 +5,7 @@ import type { Inline } from '../../content/markdown';
 import { Markdown } from '../Markdown';
 import type { Links } from '../Markdown';
 import { Contents } from './Contents';
-import { Cover, Drawing, Plant, Pressed, SearchButton, Stamp, StageKey } from './Plants';
+import { BackSign, Cover, Drawing, Plant, Pressed, SearchButton, Stamp, StageKey } from './Plants';
 import { useGardenSearch } from './GardenSearch';
 import './garden.css';
 
@@ -53,7 +53,7 @@ export function GardenNote({ note, garden = here }: { note: Note; garden?: Garde
 
   return (
     <article className="garden garden-note" data-paper={note.paper} {...(note.colour && { 'data-tint': '', style: { '--tint': note.colour } as CSSProperties })}>
-      <p className="garden-back"><a href="/garden">← {room.title}</a><SearchButton onOpen={search.open} /></p>
+      <p className="garden-back"><BackSign>{room.title}</BackSign><SearchButton onOpen={search.open} /></p>
       <header className="garden-note-head">
         <p className="garden-note-tags">
           <Stamp stage={note.stage} words />

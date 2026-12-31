@@ -557,7 +557,7 @@ test('the garden filters its notes, searches them with Ctrl K, and each note sho
   await expect(page.locator('.garden-note-tags .stamp')).toContainText(room.stages.find(({ id }) => id === note.stage)!.name);
   await expect(page.locator('.stage-key [aria-current] .stamp')).toHaveText(room.stages.find(({ id }) => id === note.stage)!.name);
   await expect(page.getByLabel(room.words.grown)).toContainText('Planted');
-  await page.getByRole('link', { name: '← ' + room.title }).click();
+  await page.getByRole('link', { name: 'Back to ' + room.title }).click();
   await expect(page).toHaveURL(/\/garden$/);
 });
 

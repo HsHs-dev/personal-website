@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { books as shelves, garden as here, type Book } from '../../content/house';
 import { fits, longDate, notesOf, type Fits, type Garden, type GardenNote, type Section } from '../../content/gardenModel';
-import { Cover, Drawing, DRAWN, Plant, Pot, SearchButton } from './Plants';
+import { BackSign, Cover, Drawing, DRAWN, Plant, Pot, SearchButton } from './Plants';
 import { useGardenSearch } from './GardenSearch';
 import './garden.css';
 
@@ -89,7 +89,7 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
     <div className="garden">
       <header className="garden-head">
         <div className="garden-intro">
-          {(selected || room.eyebrow) && <p className="garden-eyebrow" dir="auto">{selected ? <a href="/garden">← {room.title}</a> : room.eyebrow}</p>}
+          {(selected || room.eyebrow) && <p className="garden-eyebrow" dir="auto">{selected ? <BackSign>{room.title}</BackSign> : room.eyebrow}</p>}
           <h1 tabIndex={-1} dir="auto">{selected ? selected.name : room.title}</h1>
           <p className="garden-lead" dir="auto">{selected ? selected.words || `Notes on ${selected.name}, from rough ${youngest.many.toLowerCase()} to ${room.stages.at(-1)!.many.toLowerCase()}.` : room.lead}</p>
           <p className="garden-stats">
