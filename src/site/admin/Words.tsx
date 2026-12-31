@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { books, garden } from '../../content/house';
+import { WritingHelp } from './WritingHelp';
 
 /**
  * Words with some shape to them (Markdown), with buttons for what would otherwise have to be remembered. A whole
@@ -49,6 +50,7 @@ export function Words({ label, hint, value, change, page = false, rich = false, 
     const does = { b: () => around('**', '**', 'bold words'), i: () => around('*', '*', 'words with a lean'), k: () => setLinking('https://') }[event.key.toLowerCase()];
     if (does) { event.preventDefault(); does(); }
   };
+  const [helping, setHelping] = useState(false);
   const [linking, setLinking] = useState<string | null>(null);
   const link = () => {
     const url = (linking ?? '').trim();
@@ -80,7 +82,9 @@ export function Words({ label, hint, value, change, page = false, rich = false, 
         </select>
         {/* eslint-disable-next-line react-hooks/refs -- it is called when something is chosen, never while drawing. */}
         {more?.(put)}
+        <button type="button" className="desk-link" aria-expanded={helping} aria-controls={helping ? id + 'help' : undefined} onClick={() => setHelping(!helping)}>How to write it</button>
       </div>
+      {helping && <WritingHelp id={id + 'help'} page={page} rich={rich} />}
       {linking !== null && (
         <div className="room-line">
           <input value={linking} type="url" dir="ltr" aria-label="Where the link goes" autoFocus onChange={(event) => setLinking(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); link(); } if (event.key === 'Escape') setLinking(null); }} />

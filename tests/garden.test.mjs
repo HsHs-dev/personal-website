@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { frontMatter, parseMarkdown, plainText, wikiLinks } from '../src/content/markdown.ts';
 import { readdirSync, readFileSync } from 'node:fs';
+import { MARKS } from '../src/content/writing.ts';
 import { written } from '../src/content/files.ts';
 import { buildGarden, gardenFaults, noteFaults, notesOf, picturesOfNote, plainRoom, readNote, writeNote } from '../src/content/gardenModel.ts';
 
@@ -117,6 +118,20 @@ test('words with a card behind them, and a star with an aside; links on a card c
     { kind: 'text', text: ' An [x] {y}, ' }, { kind: 'link', text: 'a', href: '/b' }, { kind: 'text', text: '{c}, []{d}.' },
   ]);
   assert.deepEqual(wikiLinks(parseMarkdown('A [word]{See [[Moss]].}')).map(({ target }) => target), ['Moss']);
+});
+
+test('the help at the desk has an example of everything the parser knows', () => {
+  const seen = new Set();
+  const look = (value) => { if (Array.isArray(value)) value.forEach(look); else if (value && typeof value === 'object') { if (value.kind) seen.add(value.kind); Object.values(value).forEach(look); } };
+  for (const { what, write } of MARKS) {
+    const blocks = parseMarkdown(write);
+    look(blocks);
+    // One that says nothing special would be a mistake in the example.
+    if (what !== 'Paragraph') assert.ok(!blocks.every((block) => block.kind === 'paragraph' && block.lines.flat().every(({ kind }) => kind === 'text')), what);
+  }
+  const known = [...readFileSync('src/content/markdown.ts', 'utf8').split('const inlinePattern')[0].matchAll(/\{ kind: ([^;}]+)/g)].flatMap(([, kinds]) => kinds.split('|').map((kind) => kind.trim().slice(1, -1)));
+  assert.ok(known.length > 12);
+  assert.deepEqual(known.filter((kind) => !seen.has(kind)), []);
 });
 
 test('highlights and slips of paper', () => {

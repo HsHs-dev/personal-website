@@ -19,6 +19,7 @@ export function Rooms(desk: { say: Say; onSignedOut: () => void }) {
     <>
       <div className="desk-filters rooms-which" role="group" aria-label="Which room">
         {ROOMS.map(([id, name]) => <button key={id} type="button" aria-pressed={open === id} onClick={() => { setOpen(id); try { localStorage.setItem(LAST, id); } catch { /* a private window */ } }}>{name}</button>)}
+        <a href="https://github.com/HsHs-dev/personal-website/blob/main/docs/manual/README.md" target="_blank" rel="noopener">The manual</a>
       </div>
       <Room {...desk} />
     </>

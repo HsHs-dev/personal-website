@@ -285,6 +285,7 @@ for (const theme of ['light', 'dark'] as const) test(`the desk and what it makes
   const wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   const look = async (within?: string) => { const axe = new AxeBuilder({ page }); return expect((await (within ? axe.include(within) : axe.exclude('iframe')).analyze()).violations.map(({ id, nodes }) => [id, nodes.map(({ html, any }) => html.slice(0, 120) + ' ' + (any[0]?.message ?? '').slice(0, 160))])).toEqual([]); };
   await row(page, 'Fern').click();
+  await page.getByRole('button', { name: 'How to write it' }).first().click();
   expect(await wide()).toBeLessThanOrEqual(0);
   await look();
   for (const name of ['The page itself', 'The Now page', 'Sections', 'Phases', 'Stamps', 'Kinds and topics', 'Plant a note']) {
@@ -310,6 +311,15 @@ test('a tooltip is written with a button, and opens for a mouse and a key; the c
   await desk(page, files);
   await row(page, 'Fern').click();
   const box = page.getByRole('textbox', { name: /^The note/ }).first();
+  await box.evaluate((el: HTMLTextAreaElement) => { el.focus(); el.setSelectionRange(2, 7); });
+  // What can be written stands over the box, and what it becomes is the real thing.
+  await page.getByRole('button', { name: 'How to write it' }).first().click();
+  const help = page.locator('.writing-help');
+  await help.getByRole('button', { name: 'these words' }).press('Enter');
+  await expect(help.locator('.tip:popover-open')).toHaveText('what pops up');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'How to write it' }).first().click();
+  await expect(help).toHaveCount(0);
   await box.evaluate((el: HTMLTextAreaElement) => { el.focus(); el.setSelectionRange(2, 7); });
   await page.getByRole('button', { name: 'Tooltip' }).click();
   await page.keyboard.type('A leaf of a fern.');

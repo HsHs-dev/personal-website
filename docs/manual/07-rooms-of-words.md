@@ -227,7 +227,7 @@ In `workModel.ts`: the type `ProjectRecord`, `KEYS`, and one line in `projectFau
 Add `['name', /the words on the CV/, 'the same words']` to `claims` in `model.ts` (the last is what the desk says when they are gone), and a case for `name` in `proofs.tsx`.
 
 ### Add something to the Markdown
-Say, `==highlight==`. One alternative in `inlinePattern`, one kind in the type `Inline`. TypeScript now fails in every `switch` that does not handle it. Follow the errors, then add a case to `tests/garden.test.mjs`.
+Say, `==highlight==`. One alternative in `inlinePattern`, one kind in the type `Inline`. TypeScript now fails in every `switch` that does not handle it. Follow the errors, then add a case to `tests/garden.test.mjs` and an example to `src/content/writing.ts`, which is the help at the desk.
 
 ### Remove a room
 Its page ([chapter 1](01-a-page.md#remove-a-page)), its door (`DOOR_IDS` in `doors/catalog.ts`, `rooms` in `content/catalog.ts`, `DOORS` in `placeHall.ts`), and its folder. The hall lays out any number of doors. Keep the order: a door's looks come from its place in `DOOR_IDS`. Then take new photographs.

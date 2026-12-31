@@ -100,6 +100,9 @@ The fourth tab: which rooms there are to change, and how their forms look.
 ### `src/site/admin/roomParts.tsx`, `src/site/admin/Words.tsx`, `src/site/admin/Reorder.tsx`
 What the forms share: the room in a frame, the rebuilding, the older versions, how to get a key; the box for longer words, with its buttons; and the six dots that a row is dragged by.
 
+### `src/content/writing.ts`, `src/site/admin/WritingHelp.tsx`
+*How to write it*, over every box of words: each mark, an example, and what it becomes. The examples are data and go through the real parser and the real page, so the help can't show something that isn't so. A new kind in `markdown.ts` without an example there fails a test.
+
 ### `src/site/admin/AboutRoom.tsx`
 About at the desk: what is online, what you are writing, what is wrong with it, Publish. What you write is kept in the browser until it is published.
 

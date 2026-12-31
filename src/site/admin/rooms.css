@@ -188,3 +188,16 @@ button.room-art { padding: 0; border: 2px solid transparent; }
 /* What a new CV changes on its page. */
 .cv-check { display: grid; gap: 12px; padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .cv-check :is(p, ul, h4) { margin: 0; } .cv-check h4 { font-size: 0.95rem; } .cv-check ul { display: grid; gap: 4px; padding-left: 20px; } .cv-check .desk-hint { margin-top: 4px; }
+
+/* What can be written (WritingHelp.tsx): what to type, what it becomes, and a word on it. The colours are the Garden's. */
+.writing-help {
+  --g-leaf: #3f7a4a; --g-terra: #94502b; --g-paper: #f7f3e6; --g-paper-edge: #ddd6bf; --g-wiki: #cfe0b4; --g-shadow: rgb(23 58 51 / 0.55); --honey: #e7c06a; --paint-bed: url('/garden/paint/bed.webp');
+  max-height: 480px; margin: 0; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px;
+}
+:root[data-theme="dark"] .writing-help { --honey: #3f8a5a; --g-leaf: #8fd19e; --g-terra: #f0a27a; --g-paper: #16302a; --g-paper-edge: #0a1614; --g-wiki: #24503e; --g-shadow: rgb(0 0 0 / 0.7); --paint-bed: url('/garden/paint/bed-night.webp'); }
+.writing-help > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 20px; align-items: center; padding: 12px 16px; } .writing-help > div + div { border-top: 1px solid var(--line); }
+.writing-help dt, .writing-says { grid-column: 1 / -1; font-size: 0.875rem; } .writing-help dt { font-weight: 600; } .writing-help dd { min-width: 0; margin: 0; } .writing-says { color: var(--muted); }
+.writing-help pre:not(.md-code) { margin: 0; padding: 8px 12px; border-radius: 6px; background: var(--page); font: 0.875rem/1.5 ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.writing-help .garden-prose { font-size: 1rem; line-height: 1.5; } .writing-help .md > * { margin-block: 0 !important; } .writing-help .md > * + * { margin-top: 8px !important; }
+.writing-help .garden-prose h2 { font: 600 1.5rem/1.2 'Fraunces Variable', Georgia, serif; letter-spacing: normal; } .writing-help ul { list-style: disc; } .writing-help .md-quote blockquote { font-size: 1.2rem !important; } .writing-help .md-picture img { width: 64px; } .writing-help hr { width: 100% !important; }
+.room-story > .room-line > .desk-link, .rooms-which > a { align-self: center; } .rooms-which > a { margin-inline-start: 8px; color: var(--accent); }

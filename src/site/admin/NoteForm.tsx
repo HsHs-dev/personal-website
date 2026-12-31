@@ -100,7 +100,7 @@ export function NoteForm({ note, draft, was, room, notes, wrong, say, change, re
 
       <fieldset className="room-kept">
         <legend>Its drawing</legend>
-        {note.cover ? <img className="project-shot" src={pictureAt(note.cover)} alt="" /> : <p className="desk-hint">None yet: a sketch stands in for it on its card. On its own page there is nothing.</p>}
+        {note.cover ? <img className="project-shot" src={pictureAt(note.cover)} alt="" /> : <p className="desk-hint">None yet: one of four painted beds stands in for it on its card. On its own page there is nothing.</p>}
         <div className="room-line">
           <button type="button" className="desk-plain" onClick={() => draw(`covers/${slug}--${newMark()}`, [1040, 440], 'Draw its header', (src) => change({ cover: src }))}>Draw it</button>
           <PictureTools slug={slug} room="garden" say={say} file={(ready) => filed('/garden/', `covers/${slug}--${newMark()}`, ready)} take={(src, files) => { addPictures(files); change({ cover: src }); }} />
