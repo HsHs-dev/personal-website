@@ -135,16 +135,16 @@ One painting in a page. Both pictures are named in its style, by day and by nigh
 The page at `/garden/paintbox`, and `PaintingSheets`, which the desk shows too. The browser is told to skip the sheets that aren't on the screen (`content-visibility`), so their pictures wait. The pictures are WebP to be light; whoever downloads one gets a PNG, made in the browser from the large one. `/garden/paintbox#carrot` opens the carrot.
 
 ### `src/content/water.ts`
-How many cans bring a plant into flower, what is said there, and how the wheels of a water meter stand (`wheelsAt`): each moves only while the one after it goes from 9 to 0. Try it on 1999.95.
+How many cans bring a plant into flower, and what is said there.
 
-### `src/site/garden/Watering.tsx`, `src/site/garden/Meter.tsx`, `src/site/garden/watering.css`
-The end of every note: a can, a plant with eleven steps side by side in one picture, and a meter for all the water the note has had. A tap is one can, holding pours on, ten bring the flower and somebody to look at it. `pouring` is one loop that does the work, sixty times a second: it lifts, pours, puts down, and tells the drops, the sound and the meter, so the three can't drift apart. React hears only of whole cans. The browser remembers a visitor's own cans (`localStorage`); the server counts everybody's.
+### `src/site/garden/Watering.tsx`, `src/site/garden/watering.css`
+Beside every note, in the margin that comes along while you read; on a phone, under the text. A can, a plant with eleven steps side by side in one picture, and how many people have watered it: one visitor is one, however many cans, and nothing is shown before the first. A tap is one can, holding pours on, ten bring the flower and somebody to look at it. `pouring` is one loop that does the work, sixty times a second: it lifts, pours, puts down, and tells the drops and the sound, so they can't drift apart. React hears only of whole cans. The browser remembers a visitor's own cans (`localStorage`); the server counts the people. The scene is drawn at 300 by 320 and made smaller with `--small`, so `rose.ts` always works in the same pixels.
 
 ### `src/site/garden/rose.ts`
 The water itself, on a canvas: every drop leaves with a speed of its own, falls faster and faster, and splashes on the earth or on a leaf. It says when drops land, and that is when the rain is heard.
 
 ### `scripts/paintbox.py`
-Paints them: a function for each, on a square of 100 by 100, by day and by night, 1000 pixels wide and small. The brushes are in `garden-paint.py`, but `Card.wash` is watercolour that can be looked at closely: a sharp wet edge where the pigment dries last, back-runs where the water stood, and the tooth of the paper. `--sheet out.png` puts all of them on one sheet. All of them take about a quarter of an hour. `python3 scripts/paintbox.py sign` paints the wooden board that leads back to the Garden (`BackSign` in `Plants.tsx`), and `watering` the can, the meter and the growing plant.
+Paints them: a function for each, on a square of 100 by 100, by day and by night, 1000 pixels wide and small. The brushes are in `garden-paint.py`, but `Card.wash` is watercolour that can be looked at closely: a sharp wet edge where the pigment dries last, back-runs where the water stood, and the tooth of the paper. `--sheet out.png` puts all of them on one sheet. All of them take about a quarter of an hour. `python3 scripts/paintbox.py sign` paints the wooden board that leads back to the Garden (`BackSign` in `Plants.tsx`), and `watering` the can and the growing plant.
 
 ### `scripts/garden-paint.py`
 Paints all of it, into `public/garden/paint`, by day and by night: `python3 scripts/garden-paint.py` for everything, or with names (`meadow snail`) for some. No photograph or stock drawing is in it. A plant is a function with a few outlines, `Sheet.wash` fills an outline like watercolour does (thin in the middle, dark at the rim, grain from the paper), and a pen goes round it, a little beside the colour. The same seed gives the same hand, so the night is the same picture under other paints: `DAY` and `NIGHT`, at the top.
@@ -236,7 +236,7 @@ Its two lines are small words at the desk, under the Garden: with the first one 
 ### Move or change a painting
 The icons at the headings are chosen at the desk. A flower in the meadow: its line in `meadow` in `scripts/garden-paint.py`, then run the script with `meadow`.
 
-Browsers keep a painting for a day without asking again. After painting one anew, raise its number where the CSS names it (`meadow.webp?v=2`): a new address, so everybody sees it at once.
+Browsers keep a painting for a day without asking again. After painting one anew, raise its number where the CSS names it (`meadow.webp?v=3`): a new address, so everybody sees it at once.
 
 ### Plant a note, add a phase, a stamp or a section
 At the desk: `/admin`, **Rooms**, **Garden**. By hand: the files above, as the [content guide](../../content/README.md#the-garden) says.

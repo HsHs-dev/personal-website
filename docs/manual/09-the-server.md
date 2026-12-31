@@ -102,7 +102,7 @@ The guest book's rules, the password, the back office's API. `route` near the en
 What both services share: `Env` (every setting, explained), `guest` (step 4), `human` (step 3), `fromHere`, `json` and `fail`.
 
 ### `server/water.ts`
-The watering can's count. `INSERT … ON CONFLICT DO UPDATE` adds to a visitor's row and stops at ten in one statement, so two requests at once can't pour eleven. The visitor is a salted hash, as everywhere (step 4).
+The watering can's count: a row for every visitor and note, so the number of rows is the number of people. `INSERT … ON CONFLICT DO UPDATE` adds to a visitor's row and stops at ten in one statement, so two requests at once can't pour eleven. The visitor is a salted hash, as everywhere (step 4).
 
 ### `server/contact.ts`
 Letters. [Chapter 10](10-letters-and-the-desk.md).

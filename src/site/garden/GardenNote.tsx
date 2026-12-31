@@ -82,9 +82,9 @@ export function GardenNote({ note, garden = here }: { note: Note; garden?: Garde
             </aside>
           )}
           <Markdown blocks={note.blocks} links={links} className="garden-prose" />
-          {(words.water ?? WATER_WORDS.water) && <Watering key={note.slug} note={note.slug} words={{ water: words.water ?? WATER_WORDS.water, watered: words.watered || WATER_WORDS.watered }} live={garden === here} />}
         </div>
         <aside className="garden-note-side">
+          {(words.water ?? WATER_WORDS.water) && <Watering key={note.slug} note={note.slug} words={{ water: words.water ?? WATER_WORDS.water, watered: words.watered || WATER_WORDS.watered }} live={garden === here} />}
           <section aria-label={words.grown}>
             <p className="garden-side-title"><Drawing of={icons.grown} />{words.grown}</p>
             <ol className="garden-growth">

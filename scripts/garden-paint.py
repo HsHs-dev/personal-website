@@ -379,6 +379,9 @@ def meadow(night):
             s.blade(at, 274, s.r.uniform(14, 34), s.r.normal(0, 9), 4.6, ink=0.4)
     snail(s, 1016, 256, 11)
     butterfly(s, 410, 92, 13, 0.3); butterfly(s, 1180, 70, 11, -0.35, s.p['pink'])
+    # The last rows are painted on the page's own colour, so nothing shines through where the page ends (garden.css).
+    rows, page = slice(-16, None), rgb('#0a1716' if night else '#eef0e2')
+    s.rgb[rows] = s.rgb[rows] * s.a[rows][..., None] + page * (1 - s.a[rows][..., None]); s.a[rows] = 1
     return s
 
 

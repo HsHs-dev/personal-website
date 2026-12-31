@@ -1,9 +1,11 @@
 /* The watering can at the end of a note (Watering.tsx). All of it is one button. */
-.watering { --size: 132px; width: fit-content; max-width: 100%; margin: 40px auto 0; text-align: center; }
-.watering button { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 0 0 8px; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* In the margin it is small, and the margin comes along while the note is read. On a screen without one it follows the text. */
+.watering { --size: 132px; --small: 0.8; width: fit-content; margin: -44px auto 0; text-align: center; }
+@media (min-width: 900px) { .watering { --small: 0.62; margin: -44px 0 0 -8px; } }
+.watering button { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 0 0 4px; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .watering button:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 /* 300 by 320: rose.ts knows where the rose, the earth and the plant are in it. */
-.watering-scene { position: relative; display: block; width: 300px; height: 320px; }
+.watering-scene { position: relative; display: block; width: 300px; height: 320px; margin-right: calc(-300px * (1 - var(--small))); margin-bottom: calc(-320px * (1 - var(--small))); transform: scale(var(--small)); transform-origin: 0 0; }
 .watering-scene canvas { position: absolute; left: -40px; top: 0; width: 380px; height: 340px; pointer-events: none; }
 /* The plant's eleven steps stand side by side in one picture. */
 .watering-plant { position: absolute; left: 116px; bottom: 0; width: 160px; height: 240px; background-size: 1100% 100%; background-position: calc(var(--step) * 10%) 0; background-repeat: no-repeat; transform-origin: 50% 70%; }
@@ -18,20 +20,11 @@
 .watering[data-pouring] .watering-can { transform: translate(22px, -238px) rotate(44deg); transition: transform 380ms cubic-bezier(0.3, 1.15, 0.5, 1); }
 .watering[data-pouring] .watering-can > span { animation: can-in-hand 1.3s ease-in-out infinite alternate; }
 @keyframes can-in-hand { from { transform: rotate(-0.8deg); } to { transform: translate(1px, -2px) rotate(1.2deg); } }
-.watering-words { font: 700 1.75rem/1.1 'Caveat Variable', cursive; }
+.watering-words { font: 700 1.5rem/1.1 'Caveat Variable', cursive; }
 
-/* The meter (Meter.tsx). It hides until it knows what to show. */
-.meter { position: relative; display: block; width: 220px; height: 163px; margin: 12px auto 0; opacity: 0; transition: opacity 500ms ease; } .watering[data-counted] .meter { opacity: 1; }
-.watering[data-near] .meter { background: url('/garden/paint/meter.webp') 0 0 / 100% 100% no-repeat; } :root[data-theme="dark"] .watering[data-near] .meter { background-image: url('/garden/paint/meter-night.webp'); }
-.meter-name { position: absolute; inset: 40px 0 auto; color: #3b3222; font: italic 500 0.8rem/1 'Fraunces Variable', Georgia, serif; }
-.meter-window { position: absolute; left: 62px; top: 62px; display: flex; gap: 1px; box-sizing: border-box; width: 97px; height: 30px; padding: 2px; border-radius: 4px; background: #0d0d0c; }
-.meter-window > span { flex: 1; position: relative; overflow: hidden; border-radius: 1px; background: #23221f; color: #f6f2e4; } .meter-window > .is-red { margin-left: 4px; background: #a3302a; }
-/* The point between whole cans and tenths. */
-.meter-window::after { content: ''; position: absolute; right: 17px; bottom: 6px; width: 3px; height: 3px; border-radius: 50%; background: #f6f2e4; }
-/* A wheel is round: it is darker where it turns away. */
-.meter-window > span::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / 0.72), rgb(255 255 255 / 0.07) 38%, rgb(255 255 255 / 0.07) 62%, rgb(0 0 0 / 0.72)); }
-.meter-window > span > span { display: block; will-change: transform; } .meter-window b { display: block; height: 26px; font: 600 1.05rem/26px 'Fraunces Variable', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; font-variation-settings: 'SOFT' 0, 'WONK' 0; }
-.meter-star { position: absolute; left: 101px; top: 102px; width: 18px; height: 18px; fill: #a3302a; }
+#watering-says { min-height: 24px; margin: 0; } #watering-says strong { display: inline-block; font: 700 1rem/24px system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--muted); }
+.watering[data-pouring] #watering-says strong { animation: counted 420ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes counted { from { opacity: 0; transform: translateY(8px); } }
 
 /* When it flowers, a butterfly comes and sits on it. */
 .watering-guest { position: absolute; left: 196px; top: 60px; pointer-events: none; rotate: 16deg; } .watering-guest .painting { display: block; width: 44px; height: 44px; margin: 0; }
@@ -39,7 +32,6 @@
 @keyframes guest-comes { from { opacity: 0; transform: translate(190px, -110px) rotate(-30deg); } 12% { opacity: 1; } 35% { transform: translate(96px, -10px) rotate(14deg); } 62% { transform: translate(34px, -58px) rotate(-18deg); } 84% { transform: translate(-8px, -16px) rotate(8deg); } to { opacity: 1; transform: none; } }
 @keyframes guest-flaps { to { transform: scaleX(0.35); } }
 @media (hover: hover) { .watering:not([data-pouring], [data-full]) button:hover .watering-can { transform: translate(4px, -12px) rotate(-5deg); } .watering[data-full] button:hover .watering-guest .painting { animation: guest-flaps 190ms ease-in-out 6 alternate; } }
-@media (max-width: 559px) { .watering { margin-top: 56px; } }
 @media (scripting: none) { .watering { display: none; } }
 @media print { .watering { display: none; } }
-@media (prefers-reduced-motion: reduce) { .watering-can, .watering-can > span { transition: none; animation: none !important; transform: none !important; } .watering-guest, .watering-guest .painting { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .watering-can, .watering-can > span { transition: none; animation: none !important; transform: none !important; } .watering-guest, .watering-guest .painting, #watering-says strong { animation: none !important; } }

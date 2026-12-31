@@ -4,7 +4,6 @@ import { frontMatter, parseMarkdown, plainText, wikiLinks } from '../src/content
 import { readdirSync, readFileSync } from 'node:fs';
 import { existsSync } from 'node:fs';
 import { findPaintings, PAINTBOX, paintedAt } from '../src/content/paintbox.ts';
-import { WHEELS, wheelsAt } from '../src/content/water.ts';
 import { MARKS } from '../src/content/writing.ts';
 import { written } from '../src/content/files.ts';
 import { buildGarden, gardenFaults, noteFaults, notesOf, picturesOfNote, plainRoom, readNote, writeNote } from '../src/content/gardenModel.ts';
@@ -163,12 +162,4 @@ test('highlights and slips of paper', () => {
     { kind: 'paragraph', lines: [[{ kind: 'text', text: 'A ' }, { kind: 'mark', text: 'word or two' }, { kind: 'text', text: ' here, 1 == 2.' }]] },
     { kind: 'aside', title: 'By the way', lines: [[{ kind: 'text', text: 'First.' }], [{ kind: 'text', text: 'Second, with ' }, { kind: 'wiki', target: 'a link', text: 'a link' }, { kind: 'text', text: '.' }]] },
   ]);
-});
-
-test('the water meter turns as a real one does: a wheel moves only while the one after it goes from nine to nought', () => {
-  const near = (cans, places) => wheelsAt(cans).forEach((place, i) => assert.ok(Math.abs(place - places[i]) < 1e-6, `${cans}: wheel ${i} at ${place}`));
-  assert.equal(WHEELS.length, 6);
-  near(0, [0, 0, 0, 0, 0, 0]); near(1988, [0, 1, 9, 8, 8, 0]); near(1988.5, [0, 1, 9, 8, 8, 5]);
-  near(1988.95, [0, 1, 9, 8, 8.5, 9.5]); near(1999.95, [0, 1.5, 9.5, 9.5, 9.5, 9.5]); near(2000, [0, 2, 0, 0, 0, 0]);
-  for (let cans = 95; cans < 101; cans += 0.01) wheelsAt(cans).forEach((place) => assert.ok(place >= 0 && place <= 10));
 });

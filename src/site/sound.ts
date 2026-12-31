@@ -461,10 +461,10 @@ export function preloadThings() { if (!muted) { if (lib) thingSounds(); else wai
  * as it falls, and goes from bare `earth` to `leaves` as the plant grows; the rest are small things that happen once.
  */
 type Watering = Exclude<keyof typeof wateringSprite, 'earth' | 'leaves'>;
-const wateringVolume: Record<Watering, number> = { lift: 0.17, last1: 0.2, last2: 0.2, down: 0.34, tick1: 0.1, tick2: 0.1, wings: 0.07 };
+const wateringVolume: Record<Watering, number> = { lift: 0.17, last1: 0.2, last2: 0.2, down: 0.34, wings: 0.07 };
 const RAIN = 0.17;
 let canHowl: HowlType | null = null, raining: { earth: number; leaves: number } | null = null, rainWanted = false;
-const canSounds = () => (canHowl ??= new lib!.Howl({ src: sources('watering'), sprite: { ...wateringSprite as unknown as Record<string, [number, number]>, earth: [...wateringSprite.earth, true] as unknown as [number, number, boolean], leaves: [...wateringSprite.leaves, true] as unknown as [number, number, boolean] } }));
+const canSounds = () => (canHowl ??= new lib!.Howl({ src: sources('watering-can'), sprite: { ...wateringSprite as unknown as Record<string, [number, number]>, earth: [...wateringSprite.earth, true] as unknown as [number, number, boolean], leaves: [...wateringSprite.leaves, true] as unknown as [number, number, boolean] } }));
 export function preloadWatering() { if (!muted) { if (lib) canSounds(); else waitingForSound.add(canSounds); } }
 export function wateringSound(name: Watering, share = 1) {
   if (muted) return;

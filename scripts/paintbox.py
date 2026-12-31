@@ -2106,35 +2106,17 @@ def growing(s, step):
             s.dot(top[0] + cos(a) * q, top[1] - 4 + sin(a) * q, 0.55, 'gold')
 
 
-def meter(s):
-    """A brass water meter on its pipe. Its number wheels and its little star are the page's own, and turn (Meter in Watering.tsx)."""
-    s.box(2, 39, 130, 59, 'slate', 2, second='sky')
-    for x in (12, 106):
-        s.box(x, 33, x + 14, 65, 'slate', 2.5, second='sky')
-        for d in (4.6, 9.4):
-            s.line([(x + d, 35), (x + d, 63)], 0.6)
-    s.round(66, 49, 45, 45, 'gold', second='honey'); s.round(66, 49, 36, 36, 'paper', shade=0.12)
-    for i in range(24):
-        a = tau * i / 24
-        s.line([(66 + cos(a) * 34, 49 + sin(a) * 34), (66 + cos(a) * (31 if i % 6 else 29.6), 49 + sin(a) * (31 if i % 6 else 29.6))], 0.6)
-    s.box(36.5, 37, 95.5, 55, 'black', 2, shade=0)
-    s.glint([(29, 30), (37, 20), (48, 13)], 2.2)
-
-
 def picture(s, size):
     whole = np.concatenate([np.where(s.a[..., None] > 0.004, s.rgb, 0), s.a[..., None]], 2)
     return Image.fromarray((np.clip(whole, 0, 1) * 255).round().astype(np.uint8), 'RGBA').resize(size, Image.LANCZOS)
 
 
 def watering(night):
-    """What a note is watered with (Watering.tsx): the can, the meter, and the plant's eleven steps side by side."""
+    """What a note is watered with (Watering.tsx): the can, and the plant's eleven steps side by side."""
     end = '-night' if night else ''
     s = Card(night, 3, 6)
     can(s)
     picture(s, (300, 300)).save(OUT.parent / 'paint' / f'can{end}.webp', quality=76, method=6)
-    s = Card(night, 6, 6, 132, 98)
-    meter(s)
-    picture(s, (660, 490)).save(OUT.parent / 'paint' / f'meter{end}.webp', quality=76, method=6)
     strip = Image.new('RGBA', (300 * STEPS, 450))
     for step in range(STEPS):
         s = Card(night, 4, 6, 100, 150)

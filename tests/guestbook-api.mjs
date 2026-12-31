@@ -161,7 +161,7 @@ test('a Garden note is watered, counted for everybody, and only if it is there',
   const water = (note, cans, ip = freshIp()) => fetch(`${base}/api/guestbook/water/${note}`, { method: 'POST', body: JSON.stringify({ cans }), headers: { origin, 'content-type': 'application/json', 'cf-connecting-ip': ip } });
   const ip = freshIp(), before = (await (await fetch(`${base}/api/guestbook/water/about-this-garden`)).json()).count;
   assert.equal((await water('about-this-garden', 7, ip)).status, 200);
-  assert.equal((await (await water('about-this-garden', 7, ip)).json()).count, before + 10);
-  assert.equal((await (await water('about-this-garden', 1)).json()).count, before + 11);
+  assert.equal((await (await water('about-this-garden', 7, ip)).json()).count, before + 1);
+  assert.equal((await (await water('about-this-garden', 1)).json()).count, before + 2);
   assert.equal((await water('no-such-note', 1)).status, 404);
 });

@@ -1,4 +1,4 @@
-"""The sounds of the watering can at the end of a note: public/audio/watering.{webm,m4a} and src/site/garden/watering-sprite.json.
+"""The sounds of the watering can at the end of a note: public/audio/watering-can.{webm,m4a} and src/site/garden/watering-sprite.json.
 
 Three real recordings, all CC0, as they are in the ESC-50 collection (https://github.com/karolpiczak/ESC-50, folder audio):
   3-157487-A-10.wav  rain_near_smooth by loopbasedmusic       https://freesound.org/people/loopbasedmusic/sounds/157487/
@@ -9,7 +9,7 @@ Three real recordings, all CC0, as they are in the ESC-50 collection (https://gi
 
 What a rose throws is rain, so the pour is rain and not a tap. There are two: `earth`, dark and dull, and `leaves`, drier
 and brighter; sound.ts goes from one to the other as the plant grows. Both go round without a seam. The small ones (the can
-lifted with water in it, the last drops, the can put down, the meter's wheel, a butterfly) have no note to them: a note
+lifted with water in it, the last drops, the can put down, a butterfly) have no note to them: a note
 rings, and a thing that rings is noticed. All are equally loud here; how loud they are in the Garden is in sound.ts.
 """
 import json
@@ -89,10 +89,9 @@ for i in range(13):
     wings[at:at + len(puff)] += puff * (0.3 + 0.7 * np.sin(np.pi * (i + 1) / 14))
 down = thud(92, 0.034) + 0.3 * band(hiss(0.3), 120, 700) * np.exp(-t(0.3) / 0.012)
 down[int(0.05 * RATE):] += 0.16 * swell(water[:len(down) - int(0.05 * RATE)], 0.04, 0.2)
-tick = lambda high: band(hiss(0.05), 500, high) * np.exp(-t(0.05) / 0.0035) + 0.5 * thud(230, 0.005, 0.05)
 
 parts, sprite, at = [], {}, 0.0
-for name, x in {'earth': around(earth, 0.6), 'leaves': around(leaves, 0.6), 'lift': swell(slosh, 0.06, 0.3), 'last1': pats([(0, 1), (0.17, 0.7), (0.46, 0.45)]), 'last2': pats([(0, 0.8), (0.24, 1), (0.41, 0.35)]), 'down': down, 'tick1': tick(1700), 'tick2': tick(1400), 'wings': wings}.items():
+for name, x in {'earth': around(earth, 0.6), 'leaves': around(leaves, 0.6), 'lift': swell(slosh, 0.06, 0.3), 'last1': pats([(0, 1), (0.17, 0.7), (0.46, 0.45)]), 'last2': pats([(0, 0.8), (0.24, 1), (0.41, 0.35)]), 'down': down, 'wings': wings}.items():
     x = x - x.mean()
     loudest = np.sqrt(np.convolve(x ** 2, np.ones(4800) / 4800, 'same').max())
     x = np.tanh(x / loudest * LEVEL * 1.0) if name in ('earth', 'leaves') else x / loudest * LEVEL
@@ -107,5 +106,5 @@ for name, x in {'earth': around(earth, 0.6), 'leaves': around(leaves, 0.6), 'lif
     print(f'{name:7} peak {20 * np.log10(np.abs(x).max()):6.1f} dB, middle {np.interp(0.5, np.cumsum(spectrum) / spectrum.sum(), np.fft.rfftfreq(len(x), 1 / RATE)):5.0f} Hz')
 whole = np.concatenate(parts)
 for ending, codec in (('webm', ['-c:a', 'libopus', '-b:a', '56k']), ('m4a', ['-c:a', 'aac', '-b:a', '72k', '-movflags', '+faststart'])):
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', *codec, str(ROOT / f'public/audio/watering.{ending}')], input=whole.astype(np.float32).tobytes(), check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', *codec, str(ROOT / f'public/audio/watering-can.{ending}')], input=whole.astype(np.float32).tobytes(), check=True)
 (ROOT / 'src/site/garden/watering-sprite.json').write_text(json.dumps(sprite) + '\n')

@@ -1,33 +1,30 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// The watering can at the end of a Garden note. The server is played here: guestbook-server.test.mjs has the real one.
+// The watering can beside a Garden note. The server is played here: guestbook-server.test.mjs has the real one.
 const note = '/garden/about-this-garden';
-async function open(page: Page, count: number | null = 1988) {
+async function open(page: Page, count: number | null = 37) {
   const sent: number[] = [];
   await page.route('**/api/guestbook/water/about-this-garden', (route) => {
     if (count === null) return route.fulfill({ status: 500, json: { error: 'no' } });
     const cans = (route.request().postDataJSON() as { cans: number } | null)?.cans ?? 0;
     if (cans) sent.push(cans);
-    return route.fulfill({ json: { count: count += cans } });
+    return route.fulfill({ json: { count: count! + (sent.length ? 1 : 0) } });
   });
   await page.goto(note);
   const can = page.getByRole('button', { name: 'Water this note' });
   await can.scrollIntoViewIfNeeded();
-  return { sent, can, says: page.locator('#watering-says'), plant: page.locator('.watering-plant'), meter: page.locator('.meter') };
+  return { sent, can, says: page.locator('#watering-says'), plant: page.locator('.watering-plant') };
 }
 const step = (n: number) => new RegExp(`--step: ?${n}(;|$)`);
 
-test('a press gives a note one can of water, holding goes on, and the meter counts with it', async ({ page }) => {
-  const { sent, can, says, plant, meter } = await open(page);
-  await expect(says).toHaveText('Watered 1,988 times');
-  await expect(meter).toHaveCSS('opacity', '1');
+test('a press gives a note one can of water, holding goes on, and the number is of people', async ({ page }) => {
+  const { sent, can, says, plant } = await open(page);
+  await expect(says).toHaveText('Watered by 37 people');
   await can.click();
   await expect(plant).toHaveAttribute('style', step(1));
-  await expect(says).toHaveText('Watered 1,989 times');
+  await expect(says).toHaveText('Watered by 38 people');
   await expect.poll(() => sent).toEqual([1]);
   await expect(page.locator('.watering[data-pouring]')).toHaveCount(0);
-  // 1,989 cans, and no tenths.
-  await expect.poll(() => meter.locator('.meter-window > span > span').evaluateAll((wheels) => wheels.map((wheel) => Math.round(-parseFloat((wheel as HTMLElement).style.transform.slice(11)) * 11 / 100) % 10).join(''))).toBe('019890');
   const box = (await can.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -35,6 +32,7 @@ test('a press gives a note one can of water, holding goes on, and the meter coun
   await page.mouse.up();
   await expect.poll(() => sent.length).toBe(2);
   const all = 1 + sent[1];
+  await expect(says).toHaveText('Watered by 38 people');
   await page.reload();
   await page.locator('.watering').scrollIntoViewIfNeeded();
   await expect(plant).toHaveAttribute('style', step(all));
@@ -56,9 +54,18 @@ test('ten cans bring it into flower, by keyboard too, and an eleventh is not pou
 });
 
 test('without the server the plant still grows, and no number is made up', async ({ page }) => {
-  const { can, says, plant, meter } = await open(page, null);
+  const { can, says, plant } = await open(page, null);
   await can.click();
   await expect(plant).toHaveAttribute('style', step(1));
   await expect(says).toBeEmpty();
-  await expect(meter).toHaveCSS('opacity', '0');
+});
+
+test('the can is in sight from the beginning of a note to its end, where there is a margin', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page);
+  const can = page.locator('.watering button');
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(can).toBeInViewport({ ratio: 0.9 });
+  await page.locator('.garden-prose > :last-child').evaluate((it) => it.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  await expect(can).toBeInViewport({ ratio: 0.9 });
 });
