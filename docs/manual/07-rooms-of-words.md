@@ -236,6 +236,8 @@ Its two lines are small words at the desk, under the Garden: with the first one 
 ### Move or change a painting
 The icons at the headings are chosen at the desk. A flower in the meadow: its line in `meadow` in `scripts/garden-paint.py`, then run the script with `meadow`.
 
+Browsers keep a painting for a day without asking again. After painting one anew, raise its number where the CSS names it (`meadow.webp?v=2`): a new address, so everybody sees it at once.
+
 ### Plant a note, add a phase, a stamp or a section
 At the desk: `/admin`, **Rooms**, **Garden**. By hand: the files above, as the [content guide](../../content/README.md#the-garden) says.
 

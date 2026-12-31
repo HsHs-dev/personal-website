@@ -8,14 +8,14 @@
 .site[data-room="garden"] {
   --page: #eef0e2; --surface: #f7f8ee; --ink: #173a33; --muted: #4f6a5e; --line: #c9d2bd; --accent: #173a33; --soft-accent: #dfe7cf; --honey: #e7c06a;
   --g-leaf: #3f7a4a; --g-terra: #94502b; --g-paper: #f7f3e6; --g-paper-edge: #ddd6bf; --g-pot: #dfe7cf; --g-wiki: #cfe0b4; --g-ever: #173a33; --g-ever-ink: #f4f1e4; --g-ever-leaf: #a9d1a0; --g-shadow: rgb(23 58 51 / 0.55);
-  --paint-top: url('/garden/paint/top.webp'); --paint-end: url('/garden/paint/meadow.webp'); --paint-bed: url('/garden/paint/bed.webp');
+  --paint-top: url('/garden/paint/top.webp?v=2'); --paint-end: url('/garden/paint/meadow.webp?v=2'); --paint-bed: url('/garden/paint/bed.webp');
   /* Green comes down over the top of every page, and at the bottom there is a meadow. */
   background: var(--paint-top) 0 0 / max(100%, 1200px) auto no-repeat, var(--paint-end) 50% 100% / max(100%, 1200px) auto no-repeat, var(--page);
 }
 /* (The meadow is 270 high for every 1600 across.) */
 .site[data-room="garden"] > main { padding-bottom: calc(max(100vw, 1200px) * 0.155); }
 :root[data-theme="dark"] .site[data-room="garden"] {
-  --paint-top: url('/garden/paint/top-night.webp'); --paint-end: url('/garden/paint/meadow-night.webp'); --paint-bed: url('/garden/paint/bed-night.webp');
+  --paint-top: url('/garden/paint/top-night.webp?v=2'); --paint-end: url('/garden/paint/meadow-night.webp?v=2'); --paint-bed: url('/garden/paint/bed-night.webp');
   --g-leaf: #8fd19e; --g-terra: #f0a27a; --g-paper: #16302a; --g-paper-edge: #0a1614; --g-pot: #183a30; --g-wiki: #24503e; --g-ever: #a5e6b6; --g-ever-ink: #0c1a1a; --g-ever-leaf: #1d5a3c; --g-shadow: rgb(0 0 0 / 0.7);
 }
 
