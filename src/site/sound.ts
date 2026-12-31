@@ -37,6 +37,7 @@ import type { Howl as HowlType } from 'howler';
 import { canFetchAhead } from '../connection';
 import letterboxMap from './contact/letterbox-sprite.json';
 import thingsMap from './things-sprite.json';
+import wateringSprite from './garden/watering-sprite.json';
 
 type HowlerModule = typeof import('howler');
 type Door = 'about' | 'work' | 'library' | 'garden';
@@ -454,6 +455,47 @@ export function touch(name: Thing) {
 }
 /** Fetch them as soon as sound is allowed, on a page where they are about to be wanted. */
 export function preloadThings() { if (!muted) { if (lib) thingSounds(); else waitingForSound.add(thingSounds); } }
+
+/**
+ * The watering can at the end of a Garden note (scripts/watering-sounds.py). The water is a rain that goes on for as long
+ * as it falls, and goes from bare `earth` to `leaves` as the plant grows; the rest are small things that happen once.
+ */
+type Watering = Exclude<keyof typeof wateringSprite, 'earth' | 'leaves'>;
+const wateringVolume: Record<Watering, number> = { lift: 0.17, last1: 0.2, last2: 0.2, down: 0.34, tick1: 0.1, tick2: 0.1, wings: 0.07 };
+const RAIN = 0.17;
+let canHowl: HowlType | null = null, raining: { earth: number; leaves: number } | null = null, rainWanted = false;
+const canSounds = () => (canHowl ??= new lib!.Howl({ src: sources('watering'), sprite: { ...wateringSprite as unknown as Record<string, [number, number]>, earth: [...wateringSprite.earth, true] as unknown as [number, number, boolean], leaves: [...wateringSprite.leaves, true] as unknown as [number, number, boolean] } }));
+export function preloadWatering() { if (!muted) { if (lib) canSounds(); else waitingForSound.add(canSounds); } }
+export function wateringSound(name: Watering, share = 1) {
+  if (muted) return;
+  void start().then((module) => {
+    if (!module || muted) return;
+    const howl = canSounds(), id = howl.play(name);
+    howl.volume(wateringVolume[name] * share, id);
+    howl.rate(0.96 + Math.random() * 0.08, id);
+  });
+}
+/** It begins to land, on earth (0) or on leaves (1) or on some of both; or lands on more of them now. */
+export function rainOn(leaves: number) {
+  if (muted) return;
+  rainWanted = true;
+  void start().then((module) => {
+    if (!module || muted || !rainWanted) return;
+    const howl = canSounds(), share = { earth: RAIN * Math.cos(leaves * Math.PI / 2), leaves: RAIN * 0.85 * Math.sin(leaves * Math.PI / 2) }, begins = !raining;
+    raining ??= { earth: howl.play('earth'), leaves: howl.play('leaves') };
+    for (const name of ['earth', 'leaves'] as const) {
+      const id = raining[name];
+      if (begins) howl.volume(0, id);
+      howl.fade(howl.volume(id) as number, share[name], begins ? 170 : 400, id);
+    }
+  });
+}
+export function rainOff() {
+  rainWanted = false;
+  const howl = canHowl, was = raining;
+  raining = null;
+  if (howl && was) for (const id of [was.earth, was.leaves]) { howl.fade(howl.volume(id) as number, 0, 240, id); window.setTimeout(() => howl.stop(id), 280); }
+}
 
 /** For a sound made on the spot (the nine-key game's notes): the house's own audio engine, and the way out through its switch. */
 export function withAudio(make: (ctx: AudioContext, out: AudioNode) => void) {

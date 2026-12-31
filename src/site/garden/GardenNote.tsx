@@ -7,6 +7,8 @@ import type { Links } from '../Markdown';
 import { Contents } from './Contents';
 import { BackSign, Cover, Drawing, Plant, Pressed, SearchButton, Stamp, StageKey, Titled } from './Plants';
 import { useGardenSearch } from './GardenSearch';
+import { WATER_WORDS } from '../../content/water';
+import { Watering } from './Watering';
 import './garden.css';
 
 /** The words around a link to this note, with the link itself marked. */
@@ -80,6 +82,7 @@ export function GardenNote({ note, garden = here }: { note: Note; garden?: Garde
             </aside>
           )}
           <Markdown blocks={note.blocks} links={links} className="garden-prose" />
+          {(words.water ?? WATER_WORDS.water) && <Watering key={note.slug} note={note.slug} words={{ water: words.water ?? WATER_WORDS.water, watered: words.watered || WATER_WORDS.watered }} live={garden === here} />}
         </div>
         <aside className="garden-note-side">
           <section aria-label={words.grown}>

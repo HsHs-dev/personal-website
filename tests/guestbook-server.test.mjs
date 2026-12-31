@@ -242,3 +242,23 @@ test('every page can be moderated, however many there are, and the reported ones
   assert.equal((await desk(undefined, '?limit=400')).body.pages.length, 250);
   assert.equal((await desk(undefined, '?limit=x')).body.pages.length, 200);
 });
+test('a note is watered ten times at most by one visitor, and everybody’s cans are counted together', async () => {
+  const { env, call } = await book(), water = (cans, ip, note = 'a-note') => call('water/' + note, { body: { cans }, ip });
+  assert.deepEqual((await call('water/a-note')).body, { count: 0 });
+  assert.deepEqual((await water(3)).body, { count: 3 });
+  assert.deepEqual((await water(10)).body, { count: 10 }, 'ten is all there is');
+  assert.deepEqual((await water(4, '198.51.100.7')).body, { count: 14 });
+  assert.deepEqual((await call('water/a-note')).body, { count: 14 });
+  for (const wrong of [0, -1, 11, 1.5, '3', null]) assert.equal((await water(wrong)).status, 400, String(wrong));
+  for (const wrong of ['A-Note', '-x', 'a.b', 'x'.repeat(81)]) assert.equal((await water(1, undefined, wrong)).status, 404, wrong);
+  const kept = JSON.stringify((await env.GUESTBOOK.prepare('SELECT * FROM waterings').all()).results);
+  assert.ok(!kept.includes('203.0.113.9') && !kept.includes('198.51.100.7'), 'no address is kept');
+});
+test('a can is only for a note that there is, and nobody waters sixty new ones in an hour', async () => {
+  const { env, call } = await book(), water = (note) => call('water/' + note, { body: { cans: 1 } });
+  env.ASSETS = { fetch: async (url) => new Response('', { status: String(url).includes('/garden/note-') ? 200 : 404 }) };
+  assert.equal((await water('nothing-here')).status, 404);
+  for (let i = 0; i < 60; i++) assert.equal((await water('note-' + i)).status, 200);
+  assert.equal((await water('note-60')).status, 429);
+  assert.equal((await water('note-5')).status, 200, 'one begun already goes on');
+});

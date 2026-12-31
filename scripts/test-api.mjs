@@ -37,8 +37,9 @@ process.once('exit', () => {
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(1));
 
 for (const part of ['functions', 'server', 'src']) cpSync(join(root, part), join(folder, part), { recursive: true });
-for (const part of ['site', 'tmp']) mkdirSync(join(folder, part));
-writeFileSync(join(folder, 'site', 'index.html'), '<!doctype html><title>API tests</title>');
+for (const part of ['site/garden/about-this-garden', 'tmp']) mkdirSync(join(folder, part), { recursive: true });
+// A site with one note in it. With a 404 page of its own, as the real one, it says when a page isn't there.
+for (const page of ['index.html', '404.html', 'garden/about-this-garden/index.html']) writeFileSync(join(folder, 'site', page), '<!doctype html><title>API tests</title>');
 writeFileSync(join(folder, '.dev.vars'), `GUESTBOOK_DEV=1\nADMIN_PASSWORD=${password}\n`);
 // With settings of its own here, the runtime does not look for any in the folders above.
 writeFileSync(join(folder, 'wrangler.json'), JSON.stringify({ name: 'api-tests', pages_build_output_dir: 'site', compatibility_date: '2026-12-17' }));

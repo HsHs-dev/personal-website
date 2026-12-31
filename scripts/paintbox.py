@@ -1101,12 +1101,17 @@ def camel(s):
 
 
 # ——— Out in the garden ———
-@draws
-def watering_can(s):
+def can(s):
+    """The watering can, with nothing coming out."""
     s.rim(25, 57, 21, 19, 5, 'blue')
     s.fill([(58, 62), (80, 34), (87, 39), (66, 76)], 'blue', sharp=True, second='sky'); s.fill([(74, 28), (80, 21), (96, 37), (91, 42)], 'gold', sharp=True)
     s.fill([(28, 40), (66, 40), (72, 86), (22, 86)], 'blue', sharp=True, second='sky'); s.round(47, 40, 19, 5.4, 'pine')
     s.line([(25, 76), (47, 79), (70, 76)], 0.7); s.glint([(33, 54), (31, 70)], 2.0)
+
+
+@draws
+def watering_can(s):
+    can(s)
     for x, y in ((93, 50), (97, 59), (89, 58), (94, 69), (87, 71), (97, 77)):
         s.leaf((x, y), (x + 0.6, y + 7), 2.8, s.c('blue'), bend=0, rib=False, width=0.5)
 
@@ -2062,6 +2067,82 @@ def sign(night):
     Image.fromarray((np.clip(whole, 0, 1) * 255).round().astype(np.uint8), 'RGBA').resize((520, 166), Image.LANCZOS).save(OUT.parent / 'paint' / f'sign{"-night" if night else ""}.webp', quality=76, method=6)
 
 
+
+STEPS = 11
+
+
+def growing(s, step):
+    """The plant that is watered at the end of a note: its pot, and what has come up after so many cans (none to ten)."""
+    s.fill([(25, 112), (75, 112), (68, 146), (32, 146)], 'terra', sharp=True, second='orange'); s.box(20, 102, 80, 114, 'terra', second='orange'); s.line([(29, 124), (50, 126), (71, 124)], 0.6); s.glint([(32, 128), (35, 139)], 1.8)
+    s.round(50, 102, 26, 4.6, 'brown', shade=0.2)
+    s.r = np.random.default_rng(20 + step)  # (the pot is the same on every step; what grows is drawn anew)
+    high = 5 + step * 6.6
+    path = paint.smooth(A([(50, 102), (50 - high * 0.05, 102 - high * 0.5), (50 + high * 0.03, 102 - high)], float), 60)
+    for i, up in enumerate((13, 27, 41, 54)):
+        size = min(1, (high - up) / 26) * (25 - i * 3)
+        if size > 3:
+            foot = path[int(59 * up / high)]
+            for side in (-1, 1):
+                rise = 0.62 + 0.1 * i
+                s.leaf(foot + (0, side * 1.4), foot + A([side * size, -size * rise + side * 1.4]), size * 0.5, s.c('moss' if (i + side) % 3 else 'leaf'), bend=0.12 * side, rib=size > 9)
+    s.line(path[::6], 1.6 + step * 0.09, 'moss', fade=False)
+    top = path[-1]
+    if step < 6:
+        k = 5 + step * 1.3
+        for side in (-1, 1):
+            s.leaf(top + (0, 1), top + A([side * k, -k * 0.8]), k * 0.62, s.c('leaf'), bend=0.1 * side, rib=k > 9)
+    elif step < 9:
+        k = (step - 4) * 2.1
+        s.fill([top + A(at) * k for at in ((0, 0.5), (0.8, -0.1), (0.62, -1.2), (0, -1.9), (-0.62, -1.2), (-0.8, -0.1))], 'pink', second='rose')
+        for side in (-1, 1):
+            s.leaf(top + (0, k * 0.55), top + A([side * k * 0.85, -k * 0.5]), k * 0.5, s.c('moss'), bend=0.1 * side, rib=False)
+    else:
+        size = 15 if step == 9 else 21
+        if step == 10:
+            bloom(s, top[0], top[1] - 4, size, 12, 'rose', 0.42, None, 0.3, 0.13)
+        bloom(s, top[0], top[1] - 4, size * 0.9, 9, 'pink', 0.5, 'yellow', 0.3, 0.3)
+        for i in range(12):
+            a, q = i * 2.4, size * 0.07 * i ** 0.5
+            s.dot(top[0] + cos(a) * q, top[1] - 4 + sin(a) * q, 0.55, 'gold')
+
+
+def meter(s):
+    """A brass water meter on its pipe. Its number wheels and its little star are the page's own, and turn (Meter in Watering.tsx)."""
+    s.box(2, 39, 130, 59, 'slate', 2, second='sky')
+    for x in (12, 106):
+        s.box(x, 33, x + 14, 65, 'slate', 2.5, second='sky')
+        for d in (4.6, 9.4):
+            s.line([(x + d, 35), (x + d, 63)], 0.6)
+    s.round(66, 49, 45, 45, 'gold', second='honey'); s.round(66, 49, 36, 36, 'paper', shade=0.12)
+    for i in range(24):
+        a = tau * i / 24
+        s.line([(66 + cos(a) * 34, 49 + sin(a) * 34), (66 + cos(a) * (31 if i % 6 else 29.6), 49 + sin(a) * (31 if i % 6 else 29.6))], 0.6)
+    s.box(36.5, 37, 95.5, 55, 'black', 2, shade=0)
+    s.glint([(29, 30), (37, 20), (48, 13)], 2.2)
+
+
+def picture(s, size):
+    whole = np.concatenate([np.where(s.a[..., None] > 0.004, s.rgb, 0), s.a[..., None]], 2)
+    return Image.fromarray((np.clip(whole, 0, 1) * 255).round().astype(np.uint8), 'RGBA').resize(size, Image.LANCZOS)
+
+
+def watering(night):
+    """What a note is watered with (Watering.tsx): the can, the meter, and the plant's eleven steps side by side."""
+    end = '-night' if night else ''
+    s = Card(night, 3, 6)
+    can(s)
+    picture(s, (300, 300)).save(OUT.parent / 'paint' / f'can{end}.webp', quality=76, method=6)
+    s = Card(night, 6, 6, 132, 98)
+    meter(s)
+    picture(s, (660, 490)).save(OUT.parent / 'paint' / f'meter{end}.webp', quality=76, method=6)
+    strip = Image.new('RGBA', (300 * STEPS, 450))
+    for step in range(STEPS):
+        s = Card(night, 4, 6, 100, 150)
+        growing(s, step)
+        strip.paste(picture(s, (300, 450)), (300 * step, 0))
+    strip.save(OUT.parent / 'paint' / f'growing{end}.webp', quality=66, alpha_quality=70, method=6)
+
+
 def one(job):
     name, night, save = job
     card = Card(night)
@@ -2074,6 +2155,10 @@ def one(job):
 
 if __name__ == '__main__':
     asked = sys.argv[1:]
+    if 'watering' in asked:
+        with Pool() as pool:
+            pool.map(watering, (False, True))
+        sys.exit()
     if 'sign' in asked:
         sys.exit([sign(night) for night in (False, True)] and 0)
     sheet = Path(asked.pop(asked.index('--sheet') + 1)) if '--sheet' in asked else None

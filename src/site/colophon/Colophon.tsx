@@ -193,6 +193,7 @@ export function Colophon() {
             <li><strong>Dawn chorus</strong>, {link('https://www.nps.gov/subjects/sound/sounds-dawnchorus_bryce.htm', 'Bryce Canyon, NPS')}</li>
             <li><strong>The night’s owl</strong>, {link('https://www.nps.gov/subjects/sound/sounds-spotted-owl.htm', 'Yosemite, NPS')}</li>
             <li><strong>The eraser</strong>, damsur on {link('https://freesound.org/s/443241/', 'Freesound')}</li>
+            <li><strong>The watering can</strong>: rain by {link('https://freesound.org/people/loopbasedmusic/sounds/157487/', 'loopbasedmusic')} and {link('https://freesound.org/people/soundmary/sounds/117625/', 'soundmary')}, water by {link('https://freesound.org/people/justingregoire/sounds/205589/', 'justingregoire')}, on Freesound</li>
             <li><strong>This house</strong>: the screen’s static, the countdown and the boom, shaped out of noise in Python, and the garden’s still water, out of plain waves</li>
           </ul>
           <p className="poster-small">Played through {link('https://howlerjs.com/', 'Howler')}. Free recordings (CC0, MIT, public domain), trimmed and mixed for this house.</p>

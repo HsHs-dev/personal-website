@@ -6,6 +6,7 @@ import { DrawingPad } from './DrawingPad';
 import { Handle, useReorder } from './Reorder';
 import { newId, today } from './noteFiles';
 import { Dialog, Wrong } from './WorkForms';
+import { WATER_WORDS } from '../../content/water';
 import { IconChoice } from './PaintingPicker';
 import { Words } from './Words';
 
@@ -232,7 +233,7 @@ export function NowForm({ room, change, wrong, onClose }: GardenForms) {
   );
 }
 
-const SMALL: [keyof SmallWords, string][] = [['sure', 'Over how sure I am'], ['inside', 'Over its headings'], ['grown', 'Over how it has grown'], ['stages', 'Over the phases'], ['links', 'Over the notes that link to it'], ['rooted', 'Under that'], ['alone', 'If none does'], ['empty', 'If nothing fits a filter'], ['drawing', 'On a sketch, until there is a drawing']];
+const SMALL: [keyof SmallWords, string][] = [['sure', 'Over how sure I am'], ['inside', 'Over its headings'], ['grown', 'Over how it has grown'], ['stages', 'Over the phases'], ['links', 'Over the notes that link to it'], ['rooted', 'Under that'], ['alone', 'If none does'], ['empty', 'If nothing fits a filter'], ['drawing', 'On a sketch, until there is a drawing'], ['water', 'At the watering can under a note (empty: no can)'], ['watered', 'When its plant flowers']];
 const ICONS: [keyof typeof USUAL_ICONS, string][] = [['grown', 'The icon at how it has grown'], ['stages', 'At the phases'], ['links', 'At the notes that link to it']];
 /** The page's own words, and the Now card. */
 export function GardenPage({ room, shelves, change, wrong, onClose }: GardenForms & { shelves: LibraryRoom['shelves'] }) {
@@ -257,7 +258,7 @@ export function GardenPage({ room, shelves, change, wrong, onClose }: GardenForm
       </section>
       <details className="room-card note-more">
         <summary>The small words and icons around a note</summary>
-        <div className="room-form">{SMALL.map(([key, label]) => <label key={key} className="room-label">{label}<input value={room.words[key]} dir="auto" onChange={(event) => change({ words: { ...room.words, [key]: event.target.value } })} /></label>)}</div>
+        <div className="room-form">{SMALL.map(([key, label]) => <label key={key} className="room-label">{label}<input value={room.words[key] ?? WATER_WORDS[key as keyof typeof WATER_WORDS]} dir="auto" onChange={(event) => change({ words: { ...room.words, [key]: event.target.value } })} /></label>)}</div>
         <div className="room-form">{ICONS.map(([key, label]) => (
           <div key={key} className="room-label">{label}<IconChoice label={label} icon={room.icons?.[key]} usual={USUAL_ICONS[key] || undefined} change={(icon) => { const icons = { ...room.icons, [key]: icon }; change({ icons: Object.values(icons).some((one) => one !== undefined) ? icons : undefined }); }} /></div>
         ))}</div>

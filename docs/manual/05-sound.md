@@ -86,6 +86,7 @@ All of it. Its exports, by use:
 | the Garden's, on all its pages | `wantGardenWater(true)`: asking again does not begin it again |
 | a card, a book, a sticker, wood | `touch('take')`, and `preloadThings()` on a page that will want it |
 | a sound made on the spot, like the game's notes | `withAudio((ctx, out) => …)`: connect to `out`, so the sound switch works on it |
+| the watering can | `rainOn(leaves)` when water begins to land, `rainOff()` when it stops, `wateringSound('lift')` for the rest |
 | About's pencil, the clock's tick, the letterbox | `pen`, `clockTick`, `foley` |
 | mute | `setMuted(true)` |
 
@@ -97,6 +98,9 @@ Makes the Garden's still water. The chord is the list called `NOTES`: change a l
 
 ### `scripts/thing-sounds.py`
 Cuts what is touched (cards, books, a sticker, wood) out of two free packs, takes off what is sharp, and brings each to one loudness. That is why the volumes in `thingVolume` can be compared: twice the number is always 6 dB more. With `--table` it only measures, and prints every sound on the site from loud to soft.
+
+### `scripts/watering-sounds.py`, `src/site/garden/watering-sprite.json`
+The watering can under a note. What a rose throws is rain, so it is made of recorded rain and not of a tap. There are two rains that go round without a seam, one on bare earth and one on leaves, and `rainOn` crosses from the first to the second as the plant grows. Beside them: the can lifted with water in it, the last drops, the can put down, the meter's wheel, the butterfly. None of them has a note. The order is the physics: you hear water when the first drop *lands*, about half a second after it leaves the can, and the drips after the last. The volumes are `wateringVolume` and `RAIN` in `sound.ts`; the script brings all of them to one loudness first, so there they can be compared.
 
 ### `src/site/things-sprite.json`
 Where each of those starts in the file, and a version. A name with a number (`take2`) is a take; `touch('take')` picks one, never the same twice in a row.

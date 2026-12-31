@@ -69,7 +69,7 @@ class Sheet:
         mask = np.asarray(big.resize((w, h), Image.BOX), float) / 255
         if wobble:
             yy, xx = np.mgrid[0:h, 0:w].astype(float)
-            mask = map_coordinates(mask, [yy + self.noise(h, w, 9 * z) * wobble * z * 0.5, xx + self.noise(h, w, 9 * z) * wobble * z * 0.5], order=1)
+            mask = map_coordinates(mask, [yy + self.noise(h, w, 9 * z) * wobble * z * 0.5, xx + self.noise(h, w, 9 * z) * wobble * z * 0.5], order=1, mode='nearest')  # what runs off the paper runs off it, without a rim
         mask = gaussian_filter(mask, soft * z * 0.6)
         edge = np.clip(mask - gaussian_filter(mask, pool * z * 0.5), 0, 1) * 2
         drift = np.clip(self.noise(h, w, 26 * z) * 0.5, -1, 1)

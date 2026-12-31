@@ -83,6 +83,7 @@ Putting a page back means: show it, delete its reports, write the history. If th
 | `images` | a picture pasted on a page |
 | `stamps`, `reports` | one visitor's stamp or report; the primary key makes a second one impossible |
 | `messages` | a letter from the contact page |
+| `waterings` | how many cans one visitor gave one Garden note, ten at most |
 | `logins` | a password attempt, kept for an hour |
 | `modlog` | the history: who did what, when |
 
@@ -99,6 +100,9 @@ The guest book's rules, the password, the back office's API. `route` near the en
 
 ### `server/visitor.ts`
 What both services share: `Env` (every setting, explained), `guest` (step 4), `human` (step 3), `fromHere`, `json` and `fail`.
+
+### `server/water.ts`
+The watering can's count. `INSERT … ON CONFLICT DO UPDATE` adds to a visitor's row and stops at ten in one statement, so two requests at once can't pour eleven. The visitor is a salted hash, as everywhere (step 4).
 
 ### `server/contact.ts`
 Letters. [Chapter 10](10-letters-and-the-desk.md).

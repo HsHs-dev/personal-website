@@ -17,6 +17,7 @@
 import { actOnMessage, listMessages } from './contact';
 import { fail, fromHere, guest, HOUR, human, id, json, sitekey, small, type Env } from './visitor';
 import { rooms } from './rooms';
+import { water, waterIndex, waterTable } from './water';
 import { BIN_DAYS, cleanName, imagesOf, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_THUMB_BYTES, MAX_DOC_BYTES, validate, type Doc } from '../src/guestbook/doc';
 
 const STAMPS = ['heart', 'star', 'plus'] as const;
@@ -32,6 +33,7 @@ const schema = [
   `CREATE INDEX IF NOT EXISTS stamps_ip ON stamps(ip, created)`,
   `CREATE TABLE IF NOT EXISTS reports (page TEXT NOT NULL, ip TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (page, ip))`,
   `CREATE TABLE IF NOT EXISTS bells (ip TEXT PRIMARY KEY, created INTEGER NOT NULL)`,
+  waterTable, waterIndex,
   `CREATE TABLE IF NOT EXISTS logins (ip TEXT NOT NULL, at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS modlog (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, page TEXT NOT NULL, detail TEXT)`,
 ];
@@ -357,6 +359,7 @@ async function route(request: Request, env: Env, url: URL, [a, b, c, d, e]: stri
   if (method === 'GET' && a === 'images' && b) return image(b, env);
   if (a === 'bell' && !b && method === 'GET') return json({ count: await rings(env.GUESTBOOK) }, 200, 'public, max-age=60');
   if (a === 'bell' && !b && method === 'POST') return ring(request, env);
+  if (a === 'water' && b && !c) return water(b, request, env);
   if (method === 'POST' && a === 'pages' && !b) return sign(request, env);
   if (method === 'POST' && a === 'pages' && b && c === 'stamp') return stamp(b, request, env);
   if (method === 'POST' && a === 'pages' && b && c === 'report') return report(b, request, env);

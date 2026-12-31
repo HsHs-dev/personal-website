@@ -8,7 +8,7 @@ summary: What the plants mean, and how to find your way around.
 sure: Sure. This is how the place works.
 ---
 
-This is where I think out loud. Some notes are finished; most are not. They are written to be read, but also to be changed, so they grow here instead of sitting in order by date.
+This is where I think out loud. Some notes are finished; most are not. They are written to be read, but also to be changed, so they grow here instead of sitting [in order by date]{That's a blog: the newest on top, and everything else slowly out of sight.}.
 
 ## What the plants mean
 
@@ -29,6 +29,6 @@ At the top of a note, *How sure I am* says what it rests on, so you know how muc
 
 ## Finding your way
 
-Notes link to each other, and at the bottom of each one you'll find the notes that link back to it. Press `Ctrl K` (or `⌘K`) to search the whole garden.
+Notes link to each other, and at the bottom of each one you'll find the notes that link back to it.[*]{These are called *backlinks*. Point at a link to a note and you'll get a peek at it, too.} Press `Ctrl K` (or `⌘K`) to search the whole garden.
 
 The idea comes from Maggie Appleton's [A Brief History & Ethos of the Digital Garden](https://maggieappleton.com/garden-history), and the habit of sharing while learning from swyx's [Learn in Public](https://swyx.io/learn-in-public).

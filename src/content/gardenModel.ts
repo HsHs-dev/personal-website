@@ -48,7 +48,7 @@ export type Fits = { kind?: string; stage?: string; topic?: string; stamp?: stri
 export const PAPERS = ['plain', 'ruled', 'squared', 'dotted'] as const;
 export type Paper = (typeof PAPERS)[number];
 /** The small words around a note. */
-export type SmallWords = Record<'sure' | 'inside' | 'grown' | 'stages' | 'links' | 'rooted' | 'alone' | 'empty' | 'drawing', string>;
+export type SmallWords = Record<'sure' | 'inside' | 'grown' | 'stages' | 'links' | 'rooted' | 'alone' | 'empty' | 'drawing', string> & /** At the watering can (water.ts); without the first there is none. */ { water?: string; watered?: string };
 /** The Now page, as it was written on a day: Markdown. */
 export type Letter = { date: string; text: string };
 /** What stands at the headings around a note until something else is chosen. */
