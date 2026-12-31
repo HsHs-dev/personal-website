@@ -308,44 +308,6 @@ def butterfly(s, x, y, r, turn=0.0, colour=None):
     s.pen([(x, y - r * 0.3), (x - r * 0.2, y - r * 0.66)], 0.7); s.pen([(x, y - r * 0.3), (x + r * 0.22, y - r * 0.64)], 0.7)
 
 
-def pot(s, x, y, r):
-    body = [(x - r * 0.72, y - r * 1.1), (x + r * 0.72, y - r * 1.1), (x + r * 0.5, y), (x - r * 0.5, y)]
-    s.wash(body, s.p['terra'], 0.86); s.pen(body[1:] + body[:1], 1.0, fade=False)
-    rim = [(x - r * 0.88, y - r * 1.42), (x + r * 0.88, y - r * 1.42), (x + r * 0.84, y - r * 1.05), (x - r * 0.84, y - r * 1.05)]
-    s.wash(rim, s.p['terra'], 0.94)
-    for i in range(4):
-        s.pen([rim[i], (np.array(rim[i]) + rim[(i + 1) % 4]) / 2, rim[(i + 1) % 4]], 1.0, fade=False)
-
-
-def can(s, x, y, r):
-    """A watering can, and what comes out of it."""
-    c = s.p['blue']
-    spout = [(x + r * 0.6, y - r * 0.35), (x + r * 1.62, y - r * 1.36), (x + r * 1.78, y - r * 1.22), (x + r * 0.72, y - r * 0.02)]
-    s.wash(spout, c, 0.8); s.pen(spout[:2], 1.0, fade=False); s.pen(spout[2:], 1.0, fade=False)
-    rose = [(x + r * 1.42, y - r * 1.56), (x + r * 1.98, y - r * 1.06), (x + r * 1.86, y - r * 0.98), (x + r * 1.36, y - r * 1.42)]
-    s.wash(rose, s.p['honey'], 0.92); s.pen(rose + rose[:1], 0.9)
-    t = np.linspace(-0.62 * pi, 0.6 * pi, 16)
-    s.pen(np.stack([x - r * 0.62 - np.cos(t) * r * 0.62, y - r * 0.62 + np.sin(t) * r * 0.5], 1), 2.2, c, dark=0.9, fade=False)
-    s.pen(np.stack([x - r * 0.62 - np.cos(t) * r * 0.7, y - r * 0.62 + np.sin(t) * r * 0.56], 1), 0.9)
-    body = [(x - r * 0.62, y - r * 1.08), (x + r * 0.58, y - r * 1.08), (x + r * 0.74, y), (x - r * 0.76, y)]
-    s.wash(body, c, 0.88)
-    for i in range(4):
-        s.pen([body[i], (np.array(body[i]) + body[(i + 1) % 4]) / 2, body[(i + 1) % 4]], 1.1, fade=False)
-    s.blob(x - r * 0.02, y - r * 1.08, r * 0.6, r * 0.14, s.p['greens'][3], width=0.9)
-    for dx, dy in ((2.02, -0.78), (2.22, -0.5), (1.86, -0.52), (2.06, -0.22), (2.3, -0.12)):
-        s.pen([(x + dx * r, y + dy * r), (x + (dx + 0.03) * r, y + (dy + 0.15) * r)], 1.5, c, dark=0.9)
-
-
-def carrot(s, x, y, r):
-    """What is under the ground: a root."""
-    for dx, tall in ((-0.7, 1.25), (0.0, 1.55), (0.7, 1.2)):
-        fern(s, x + dx * r * 0.16, y - r * 0.05, r * tall, dx * r * 0.8, 6)
-    body = [(x - r * 0.42, y), (x, y - r * 0.12), (x + r * 0.42, y), (x + r * 0.3, y + r * 0.75), (x + r * 0.05, y + r * 1.7), (x - r * 0.04, y + r * 1.7), (x - r * 0.28, y + r * 0.75)]
-    s.wash(smooth(np.array(body + body[:1]), 50), s.p['honey'] if s.p is NIGHT else '#dd8a3e', 0.92); s.pen(np.array(body + body[:1]), 1.0)
-    for f, side in ((0.35, 1), (0.62, -1), (0.9, 1), (1.2, -1)):
-        s.pen([(x + side * r * 0.32 * (1 - f * 0.45), y + f * r), (x + side * r * 0.06, y + f * r + 1)], 0.7)
-
-
 # ——— The pictures ———
 def wash_top(night):
     """What hangs over every page: a green wash along the top, and leaves coming down through it."""
@@ -420,14 +382,6 @@ def meadow(night):
     return s
 
 
-def small(paint, w=88, h=88):
-    def make(night):
-        s = Sheet(w, h, night, 3)
-        paint(s)
-        return s
-    return make
-
-
 def cover(which):
     """What stands in for a drawing that is not made yet: four beds, one of them for each note."""
     def make(night):
@@ -452,14 +406,6 @@ def cover(which):
 
 PICTURES = {
     'top': wash_top, 'bed': bed, 'meadow': meadow,
-    'can': small(lambda s: can(s, 33, 72, 25)),
-    'pot': small(lambda s: (sprig(s, 44, 50, 40, 3, 5, size=0.42), pot(s, 44, 80, 21))),
-    'root': small(lambda s: carrot(s, 44, 42, 23)),
-    'fir': small(lambda s: (fir(s, 44, 80, 74), grass(s, 24, 66, 80, 10, 5))),
-    'mushroom': small(lambda s: (mushroom(s, 36, 78, 25), mushroom(s, 66, 80, 13, s.p['honey']), grass(s, 16, 78, 80, 9, 6))),
-    'tulip': small(lambda s: (tulip(s, 36, 80, 56, -4, 14), tulip(s, 58, 80, 40, 5, 11, s.p['honey']))),
-    'snail': small(lambda s: (snail(s, 40, 74, 20), grass(s, 8, 82, 78, 9, 7))),
-    'butterfly': small(lambda s: butterfly(s, 44, 48, 34, 0.25)),
     **{f'cover-{i + 1}': cover(i) for i in range(4)},
 }
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { books as shelves, garden as here, type Book } from '../../content/house';
-import { fits, longDate, notesOf, type Fits, type Garden, type GardenNote, type Section } from '../../content/gardenModel';
-import { BackSign, Cover, Drawing, DRAWN, Plant, Pot, SearchButton } from './Plants';
+import { fits, longDate, notesOf, usualIcon, type Fits, type Garden, type GardenNote, type Section } from '../../content/gardenModel';
+import { BackSign, Cover, Drawing, Plant, Pot, SearchButton, Titled } from './Plants';
 import { useGardenSearch } from './GardenSearch';
 import './garden.css';
 
@@ -18,7 +18,7 @@ function Notes({ notes, look, garden }: { notes: GardenNote[]; look: Section['lo
             <span className="garden-card-art"><Cover note={note} room={garden.room} /></span>
             <span className="garden-card-body">
               <Meta note={note} />
-              <span className="garden-card-title" dir="auto">{note.title}</span>
+              <span className="garden-card-title" dir="auto"><Titled note={note} /></span>
               {note.summary && <span className="garden-card-summary" dir="auto">{note.summary}</span>}
             </span>
           </a>
@@ -27,12 +27,12 @@ function Notes({ notes, look, garden }: { notes: GardenNote[]; look: Section['lo
     );
     case 'shelf': return (
       <ul className="garden-shelf">
-        {notes.map((note) => <li key={note.slug}><a href={'/garden/' + note.slug}><Pot stage={note.stage} size={34} /><span className="garden-shelf-title" dir="auto">{note.title}</span></a></li>)}
+        {notes.map((note) => <li key={note.slug}><a href={'/garden/' + note.slug}><Pot stage={note.stage} size={34} /><span className="garden-shelf-title" dir="auto"><Titled note={note} /></span></a></li>)}
       </ul>
     );
     case 'slips': return (
       <ul className="garden-slips">
-        {notes.map((note) => <li key={note.slug}><a href={'/garden/' + note.slug}><Meta note={note} /><span className="garden-slip-title" dir="auto">{note.title}</span>{note.summary && <span className="garden-slip-line" dir="auto">{note.summary}</span>}</a></li>)}
+        {notes.map((note) => <li key={note.slug}><a href={'/garden/' + note.slug}><Meta note={note} /><span className="garden-slip-title" dir="auto"><Titled note={note} /></span>{note.summary && <span className="garden-slip-line" dir="auto">{note.summary}</span>}</a></li>)}
       </ul>
     );
     default: return (
@@ -42,7 +42,7 @@ function Notes({ notes, look, garden }: { notes: GardenNote[]; look: Section['lo
             <a href={'/garden/' + note.slug}>
               <Pot stage={note.stage} />
               <span className="garden-row-text">
-                <span className="garden-row-title" dir="auto">{note.title}</span>
+                <span className="garden-row-title" dir="auto"><Titled note={note} /></span>
                 <span className="garden-row-line" dir="auto">{[note.topics.map((t) => t.name).join(', '), note.summary].filter(Boolean).join(' · ')}</span>
               </span>
               <span className="garden-row-kind">{note.kind.name}</span>
@@ -78,7 +78,7 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
   const all = (
     <section key="all" className="garden-list" aria-labelledby="garden-tended">
       <div className="garden-list-head">
-        <h2 id="garden-tended" dir="auto"><Drawing of="can" />{every.name}</h2>
+        <h2 id="garden-tended" dir="auto"><Drawing of={every.icon ?? usualIcon(every, 0)} />{every.name}</h2>
         <p aria-live="polite">{shown.length === inTopic.length ? 'all ' + shown.length : shown.length + ' of ' + inTopic.length}</p>
       </div>
       {every.line && !filtered && <p className="garden-section-line" dir="auto">{every.line}</p>}
@@ -97,6 +97,7 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
             {!selected && seedlings > 0 && <span><strong>{seedlings}</strong> {(seedlings === 1 ? youngest.name : youngest.many).toLowerCase()} sprouting</span>}
             {garden.notes[0] && <span>last tended <strong>{longDate(garden.notes[0].tended).replace(/ \d{4}$/, '')}</strong></span>}
             <a href="/garden/follow">Follow by RSS</a>
+            {!selected && <a href="/garden/paintbox">The Paintbox</a>}
           </p>
         </div>
         {!selected && (reading.length > 0 || now.items.length > 0) && (
@@ -144,7 +145,7 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
         const notes = notesOf(section, garden.notes);
         return notes.length > 0 && (
           <section key={section.id} className="garden-section" aria-label={section.quiet ? section.name : undefined} aria-labelledby={section.quiet ? undefined : 'garden-' + section.id}>
-            {!section.quiet && <h2 id={'garden-' + section.id} dir="auto"><Drawing of={DRAWN[i % DRAWN.length]} />{section.name}</h2>}
+            {!section.quiet && <h2 id={'garden-' + section.id} dir="auto"><Drawing of={section.icon ?? usualIcon(section, i)} />{section.name}</h2>}
             {section.line && <p className="garden-section-line" dir="auto">{section.line}</p>}
             {section.look === 'list' ? <div className="garden-list"><Notes notes={notes} look="list" garden={garden} /></div> : <Notes notes={notes} look={section.look} garden={garden} />}
           </section>

@@ -9,7 +9,7 @@ const PICTURES = 'public/garden/', SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** The Garden at the desk: one file for each note, and one for the room (its phases, stamps, sections, words). */
 const GARDEN: FilesRoom = {
   name: 'Garden', said: { many: 'notes', room: 'arranged the garden', titleOf: titleOfNote },
-  room: 'garden.json', things: 'garden', single: true, isAddress: (slug) => SLUG.test(slug) && slug.length <= 80 && slug !== 'follow' && slug !== 'topics',
+  room: 'garden.json', things: 'garden', single: true, isAddress: (slug) => SLUG.test(slug) && slug.length <= 80 && slug !== 'follow' && slug !== 'paintbox' && slug !== 'topics',
   pictures: { folder: PICTURES, isName: (name) => /^(?:covers\/[a-z0-9-]{1,100}\.(?:webp|png|gif)|images\/[a-z0-9-]{1,80}\/[a-z0-9-]{1,80}\.(?:webp|png|gif)|previews\/[a-z0-9-]{1,100}\.(?:png|jpg))$/.test(name), most: 4_000_000 },
   wants: (note) => picturesOfNote(note),
   async check({ changes, there, sent, room }) {

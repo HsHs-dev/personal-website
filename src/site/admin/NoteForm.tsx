@@ -5,6 +5,7 @@ import type { Say } from './Admin';
 import { DrawingPad } from './DrawingPad';
 import { grown, today } from './noteFiles';
 import { PictureTools } from './PictureTools';
+import { IconChoice } from './PaintingPicker';
 import { Words } from './Words';
 import { filed, newMark, plainName, readPicture, readPreview, type Ready } from './workPictures';
 
@@ -43,6 +44,7 @@ export function NoteForm({ note, draft, was, room, notes, wrong, say, change, re
       </fieldset>
       <div className="room-form" onFocus={onPage}>
         <label className="room-label">Title<textarea rows={1} value={draft.title} dir="auto" autoFocus={!draft.title} onChange={(event) => change({ title: event.target.value.replace(/\n/g, ' ') })} onBlur={() => { if (!online) onNamed(); }} /></label>
+        <IconChoice label="The icon at its title" icon={draft.icon || undefined} change={(icon) => change({ icon: icon ?? '' })} />
         {wrong.length > 0 && <ul className="room-wrong">{wrong.map((one) => <li key={one}>{one[0].toUpperCase() + one.slice(1)}</li>)}</ul>}
         <Words
           page rich label="The note" hint="Start anywhere. An empty line starts a new paragraph. Paste a picture, or drop one in." value={words} notes={notes} onPicture={pasted}

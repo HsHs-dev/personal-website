@@ -3,7 +3,7 @@ import { books, entries, garden, projects } from './content/house';
 import { metadata } from './content/metadata';
 import { HouseCorner, RoomExit, RoomLightChain } from './site/HouseCorner';
 import { useRoute } from './site/useRoute';
-import { AboutJourney, Accessibility, Book, Colophon, Contact, Cv, GardenFollow, GardenIndex, GardenNote, NowPage, Uses, Apart, GuestBook, HomeRoom, Library, Lost, preloadRoute, Project, Work } from './site/pages';
+import { AboutJourney, Accessibility, Book, Colophon, Contact, Cv, GardenFollow, GardenIndex, GardenNote, NowPage, Uses, Apart, GuestBook, HomeRoom, Library, Lost, Paintbox, preloadRoute, Project, Work } from './site/pages';
 import { installSoundListeners, wantGardenWater } from './site/sound';
 import { PageBoundary } from './site/NotLoaded';
 
@@ -91,6 +91,7 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
       case '/uses': return <Uses />;
       case '/apart': return <Apart />;
       case '/garden/follow': return <GardenFollow />;
+      case '/garden/paintbox': return <Paintbox />;
       case '/contact': return <Contact />;
       case '/accessibility': return <Accessibility />;
       case '/colophon': return <Colophon />;

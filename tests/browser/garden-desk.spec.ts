@@ -345,3 +345,30 @@ test('a tooltip is written with a button, and opens for a mouse and a key; the c
   await room(page).locator('#light').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
   await expect(contents.locator('[aria-current]')).toHaveText('Light');
 });
+
+test('icons: in the text, at a title, and at a section', async ({ page }) => {
+  await desk(page);
+  await row(page, 'Fern').click();
+  const box = page.getByRole('textbox', { name: /^The note/ }).first(), picker = page.getByRole('dialog', { name: 'Choose an icon' });
+  await box.evaluate((el: HTMLTextAreaElement) => { el.focus(); el.setSelectionRange(5, 5); });
+  await page.getByRole('button', { name: 'Icon', exact: true }).click();
+  await picker.getByRole('searchbox', { name: 'Find an icon' }).fill('ladybug');
+  await picker.getByRole('button', { name: 'Ladybird' }).click();
+  await expect(box).toHaveValue(/^Ferns :ladybird: like shade\.|^Ferns :ladybird:/);
+  await expect(room(page).locator('.garden-prose .painting')).toHaveAttribute('style', /ladybird-s\.webp/);
+  const title = page.getByRole('group', { name: 'The icon at its title' });
+  await title.getByRole('button', { name: 'Choose an icon' }).click();
+  await picker.getByRole('button', { name: 'Fern', exact: true }).click();
+  await expect(room(page).locator('h1 .painting')).toHaveAttribute('style', /fern-s\.webp/);
+  await page.getByRole('button', { name: 'Sections', exact: true }).click();
+  const sections = page.getByRole('dialog', { name: 'The sections' });
+  await sections.locator('.thing-row').first().click();
+  await expect(sections.getByRole('group', { name: 'Its icon' })).toContainText('Watering can');
+  await sections.getByRole('button', { name: 'Another icon' }).click();
+  await picker.getByRole('button', { name: 'Wheelbarrow' }).click();
+  await expect(sections.getByRole('group', { name: 'Its icon' })).toContainText('Wheelbarrow');
+  await sections.getByRole('button', { name: 'No icon' }).click();
+  await expect(sections.getByRole('group', { name: 'Its icon' })).toContainText('No icon');
+  await sections.getByRole('button', { name: 'The usual one' }).click();
+  await expect(sections.getByRole('group', { name: 'Its icon' })).toContainText('Watering can');
+});

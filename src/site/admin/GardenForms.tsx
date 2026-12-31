@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import type { LibraryRoom } from '../../content/libraryModel';
-import { fits, lettersOf, longDate, INKS, LOOKS, STAMP_SHAPES, topicSlug, type Garden, type GardenRoom, type Ink, type Kind, type Letter, type Look, type Section, type SmallWords, type Stage, type Stamp, type StampShape, type Topic } from '../../content/gardenModel';
+import { fits, lettersOf, longDate, INKS, LOOKS, STAMP_SHAPES, topicSlug, type Garden, type GardenRoom, type Ink, type Kind, type Letter, type Look, type Section, type SmallWords, type Stage, type Stamp, type StampShape, type Topic, usualIcon, USUAL_ICONS } from '../../content/gardenModel';
 import { Plant, PLANTS, Pressed, Stamp as Label } from '../garden/Plants';
 import { DrawingPad } from './DrawingPad';
 import { Handle, useReorder } from './Reorder';
 import { newId, today } from './noteFiles';
 import { Dialog, Wrong } from './WorkForms';
+import { IconChoice } from './PaintingPicker';
 import { Words } from './Words';
 
 export type GardenForms = { room: GardenRoom; garden: Garden; /** The room as it is online: what is in it has its id for good. */ was: GardenRoom; change: (next: Partial<GardenRoom>) => void; wrong: string[]; onClose: () => void };
@@ -124,6 +125,7 @@ export function GardenSections({ room, garden, was, change, wrong, onClose }: Ga
           <label className="room-label">Its name<input value={one.name} dir="auto" maxLength={60} autoFocus={!one.name} onChange={(event) => { const name = event.target.value; set({ name, ...renamed(one, name, sections, was.sections, false, 'section') }); }} /></label>
           {one.id !== 'all' && <label className="room-tick"><input type="checkbox" checked={!one.quiet} onChange={(event) => set({ quiet: event.target.checked ? undefined : true })} />Write its name over it</label>}
           <label className="room-label">A line under its name<input value={one.line ?? ''} dir="auto" maxLength={160} onChange={(event) => set({ line: event.target.value || undefined })} /></label>
+          <IconChoice label="Its icon" icon={one.icon} usual={usualIcon(one, sections.indexOf(one))} change={(icon) => set({ icon })} />
           <label className="room-label">How its notes look<select value={one.look} onChange={(event) => set({ look: event.target.value as Look })}>{LOOKS.map((look) => <option key={look} value={look}>{LOOK_NAMES[look]}</option>)}</select></label>
           {one.id !== 'all' && (
             <fieldset className="room-kept">
@@ -231,6 +233,7 @@ export function NowForm({ room, change, wrong, onClose }: GardenForms) {
 }
 
 const SMALL: [keyof SmallWords, string][] = [['sure', 'Over how sure I am'], ['inside', 'Over its headings'], ['grown', 'Over how it has grown'], ['stages', 'Over the phases'], ['links', 'Over the notes that link to it'], ['rooted', 'Under that'], ['alone', 'If none does'], ['empty', 'If nothing fits a filter'], ['drawing', 'On a sketch, until there is a drawing']];
+const ICONS: [keyof typeof USUAL_ICONS, string][] = [['grown', 'The icon at how it has grown'], ['stages', 'At the phases'], ['links', 'At the notes that link to it']];
 /** The page's own words, and the Now card. */
 export function GardenPage({ room, shelves, change, wrong, onClose }: GardenForms & { shelves: LibraryRoom['shelves'] }) {
   const { now } = room, setNow = (next: Partial<GardenRoom['now']>) => change({ now: { ...now, updated: today(), ...next } });
@@ -253,8 +256,11 @@ export function GardenPage({ room, shelves, change, wrong, onClose }: GardenForm
         </div>
       </section>
       <details className="room-card note-more">
-        <summary>The small words around a note</summary>
+        <summary>The small words and icons around a note</summary>
         <div className="room-form">{SMALL.map(([key, label]) => <label key={key} className="room-label">{label}<input value={room.words[key]} dir="auto" onChange={(event) => change({ words: { ...room.words, [key]: event.target.value } })} /></label>)}</div>
+        <div className="room-form">{ICONS.map(([key, label]) => (
+          <div key={key} className="room-label">{label}<IconChoice label={label} icon={room.icons?.[key]} usual={USUAL_ICONS[key] || undefined} change={(icon) => { const icons = { ...room.icons, [key]: icon }; change({ icons: Object.values(icons).some((one) => one !== undefined) ? icons : undefined }); }} /></div>
+        ))}</div>
       </details>
       <Wrong wrong={wrong} />
     </Dialog>

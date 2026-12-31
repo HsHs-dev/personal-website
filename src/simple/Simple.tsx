@@ -251,7 +251,7 @@ function page(path: string) {
     case '/about': return <About />;
     case '/work': return <Work />;
     case '/library': return <Library />;
-    case '/garden': case '/garden/follow': return <Garden />;
+    case '/garden': case '/garden/follow': case '/garden/paintbox': return <Garden />;
     case '/now': return <Now />;
     case '/uses': return <Uses />;
     case '/apart': return <Apart />;

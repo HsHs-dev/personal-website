@@ -5,6 +5,8 @@ import type { LinkTarget } from '../content/gardenModel';
 import { Code } from './Code';
 import { Moving } from './Moving';
 import { usePicture } from './pictures';
+import { paintedAt, paintingOf } from '../content/paintbox';
+import { Painting } from './garden/Painting';
 import { Tip } from './Tip';
 
 /** How [[links]] are shown: where they lead (or nothing, for one not planted yet), and an optional peek. */
@@ -34,6 +36,10 @@ export function Pieces({ pieces, links }: { pieces: Inline[]; links?: Links }) {
           case 'code': return <code key={i}>{piece.text}</code>;
           case 'mark': return <mark key={i}>{withArabic(piece.text)}</mark>;
           case 'link': return <a key={i} href={piece.href} {...(/^https?:/.test(piece.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{piece.text}</a>;
+          case 'painting':
+            // (Words that only look like one stay as they were written.)
+            if (!paintingOf(piece.name)) return <Fragment key={i}>:{piece.name}:</Fragment>;
+            return links?.plain ? <img key={i} src={paintedAt(piece.name)} alt="" width={40} height={40} /> : <Painting key={i} of={piece.name} />;
           case 'tip': {
             const card = <Pieces pieces={piece.note} links={links && { resolve: links.resolve }} />;
             return links?.plain ? <Fragment key={i}>{piece.text} ({card})</Fragment> : <Tip key={i} words={piece.text}>{card}</Tip>;
@@ -57,6 +63,9 @@ export function Pieces({ pieces, links }: { pieces: Inline[]; links?: Links }) {
   );
 }
 
+/** A line of nothing but paintings: they are the picture there, and stand large. */
+const onlyPaintings = (rows: Inline[][]) => { const pieces = rows.flat().filter((piece) => piece.kind !== 'text' || piece.text.trim()); return pieces.length > 0 && pieces.every((piece) => piece.kind === 'painting' && paintingOf(piece.name)); };
+
 const lines = (rows: Inline[][], links?: Links) => rows.map((row, i) => <span key={i}>{i > 0 && <br />}<Pieces pieces={row} links={links} /></span>);
 
 /** A page may show its pictures its own way (the Work room's figures); returning undefined leaves it to the usual one. */
@@ -69,7 +78,7 @@ function BlockView({ block, links, picture }: { block: Block; links?: Links; pic
       const Tag = block.level === 2 ? 'h2' : 'h3';
       return <Tag id={block.id} dir="auto"><Pieces pieces={block.content} links={links} /></Tag>;
     }
-    case 'paragraph': return <p dir="auto">{lines(block.lines, links)}</p>;
+    case 'paragraph': return <p dir="auto" className={onlyPaintings(block.lines) ? 'md-paintings' : undefined}>{onlyPaintings(block.lines) ? <Pieces pieces={block.lines.flat().filter(({ kind }) => kind === 'painting')} links={links} /> : lines(block.lines, links)}</p>;
     case 'quote':
       return (
         <figure className="md-quote">

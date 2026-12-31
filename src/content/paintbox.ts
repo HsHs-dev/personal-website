@@ -1,0 +1,33 @@
+/**
+ * The Paintbox: every small painting there is (scripts/paintbox.py makes them, into public/garden/drawings), with its
+ * name, and other words it is found by. In a note one is written :carrot:, and a note's title or a section may have one.
+ * Visitors browse and download them at /garden/paintbox.
+ */
+export type Painting = { id: string; name: string; find: string };
+type Row = [id: string, name?: string, find?: string];
+const box = (id: string, name: string, rows: Row[]) => ({ id, name, all: rows.map(([one, said, find = '']): Painting => ({ id: one, name: said || one[0].toUpperCase() + one.slice(1).replace(/-/g, ' '), find })) });
+
+export const PAINTBOX = [
+  box('flowers', 'Flowers', [['daisy'], ['poppy'], ['tulip'], ['rose'], ['sunflower'], ['lavender'], ['bluebell'], ['hibiscus', '', 'karkade'], ['jasmine', '', 'full'], ['dandelion', '', 'wish seeds'], ['waterlily', 'Water lily', 'lotus pond'], ['blossom', '', 'cherry spring sakura'], ['forget-me-not', 'Forget-me-not', 'memory']]),
+  box('green', 'Leaves and trees', [['sprout', '', 'seedling grow new start'], ['fern'], ['sprig', '', 'branch herb'], ['monstera'], ['clover', 'Four-leaf clover', 'luck'], ['ivy', '', 'climb'], ['autumn-leaf', 'Autumn leaf', 'maple fall'], ['acorn', '', 'oak seed'], ['pinecone', 'Pine cone'], ['wheat', '', 'harvest'], ['cactus'], ['aloe', '', 'plant pot'], ['mushroom', '', 'toadstool'], ['chanterelles', '', 'mushrooms'], ['fir', 'Fir tree', 'evergreen pine'], ['oak', 'Oak tree'], ['autumn-tree', 'Autumn tree', 'fall'], ['palm', 'Palm tree', 'dates'], ['olive-branch', 'Olive branch', 'peace']]),
+  box('kitchen', 'Fruit and vegetables', [['carrot', '', 'root'], ['radish'], ['beetroot'], ['onion'], ['garlic'], ['aubergine', '', 'eggplant'], ['tomato'], ['chili', '', 'pepper hot spicy'], ['pumpkin'], ['peas'], ['corn', '', 'maize'], ['lemon'], ['orange'], ['strawberry'], ['cherries'], ['apple'], ['pear'], ['grapes'], ['watermelon', '', 'palestine summer'], ['fig'], ['pomegranate'], ['dates', '', 'ramadan iftar'], ['avocado']]),
+  box('shed', 'From the garden shed', [['watering-can', 'Watering can', 'water'], ['flowerpot', 'Flower pot', 'plant'], ['spade', '', 'shovel dig'], ['garden-fork', 'Garden fork', 'dig'], ['rake'], ['hoe'], ['trowel', '', 'shovel dig'], ['shears', '', 'hedge cut'], ['secateurs', '', 'pruner cut'], ['gloves'], ['hose', '', 'water'], ['sprayer', '', 'mist bottle'], ['wheelbarrow'], ['bucket', '', 'pail water'], ['basket', '', 'harvest'], ['crate', '', 'box harvest'], ['sack', '', 'soil bag'], ['seeds', 'Seed packet', 'plant'], ['plant-label', 'Plant label', 'sign'], ['twine', '', 'string rope'], ['boots', '', 'wellies rain'], ['straw-hat', 'Straw hat', 'sun'], ['ladder', '', 'climb'], ['greenhouse', '', 'glasshouse'], ['fence'], ['bench', '', 'cat rest'], ['well', '', 'water wish'], ['scarecrow'], ['mower', 'Lawn mower', 'grass'], ['birdhouse', 'Bird house'], ['beehive', '', 'bees honey'], ['lantern', '', 'light']]),
+  box('animals', 'Who lives here', [['butterfly'], ['moth'], ['bee', '', 'honey'], ['ladybird', '', 'ladybug bug'], ['firefly', '', 'glow light night'], ['dragonfly'], ['caterpillar'], ['snail', '', 'slow'], ['spider', '', 'web crawler'], ['ant'], ['frog'], ['tortoise', '', 'turtle slow'], ['hedgehog'], ['rabbit'], ['robin', '', 'bird'], ['owl', '', 'bird night wise'], ['duck', '', 'rubber duck debugging'], ['fish'], ['whale', '', 'docker'], ['camel'], ['cat']]),
+  box('sky', 'Overhead', [['sun', '', 'day morning'], ['crescent', '', 'moon night ramadan hilal'], ['star', '', 'favourite'], ['cloud'], ['rain'], ['storm', '', 'lightning thunder'], ['rainbow'], ['snowflake', '', 'winter snow'], ['umbrella', '', 'rain'], ['planet', '', 'saturn space'], ['balloon', 'Hot-air balloon', 'travel'], ['mountains', '', 'travel'], ['wave', '', 'sea'], ['campfire', '', 'fire']]),
+  box('desk', 'On the desk', [['book', '', 'read'], ['open-book', 'Open book', 'read study'], ['notebook', '', 'write notes'], ['pencil', '', 'write draw'], ['fountain-pen', 'Fountain pen', 'write'], ['inkpot', 'Ink pot', 'write'], ['paintbrush', 'Paintbrush', 'art'], ['palette', '', 'art colours design'], ['scissors', '', 'cut'], ['desk-lamp', 'Desk lamp', 'light'], ['coffee', '', 'cup mug'], ['teapot', '', 'tea'], ['glasses', '', 'read'], ['laptop', '', 'code computer'], ['computer', 'Old computer', 'code terminal'], ['floppy', 'Floppy disk', 'save'], ['gamepad', '', 'game play'], ['headphones', '', 'music'], ['light-bulb', 'Light bulb', 'idea'], ['magnifier', 'Magnifying glass', 'search look'], ['letter', '', 'mail contact'], ['paper-plane', 'Paper plane', 'send'], ['key', '', 'secret'], ['hourglass', '', 'time'], ['alarm-clock', 'Alarm clock', 'time'], ['map', '', 'travel plan']]),
+  box('ward', 'From the ward', [['stethoscope', '', 'medicine doctor'], ['heart', 'Heartbeat', 'love ecg pulse'], ['real-heart', 'Heart', 'anatomy cardiology'], ['brain', '', 'anatomy neurology mind'], ['lungs', '', 'anatomy breath'], ['eye', '', 'anatomy see'], ['tooth', '', 'dentist'], ['bone', '', 'anatomy orthopaedics'], ['skull', '', 'anatomy'], ['pills', '', 'pharmacology medicine'], ['syringe', '', 'injection vaccine'], ['microscope', '', 'pathology lab'], ['test-tubes', 'Test tubes', 'lab experiment'], ['dna', 'DNA', 'genetics'], ['thermometer', '', 'fever temperature'], ['bacteria', '', 'microbiology germ virus bug'], ['plaster', '', 'band-aid fix patch']]),
+  box('home', 'At home', [['house', '', 'home'], ['mosque'], ['fanous', '', 'ramadan lantern'], ['coffee-pot', 'Coffee pot', 'dallah arabic'], ['incense', 'Incense burner', 'bakhoor mabkhara'], ['candle', '', 'light'], ['balloons', '', 'party birthday'], ['bunting', '', 'party flags']]),
+];
+const every = new Map(PAINTBOX.flatMap(({ all }) => all).map((one) => [one.id, one]));
+export const paintingOf = (id: string) => every.get(id);
+export const howManyPaintings = every.size;
+/** Its picture: small for a page, large for looking at. */
+export const paintedAt = (id: string, { night = false, large = false } = {}) => `/garden/drawings/${id}${night ? '-night' : ''}${large ? '' : '-s'}.webp`;
+
+const folded = (text: string) => text.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase();
+/** The groups with only what fits the words. */
+export function findPaintings(words: string) {
+  const asked = folded(words).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (!asked.length) return PAINTBOX;
+  return PAINTBOX.map((group) => ({ ...group, all: group.all.filter(({ id, name, find }) => { const its = folded(`${id} ${name} ${find} ${group.name}`).split(/[^\p{L}\p{N}]+/u); return asked.every((word) => its.some((one) => one.startsWith(word))); }) })).filter(({ all }) => all.length);
+}

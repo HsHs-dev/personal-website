@@ -19,6 +19,8 @@ export const MARKS: Mark[] = [
   { what: 'Numbered list', write: '1. first this\n2. then that', where: 'page' },
   { what: 'Tooltip', write: '[these words]{what pops up}', says: 'On one line. Bold, links and [[notes]] work on the card; { and } don’t.', where: 'note' },
   { what: 'Tooltip at a star', write: 'A sentence.[*]{a side note}', where: 'note' },
+  { what: 'Icon', write: 'Pulled a :carrot: today.', says: 'Its name between colons, anywhere, headings too. The Icon button has them all.', where: 'note' },
+  { what: 'Icons on their own', write: ':bee: :sunflower: :bee:', says: 'A line of nothing else shows them large.', where: 'note' },
   { what: 'Highlight', write: '==worth remembering==', where: 'note' },
   { what: 'Slip of paper', write: '> [!By the way]\n> What stands on it.', says: 'A quote whose first line is a heading in [! ].', where: 'note' },
   { what: 'Break', write: '---', says: 'Three dashes with an empty line around them: a small bed of plants.', where: 'note' },

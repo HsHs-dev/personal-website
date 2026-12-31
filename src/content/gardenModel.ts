@@ -1,5 +1,6 @@
 import { frontMatter, parseMarkdown, plain, plainText, wikiLinks } from './markdown.ts';
 import type { Block, Inline } from './markdown.ts';
+import { paintingOf } from './paintbox.ts';
 
 /**
  * The Garden: a Markdown file for each note (content/garden/<name>.md), and one for the room itself
@@ -19,6 +20,7 @@ import type { Block, Inline } from './markdown.ts';
  *   cover: /garden/covers/debugging--a1b2c.webp   (else public/garden/covers/<name>.*, else a painted bed)
  *   preview: /garden/previews/debugging--a1b2c.jpg (its picture where its link is shared, drawn whole)
  *   colour: #3f7a4a          (its own light: its links, its marks, its sketch)
+ *   icon: carrot             (a small painting at its title: one of the Paintbox's, paintbox.ts)
  *   paper: ruled             (what it is written on: plain, ruled, squared or dotted)
  *   grew:
  *     - 2026-12-16 budding: Added the three habits
@@ -41,7 +43,7 @@ export type StampShape = (typeof STAMP_SHAPES)[number];
 export const LOOKS = ['cards', 'list', 'shelf', 'slips'] as const;
 export type Look = (typeof LOOKS)[number];
 /** A section of the front page: notes chosen by hand, or all those that fit. The one called "all" is every note, and is always there. */
-export type Section = { id: string; name: string; line?: string; /** Its name is not written over it. */ quiet?: boolean; look: Look; notes?: string[]; of?: Fits; most?: number };
+export type Section = { id: string; name: string; line?: string; /** Its name is not written over it. */ quiet?: boolean; /** The small painting at its name; empty for none. */ icon?: string; look: Look; notes?: string[]; of?: Fits; most?: number };
 export type Fits = { kind?: string; stage?: string; topic?: string; stamp?: string };
 export const PAPERS = ['plain', 'ruled', 'squared', 'dotted'] as const;
 export type Paper = (typeof PAPERS)[number];
@@ -49,10 +51,16 @@ export type Paper = (typeof PAPERS)[number];
 export type SmallWords = Record<'sure' | 'inside' | 'grown' | 'stages' | 'links' | 'rooted' | 'alone' | 'empty' | 'drawing', string>;
 /** The Now page, as it was written on a day: Markdown. */
 export type Letter = { date: string; text: string };
+/** What stands at the headings around a note until something else is chosen. */
+export const USUAL_ICONS = { grown: 'flowerpot', stages: '', links: 'carrot' };
+/** The sections of the front page take these in turn; the one with every note has the watering can. */
+const IN_TURN = ['tulip', 'mushroom', 'fir', 'butterfly', 'snail', 'bee', 'pumpkin', 'robin'];
+export const usualIcon = (section: Section, at: number) => (section.id === 'all' ? 'watering-can' : IN_TURN[at % IN_TURN.length]);
 export type GardenRoom = {
   eyebrow: string; title: string; lead: string;
   now: { updated: string; /** The Library's shelf whose books come with it (its id), if any do. */ reading: string; items: { label: string; text: string }[]; /** The page at /now: it is there once something is written on it. What was written before is kept. */ letters?: Letter[]; /** Where I am, and what the page is, in a line each. */ place?: string; about?: string };
   stages: Stage[]; kinds: Kind[]; topics: Topic[]; stamps: Stamp[]; sections: Section[]; words: SmallWords;
+  /** The small paintings at the headings around a note, where they are not the usual ones; empty for none. */ icons?: Partial<Record<keyof typeof USUAL_ICONS, string>>;
 };
 /** The Now page's words, the last written first. */
 export const lettersOf = ({ letters = [] }: GardenRoom['now']): Letter[] => [...letters].sort((a, b) => b.date.localeCompare(a.date));
@@ -87,6 +95,7 @@ export type GardenNote = {
   summary: string;
   sure?: string;
   colour?: string;
+  icon?: string;
   paper: Paper;
   grew: Growth[];
   blocks: Block[];
@@ -112,10 +121,10 @@ export function longDate(date: string) {
 
 /** One note as it is written, for a form: what its header says, and its words. */
 export type NoteDraft = {
-  title: string; kind: string; stage: string; topics: string[]; stamps: string[]; planted: string; tended: string; summary: string; sure: string; cover: string; preview: string; colour: string; paper: string;
+  title: string; kind: string; stage: string; topics: string[]; stamps: string[]; planted: string; tended: string; summary: string; sure: string; cover: string; preview: string; colour: string; icon: string; paper: string;
   grew: { date: string; stage: string; text: string }[]; /** The note itself, in Markdown. */ body: string; /** Lines of the header that mean nothing here, kept as they are. */ other: Record<string, string | string[] | boolean>;
 };
-const WORDS = ['title', 'kind', 'stage', 'planted', 'tended', 'summary', 'sure', 'cover', 'preview', 'colour', 'paper'] as const;
+const WORDS = ['title', 'kind', 'stage', 'planted', 'tended', 'summary', 'sure', 'cover', 'preview', 'colour', 'icon', 'paper'] as const;
 const GREW = /^(\d{4}-\d{2}-\d{2})(?:\s+([a-z][a-z0-9-]*))?\s*[:—–-]\s*(.+)$/;
 export function readNote(source: string): { draft: NoteDraft; problems: string[] } {
   const { fields, body } = frontMatter(source), { topics, stamps, grew, ...other } = fields, problems: string[] = [], list = (value: typeof topics) => (Array.isArray(value) ? value : typeof value === 'string' && value ? [value] : []);
@@ -131,7 +140,7 @@ export function writeNote({ body, topics, stamps, grew, other, ...words }: NoteD
   line('title', true); line('kind'); line('stage');
   if (topics.length) lines.push('topics: [' + topics.map(said).join(', ') + ']');
   if (stamps.length) lines.push('stamps: [' + stamps.join(', ') + ']');
-  line('planted', true); line('tended'); line('summary'); line('sure'); line('cover'); line('preview'); line('colour'); line('paper');
+  line('planted', true); line('tended'); line('summary'); line('sure'); line('cover'); line('preview'); line('colour'); line('icon'); line('paper');
   for (const [key, value] of Object.entries(other)) if (Array.isArray(value)) lines.push(key + ':', ...value.map((item) => '  - ' + item)); else lines.push(key + ': ' + (typeof value === 'string' ? said(value) : value));
   if (grew.length) lines.push('grew:', ...grew.map(({ date, stage, text }) => '  - ' + date + (stage && ' ' + stage) + ': ' + text.replace(/\s+/g, ' ').trim()));
   return '---\n' + lines.join('\n') + '\n---\n\n' + body.replace(/^\n+/, '').replace(/\s*$/, '\n');
@@ -140,7 +149,7 @@ export const titleOfNote = (source: string) => { try { return readNote(source).d
 
 const PICTURE = /^\/garden\/(covers|previews)\/[\w.-]+\.(webp|png|jpe?g|gif|svg|avif)$/, COLOUR = /^#[0-9a-f]{6}$/i;
 /** Everything that is wrong with a note, in words. */
-export function noteFaults({ title, kind, stage, stamps, planted, tended, grew, cover, preview, colour, paper }: NoteDraft, room: GardenRoom): string[] {
+export function noteFaults({ title, kind, stage, stamps, planted, tended, grew, cover, preview, colour, icon, paper }: NoteDraft, room: GardenRoom): string[] {
   const faults: string[] = [], one = (all: { id: string }[]) => all.map(({ id }) => id).join(', ');
   if (!title.trim()) faults.push('a title is needed (title: …)');
   if (kind && !room.kinds.some(({ id }) => id === kind)) faults.push(`kind is one of ${one(room.kinds)}, not "${kind}"`);
@@ -153,6 +162,7 @@ export function noteFaults({ title, kind, stage, stamps, planted, tended, grew, 
   if (cover && !PICTURE.test(cover)) faults.push('its cover is a picture in /garden/covers');
   if (preview && !/^\/garden\/previews\/[\w.-]+\.(png|jpe?g)$/.test(preview)) faults.push('its preview is a .png or .jpg in /garden/previews');
   if (colour && !COLOUR.test(colour)) faults.push('its colour is written #3f7a4a');
+  if (icon && !paintingOf(icon)) faults.push(`there is no icon "${icon}" in the Paintbox`);
   if (paper && !(PAPERS as readonly string[]).includes(paper)) faults.push('paper is ' + PAPERS.join(', '));
   return [...new Set(faults)];
 }
@@ -178,7 +188,9 @@ export function gardenFaults(room: GardenRoom): string[] {
   for (const { name, many } of room.kinds) if (!filled(many)) faults.push(`The kind ${name} needs its plural`);
   for (const { name } of room.topics) if (/[,[\]]/.test(name)) faults.push(`The topic ${name}: no commas or brackets in it`);
   for (const { words, colour, shape } of room.stamps) if (!COLOUR.test(colour) || !STAMP_SHAPES.includes(shape)) faults.push(`The stamp ${words} needs its colour and its shape`);
-  for (const { name, look, notes, of, most } of room.sections) {
+  for (const icon of Object.values(room.icons ?? {})) if (icon && !paintingOf(icon)) faults.push(`There is no icon “${icon}” in the Paintbox`);
+  for (const { name, look, notes, of, most, icon } of room.sections) {
+    if (icon && !paintingOf(icon)) faults.push(`The section ${name}: there is no icon “${icon}” in the Paintbox`);
     if (!LOOKS.includes(look)) faults.push(`The section ${name} looks like nothing there is`);
     if ((notes !== undefined && !Array.isArray(notes)) || (most !== undefined && !(Number.isInteger(most) && most > 0))) faults.push(`The section ${name}: its notes are a list, and how many a number`);
     for (const [key, from] of [['kind', room.kinds], ['stage', room.stages], ['stamp', room.stamps]] as const) if (of?.[key] && !from.some(({ id }) => id === of[key])) faults.push(`The section ${name} asks for a ${key} there isn’t`);
@@ -220,6 +232,7 @@ export function buildGarden(
       summary: draft.summary || openingOf(blocks),
       sure: draft.sure || undefined,
       colour: draft.colour || undefined,
+      icon: draft.icon || undefined,
       paper: (draft.paper || 'plain') as Paper,
       grew,
       blocks,

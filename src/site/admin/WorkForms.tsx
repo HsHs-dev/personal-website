@@ -11,7 +11,7 @@ export function Dialog({ name, onClose, children }: { name: string; onClose: () 
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   return (
-    <dialog ref={dialog} className="draw" aria-label={name} onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+    <dialog ref={dialog} className="draw" aria-label={name} onClose={(event) => { if (event.target === event.currentTarget) onClose(); /* (Not when a window in it closes.) */ }} onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <div className="draw-in"><header><h2>{name}</h2><button type="button" className="desk-plain" onClick={() => dialog.current?.close()}>Done</button></header>{children}</div>
     </dialog>
   );

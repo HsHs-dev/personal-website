@@ -1,0 +1,6 @@
+/* A small painting: in a line of words it is a little larger than they are; on a line of its own, large (Markdown.tsx). */
+.painting { flex: none; display: inline-block; width: 1.7em; height: 1.7em; margin: -0.35em 0; background: var(--day) 50% 50% / contain no-repeat; vertical-align: -0.35em; }
+:root[data-theme="dark"] .painting { background-image: var(--night); }
+:is(h1, h2, h3) > .painting { width: 1.35em; height: 1.35em; margin: -0.2em 0.15em; vertical-align: -0.25em; }
+.md-paintings { display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 12px 24px; margin-block: 32px !important; }
+.md-paintings .painting { width: 104px; height: 104px; margin: 0; }

@@ -2,6 +2,7 @@ import gardenFiles from 'virtual:garden-files';
 import { buildGarden, lettersOf, openingOf, type GardenRoom } from './gardenModel';
 import { parseMarkdown } from './markdown';
 import { rooms } from './catalog';
+import { howManyPaintings } from './paintbox';
 import type { HallRoom } from './hallModel';
 import work from '../../content/work.json';
 import growing from '../../content/garden.json';
@@ -72,6 +73,12 @@ export const entries = [
     path: '/garden/follow',
     title: 'Follow the Garden',
     description: 'Follow my garden in a feed reader: every note, as it grows.',
+    type: 'Garden',
+  },
+  {
+    path: '/garden/paintbox',
+    title: 'The Paintbox',
+    description: howManyPaintings + ' small watercolours of my garden, my desk and the ward: browse them, and take them with you.',
     type: 'Garden',
   },
   ...garden.topics.map((t) => ({

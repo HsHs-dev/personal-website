@@ -61,7 +61,7 @@ export function GardenRoom({ say, onSignedOut }: { say: Say; onSignedOut: () => 
   };
   /** Another address, for a note that nobody has seen yet: its file, and what its pictures are called. */
   const rename = (slug: string, to: string) => {
-    if (taken.includes(to) || to === 'follow' || to === 'topics') { say('Another page has that address'); return; }
+    if (taken.includes(to) || to === 'follow' || to === 'paintbox' || to === 'topics') { say('Another page has that address'); return; }
     const moved = (words: string) => words.replaceAll(`/garden/images/${slug}/`, `/garden/images/${to}/`).replaceAll(`/garden/covers/${slug}--`, `/garden/covers/${to}--`).replaceAll(`/garden/previews/${slug}--`, `/garden/previews/${to}--`);
     const text = textOf(noteAt(slug), work.online, work.edits)!;
     setWork((w) => w && { ...w, pictures: Object.fromEntries(Object.entries(w.pictures).map(([name, data]) => [moved('/garden/' + name).slice('/garden/'.length), data])) });

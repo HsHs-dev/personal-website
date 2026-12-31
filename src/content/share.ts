@@ -2,6 +2,7 @@ import { me } from './me';
 import gardenFiles from 'virtual:garden-files';
 import { books, garden, projects, rooms, shelfLabel } from './house';
 import { lettersOf, longDate } from './gardenModel';
+import { howManyPaintings } from './paintbox';
 // The home page's picture is a photograph of the hall itself (scripts/hall-card.mjs), not drawn here.
 import hallCard from './hall-card.json';
 // (And that of the hall taken apart: scripts/apart-card.mjs.)
@@ -80,6 +81,7 @@ function build(): Card[] {
   }
   for (const { date } of lettersOf(garden.room.now).slice(0, 1)) cards.push(card({ path: '/now', palette: 'garden', eyebrow: 'Garden · Now', title: 'What I’m doing now', text: 'What I’d tell a friend I haven’t seen in a year.', aside: 'Written ' + longDate(date), picture: { kind: 'door', door: 'garden' } }));
   cards.push(card({ path: '/garden/follow', palette: 'garden', eyebrow: 'Garden · Follow', title: 'Follow the Garden', text: 'Every note, as it grows, in your feed reader.', picture: { kind: 'door', door: 'garden' } }));
+  cards.push(card({ path: '/garden/paintbox', palette: 'garden', eyebrow: 'Garden · The Paintbox', title: 'The Paintbox', text: howManyPaintings + ' small watercolours, to browse and to take with you.', picture: { kind: 'drawing', src: '/garden/drawings/watering-can-night.webp', seed: 'paintbox' } }));
   for (const t of garden.topics) {
     const count = garden.notes.filter((n) => n.topics.some((x) => x.id === t.id)).length;
     cards.push(card({ path: '/garden/topics/' + t.id, palette: 'garden', eyebrow: 'Garden · Topic', title: t.name, text: count + (count === 1 ? ' note' : ' notes') + ' on ' + t.name.toLowerCase() + ', growing in public.', picture: { kind: 'drawing', seed: 'topic-' + t.id } }));

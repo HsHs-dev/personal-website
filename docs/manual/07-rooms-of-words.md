@@ -120,13 +120,22 @@ The front page with its sections and filters, one note with its margins, and how
 The page at `/now`: what I'm doing these days, from `now.letters` in `content/garden.json`. It exists once there is one; the older ones can still be read there. The Now card's lines and the open book stand beside it.
 
 ### `src/site/garden/GardenSearch.tsx`, `src/site/garden/Plants.tsx`, `src/site/garden/garden.css`
-The search's wording and shortcut; the plants, the phases' labels, the rubber stamps, a note's cover and the small paintings beside the headings (`Drawing`); the look. The green over the top of the pages and the meadow under them are backgrounds of the room itself, `--paint-top` and `--paint-end` in `garden.css`, with other pictures at night. In a note, `---` is a small bed of plants.
+The search's wording and shortcut; the plants, the phases' labels, the rubber stamps, a note's cover and the small paintings beside the headings (`Drawing`, `Titled`); the look. The green over the top of the pages and the meadow under them are backgrounds of the room itself, `--paint-top` and `--paint-end` in `garden.css`, with other pictures at night. In a note, `---` is a small bed of plants.
 
 ### `src/site/garden/Contents.tsx`
 What is in a note. In the margin it rests as a stem with a twig for every heading; the green on it is how far you have read, and the leaf is where you are. Come near and the names unfold. On a phone, or a window without a margin, it is a slip over the text that opens with a tap. It is one list in the page: only `garden.css` knows of the two shapes.
 
+### `src/content/paintbox.ts`
+The Paintbox's list: every small painting there is, its name, its group, and the words it is found by. The page, the desk's picker, the Markdown and the checks of a note all read this one.
+
+### `src/site/garden/Painting.tsx`, `src/site/garden/painting.css`
+One painting in a page. Both pictures are named in its style, by day and by night, and CSS takes the one that fits: nothing has to be known while the page is drawn on the server.
+
+### `src/site/garden/Paintbox.tsx`, `src/site/garden/paintbox.css`
+The page at `/garden/paintbox`, and `PaintingSheets`, which the desk shows too. The browser is told to skip the sheets that aren't on the screen (`content-visibility`), so their pictures wait. The pictures are WebP to be light; whoever downloads one gets a PNG, made in the browser from the large one. `/garden/paintbox#carrot` opens the carrot.
+
 ### `scripts/paintbox.py`
-The same brushes, for things that are looked at closely. `Card.wash` is watercolour near enough for that: a sharp wet edge where the pigment dries last, back-runs where the water stood, and the tooth of the paper. `python3 scripts/paintbox.py sign` paints the wooden board that leads back to the Garden (`BackSign` in `Plants.tsx`).
+Paints them: a function for each, on a square of 100 by 100, by day and by night, 1000 pixels wide and small. The brushes are in `garden-paint.py`, but `Card.wash` is watercolour that can be looked at closely: a sharp wet edge where the pigment dries last, back-runs where the water stood, and the tooth of the paper. `--sheet out.png` puts all of them on one sheet. All of them take about a quarter of an hour. `python3 scripts/paintbox.py sign` paints the wooden board that leads back to the Garden (`BackSign` in `Plants.tsx`).
 
 ### `scripts/garden-paint.py`
 Paints all of it, into `public/garden/paint`, by day and by night: `python3 scripts/garden-paint.py` for everything, or with names (`meadow snail`) for some. No photograph or stock drawing is in it. A plant is a function with a few outlines, `Sheet.wash` fills an outline like watercolour does (thin in the middle, dark at the rim, grain from the paper), and a pen goes round it, a little beside the colour. The same seed gives the same hand, so the night is the same picture under other paints: `DAY` and `NIGHT`, at the top.
@@ -206,8 +215,14 @@ How the keypad's photographs were made in Blender, and cut to size.
 ### Put a tooltip in a note
 Write `[these words]{what pops up}`, or `[*]{a side note}` after a sentence for a star. **Bold**, links and `[[notes]]` work on the card. At the desk, choose the words and press *Tooltip*. It stays on one line, and there are no `{` or `}` on a card.
 
+### Paint a new icon
+Write a function in `scripts/paintbox.py` with `@draws` over it: `s.fill` for a shape, `s.round` for an oval, `s.line` for the pen or a broad stroke, `s.glint` for a light. Look at it with `python3 scripts/paintbox.py --sheet look.png name`, then without `--sheet` to keep it. Give it a line in `src/content/paintbox.ts`. A test fails if one of the two is missing.
+
+### Put an icon in a note
+`:carrot:` in a line, or alone on one to have it large. At the desk: the *Icon* button. A note's title and every section have one of their own there too.
+
 ### Move or change a painting
-Beside a heading: `<Drawing of="snail" />`; the names are in `DRAWN` in `Plants.tsx`. A flower in the meadow: its line in `meadow` in `scripts/garden-paint.py`, then run the script with `meadow`.
+The icons at the headings are chosen at the desk. A flower in the meadow: its line in `meadow` in `scripts/garden-paint.py`, then run the script with `meadow`.
 
 ### Plant a note, add a phase, a stamp or a section
 At the desk: `/admin`, **Rooms**, **Garden**. By hand: the files above, as the [content guide](../../content/README.md#the-garden) says.

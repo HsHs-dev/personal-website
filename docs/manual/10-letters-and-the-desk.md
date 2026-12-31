@@ -100,6 +100,9 @@ The fourth tab: which rooms there are to change, and how their forms look.
 ### `src/site/admin/roomParts.tsx`, `src/site/admin/Words.tsx`, `src/site/admin/Reorder.tsx`
 What the forms share: the room in a frame, the rebuilding, the older versions, how to get a key; the box for longer words, with its buttons; and the six dots that a row is dragged by.
 
+### `src/site/admin/PaintingPicker.tsx`
+The Paintbox as a window to choose an icon from, and `IconChoice`: which icon a title or a heading has, with a way to another, to none, or back to the usual one.
+
 ### `src/content/writing.ts`, `src/site/admin/WritingHelp.tsx`
 *How to write it*, over every box of words: each mark, an example, and what it becomes. The examples are data and go through the real parser and the real page, so the help can't show something that isn't so. A new kind in `markdown.ts` without an example there fails a test.
 

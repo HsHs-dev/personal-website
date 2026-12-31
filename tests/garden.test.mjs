@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { frontMatter, parseMarkdown, plainText, wikiLinks } from '../src/content/markdown.ts';
 import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { findPaintings, PAINTBOX, paintedAt } from '../src/content/paintbox.ts';
 import { MARKS } from '../src/content/writing.ts';
 import { written } from '../src/content/files.ts';
 import { buildGarden, gardenFaults, noteFaults, notesOf, picturesOfNote, plainRoom, readNote, writeNote } from '../src/content/gardenModel.ts';
@@ -132,6 +134,27 @@ test('the help at the desk has an example of everything the parser knows', () =>
   const known = [...readFileSync('src/content/markdown.ts', 'utf8').split('const inlinePattern')[0].matchAll(/\{ kind: ([^;}]+)/g)].flatMap(([, kinds]) => kinds.split('|').map((kind) => kind.trim().slice(1, -1)));
   assert.ok(known.length > 12);
   assert.deepEqual(known.filter((kind) => !seen.has(kind)), []);
+});
+
+test('every painting of the Paintbox is there, by day and by night, large and small, and is painted by its function', () => {
+  const all = PAINTBOX.flatMap((group) => group.all.map(({ id }) => id));
+  assert.equal(new Set(all).size, all.length);
+  for (const id of all) for (const night of [false, true]) for (const large of [false, true]) assert.ok(existsSync('public' + paintedAt(id, { night, large })), paintedAt(id, { night, large }));
+  assert.equal(readdirSync('public/garden/drawings').length, all.length * 4);
+  const drawn = [...readFileSync('scripts/paintbox.py', 'utf8').matchAll(/^@draws\ndef (\w+)/gm)].map(([, name]) => name.replace(/_$/, '').replaceAll('_', '-'));
+  assert.deepEqual([...drawn].sort(), [...all].sort());
+  assert.deepEqual(findPaintings('turtle').flatMap((group) => group.all.map(({ id }) => id)), ['tortoise']);
+  assert.deepEqual(findPaintings('RAMADAN').flatMap((group) => group.all.map(({ id }) => id)), ['dates', 'crescent', 'fanous']);
+});
+
+test('an icon in a line, and what only looks like one; at a title and at a section', () => {
+  assert.deepEqual(parseMarkdown('A :carrot:, std::vector::size, 10:30:00 and `:bee:`.')[0].lines[0], [{ kind: 'text', text: 'A ' }, { kind: 'painting', name: 'carrot', text: '' }, { kind: 'text', text: ', std::vector::size, 10:30:00 and ' }, { kind: 'code', text: ':bee:' }, { kind: 'text', text: '.' }]);
+  const source = '---\ntitle: Moss\nplanted: 2026-12-18\nicon: snail\n---\n\nWords.\n';
+  assert.equal(writeNote(readNote(source).draft), source);
+  assert.equal(buildGarden({ moss: source }).notes[0].icon, 'snail');
+  assert.match(buildGarden({ moss: source.replace('snail', 'unicorn') }).problems[0], /no icon "unicorn"/);
+  assert.match(gardenFaults({ ...plainRoom, sections: [{ ...plainRoom.sections[0], icon: 'unicorn' }] })[0], /no icon “unicorn”/);
+  assert.deepEqual(gardenFaults({ ...plainRoom, icons: { grown: '', links: 'carrot' } }), []);
 });
 
 test('highlights and slips of paper', () => {

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { garden as here } from '../../content/house';
-import { longDate, type Garden, type GardenNote as Note } from '../../content/gardenModel';
+import { longDate, USUAL_ICONS, type Garden, type GardenNote as Note } from '../../content/gardenModel';
 import type { Inline } from '../../content/markdown';
 import { Markdown } from '../Markdown';
 import type { Links } from '../Markdown';
 import { Contents } from './Contents';
-import { BackSign, Cover, Drawing, Plant, Pressed, SearchButton, Stamp, StageKey } from './Plants';
+import { BackSign, Cover, Drawing, Plant, Pressed, SearchButton, Stamp, StageKey, Titled } from './Plants';
 import { useGardenSearch } from './GardenSearch';
 import './garden.css';
 
@@ -26,7 +26,7 @@ type Peek = { note: Note; x: number; y: number; above: boolean } | null;
  * shows a peek at the note it leads to.
  */
 export function GardenNote({ note, garden = here }: { note: Note; garden?: Garden }) {
-  const { room } = garden, { words } = room;
+  const { room } = garden, { words } = room, icons = { ...USUAL_ICONS, ...room.icons };
   const [peek, setPeek] = useState<Peek>(null);
   const search = useGardenSearch();
   const links: Links = useMemo(() => ({
@@ -60,7 +60,7 @@ export function GardenNote({ note, garden = here }: { note: Note; garden?: Garde
           <span className="garden-kind">{note.kind.name}</span>
           {note.topics.map((t) => <a key={t.id} href={'/garden/topics/' + t.id}>{t.name}</a>)}
         </p>
-        <h1 tabIndex={-1} dir="auto">{note.title}</h1>
+        <h1 tabIndex={-1} dir="auto"><Titled note={note} /></h1>
         <p className="garden-dates">
           <span>Planted <time dateTime={note.planted}>{longDate(note.planted)}</time></span>
           {note.tended !== note.planted && <span>Last tended <time dateTime={note.tended}>{longDate(note.tended)}</time></span>}
@@ -83,7 +83,7 @@ export function GardenNote({ note, garden = here }: { note: Note; garden?: Garde
         </div>
         <aside className="garden-note-side">
           <section aria-label={words.grown}>
-            <p className="garden-side-title"><Drawing of="pot" />{words.grown}</p>
+            <p className="garden-side-title"><Drawing of={icons.grown} />{words.grown}</p>
             <ol className="garden-growth">
               {growth.map((entry, i) => (
                 <li key={entry.date + i} className={i === 0 ? 'is-latest' : undefined}>
@@ -94,14 +94,14 @@ export function GardenNote({ note, garden = here }: { note: Note; garden?: Garde
             </ol>
           </section>
           <section aria-label={words.stages}>
-            <p className="garden-side-title">{words.stages}</p>
+            <p className="garden-side-title"><Drawing of={icons.stages} />{words.stages}</p>
             <StageKey stages={room.stages} now={note.stage} />
           </section>
         </aside>
       </div>
 
       <section className="garden-backlinks" aria-labelledby="garden-backlinks">
-        <h2 id="garden-backlinks"><Drawing of="root" />{words.links}</h2>
+        <h2 id="garden-backlinks"><Drawing of={icons.links} />{words.links}</h2>
         {note.backlinks.length ? (
           <>
             <p className="garden-backlinks-lead">{words.rooted}</p>

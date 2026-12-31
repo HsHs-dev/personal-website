@@ -3,6 +3,7 @@ import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { readOutline } from '../../content/aboutModel';
 import { bedOf, type GardenNote, type GardenRoom, type Stage, type Stamp as Rubber } from '../../content/gardenModel';
 import { usePicture } from '../pictures';
+import { Painting } from './Painting';
 
 /** What can grow here, on a sheet of 24. A phase names one of these, or brings an outline of its own. */
 const drawings: Record<string, ReactNode> = {
@@ -76,10 +77,6 @@ export function Pressed({ stamps, on }: { stamps: Rubber[]; on: string }) {
 /** The way back: a wooden board that points there. */
 export const BackSign = ({ children }: { children: string }) => <a className="garden-sign" href="/garden" aria-label={'Back to ' + children} data-press="hi75-soft"><span dir="auto">{children}</span></a>;
 
-/** The paintings beside headings (scripts/garden-paint.py). A section of the front page takes them in turn. */
-export const DRAWN = ['tulip', 'mushroom', 'fir', 'butterfly', 'snail'] as const;
-export const Drawing = ({ of }: { of: 'can' | 'pot' | 'root' | (typeof DRAWN)[number] }) => <i className="garden-drawing" style={{ '--day': `url(/garden/paint/${of}.webp)`, '--night': `url(/garden/paint/${of}-night.webp)` } as CSSProperties} aria-hidden="true" />;
-
 /**
  * A note's cover: its drawing (given at the desk, or public/garden/covers/<note>.png, .jpg, .webp or .svg) if there
  * is one; otherwise one of four painted beds, always the same for the same note, with a pencil note that a drawing is coming.
@@ -109,3 +106,8 @@ export function SearchButton({ onOpen }: { onOpen: () => void }) {
     </button>
   );
 }
+
+/** The small painting beside a heading; none, if it was taken off. */
+export const Drawing = ({ of }: { of: string }) => of ? <Painting of={of} className="garden-drawing" /> : null;
+/** A note's name, with its own small painting if it has one. */
+export const Titled = ({ note: { title, icon } }: { note: Pick<GardenNote, 'title' | 'icon'> }) => <>{title}{icon && <Painting of={icon} />}</>;

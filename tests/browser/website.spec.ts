@@ -529,6 +529,32 @@ test('the library is searched with Ctrl K, in English or Arabic, and the book fo
   await expect(page.locator('.library-heading')).not.toContainText('Reading');
 });
 
+test('the Paintbox is searched, a painting is held up, turned over, and taken home as a PNG', async ({ page }) => {
+  await page.goto('/garden');
+  await page.getByRole('link', { name: 'The Paintbox' }).click();
+  await expect(page).toHaveURL(/\/garden\/paintbox$/);
+  await page.getByRole('searchbox', { name: 'Find a painting' }).fill('neurology');
+  await expect(page.locator('.paint-sheet button')).toHaveText(['Brain']);
+  await page.getByRole('searchbox', { name: 'Find a painting' }).fill('');
+  await page.getByRole('button', { name: 'Radish' }).click();
+  const held = page.getByRole('dialog', { name: 'Radish' });
+  await expect(held).toBeVisible();
+  await expect(page).toHaveURL(/#radish$/);
+  await page.keyboard.press('ArrowLeft');
+  const carrot = page.getByRole('dialog', { name: 'Carrot' });
+  await carrot.getByRole('button', { name: 'By night' }).click();
+  await expect(carrot.getByRole('img', { name: /Carrot/ })).toHaveAttribute('src', '/garden/drawings/carrot-night.webp');
+  const [taken] = await Promise.all([page.waitForEvent('download'), carrot.getByRole('link', { name: 'Download' }).click()]);
+  expect(taken.suggestedFilename()).toBe('carrot-by-night.png');
+  expect([...readFileSync(await taken.path()).subarray(1, 4)]).toEqual([80, 78, 71]);
+  await page.keyboard.press('Escape');
+  await expect(carrot).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Carrot' })).toBeFocused();
+  await expect(page).toHaveURL(/\/garden\/paintbox$/);
+  await page.goto('/garden/paintbox#owl');
+  await expect(page.getByRole('dialog', { name: 'Owl' })).toBeVisible();
+});
+
 test('the garden filters its notes, searches them with Ctrl K, and each note shows its phase, growth and links', async ({ page }) => {
   // (Whatever is planted there now, and whatever the phases are called.)
   const room = JSON.parse(readFileSync('content/garden.json', 'utf8')) as { title: string; words: { grown: string; empty: string }; stages: { id: string; name: string; many: string }[]; kinds: { id: string; many: string }[] };

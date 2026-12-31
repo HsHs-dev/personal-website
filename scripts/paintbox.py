@@ -90,24 +90,33 @@ class Card(paint.Sheet):
     def c(self, name):
         return self.p.get(name, name) if isinstance(name, str) else name
 
+    def around(self, points, more=1.5):
+        """The part of the sheet a shape is on, and the shape as a mask there."""
+        points = np.asarray(points, float) * self.z
+        x0, y0 = np.maximum(0, np.floor(points.min(0) - more * self.z).astype(int))
+        x1, y1 = np.minimum((self.W, self.H), np.ceil(points.max(0) + more * self.z).astype(int))
+        big = Image.new('L', (max(1, x1 - x0), max(1, y1 - y0)))
+        paint.ImageDraw.Draw(big).polygon([(x - x0, y - y0) for x, y in points], fill=255)
+        return x0, y0, np.asarray(big, float) / 255
+
     def clear(self, points):
         """What is in front hides what is behind: the paper is kept free for it."""
-        big = Image.new('L', (self.W, self.H))
-        paint.ImageDraw.Draw(big).polygon([tuple(at) for at in np.asarray(points) * self.z], fill=255)
-        self.a *= 1 - gaussian_filter(np.asarray(big, float) / 255, self.z * 0.05)
+        x, y, mask = self.around(points)
+        self.a[y:y + mask.shape[0], x:x + mask.shape[1]] *= 1 - gaussian_filter(mask, self.z * 0.05)
 
     def light(self, points, how):
         """The far side of a thing is darker: a second, thin wash over it, that runs out towards the light."""
         points = np.asarray(points, float)
         lo, hi = points.min(0), points.max(0)
-        big = Image.new('L', (self.W, self.H))
-        paint.ImageDraw.Draw(big).polygon([tuple(at) for at in points * self.z], fill=255)
-        mask = gaussian_filter(np.asarray(big, float) / 255, self.z * 0.25)
-        y, x = np.mgrid[0:self.H, 0:self.W] / self.z
+        x0, y0, mask = self.around(points)
+        h, w = mask.shape
+        if min(h, w) < 3:
+            return
+        y, x = (np.mgrid[0:h, 0:w] + A([y0, x0])[:, None, None]) / self.z
         far = np.clip((0.55 * (x - lo[0]) / max(1, hi[0] - lo[0]) + 0.6 * (y - lo[1]) / max(1, hi[1] - lo[1]) - 0.5) * 1.9, 0, 1)
-        ragged = np.clip(far + 0.1 * self.noise(self.H, self.W, 7 * self.z), 0, 1)
+        ragged = np.clip(far + 0.1 * self.noise(h, w, 7 * self.z), 0, 1)
         dark = paint.rgb('#2c4a55' if not self.night else '#0a1c22')
-        self.lay(0, 0, mask * ragged * how * (self.a > 0.05), dark)
+        self.lay(y0, x0, gaussian_filter(mask, self.z * 0.25) * ragged * how * (self.a[y0:y0 + h, x0:x0 + w] > 0.05), dark)
 
     def fill(self, points, colour, ink=1.0, thick=0.9, over=False, shade=0.3, sharp=False, second=None, wobble=0.7):
         """A shape: rounded, or with its corners (`sharp`). `over` glazes it on what is there."""
@@ -173,13 +182,25 @@ class Card(paint.Sheet):
             a, b = A(a, float), A(b, float)
             self.leaf(a, b, np.hypot(*(b - a)) * wide, self.c(colour) if colour else None, bend=0.1, rib=rib)
 
+    def rim(self, x, y, rx, ry, wide, colour, turn=0):
+        """A ring, whole all the way round."""
+        a, b = oval(x, y, rx, ry, turn, 80), oval(x, y, rx - wide, ry - wide, turn, 80)
+        self.wash(np.concatenate([a, a[:1], b[::-1], b[-1:]]), self.c(colour), 0.95, wobble=0.25)
+        for loop in (a, b):
+            self.line(np.concatenate([loop, loop[:6]]), 0.8, fade=False)
+
+    def glow(self, x, y, rx, ry, how, colour='yellow'):
+        """Light, on the paper round what gives it. It ends before the paper does."""
+        v, u = np.mgrid[0:self.H, 0:self.W] / self.z
+        self.lay(0, 0, how * np.clip(1 - ((u - x) / rx) ** 2 - ((v - y) / ry) ** 2, 0, 1) ** 1.6, paint.rgb(self.c(colour)))
+
     def keep(self, name):
         colour = np.where(self.a[..., None] > 0.004, self.rgb, 0)
         whole = Image.fromarray((np.clip(np.concatenate([colour, self.a[..., None]], 2), 0, 1) * 255).round().astype(np.uint8), 'RGBA')
         OUT.mkdir(parents=True, exist_ok=True)
         end = '-night' if self.night else ''
-        whole.save(OUT / f'{name}{end}.webp', quality=82, alpha_quality=85, method=6)
-        whole.resize((208, 208), Image.LANCZOS).save(OUT / f'{name}{end}-s.webp', quality=80, alpha_quality=80, method=6)
+        whole.save(OUT / f'{name}{end}.webp', quality=60, alpha_quality=60, method=6)
+        whole.resize((208, 208), Image.LANCZOS).save(OUT / f'{name}{end}-s.webp', quality=66, alpha_quality=60, method=6)
         return whole
 
 
@@ -387,18 +408,15 @@ def sprig(s):
 @draws
 def monstera(s):
     s.line([(50, 97), (52, 80), (50, 62)], 2.4, 'pine', fade=False)
-    s.fill([(50, 66), (30, 74), (13, 60), (10, 38), (22, 18), (42, 10), (50, 7), (60, 10), (80, 18), (90, 38), (87, 60), (70, 74)], 'pine')
-    paper = lambda pts: s.clear(ring(pts))
+    half = [(50, 68), (60, 74), (74, 74), (79, 68), (62, 60), (84, 63), (90, 52), (66, 49), (91, 44), (89, 32), (66, 37), (86, 25), (77, 14), (61, 25), (68, 9), (56, 6), (50, 9)]
+    s.fill(half + [(100 - x, y) for x, y in half[-2:0:-1]], 'pine', second='moss')
     for side in (-1, 1):
-        for y0, y1, far in ((58, 68, 40), (44, 50, 42), (30, 32, 40), (20, 16, 30)):
-            cut = [(50 + side * 17, y0), (50 + side * (far + 6), y1 - 4), (50 + side * (far + 7), y1 + 3)]
-            paper(cut); s.line([cut[0], cut[1]], 0.8); s.line([cut[0], cut[2]], 0.8)
-        for y0, y1, far in ((62, 66, 26), (52, 58, 32), (38, 40, 34), (26, 23, 28)):
-            s.line([(50, y0), (50 + side * far, y1)], 0.6)
-        for y in (48, 34):
-            hole = oval(50 + side * 10, y, 2.4, 3.6, side * 0.8)
-            s.clear(hole); s.line(np.concatenate([hole, hole[:3]]), 0.6)
-    s.line([(50, 66), (50, 40), (50, 10)], 1.0)
+        for y0, x, y1 in ((60, 26, 68), (50, 34, 56), (38, 34, 38), (26, 28, 20)):
+            s.line([(50, y0), (50 + side * x, y1)], 0.6)
+        for y in (43, 31):
+            hole = oval(50 + side * 9, y, 2.2, 3.6, side * 0.8)
+            s.clear(hole); s.line(np.concatenate([hole, hole[:6]]), 0.6)
+    s.line([(50, 66), (50, 40), (50, 12)], 1.0)
 
 
 @draws
@@ -415,9 +433,9 @@ def clover(s):
 @draws
 def ivy(s):
     s.line([(30, 4), (38, 24), (28, 48), (46, 70), (42, 97)], 1.6, 'brown', fade=False)
-    for x, y, a, k in ((37, 18, 0.3, 1), (31, 40, 2.7, 0.95), (35, 58, 0.2, 1.1), (46, 74, 2.8, 0.85), (44, 88, 0.4, 0.8)):
+    for x, y, a, k in ((37, 18, 0.3, 1), (31, 40, 2.7, 0.78), (35, 58, 0.2, 1.05), (45, 72, 2.8, 0.85), (44, 80, 0.25, 0.8)):
         u, v = A([cos(a), sin(a)]), A([-sin(a), cos(a)])
-        o = A([x, y], float) + u * 6
+        o = A([x, y], float) + u * 5
         s.line([(x, y), o + u * 4], 0.9)
         s.fill(A([o, o - u * 2 - v * 12 * k, o + u * 9 * k - v * 9 * k, o + u * 13 * k - v * 15 * k, o + u * 17 * k - v * 6 * k, o + u * 31 * k, o + u * 17 * k + v * 6 * k, o + u * 13 * k + v * 15 * k, o + u * 9 * k + v * 9 * k, o - u * 2 + v * 12 * k]), 'pine', second='moss')
         for end in (o + u * 27 * k, o + u * 12 * k - v * 12 * k, o + u * 12 * k + v * 12 * k):
@@ -541,9 +559,9 @@ def autumn_tree(s):
     s.fill([(45, 96), (47, 70), (49, 46), (52, 46), (54, 70), (57, 96)], 'brown')
     for a, b in (((50, 60), (30, 38)), ((51, 54), (70, 32)), ((50, 48), (48, 22))):
         s.line([a, b], 1.6, 'brown')
-    for i in range(72):
-        a, q = i * 2.39996, 34 * ((i + 0.5) / 72) ** 0.5
-        s.round(50 + cos(a) * q, 34 + sin(a) * q * 0.82, 5.2, 3.9, ('orange', 'honey', 'red', 'gold')[i % 4], s.r.uniform(0, 3), ink=0.5 if i % 2 else 0, shade=0.12, thick=0.8)
+    for i in s.r.permutation(92):
+        a, q = i * 2.39996, 35 * ((i + 0.5) / 92) ** 0.5
+        s.round(50 + cos(a) * q, 34 + sin(a) * q * 0.82, 5.2, 3.9, ('orange', 'honey', 'red', 'gold', 'orange')[s.r.integers(5)], s.r.uniform(0, 3), ink=0.5 if i % 2 else 0, shade=0.12, thick=0.8)
     for x, y in ((24, 80), (76, 74), (32, 94), (72, 93), (86, 88)):
         s.round(x, y, 3.4, 2.2, 'orange', 0.5, ink=0.6)
 
@@ -585,7 +603,7 @@ def olive_branch(s):
 # ——— From the kitchen garden ———
 @draws
 def carrot(s):
-    for a, q in ((-2.1, 32), (-1.0, 32), (-1.57, 38), (-1.85, 26), (-1.28, 26)):
+    for a, q in ((-2.1, 32), (-1.0, 32), (-1.57, 34), (-1.85, 25), (-1.28, 26)):
         path = paint.smooth(A([(50, 42), (50 + cos(a) * q * 0.5, 42 + sin(a) * q * 0.55), (50 + cos(a) * q, 42 + sin(a) * q)], float), 24)
         s.line(path[::3], 1.0, 'pine')
         for k in range(8, 24, 3):
@@ -602,7 +620,7 @@ def carrot(s):
 def radish(s):
     s.leaves([((50, 44), (26, 6)), ((50, 44), (74, 8)), ((50, 44), (50, 3))], 'moss', 0.36)
     s.fill([(50, 40), (68, 44), (77, 58), (70, 72), (56, 82), (52, 98), (48, 82), (30, 72), (23, 58), (32, 44)], 'rose', second='wine')
-    s.fill([(50, 98), (44, 82), (38, 78), (50, 76), (62, 78), (56, 82), (52, 90)], 'paper', ink=0, over=True, shade=0)
+    s.fill([(50, 97), (47.6, 84), (40, 78), (50, 79.4), (60, 78), (52.4, 84)], 'paper', ink=0, shade=0)
     s.glint([(33, 52), (31, 58), (34, 65)], 1.9)
 
 
@@ -632,7 +650,7 @@ def garlic(s):
     s.fill([(47, 4), (54, 5), (55, 24), (64, 40), (80, 56), (80, 74), (64, 86), (50, 88), (36, 86), (20, 74), (20, 56), (36, 40), (46, 24)], 'paper', second='pink')
     for d in (-17, -7, 7, 17):
         s.line([(50 + d * 0.2, 28), (50 + d * 1.35, 62), (50 + d * 0.8, 86)], 0.8)
-    s.line([(44, 90), (50, 94), (57, 90)], 0.8); s.line([(28, 58), (26, 68)], 2.6, 'plum', 0.3)
+    s.line([(44, 90), (50, 94), (57, 90)], 0.8); s.line([(29, 58), (27, 68)], 0.7)
 
 
 @draws
@@ -761,9 +779,9 @@ def grapes(s):
 
 @draws
 def watermelon(s):
-    s.fill(np.concatenate([oval(50, 26, 46, 58, a=0, b=pi, n=50), [(4, 26)]]), 'pine', second='moss')
+    s.fill(oval(50, 26, 46, 58, a=0, b=pi, n=50), 'pine', second='moss', ink=0, sharp=True); s.line(oval(50, 26, 46, 58, a=0, b=pi, n=30), 1.0, fade=False)
     s.fill(np.concatenate([oval(50, 26, 40.5, 51.5, a=0, b=pi, n=50), [(9.5, 26)]]), 'paper', ink=0, shade=0); s.fill(np.concatenate([oval(50, 26, 37.5, 48, a=0, b=pi, n=50), [(12.5, 26)]]), 'rose', second='red', ink=0.6)
-    s.line([(4, 26), (50, 24.6), (96, 26)], 1.1)
+    s.line([(4, 26), (50, 25.4), (96, 26)], 1.0)
     for x, y in ((28, 36), (44, 38), (60, 36), (74, 38), (36, 50), (52, 53), (66, 50), (46, 64), (58, 64)):
         s.leaf((x, y - 2.6), (x, y + 2.6), 3, s.c('black'), bend=0, rib=False, ink=False, thick=0.95)
 
@@ -866,10 +884,7 @@ def ladybird(s):
 
 @draws
 def firefly(s):
-    glow = A([(52, 74)])
-    for r, a in ((26, 0.2), (17, 0.26)):
-        y, x = np.mgrid[0:s.H, 0:s.W] / s.z
-        s.lay(0, 0, a * np.exp(-(((x - glow[0, 0]) ** 2 + (y - glow[0, 1]) ** 2) / r ** 2) * 1.6), paint.rgb(s.c('yellow')))
+    s.glow(52, 72, 34, 27, 0.6)
     for a in range(9):
         t = tau * a / 9 + 0.2
         s.line([(52 + cos(t) * 24, 74 + sin(t) * 18), (52 + cos(t) * 31, 74 + sin(t) * 23)], 1.0, 'gold')
@@ -1005,7 +1020,7 @@ def cat(s):
         s.line([(x, 17.5), (x + (50 - x) * 0.1, 26)], 1.7, 'terra')
     for x in (37, 63):
         s.round(x, 39, 5, 5.6, 'leaf', ink=0.8, shade=0); s.round(x, 39.4, 1.9, 4.6, 'black', ink=0, shade=0, thick=0.97)
-    s.fill([(47, 46), (53, 46), (50, 49.6)], 'rose', ink=0.7); s.line([(50, 49.6), (50, 53), (45, 55.6)], 0.9); s.line([(50, 53), (55, 55.6)], 0.9)
+    s.fill([(47, 46), (53, 46), (50, 49.6)], 'rose', ink=0.7); s.line([(50, 49.6), (50, 53)], 0.9); s.line([(50, 53), (46.4, 56), (42.6, 53.6)], 0.9); s.line([(50, 53), (53.6, 56), (57.4, 53.6)], 0.9)
     for k in (-1, 1):
         for d in (-3, 0.6, 4):
             s.line([(50 + k * 16, 50 + d * 0.5), (50 + k * 39, 47 + d * 1.6)], 0.5)
@@ -1063,7 +1078,7 @@ def fish(s):
 
 @draws
 def whale(s):
-    s.fill([(78, 56), (86, 36), (76, 22), (90, 24), (95, 32), (100, 24), (100, 40), (94, 58), (84, 74)], 'blue')
+    s.fill([(78, 56), (86, 36), (75, 23), (87, 25), (91, 32), (96, 25), (95, 40), (91, 58), (84, 74)], 'blue')
     s.fill([(4, 56), (14, 38), (38, 32), (62, 42), (82, 56), (90, 58), (80, 78), (50, 90), (20, 86), (6, 74)], 'blue', second='slate'); s.fill([(5, 66), (24, 72), (50, 74), (68, 78), (48, 89), (20, 86), (7, 76)], 'paper', ink=0.7)
     for y in (76, 80, 84):
         s.line([(14, y), (32, y + 1.6), (54, y - 0.6)], 0.5)
@@ -1079,7 +1094,7 @@ def camel(s):
         s.tube([(x, 62), (x + 0.6, 78), (x - 1, 93)], 6.4, 'gold', ends=4.6); s.box(x - 5, 92, x + 3, 95.6, 'brown', 1.4)
     s.line([(82, 56), (89, 66), (87, 76)], 1.6, 'gold'); s.dot(87, 78, 2, 'brown')
     s.fill([(18, 60), (10, 42), (12, 22), (18, 18), (22, 28), (24, 44), (34, 48), (42, 38), (48, 26), (58, 26), (66, 40), (78, 48), (85, 58), (78, 72), (50, 74), (28, 72)], 'gold', second='honey')
-    s.fill([(18, 12), (12, 14), (0, 21), (1, 28), (10, 29), (20, 27), (22, 18)], 'gold'); s.fill([(18, 13), (21, 6), (24, 13)], 'gold'); s.eye(12.6, 18.4, 1.7); s.line([(2, 25), (7, 25.4)], 0.8)
+    s.fill([(18, 12), (12, 14), (4, 21), (4, 27), (10, 29), (20, 27), (22, 18)], 'gold'); s.fill([(18, 13), (21, 6), (24, 13)], 'gold'); s.eye(12.6, 18.4, 1.7); s.line([(5, 25), (9, 25.4)], 0.8)
     s.fill([(40, 40), (47, 33), (60, 33), (66, 42), (69, 62), (54, 65), (38, 62)], 'red', second='wine'); s.line([(39, 57), (54, 60), (68, 57)], 1.7, 'yellow'); s.line([(41, 45), (54, 47), (66, 45)], 1.0, 'paper', 0.9)
     for x in (42, 48, 54, 60, 66):
         s.line([(x, 63.6), (x, 68)], 1.0, 'yellow')
@@ -1088,32 +1103,30 @@ def camel(s):
 # ——— Out in the garden ———
 @draws
 def watering_can(s):
-    s.line([(66, 66), (72, 60), (80, 44), (85, 32)], 7.5, 'blue'); s.line([(62, 68), (70, 60), (77, 44), (82, 31)], 0.9); s.line([(69, 70), (76, 62), (84, 46), (89, 34)], 0.9)
-    s.fill([(75, 26), (81, 20), (97, 32), (93, 38)], 'gold', sharp=True)
-    s.line([(24, 46), (8, 48), (6, 68), (22, 76)], 4.0, 'blue'); s.line([(24, 44), (6, 46), (4, 69), (22, 78)], 0.8); s.line([(24, 48), (11, 50), (9, 66), (22, 74)], 0.7)
-    s.line([(30, 38), (36, 18), (52, 16), (60, 36)], 3.0, 'blue'); s.line([(28.6, 38), (35, 16.4), (53, 14.4), (62, 36)], 0.8)
-    s.fill([(24, 40), (66, 40), (72, 88), (18, 88)], 'blue', sharp=True, second='sky'); s.round(45, 40, 21, 5, 'pine'); s.line([(22, 54), (45, 57), (68, 54)], 0.8); s.line([(20, 78), (45, 81), (70, 78)], 0.8)
-    s.glint([(29, 60), (28, 74)], 2.0)
-    for x, y in ((94, 46), (99, 54), (91, 56), (96, 66), (89, 68)):
-        s.line([(x, y), (x + 0.6, y + 5)], 1.6, 'blue')
+    s.rim(25, 57, 21, 19, 5, 'blue')
+    s.fill([(58, 62), (80, 34), (87, 39), (66, 76)], 'blue', sharp=True, second='sky'); s.fill([(74, 28), (80, 21), (96, 37), (91, 42)], 'gold', sharp=True)
+    s.fill([(28, 40), (66, 40), (72, 86), (22, 86)], 'blue', sharp=True, second='sky'); s.round(47, 40, 19, 5.4, 'pine')
+    s.line([(25, 76), (47, 79), (70, 76)], 0.7); s.glint([(33, 54), (31, 70)], 2.0)
+    for x, y in ((93, 50), (97, 59), (89, 58), (94, 69), (87, 71), (97, 77)):
+        s.leaf((x, y), (x + 0.6, y + 7), 2.8, s.c('blue'), bend=0, rib=False, width=0.5)
 
 
 @draws
 def flowerpot(s):
-    paint.sprig(s, 50, 52, 46, 4, 6, s.c('moss'), 0.44)
+    paint.sprig(s, 50, 52, 36, 3, 6, s.c('moss'), 0.44)
     s.fill([(27, 58), (73, 58), (66, 96), (34, 96)], 'terra', sharp=True, second='orange'); s.box(22, 48, 78, 61, 'terra', second='orange'); s.line([(31, 70), (50, 72), (69, 70)], 0.6); s.glint([(33, 74), (36, 88)], 1.8)
 
 
 @draws
 def trowel(s):
-    s.fill([(26, 74), (18, 60), (24, 44), (38, 36), (50, 50), (42, 64)], 'slate', second='sky') if False else s.fill([(8, 92), (10, 70), (24, 52), (38, 62), (48, 76), (30, 90)], 'slate', second='sky')
+    s.fill([(8, 92), (10, 70), (24, 52), (38, 62), (48, 76), (30, 90)], 'slate', second='sky')
     s.line([(14, 86), (24, 74), (35, 65)], 0.8); s.line([(36, 64), (46, 58), (52, 48)], 3.4, 'slate')
     s.tube([(52, 48), (70, 30), (86, 14)], 11, 'red', ends=10); s.round(88, 12, 6, 6, 'red'); s.line([(56, 41), (63, 48)], 1.6, 'gold'); s.glint([(66, 28), (78, 16)], 1.6); s.dot(88, 12, 1.4, 'black')
 
 
 @draws
 def wheelbarrow(s):
-    s.line([(28, 62), (60, 66), (97, 46)], 3.0, 'brown'); s.line([(58, 66), (66, 90)], 3.0, 'brown'); s.line([(48, 65), (74, 90)], 0.1) if False else None
+    s.line([(28, 62), (60, 66), (97, 46)], 3.0, 'brown'); s.line([(58, 66), (66, 90)], 3.0, 'brown')
     for x, y, r, c in ((36, 30, 11, 'moss'), (54, 26, 12, 'leaf'), (70, 32, 10, 'moss')):
         s.round(x, y, r, r * 0.86, c)
     bloom(s, 42, 24, 9, 9, 'paper', 0.4, 'yellow', 0.3); bloom(s, 62, 20, 9, 7, 'rose', 0.5, 'yellow', 0.3); s.round(74, 28, 5, 5, 'honey')
@@ -1182,7 +1195,6 @@ def boots(s):
 @draws
 def lantern(s):
     s.line([(40, 14), (42, 4), (58, 4), (60, 14)], 1.4); s.fill([(50, 8), (66, 22), (72, 30), (28, 30), (34, 22)], 'slate', sharp=True)
-    y, x = np.mgrid[0:s.H, 0:s.W] / s.z
     s.fill([(28, 30), (72, 30), (76, 80), (24, 80)], 'yellow', sharp=True, thick=0.55, shade=0, second='honey')
     s.fill([(44, 56), (56, 56), (56, 80), (44, 80)], 'paper', sharp=True); s.line([(50, 56), (50, 52)], 1.0)
     s.fill([(50, 34), (56, 44), (55, 51), (50, 54), (45, 51), (44, 44)], 'orange', second='yellow', shade=0); s.fill([(50, 42), (52.6, 47), (50, 52), (47.4, 47)], 'yellow', ink=0, shade=0)
@@ -1318,11 +1330,719 @@ def campfire(s):
 
 @draws
 def wave(s):
-    s.fill([(2, 88), (6, 60), (20, 34), (44, 16), (68, 16), (84, 30), (84, 46), (74, 52), (72, 42), (60, 38), (52, 48), (54, 62), (70, 74), (98, 80), (98, 90), (50, 94)], 'blue', second='pine')
+    s.fill([(2, 88), (6, 60), (20, 34), (44, 16), (68, 16), (84, 30), (84, 46), (74, 52), (72, 42), (60, 38), (52, 48), (54, 62), (70, 74), (90, 78), (95, 85), (88, 91), (50, 93), (12, 93)], 'blue', second='pine')
     for pts in ([(12, 80), (18, 54), (38, 30)], [(24, 84), (28, 60), (44, 36)], [(38, 86), (40, 66), (50, 48)]):
         s.line(pts, 1.6, 'paper', 0.7)
     for x, y, r in ((84, 42, 6), (78, 52, 5), (88, 32, 5), (80, 24, 5.6), (70, 50, 3.6), (66, 17, 4.6), (92, 54, 2.4), (94, 44, 2)):
         s.round(x, y, r, r, 'paper', ink=0.7, shade=0.1)
+
+
+# ——— More for the shed ———
+def handle(s, a, b, wide=5, colour='brown'):
+    s.tube([a, (A(a, float) + A(b)) / 2 + (0.6, 0), b], wide, colour, shade=0.2)
+
+
+@draws
+def spade(s):
+    s.line([(38, 6), (62, 6)], 5.6, 'brown'); s.line([(38, 3), (62, 3)], 0.8); s.line([(38, 8.8), (62, 8.8)], 0.8); s.line([(42, 8), (47, 18)], 2.4, 'brown'); s.line([(58, 8), (53, 18)], 2.4, 'brown')
+    handle(s, (50, 16), (50, 58)); s.fill([(44, 52), (56, 52), (55, 64), (45, 64)], 'slate', sharp=True); s.fill([(32, 60), (68, 60), (69, 76), (62, 90), (50, 98), (38, 90), (31, 76)], 'slate', second='sky'); s.line([(50, 63), (50, 84)], 0.8); s.glint([(38, 68), (39, 80)], 2.0)
+    for x, y in ((40, 92), (58, 94), (50, 90)):
+        s.round(x, y, 4, 2.4, 'brown', ink=0.5)
+
+
+@draws
+def garden_fork(s):
+    s.line([(38, 6), (62, 6)], 5.6, 'red'); s.line([(38, 3), (62, 3)], 0.8); s.line([(38, 8.8), (62, 8.8)], 0.8); s.line([(42, 8), (47, 18)], 2.4, 'brown'); s.line([(58, 8), (53, 18)], 2.4, 'brown')
+    handle(s, (50, 16), (50, 60))
+    for x in (32, 44, 56, 68):
+        s.tube([(x, 66), (x + (x - 50) * 0.04, 82), (x + (x - 50) * 0.02, 97)], 4.4, 'slate', ends=1.4)
+    s.fill([(29, 60), (50, 57), (71, 60), (71, 68), (50, 66), (29, 68)], 'slate', second='sky')
+
+
+@draws
+def rake(s):
+    handle(s, (76, 4), (38, 74), 5); s.line([(37, 74), (30, 84)], 3.0, 'slate'); s.line([(37, 74), (46, 88)], 2.0, 'slate')
+    s.tube([(8, 74), (32, 85), (58, 96)], 5, 'red')
+    for i in range(8):
+        x, y = 10 + i * 6.6, 77 + i * 2.8
+        s.line([(x, y), (x - 3.4, y + 9)], 1.7, 'slate')
+    for x, y, c, a in ((74, 84, 'orange', 0.3), (86, 76, 'honey', -0.4), (82, 92, 'red', 0.8)):
+        s.round(x, y, 6, 3.4, c, a, ink=0.8); s.line([(x - 5, y), (x + 5, y)], 0.5)
+
+
+@draws
+def hoe(s):
+    handle(s, (80, 4), (34, 78), 5); s.line([(35, 77), (26, 86), (16, 84)], 2.8, 'slate'); s.fill([(6, 76), (26, 82), (20, 97), (2, 90)], 'slate', sharp=True, second='sky'); s.line([(5, 86), (20, 91)], 0.6)
+    for x, y, r in ((44, 94, 7), (60, 95, 5.4), (74, 94, 7.4)):
+        s.round(x, y, r, r * 0.55, 'brown')
+    s.line([(74, 90), (74, 82)], 1.3, 'moss'); s.leaves([((74, 84), (66, 77)), ((74, 84), (83, 76))], 'leaf', 0.6)
+
+
+@draws
+def shears(s):
+    s.fill([(48, 52), (54, 48), (66, 24), (72, 2), (62, 16), (50, 40)], 'slate', second='sky'); s.fill([(52, 52), (46, 48), (34, 24), (28, 2), (38, 16), (50, 40)], 'slate', second='sky')
+    s.tube([(49, 50), (60, 64), (68, 80), (70, 95)], 7, 'red', ends=9); s.tube([(51, 50), (40, 64), (32, 80), (30, 95)], 7, 'red', ends=9); s.round(50, 49, 4.4, 4.4, 'gold'); s.dot(50, 49, 1.1)
+    s.glint([(36, 74), (33, 88)], 1.5); s.glint([(66, 76), (68, 90)], 1.5)
+
+
+@draws
+def secateurs(s):
+    s.fill([(46, 44), (34, 32), (28, 16), (34, 4), (44, 14), (52, 28), (56, 42)], 'slate', second='sky'); s.fill([(52, 46), (62, 34), (66, 18), (72, 22), (71, 38), (60, 52)], 'slate')
+    s.fill([(50, 42), (60, 50), (74, 66), (82, 86), (76, 95), (68, 84), (56, 66), (46, 52)], 'red', second='orange'); s.fill([(54, 44), (46, 50), (30, 66), (20, 84), (26, 95), (34, 86), (46, 68), (57, 53)], 'red', second='orange')
+    s.round(51, 47, 4, 4, 'gold'); s.dot(51, 47, 1)
+    s.glint([(66, 66), (74, 80)], 1.4)
+    s.line([(12, 44), (20, 34), (26, 22)], 1.6, 'moss'); s.leaves([((17, 38), (6, 28)), ((21, 32), (10, 14)), ((26, 22), (22, 6))], 'moss', 0.46)
+
+
+@draws
+def gloves(s):
+    for dx, back in ((24, True), (0, False)):
+        c = 'honey' if back else 'yellow'
+        s.fill(A([(20, 66), (12, 48), (4, 38), (9, 31), (18, 37), (23, 42), (20, 20), (24, 10), (31, 12), (32, 28), (34, 8), (40, 4), (45, 9), (44, 28), (49, 12), (55, 11), (58, 18), (54, 34), (60, 24), (66, 25), (67, 32), (60, 50), (54, 66)]) + (dx, 0), c, second='honey')
+        s.fill(A([(18, 64), (56, 64), (60, 90), (14, 90)]) + (dx, 0), 'moss', sharp=True, second='pine')
+        for y in (72, 80):
+            s.line([(16.6 + dx, y), (37 + dx, y + 2), (58 + dx, y)], 0.7)
+        for x, y in ((30, 50), (40, 48), (35, 57), (46, 55)):
+            s.dot(x + dx, y, 0.8, 'terra')
+
+
+@draws
+def hose(s):
+    for r in (34, 26, 18):
+        s.fill(np.concatenate([oval(46, 60, r, r * 0.92, n=60), oval(46, 60, r, r * 0.92, n=60)[:1], oval(46, 60, r - 7, (r - 7) * 0.9, n=60)[::-1], oval(46, 60, r - 7, (r - 7) * 0.9, n=60)[-1:]]), 'moss', second='pine', ink=0)
+        for q in (r, r - 7):
+            loop = oval(46, 60, q, q * 0.92, n=60)
+            s.line(np.concatenate([loop, loop[:2]]), 0.9, fade=False)
+    s.tube([(78, 56), (80, 36), (70, 22)], 7, 'moss'); s.fill([(74, 25), (66, 28), (56, 12), (62, 6)], 'gold', sharp=True, second='orange'); s.line([(58, 14), (65, 9)], 0.7)
+    for x, y in ((52, 6), (46, 10), (44, 3), (38, 14), (36, 6), (30, 12)):
+        s.round(x, y, 1.6, 2.2, 'blue', 0.7, ink=0.6, shade=0)
+
+
+@draws
+def sprayer(s):
+    s.fill([(34, 44), (62, 44), (72, 58), (72, 94), (24, 94), (24, 58)], 'sky', second='blue', thick=0.6); s.fill([(25, 68), (71, 68), (71, 93), (25, 93)], 'leaf', sharp=True, ink=0.5, thick=0.7); s.box(40, 32, 56, 45, 'red', 1.5)
+    s.fill([(28, 14), (62, 12), (72, 20), (70, 30), (58, 34), (36, 32), (30, 26)], 'red', second='orange'); s.box(17, 15, 29, 26, 'gold', 1); s.line([(38, 31), (32, 38), (33, 46)], 2.8, 'red')
+    for x, y in ((8, 10), (10, 21), (7, 32), (2, 16), (2, 26)):
+        s.dot(x, y, 1.3, 'blue')
+    s.leaves([((48, 88), (38, 74)), ((48, 88), (59, 73))], 'pine', 0.5); s.glint([(30, 58), (29, 66)], 1.6)
+
+
+@draws
+def greenhouse(s):
+    s.fill([(6, 44), (50, 10), (94, 44), (94, 90), (6, 90)], 'sky', sharp=True, thick=0.4, shade=0.1)
+    for x, t, c in ((20, 26, 'moss'), (32, 20, 'pine'), (70, 22, 'moss'), (82, 28, 'pine')):
+        s.box(x - 5, 79, x + 5, 89, 'terra', 1); paint.sprig(s, x, 79, t, 1, 5, s.c(c), 0.42)
+    s.fill([(40, 50), (60, 50), (60, 90), (40, 90)], 'paper', sharp=True, thick=0.5, shade=0.05); s.line([(50, 50), (50, 90)], 1.0); s.line([(40, 70), (60, 70)], 1.0); s.dot(57, 73, 1.2, 'gold')
+    s.fill([(50, 5), (98, 42), (95, 47), (50, 12), (5, 47), (2, 42)], 'paper', sharp=True, second='sky'); s.line([(6, 46), (50, 46), (94, 46)], 1.4, fade=False)
+    for x in (24, 76):
+        s.line([(x, 90), (x, 32)], 1.1, fade=False)
+    s.line([(50, 10), (50, 46)], 1.1); s.line([(6, 66), (40, 66)], 0.8); s.line([(60, 66), (94, 66)], 0.8); s.box(3, 89, 97, 95, 'terra', 1); s.glint([(12, 60), (18, 52)], 1.4)
+
+
+@draws
+def straw_hat(s):
+    s.round(50, 68, 47, 17, 'honey', second='gold'); s.fill([(24, 66), (26, 40), (38, 25), (50, 23), (62, 25), (74, 40), (76, 66), (50, 74)], 'yellow', second='gold'); s.fill([(24.4, 56), (50, 64), (75.6, 56), (76, 67), (50, 75), (24, 67)], 'red')
+    for y, w in ((32, 16), (39, 22), (46, 24), (53, 25)):
+        s.line([(50 - w, y), (50, y + 5), (50 + w, y)], 0.5)
+    for r in (0.72, 0.88):
+        s.line(oval(50, 68, 47 * r, 17 * r, a=0.25, b=pi - 0.25, n=30), 0.5)
+    bloom(s, 70, 60, 8.4, 8, 'paper', 0.44, 'orange', 0.3)
+
+
+@draws
+def bucket(s):
+    s.line([(16, 34), (22, 14), (50, 6.4), (78, 14), (84, 34)], 1.6, 'slate'); s.tube([(42, 7.8), (50, 6.6), (58, 7.8)], 5, 'brown')
+    s.fill([(15, 34), (85, 34), (74, 93), (26, 93)], 'slate', sharp=True, second='sky'); s.round(50, 34, 35, 8, 'blue', second='pine'); s.line([(28, 34), (42, 32), (54, 35)], 1.0, 'paper', 0.7)
+    s.line([(20, 56), (50, 62), (80, 56)], 1.0); s.line([(24, 78), (50, 83.4), (76, 78)], 1.0); s.glint([(26, 48), (30, 80)], 2.2); s.dot(17, 36, 1.8, 'gold'); s.dot(83, 36, 1.8, 'gold')
+
+
+@draws
+def crate(s):
+    for x, y, r, c in ((22, 38, 10, 'red'), (40, 32, 11, 'orange'), (58, 34, 11, 'red'), (76, 38, 10, 'leaf'), (32, 42, 9, 'yellow'), (50, 43, 9, 'leaf'), (67, 43, 9, 'orange')):
+        s.round(x, y, r, r, c)
+    s.leaves([((40, 22), (52, 14)), ((58, 24), (70, 17))], 'moss', 0.5)
+    for y in (46, 61, 76):
+        s.box(6, y, 94, y + 13, 'gold', 1, second='brown'); s.line([(14, y + 5), (40, y + 6), (60, y + 4.4)], 0.5)
+    for x in (6, 84):
+        s.box(x, 44, x + 10, 92, 'brown', 1, second='terra')
+        for y in (52, 67, 82):
+            s.dot(x + 5, y, 1.1)
+
+
+@draws
+def plant_label(s):
+    s.fill([(18, 26), (82, 18), (85, 50), (21, 58)], 'paper', sharp=True, second='honey'); s.fill([(46, 55), (56, 53.6), (54, 92), (50, 98), (47, 92)], 'brown', sharp=True)
+    s.leaves([((34, 46), (26, 34)), ((34, 46), (43, 32))], 'moss', 0.5); s.line([(34, 51), (34, 44)], 1.4, 'moss')
+    for y, w in ((32, 24), (39, 18), (45, 21)):
+        s.line([(50, y), (50 + w * 0.5, y - 2.2), (50 + w, y - 3)], 1.0, 'terra', 0.9)
+    paint.grass(s, 28, 76, 96, 12, 6, 0.4)
+
+
+@draws
+def twine(s):
+    s.line([(66, 78), (84, 86), (94, 76), (86, 66), (78, 76), (92, 95)], 1.6, 'gold'); s.round(46, 56, 36, 33, 'gold', second='brown')
+    inside = lambda pts: [p for p in paint.smooth(A(pts, float), 40) if ((p[0] - 46) / 35.4) ** 2 + ((p[1] - 56) / 32.4) ** 2 < 1]
+    for k in range(9):
+        path = inside([(4, 40 + k * 5.4), (44, 22 + k * 5.4), (90, 34 + k * 5.4)])
+        if len(path) > 6:
+            s.line(path[::3], 0.65)
+    s.fill([(28, 26), (42, 22), (50, 40), (54, 60), (50, 82), (40, 91), (26, 84), (34, 58)], 'honey', second='gold', shade=0.15)
+    for k in range(5):
+        s.line([(31 + k * 3.4, 26 - k * 0.6), (38 + k * 3.6, 56), (29 + k * 4.4, 85 + k)], 0.65)
+
+
+@draws
+def ladder(s):
+    s.tube([(26, 97), (32, 50), (38, 4)], 5.6, 'brown'); s.tube([(74, 97), (68, 50), (62, 4)], 5.6, 'brown')
+    for i in range(6):
+        y = 88 - i * 14.6
+        d = (97 - y) * 0.129
+        s.tube([(27 + d, y), (50, y + 0.6), (73 - d, y)], 4.4, 'gold')
+    s.leaves([((30, 74), (12, 66)), ((33, 52), (14, 40)), ((69, 60), (88, 52)), ((66, 30), (84, 22))], 'moss', 0.5); s.line([(24, 97), (31, 74), (28, 60), (34, 46)], 1.3, 'moss')
+
+
+@draws
+def fence(s):
+    for y in (50, 74):
+        s.box(1, y, 99, y + 6, 'paper', 1)
+    for x in (4, 23, 42, 61, 80):
+        s.fill([(x, 34), (x + 8, 24), (x + 16, 34), (x + 16, 95), (x, 95)], 'paper', sharp=True, second='sky'); s.dot(x + 8, 53, 0.9); s.dot(x + 8, 77, 0.9)
+    for x, t, c in ((14, 44, 'rose'), (52, 54, 'yellow'), (88, 40, 'red')):
+        s.line([(x, 97), (x + 1, 97 - t)], 1.5, 'moss'); s.leaves([((x, 88), (x - 10, 78)), ((x, 84), (x + 10, 74))], 'moss', 0.5); bloom(s, x + 1, 97 - t, 9, 7, c, 0.55, 'honey', 0.3)
+
+
+@draws
+def well(s):
+    s.line([(24, 60), (24, 26)], 3.6, 'brown'); s.line([(76, 60), (76, 26)], 3.6, 'brown'); s.line([(20, 38), (80, 38)], 3.0, 'brown'); s.line([(50, 38), (50, 50)], 1.0)
+    s.fill([(50, 2), (92, 28), (86, 33), (14, 33), (8, 28)], 'terra', sharp=True, second='red')
+    for y, w in ((14, 16), (21, 28), (28, 38)):
+        s.line([(50 - w, y), (50, y + 1.6), (50 + w, y)], 0.6)
+    s.fill([(43, 49), (57, 49), (55, 60), (45, 60)], 'gold', sharp=True); s.fill([(12, 62), (88, 62), (84, 95), (16, 95)], 'slate', sharp=True)
+    for i in range(4):
+        for j in range(6):
+            x = 18 + j * 12.6 + (i % 2) * 6
+            if x < 80:
+                s.box(x - 4.6, 66 + i * 7.2, x + 6, 72 + i * 7.2, 'slate' if (i + j) % 3 else 'sky', 2, ink=0.6, shade=0.1)
+    s.tube([(9, 61), (50, 63), (91, 61)], 6, 'slate')
+
+
+@draws
+def scarecrow(s):
+    s.line([(50, 20), (50, 98)], 3.4, 'brown'); s.line([(6, 48), (94, 44)], 3.2, 'brown')
+    for x, k in ((10, -1), (90, 1)):
+        for d in (-4, 0, 4):
+            s.line([(x, 46), (x + k * 9, 46 + d * 1.5)], 1.3, 'gold')
+    s.fill([(50, 40), (66, 41), (88, 38), (90, 52), (68, 56), (66, 80), (34, 80), (32, 58), (11, 55), (10, 42), (34, 43)], 'blue', second='pine')
+    s.box(54, 60, 64, 70, 'red', 0, ink=0.8); s.line([(50, 44), (50, 79)], 0.8)
+    for y in (52, 62, 72):
+        s.dot(50, y, 1.2, 'gold')
+    s.round(50, 28, 13, 13, 'honey', second='paper'); s.eye(45, 27, 1.7); s.eye(55, 27, 1.7); s.line([(44, 33), (50, 36), (56, 33)], 0.9); s.fill([(49, 28), (52, 32), (48, 32)], 'orange', sharp=True, ink=0.6)
+    s.fill([(28, 20), (72, 17), (74, 21), (29, 24)], 'brown', sharp=True); s.fill([(37, 19), (42, 4), (56, 3), (63, 17)], 'brown', sharp=True); s.line([(37, 17), (62, 15)], 1.8, 'red')
+
+
+@draws
+def mower(s):
+    s.line([(92, 10), (82, 12), (60, 62)], 2.8, 'red'); s.line([(94, 8), (83, 9.4)], 4.0, 'black')
+    s.fill([(16, 62), (40, 54), (70, 58), (78, 72), (74, 82), (14, 82), (10, 72)], 'red', second='orange'); s.box(28, 42, 54, 58, 'dark', 3); s.line([(32, 48), (50, 48)], 0.8, 'paper', 0.8); s.round(40, 40, 5, 3, 'slate')
+    for x, r in ((22, 10), (68, 12)):
+        s.round(x, 94 - r, r, r, 'dark'); s.round(x, 94 - r, r * 0.5, r * 0.5, 'yellow', ink=0.8)
+    paint.grass(s, 5, 14, 97, 24, 4, 0.4); paint.grass(s, 80, 94, 97, 9, 4, 0.4)
+
+
+@draws
+def sack(s):
+    s.fill([(26, 26), (50, 30), (74, 26), (84, 52), (82, 88), (50, 95), (18, 88), (16, 52)], 'gold', second='brown'); s.fill([(28, 26), (22, 10), (36, 16), (50, 8), (64, 16), (78, 10), (72, 26), (50, 30)], 'gold', second='honey'); s.tube([(27, 27), (50, 31), (73, 27)], 4, 'red')
+    s.round(50, 64, 17, 16, 'paper', ink=0.7, shade=0); s.line([(50, 76), (50, 62)], 1.6, 'moss'); s.leaves([((50, 66), (38, 56)), ((50, 66), (62, 54))], 'moss', 0.55)
+    for x, y in ((24, 60), (28, 78), (74, 56), (76, 76)):
+        s.line([(x - 2, y), (x + 2, y)], 0.5); s.line([(x, y - 2), (x, y + 2)], 0.5)
+
+
+# ——— On the desk ———
+@draws
+def book(s):
+    s.fill([(16, 18), (72, 10), (86, 78), (30, 90)], 'paper', sharp=True); s.fill([(12, 16), (68, 8), (80, 72), (24, 82)], 'red', sharp=True, second='wine'); s.fill([(12, 16), (19, 15), (31, 81), (24, 82)], 'wine', sharp=True)
+    s.fill([(24, 82), (19, 83), (24, 90), (30, 92), (88, 81), (86, 77), (32, 87), (28, 85)], 'red', sharp=True, ink=0.8)
+    s.fill([(27, 24), (63, 18.6), (72, 63), (36, 69)], None, sharp=True, ink=0.7, over=True); star(s, 49, 44, 9, 'gold'); s.fill([(62, 82), (69, 81), (71, 97), (66, 93), (63, 98)], 'honey', sharp=True)
+
+
+@draws
+def open_book(s):
+    s.fill([(2, 28), (50, 36), (98, 28), (98, 84), (50, 92), (2, 84)], 'blue', sharp=True)
+    s.fill([(50, 34), (36, 22), (18, 20), (6, 26), (6, 78), (20, 74), (36, 76), (50, 86)], 'paper', sharp=False); s.fill([(50, 34), (64, 22), (82, 20), (94, 26), (94, 78), (80, 74), (64, 76), (50, 86)], 'paper', sharp=False)
+    for i in range(6):
+        y = 34 + i * 7
+        s.line([(13, y), (28, y - 3), (43, y + 5)], 0.7, 'slate', 0.9)
+        if i > 2:
+            s.line([(57, y + 5), (72, y - 3), (87, y)], 0.7, 'slate', 0.9)
+    paint.sprig(s, 73, 50, 24, 3, 6, s.c('moss'), 0.4); s.line([(50, 34), (50, 86)], 1.0)
+
+
+@draws
+def pencil(s):
+    u, v = A([0.72, -0.69]), A([0.69, 0.72])
+    o = A([10, 90.0])
+    s.fill([o, o + u * 20 - v * 8, o + u * 20 + v * 8], 'skin', sharp=True); s.fill([o, o + u * 7 - v * 2.8, o + u * 7 + v * 2.8], 'black', sharp=True, shade=0)
+    s.fill([o + u * 20 - v * 8, o + u * 88 - v * 8, o + u * 88 + v * 8, o + u * 20 + v * 8], 'yellow', sharp=True, second='honey')
+    for k in (-2.8, 2.8):
+        s.line([o + u * 20 + v * k, o + u * 88 + v * k], 0.7)
+    s.fill([o + u * 88 - v * 8.4, o + u * 98 - v * 8.4, o + u * 98 + v * 8.4, o + u * 88 + v * 8.4], 'slate', sharp=True); s.fill([o + u * 98 - v * 7.6, o + u * 108 - v * 7, o + u * 111, o + u * 108 + v * 7, o + u * 98 + v * 7.6], 'pink', sharp=True)
+    s.line([(6, 96), (22, 98), (40, 93), (56, 97)], 1.2)
+
+
+@draws
+def fountain_pen(s):
+    u, v = A([0.7, -0.71]), A([0.71, 0.7])
+    o = A([14, 84.0])
+    s.fill([o, o + u * 11 - v * 7, o + u * 22 - v * 5, o + u * 22 + v * 5, o + u * 11 + v * 7], 'gold', sharp=True); s.line([o, o + u * 13], 0.8); s.dot(*(o + u * 13.4), 1.4)
+    s.fill([o + u * 21 - v * 5, o + u * 34 - v * 7.4, o + u * 34 + v * 7.4, o + u * 21 + v * 5], 'black', sharp=True); s.fill([o + u * 34 - v * 8, o + u * 92 - v * 8, o + u * 104 - v * 5, o + u * 104 + v * 5, o + u * 92 + v * 8, o + u * 34 + v * 8], 'pine', sharp=True, second='blue')
+    s.fill([o + u * 54 - v * 8.6, o + u * 59 - v * 8.6, o + u * 59 + v * 8.6, o + u * 54 + v * 8.6], 'gold', sharp=True); s.line([o + u * 94 - v * 5, o + u * 92 - v * 11, o + u * 66 - v * 11], 2.4, 'gold'); s.glint([o + u * 38 - v * 3, o + u * 50 - v * 3], 1.5)
+    s.line([(6, 90), (18, 95), (30, 90), (42, 96), (58, 91)], 1.4, 'blue')
+
+
+@draws
+def inkpot(s):
+    s.fill([(24, 44), (76, 44), (88, 58), (86, 90), (14, 90), (12, 58)], 'sky', second='slate', thick=0.6); s.fill([(16, 66), (50, 69), (84, 66), (85, 89), (15, 89)], 'blue', ink=0.5, second='plum', sharp=True); s.box(34, 32, 66, 45, 'sky', 2, thick=0.6); s.box(30, 22, 70, 34, 'black', 3)
+    s.box(34, 56, 66, 78, 'paper', 1); s.line([(39, 63), (50, 61), (61, 63)], 0.9); s.line([(39, 70), (48, 69), (57, 71)], 0.9); s.glint([(20, 58), (19, 72)], 2.0)
+    path = [(58, 24), (66, 10), (82, 0)]
+    s.line(path, 1.4, 'slate')
+
+
+@draws
+def notebook(s):
+    s.box(20, 8, 86, 94, 'moss', 5, second='pine'); s.box(26, 13, 82, 90, 'paper', 2, ink=0.7)
+    for y in range(24, 86, 9):
+        s.line([(34, y), (56, y + 0.6), (76, y)], 0.55, 'blue', 0.7)
+    for y in range(16, 92, 9):
+        s.dot(28, y, 1.6); s.line([(28, y), (18, y - 3.6), (13, y), (18, y + 2.6)], 1.5, 'slate')
+    s.line([(36, 32), (46, 30), (62, 32.6)], 1.2); s.line([(36, 41), (52, 39.6), (70, 41)], 1.2); s.line([(36, 50), (44, 49), (55, 50.6)], 1.2); s.line([(58, 70), (66, 64), (70, 72), (60, 78), (56, 70)], 1.0, 'red')
+
+
+@draws
+def desk_lamp(s):
+    y, x = np.mgrid[0:s.H, 0:s.W] / s.z
+    s.lay(0, 0, np.clip(1 - np.abs(x - 68) / (5 + np.maximum(y - 42, 0) * 0.5), 0, 1) ** 0.7 * np.clip((y - 42) / 3, 0, 1) * np.clip((96 - y) / 34, 0, 1) * 0.5, paint.rgb(s.c('yellow')))
+    s.round(26, 91, 20, 5.4, 'red'); s.line([(26, 88), (16, 58), (44, 24)], 3.0, 'slate'); s.round(16, 58, 4, 4, 'gold'); s.round(45, 23, 4, 4, 'gold')
+    s.round(70, 43, 8, 5, 'yellow', shade=0); s.fill([(44, 20), (60, 10), (74, 14), (94, 38), (72, 44), (48, 47), (46, 32)], 'red', second='orange'); s.glint([(56, 18), (66, 16)], 1.8)
+
+
+@draws
+def coffee(s):
+    for x in (36, 50, 64):
+        s.line([(x, 24), (x - 5, 17), (x + 3, 10), (x - 2, 3)], 1.2, 'slate', 0.7)
+    s.round(46, 90, 40, 6.4, 'paper', second='sky'); s.fill([(74, 42), (90, 40), (95, 54), (86, 68), (70, 70), (70, 63), (82, 60), (87, 52), (82, 47), (74, 49)], 'paper', sharp=False)
+    s.fill([(14, 32), (78, 32), (75, 62), (66, 84), (26, 84), (17, 62)], 'paper', second='sky'); s.round(46, 32, 32, 7.4, 'brown', second='terra'); s.line([(36, 31), (44, 34), (54, 30.6)], 1.1, 'paper', 0.8)
+    s.fill([(46, 74), (33, 60), (33, 52), (40, 49), (46, 55), (52, 49), (59, 52), (59, 60)], 'red', ink=0.8)
+
+
+@draws
+def teapot(s):
+    s.line([(18, 44), (4, 46), (6, 68), (24, 74)], 3.6, 'sky'); s.fill([(74, 58), (84, 50), (88, 32), (97, 30), (94, 52), (84, 72), (72, 76)], 'sky', second='blue')
+    s.fill([(20, 40), (50, 34), (76, 40), (84, 62), (74, 84), (50, 90), (26, 84), (14, 62)], 'sky', second='blue'); s.round(48, 37, 22, 5.4, 'sky'); s.fill([(28, 36), (38, 26), (58, 26), (68, 36), (48, 40)], 'sky'); s.round(48, 21, 5, 5, 'gold')
+    for x, y in ((36, 62), (58, 58), (48, 74)):
+        bloom(s, x, y, 7.6, 5, 'paper', 0.7, 'orange', 0.26)
+    s.leaves([((44, 62), (50, 56)), ((62, 66), (70, 70))], 'moss', 0.5); s.glint([(22, 52), (21, 64)], 2.0)
+
+
+@draws
+def glasses(s):
+    s.line([(12, 44), (20, 24), (34, 18)], 2.6, 'brown'); s.line([(88, 44), (80, 24), (66, 18)], 2.6, 'brown')
+    for x in (27, 73):
+        s.round(x, 56, 20, 18, 'sky', thick=0.35, ink=0, shade=0.05); s.rim(x, 56, 22, 20, 3.4, 'brown'); s.glint([(x - 11, 52), (x - 4, 44)], 1.8)
+    s.line([(46, 53), (50, 49), (54, 53)], 2.8, 'brown')
+
+
+@draws
+def laptop(s):
+    s.box(15, 14, 85, 66, 'dark', 3); s.box(19, 18, 81, 61, 'black', 1.4, ink=0.7, second='pine', shade=0.1)
+    for i, (x, w, c) in enumerate(((24, 16, 'plum'), (30, 26, 'leaf'), (30, 18, 'yellow'), (36, 24, 'sky'), (30, 12, 'orange'), (24, 8, 'plum'))):
+        s.line([(x, 25 + i * 6), (x + w, 25 + i * 6)], 1.8, c)
+    s.line([(58, 49), (66, 49)], 1.6, 'leaf')
+    s.fill([(12, 67), (88, 67), (98, 84), (2, 84)], 'slate', sharp=True, second='sky'); s.box(1, 84, 99, 88, 'slate', 1.6)
+    for i in range(3):
+        for j in range(12):
+            y, half = 69.6 + i * 3.4, 33 + i * 2.6
+            s.line([(50 - half + j * half / 5.7, y), (50 - half + (j + 0.7) * half / 5.7, y)], 1.5, 'black', 0.85)
+    s.fill([(41, 79.6), (59, 79.6), (60, 83), (40, 83)], 'sky', sharp=True, ink=0.5)
+
+
+@draws
+def computer(s):
+    s.box(12, 6, 88, 70, 'paper', 5, second='honey'); s.box(20, 13, 80, 58, 'dark', 5, ink=0.9); s.box(23, 16, 77, 55, 'pine', 5, ink=0.5, second='black', shade=0.1)
+    s.line([(30, 25), (35, 29), (30, 33)], 1.2, 'yellow', 0.95); s.line([(39, 33), (47, 33)], 1.3, 'yellow', 0.95); s.line([(30, 42), (58, 42)], 1.2, 'yellow', 0.95); s.line([(30, 48), (48, 48)], 1.2, 'yellow', 0.95)
+    s.dot(76, 64, 1.7, 'red'); s.line([(24, 64), (40, 64)], 0.9); s.box(36, 70, 64, 76, 'honey', 0); s.fill([(12, 78), (88, 78), (96, 95), (4, 95)], 'paper', sharp=True, second='honey')
+    for i in range(3):
+        for j in range(11):
+            y, half = 81.4 + i * 4.2, 34 + i * 2.6
+            s.line([(50 - half + j * half / 5.3, y), (50 - half + (j + 0.7) * half / 5.3, y)], 2.2, 'slate' if (i + j) % 7 else 'orange')
+
+
+@draws
+def floppy(s):
+    s.fill([(12, 10), (80, 10), (90, 20), (90, 90), (12, 90)], 'blue', sharp=True, second='slate'); s.box(28, 10, 72, 38, 'slate', 1, second='sky'); s.box(54, 14, 65, 34, 'dark', 0.8); s.box(22, 50, 80, 90, 'paper', 1.4)
+    for y, w in ((60, 44), (68, 36), (76, 41)):
+        s.line([(29, y), (29 + w * 0.5, y - 0.8), (29 + w, y)], 0.9, 'red' if y == 60 else None)
+    s.box(15, 80, 19, 86, 'black', 0, ink=0.5)
+
+
+@draws
+def light_bulb(s):
+    for a in np.linspace(-pi * 1.08, pi * 0.08, 9):
+        s.line([(50 + cos(a) * 38, 40 + sin(a) * 34.6), (50 + cos(a) * 45, 40 + sin(a) * 38.6)], 1.7, 'gold')
+    s.fill([(50, 8), (70, 14), (81, 32), (78, 50), (64, 66), (61, 76), (39, 76), (36, 66), (22, 50), (19, 32), (30, 14)], 'yellow', thick=0.62, second='honey', shade=0.12)
+    s.line([(43, 75), (41, 54), (36, 44), (44, 48), (50, 42), (56, 48), (64, 44), (59, 54), (57, 75)], 1.1, 'terra'); s.glint([(29, 28), (36, 18)], 2.6)
+    for y, w in ((78, 12), (83.6, 11.4), (89, 9)):
+        s.tube([(50 - w, y), (50, y + 1.2), (50 + w, y)], 5, 'slate')
+    s.round(50, 93.6, 5, 2.6, 'black')
+
+
+@draws
+def magnifier(s):
+    s.tube([(60, 62), (76, 78), (92, 94)], 9, 'brown', ends=11); s.line([(57, 58), (64, 66)], 4.4, 'gold')
+    s.round(38, 38, 32, 32, 'gold'); s.clear(oval(38, 38, 26, 26)); s.round(38, 38, 26, 26, 'sky', thick=0.36, shade=0.05); s.line([(38, 58), (38, 38)], 1.7, 'moss'); s.leaves([((38, 46), (22, 34)), ((38, 44), (55, 28))], 'moss', 0.55); s.glint([(18, 34), (26, 20)], 2.4)
+
+
+@draws
+def letter(s):
+    s.box(6, 24, 94, 84, 'paper', 1.6, second='honey'); s.line([(6, 84), (40, 52)], 0.9); s.line([(94, 84), (60, 52)], 0.9); s.fill([(6, 24), (94, 24), (50, 62)], 'paper', sharp=True, second='honey')
+    s.fill([(50, 48), (60, 52), (63, 62), (55, 71), (44, 70), (37, 61), (41, 51)], 'red', second='wine'); s.fill([(50, 66), (43.6, 59), (45, 55), (50, 57.6), (55, 55), (56.4, 59)], 'wine', ink=0.6, over=True)
+
+
+@draws
+def key(s):
+    for a in range(3):
+        t = -pi / 2 + (a - 1) * 2.1
+        s.round(50 + cos(t) * 13, 24 + sin(t) * 12, 11.4, 11.4, 'gold', second='honey')
+    for a in range(3):
+        t = -pi / 2 + (a - 1) * 2.1
+        hole = oval(50 + cos(t) * 13.6, 24 + sin(t) * 12.6, 5.6, 5.6, n=30)
+        s.clear(hole); s.line(np.concatenate([hole, hole[:3]]), 0.8)
+    s.box(45.6, 34, 54.4, 94, 'gold', 1, second='honey'); s.box(42, 38, 58, 43, 'gold', 1.4)
+    s.fill([(54, 74), (72, 74), (72, 80), (66, 80), (66, 84), (72, 84), (72, 92), (54, 92)], 'gold', sharp=True); s.glint([(48, 48), (48, 68)], 1.2)
+
+
+@draws
+def hourglass(s):
+    s.box(16, 4, 84, 13, 'brown', 2, second='terra'); s.box(16, 87, 84, 96, 'brown', 2, second='terra'); s.line([(22, 13), (22, 87)], 2.6, 'gold'); s.line([(78, 13), (78, 87)], 2.6, 'gold')
+    s.fill([(29, 14), (71, 14), (70, 28), (54, 47), (54, 53), (70, 72), (71, 86), (29, 86), (30, 72), (46, 53), (46, 47), (30, 28)], 'sky', thick=0.36, sharp=False, shade=0.08)
+    s.fill([(35, 32), (50, 34), (65, 32), (52, 47), (48, 47)], 'honey', ink=0.6, sharp=True); s.line([(50, 46), (50, 74)], 1.2, 'gold', 0.95); s.fill([(32, 85), (38, 76), (50, 68), (62, 76), (68, 85)], 'honey', ink=0.6); s.glint([(34, 20), (35, 27)], 1.6)
+
+
+@draws
+def alarm_clock(s):
+    s.line([(28, 84), (20, 95)], 3.4, 'gold'); s.line([(72, 84), (80, 95)], 3.4, 'gold'); s.line([(50, 14), (50, 6)], 2.4, 'gold'); s.round(28, 17, 14, 10, 'gold', -0.6); s.round(72, 17, 14, 10, 'gold', 0.6)
+    s.round(50, 54, 37, 36, 'red', second='orange'); s.round(50, 54, 29, 28, 'paper', shade=0.1)
+    for i in range(12):
+        a = tau * i / 12
+        s.line([(50 + cos(a) * 25, 54 + sin(a) * 24), (50 + cos(a) * (20 if i % 3 == 0 else 22.4), 54 + sin(a) * (19 if i % 3 == 0 else 21.4))], 1.3 if i % 3 == 0 else 0.7)
+    s.line([(50, 54), (38, 45)], 1.9); s.line([(50, 54), (62, 39)], 1.5); s.round(50, 54, 2.6, 2.6, 'red')
+
+
+@draws
+def paper_plane(s):
+    s.fill([(4, 46), (97, 8), (46, 62)], 'paper', sharp=True, second='sky'); s.fill([(46, 62), (97, 8), (40, 88)], 'slate', sharp=True, second='sky'); s.fill([(46, 62), (97, 8), (76, 80)], 'paper', sharp=True, second='sky')
+    for a, b in (((32, 90), (28, 94)), ((22, 95), (16, 95)), ((10, 91), (6, 86)), ((5, 80), (8, 74))):
+        s.line([a, b], 1.0)
+
+
+@draws
+def paintbrush(s):
+    u, v = A([0.7, -0.71]), A([0.71, 0.7])
+    o = A([10, 90.0])
+    s.fill([(4, 84), (22, 78), (38, 86), (54, 84), (60, 92), (40, 97), (16, 97)], 'blue', second='plum', ink=0.6, thick=0.7)
+    s.fill([o, o + u * 9 - v * 7, o + u * 26 - v * 7.4, o + u * 26 + v * 7.4, o + u * 9 + v * 7], 'brown'); s.fill([o, o + u * 6 - v * 5, o + u * 14 - v * 6, o + u * 12 + v * 5.4, o + u * 6 + v * 5], 'blue', ink=0, second='plum', over=True)
+    s.fill([o + u * 25 - v * 7, o + u * 42 - v * 5, o + u * 42 + v * 5, o + u * 25 + v * 7], 'gold', sharp=True); s.fill([o + u * 42 - v * 5, o + u * 64 - v * 5.6, o + u * 112 - v * 1.8, o + u * 114, o + u * 112 + v * 1.8, o + u * 64 + v * 5.6, o + u * 42 + v * 5], 'red', sharp=False, second='orange')
+
+
+@draws
+def palette(s):
+    s.fill([(50, 10), (80, 18), (96, 42), (90, 62), (72, 62), (64, 72), (68, 88), (48, 94), (18, 84), (4, 56), (10, 30), (28, 14)], 'skin', second='gold')
+    hole = oval(56, 74, 6, 5, 0.4)
+    s.clear(hole); s.line(np.concatenate([hole, hole[:3]]), 0.9)
+    for x, y, c, r in ((24, 34, 'red', 8), (44, 24, 'orange', 7.4), (65, 28, 'yellow', 7.6), (82, 44, 'leaf', 7), (18, 54, 'blue', 7.6), (30, 72, 'plum', 7.4)):
+        s.fill([(x + cos(tau * i / 7) * r * (1 + 0.14 * (-1) ** i), y + sin(tau * i / 7) * r * 0.86) for i in range(7)], c, ink=0.8); s.glint([(x - 3, y - 2), (x - 1, y - 4)], 1.0)
+
+
+@draws
+def headphones(s):
+    s.line([(16, 60), (16, 34), (32, 12), (50, 7), (68, 12), (84, 34), (84, 60)], 5.4, 'dark'); s.line([(12.8, 58), (13, 33), (30, 9.4), (50, 4), (70, 9.4), (87, 33), (87.2, 58)], 0.8); s.line([(19, 58), (19.6, 36), (34, 16), (50, 10.4), (66, 16), (80.4, 36), (81, 58)], 0.7)
+    for x, k in ((20, 1), (80, -1)):
+        s.box(x - 8 + k * 6, 52, x + 8 + k * 6, 88, 'plum', 6); s.box(x - 9 - k * 2, 50, x + 6 - k * 1 + (0 if k > 0 else 3), 90, 'orange', 7, second='red')
+
+
+@draws
+def gamepad(s):
+    s.fill([(26, 28), (50, 32), (74, 28), (90, 40), (98, 70), (90, 84), (76, 74), (66, 64), (50, 66), (34, 64), (24, 74), (10, 84), (2, 70), (10, 40)], 'slate', second='plum')
+    s.box(26, 38, 32, 58, 'dark', 1.4, ink=0.7); s.box(19, 45, 39, 51, 'dark', 1.4, ink=0.7)
+    for x, y, c in ((72, 40, 'yellow'), (80, 48, 'red'), (72, 56, 'leaf'), (64, 48, 'blue')):
+        s.round(x, y, 4.2, 4.2, c, ink=0.8)
+    s.line([(45, 44), (48, 44)], 1.8, 'dark'); s.line([(53, 44), (56, 44)], 1.8, 'dark'); s.line([(50, 32), (52, 20), (44, 12), (50, 3)], 1.4)
+
+
+@draws
+def scissors(s):
+    s.fill([(48, 56), (54, 54), (74, 14), (76, 2), (66, 12), (47, 48)], 'slate', second='sky'); s.fill([(52, 56), (46, 54), (26, 14), (24, 2), (34, 12), (53, 48)], 'slate', second='sky')
+    for x, k in ((28, 1), (72, -1)):
+        s.line([(50, 54), (x + k * 9, 70)], 5.0, 'red'); s.round(x, 80, 15, 14, 'red', second='orange'); hole = oval(x, 80, 8, 7.4)
+        s.clear(hole); s.line(np.concatenate([hole, hole[:3]]), 0.9)
+    s.round(50, 53, 3, 3, 'gold')
+
+
+@draws
+def map_(s):
+    s.fill([(4, 24), (34, 14), (66, 24), (96, 14), (96, 80), (66, 90), (34, 80), (4, 90)], 'paper', sharp=True, second='honey'); s.fill([(34, 14), (66, 24), (66, 90), (34, 80)], 'gold', sharp=True, over=True, thick=0.25, ink=0.8, shade=0)
+    s.fill([(5, 58), (20, 50), (34, 58), (44, 68), (60, 66), (66, 78), (66, 89), (34, 79), (5, 89)], 'sky', ink=0.5, thick=0.7); s.fill([(70, 30), (84, 26), (94, 34), (86, 46), (72, 44)], 'leaf', ink=0.5, thick=0.7)
+    for i in range(7):
+        t = i / 7
+        s.line([(16 + t * 58, 42 - 12 * sin(t * 5)), (20 + t * 58, 42 - 12 * sin((t + 0.07) * 5))], 1.3, 'red')
+    s.line([(76, 54), (86, 64)], 2.2, 'red'); s.line([(86, 54), (76, 64)], 2.2, 'red'); paint.fir(s, 22, 38, 16, s.c('pine')); paint.fir(s, 13, 42, 13, s.c('pine'))
+
+
+# ——— From the ward ———
+@draws
+def stethoscope(s):
+    s.line([(24, 8), (18, 26), (24, 46), (40, 54), (56, 46), (62, 26), (56, 8)], 4.0, 'pine'); s.line([(24, 6), (30, 5)], 3.4, 'black'); s.line([(56, 6), (50, 5)], 3.4, 'black')
+    s.line([(40, 54), (40, 74), (52, 90), (70, 90), (80, 78), (80, 66)], 4.0, 'pine'); s.line([(21.4, 10), (15.6, 26), (22, 48), (39, 56.6), (58, 48), (64.6, 26), (58.6, 10)], 0.7); s.line([(37.6, 58), (37.6, 75), (51, 92.4), (71, 92.4), (82.4, 79), (82.4, 68)], 0.7)
+    s.round(80, 56, 12.6, 12.6, 'slate', second='sky'); s.round(80, 56, 8, 8, 'paper', ink=0.8, shade=0.1); s.glint([(75, 54), (78, 50)], 1.2); s.round(40, 55, 4, 4, 'gold')
+
+
+@draws
+def heart(s):
+    s.fill([(50, 92), (24, 70), (8, 48), (8, 26), (22, 12), (38, 13), (50, 28), (62, 13), (78, 12), (92, 26), (92, 48), (76, 70)], 'red', second='rose')
+    s.line([(6, 52), (28, 52), (36, 36), (46, 68), (56, 44), (62, 54), (94, 52)], 1.9, 'paper', 0.95); s.glint([(18, 34), (23, 23), (31, 20)], 2.6)
+
+
+@draws
+def real_heart(s):
+    s.tube([(38, 34), (34, 18), (30, 4)], 9, 'blue'); s.tube([(62, 32), (74, 18), (84, 14)], 8, 'blue'); s.tube([(46, 38), (46, 18), (58, 10), (68, 18), (68, 34)], 11, 'red'); s.tube([(54, 12), (55, 2)], 5, 'red'); s.tube([(62, 14), (67, 4)], 5, 'red')
+    s.fill([(40, 32), (58, 30), (76, 36), (84, 54), (74, 76), (54, 96), (38, 88), (22, 66), (22, 44), (30, 34)], 'red', second='wine'); s.fill([(22, 44), (32, 33), (42, 36), (40, 50), (30, 58), (22, 54)], 'rose', ink=0.8, over=True); s.tube([(24, 56), (18, 72), (20, 84)], 7, 'blue')
+    for pts in ([(56, 34), (60, 52), (56, 72), (54, 90)], [(60, 52), (70, 60), (72, 70)], [(58, 62), (48, 70), (42, 82)], [(60, 46), (50, 54), (44, 64)]):
+        s.line(pts, 1.4, 'blue')
+    s.glint([(72, 46), (76, 54)], 1.8)
+
+
+@draws
+def brain(s):
+    s.fill([(56, 78), (68, 76), (70, 94), (60, 95)], 'pink', second='skin'); s.fill([(62, 70), (80, 66), (90, 74), (82, 84), (66, 84)], 'rose', second='pink')
+    for y in (72, 76, 80):
+        s.line([(66, y), (78, y - 1.4), (87, y)], 0.6)
+    s.fill([(50, 10), (72, 14), (90, 32), (94, 52), (84, 68), (64, 70), (48, 76), (28, 76), (10, 62), (6, 42), (16, 22), (32, 12)], 'pink', second='rose')
+    for pts in ([(50, 12), (46, 24), (54, 32), (48, 42), (56, 50)], [(28, 16), (30, 28), (22, 34), (28, 44), (20, 50)], [(70, 16), (66, 26), (74, 34), (68, 42), (76, 50), (72, 60)], [(8, 46), (16, 42), (14, 34)], [(38, 14), (36, 24), (42, 30), (36, 40), (42, 48), (36, 56)], [(12, 60), (26, 58), (40, 64), (56, 60), (66, 66)], [(84, 28), (80, 38), (88, 44), (84, 56)], [(56, 58), (62, 52), (60, 42)], [(26, 70), (34, 66), (46, 72)]):
+        s.line(pts, 1.1)
+
+
+@draws
+def lungs(s):
+    s.tube([(50, 2), (50, 20), (50, 34)], 8, 'skin')
+    for y in (7, 13, 19, 25):
+        s.line([(46.4, y), (50, y + 1.4), (53.6, y)], 0.7)
+    for k in (-1, 1):
+        s.fill(A([(50 + k * 10, 36), (50 + k * 18, 16), (50 + k * 30, 16), (50 + k * 42, 40), (50 + k * 46, 72), (50 + k * 40, 90), (50 + k * 26, 86), (50 + k * 11, 76)]), 'rose', second='pink')
+        s.line([(50, 34), (50 + k * 14, 44), (50 + k * 26, 54), (50 + k * 34, 70)], 2.0, 'skin'); s.line([(50 + k * 16, 45), (50 + k * 26, 36), (50 + k * 28, 26)], 1.4, 'skin'); s.line([(50 + k * 22, 50), (50 + k * 20, 64), (50 + k * 24, 76)], 1.4, 'skin'); s.line([(50 + k * 27, 55), (50 + k * 38, 56)], 1.3, 'skin')
+
+
+@draws
+def eye(s):
+    for a in np.linspace(-pi * 0.86, -pi * 0.14, 8):
+        s.line([(50 + cos(a) * 45, 56 + sin(a) * 28), (50 + cos(a) * 54, 56 + sin(a) * 44)], 1.6)
+    s.fill([(3, 56), (24, 34), (50, 27), (76, 34), (97, 56), (76, 75), (50, 81), (24, 75)], 'paper'); s.round(50, 54, 21, 21, 'blue', second='pine')
+    for i in range(20):
+        a = tau * i / 20
+        s.line([(50 + cos(a) * 11, 54 + sin(a) * 11), (50 + cos(a) * 18.6, 54 + sin(a) * 18.6)], 0.5)
+    s.round(50, 54, 9.4, 9.4, 'black', shade=0); s.round(44, 47, 4, 3.4, 'paper', ink=0, shade=0); s.line([(8, 56), (16, 58), (14, 64)], 0.5, 'red'); s.line([(92, 56), (84, 58), (87, 64)], 0.5, 'red')
+
+
+@draws
+def tooth(s):
+    s.fill([(50, 20), (66, 10), (84, 16), (89, 36), (82, 56), (77, 80), (69, 94), (62, 82), (58, 64), (50, 58), (42, 64), (38, 82), (31, 94), (23, 80), (18, 56), (11, 36), (16, 16), (34, 10)], 'paper', second='sky')
+    s.line([(38, 14), (50, 24), (60, 22)], 0.9); s.eye(38, 40, 2.4); s.eye(62, 40, 2.4); s.line([(44, 47), (50, 51), (56, 47)], 1.1); s.round(31, 46, 3.6, 2.4, 'pink', ink=0, shade=0); s.round(69, 46, 3.6, 2.4, 'pink', ink=0, shade=0)
+
+
+@draws
+def bone(s):
+    u, v = A([0.7, -0.71]), A([0.71, 0.7])
+    o = A([50, 50.0])
+    s.fill([o - u * 30 - v * 6, o - u * 38 - v * 15, o - u * 52 - v * 12, o - u * 50, o - u * 52 + v * 12, o - u * 38 + v * 15, o - u * 30 + v * 6, o + v * 5, o + u * 30 + v * 6, o + u * 38 + v * 15, o + u * 52 + v * 12, o + u * 50, o + u * 52 - v * 12, o + u * 38 - v * 15, o + u * 30 - v * 6, o - v * 5], 'paper', second='honey')
+    s.line([o - u * 24 + v * 1, o + u * 4 + v * 1], 0.6); s.line([o + u * 10 - v * 1, o + u * 24 - v * 1], 0.6)
+
+
+@draws
+def skull(s):
+    s.fill([(50, 6), (74, 12), (90, 34), (86, 58), (72, 68), (70, 88), (50, 93), (30, 88), (28, 68), (14, 58), (10, 34), (26, 12)], 'paper', second='honey')
+    for k in (-1, 1):
+        s.fill(A([(50 + k * 9, 46), (50 + k * 18, 38), (50 + k * 29, 42), (50 + k * 29, 55), (50 + k * 18, 60), (50 + k * 9, 56)]), 'dark', shade=0, second='black')
+    s.fill([(50, 56), (55, 68), (45, 68)], 'dark', shade=0)
+    for x in (38, 44, 50, 56, 62):
+        s.line([(x, 77), (x, 88)], 0.9)
+    s.line([(34, 77), (50, 79), (66, 77)], 0.9); s.line([(64, 10), (60, 19), (67, 24), (64, 32)], 0.8)
+
+
+@draws
+def pills(s):
+    u, v = A([0.78, -0.62]), A([0.62, 0.78])
+    o = A([42, 38.0])
+    cap = lambda a, b, r=13: np.concatenate([A([o + u * a + (v * sin(t) + u * cos(t)) * r for t in np.linspace(pi / 2, 1.5 * pi, 24)]), A([o + u * b + (v * sin(t) + u * cos(t)) * r for t in np.linspace(-pi / 2, pi / 2, 24)])])
+    s.fill(cap(-22, 22), 'paper', sharp=False); half = A([o + u * 22 + (v * sin(t) + u * cos(t)) * 13 for t in np.linspace(-pi / 2, pi / 2, 40)])
+    s.fill(np.concatenate([[o - v * 13], half, [o + v * 13]]), 'red', second='orange'); s.glint([o - u * 20 - v * 6, o - u * 6 - v * 6], 1.6); s.glint([o + u * 8 - v * 6, o + u * 20 - v * 6], 1.6)
+    s.round(72, 74, 17, 15, 'sky', second='blue'); s.line([(60, 82), (72, 74), (84, 66)], 1.0); s.round(28, 82, 12, 9.4, 'yellow', second='honey'); s.line([(18, 82), (28, 83.4), (38, 82)], 0.9)
+
+
+@draws
+def syringe(s):
+    u, v = A([0.71, -0.7]), A([0.7, 0.71])
+    o = A([6, 94.0])
+    s.line([o, o + u * 24], 1.2); s.fill([o + u * 24 - v * 3, o + u * 32 - v * 5, o + u * 32 + v * 5, o + u * 24 + v * 3], 'slate', sharp=True); s.fill([o + u * 32 - v * 9, o + u * 84 - v * 9, o + u * 84 + v * 9, o + u * 32 + v * 9], 'sky', sharp=True, thick=0.4, shade=0.08); s.fill([o + u * 32 - v * 8, o + u * 60 - v * 8, o + u * 60 + v * 8, o + u * 32 + v * 8], 'leaf', sharp=True, ink=0.4, second='yellow')
+    s.fill([o + u * 60 - v * 8.4, o + u * 65 - v * 8.4, o + u * 65 + v * 8.4, o + u * 60 + v * 8.4], 'dark', sharp=True); s.line([o + u * 65, o + u * 104], 2.6, 'slate')
+    for i in range(6):
+        s.line([o + u * (38 + i * 7.4) - v * 9, o + u * (38 + i * 7.4) - v * (4 if i % 2 else 2)], 0.8)
+    s.line([o + u * 84 - v * 14, o + u * 84 + v * 14], 3.4, 'slate'); s.line([o + u * 105 - v * 10, o + u * 105 + v * 10], 4.0, 'slate'); s.dot(4, 97, 1.4, 'leaf')
+
+
+@draws
+def microscope(s):
+    s.box(14, 86, 82, 95, 'dark', 3); s.fill([(50, 28), (70, 36), (82, 54), (80, 74), (70, 88), (56, 88), (68, 72), (69, 56), (60, 45), (46, 40)], 'dark', second='slate')
+    s.box(14, 66, 60, 72, 'slate', 1.4); s.box(28, 63.4, 48, 66, 'sky', 0, ink=0.7); s.box(32, 76, 46, 86, 'yellow', 2)
+    u, v = A([0.34, 0.94]), A([-0.94, 0.34])
+    t = lambda a, b, r, c: s.fill([o + u * a - v * r, o + u * b - v * r, o + u * b + v * r, o + u * a + v * r], c, sharp=True)
+    o = A([22, 6.0])
+    t(0, 6, 6, 'black'); t(6, 30, 5.2, 'slate'); t(30, 44, 8, 'red'); t(44, 54, 5, 'gold'); t(54, 60, 3, 'slate'); s.round(74, 62, 6.4, 6.4, 'gold'); s.round(74, 62, 2.4, 2.4, 'dark', ink=0.5)
+
+
+@draws
+def test_tubes(s):
+    for x, c, top in ((18, 'red', 52), (39, 'yellow', 44), (60, 'leaf', 58), (81, 'blue', 48)):
+        s.box(x - 7, 11, x + 7, 91, 'sky', 6.8, thick=0.3, shade=0.05); s.fill(np.concatenate([[(x - 6.2, top), (x + 6.2, top - 1)], oval(x, 83.6, 6.2, 6.6, a=0, b=pi, n=46)]), c, ink=0, sharp=True, wobble=0.3); s.line([(x - 6.4, top), (x + 6.4, top - 1)], 0.7)
+        s.box(x - 9, 8, x + 9, 13, 'sky', 1.6, thick=0.5); s.glint([(x - 3.6, 20), (x - 3.6, 38)], 1.1)
+        s.round(x + 1, top + 10, 1.5, 1.5, 'paper', ink=0.4, shade=0); s.round(x - 1.6, top + 20, 1.1, 1.1, 'paper', ink=0.4, shade=0)
+    s.box(3, 30, 97, 36, 'brown', 1, thick=0.9, second='terra'); s.box(3, 66, 97, 72, 'brown', 1, second='terra')
+
+
+@draws
+def dna(s):
+    y = np.linspace(2, 98, 80)
+    a, b = 50 + np.sin(y / 96 * tau * 1.25 + 0.4) * 27, 50 - np.sin(y / 96 * tau * 1.25 + 0.4) * 27
+    for i in range(3, 78, 5):
+        if abs(a[i] - b[i]) > 9:
+            m = (a[i] + b[i]) / 2
+            one, two = (('red', 'leaf'), ('blue', 'yellow'), ('yellow', 'blue'), ('leaf', 'red'))[i // 5 % 4]
+            s.line([(a[i], y[i]), (m, y[i])], 3.0, one); s.line([(m, y[i]), (b[i], y[i])], 3.0, two)
+    cuts = [0] + [i for i in range(1, 80) if (a[i] > b[i]) != (a[i - 1] > b[i - 1])] + [80]
+    for path, c in ((b, 'plum'), (a, 'blue')):
+        s.tube(np.stack([path, y], 1)[::4], 5.4, c)
+
+
+@draws
+def thermometer(s):
+    s.fill(np.concatenate([[(43, 14)], oval(50, 12, 8, 8, a=pi, b=tau, n=24), [(58, 14), (58, 64)], oval(50, 78, 16, 16, a=-pi * 0.33, b=pi * 1.33, n=44), [(42, 64)]]), 'sky', thick=0.36, shade=0.06, second='paper')
+    s.round(50, 78, 11.6, 11.6, 'red', second='rose'); s.line([(50, 78), (50, 34)], 6.0, 'red'); s.glint([(44, 74), (46, 70)], 1.8)
+    for i in range(8):
+        s.line([(59, 18 + i * 6), (66 if i % 2 else 70, 18 + i * 6)], 1.1)
+
+
+@draws
+def bacteria(s):
+    s.fill([(28, 22), (50, 14), (74, 22), (88, 42), (86, 66), (68, 82), (42, 86), (20, 74), (12, 52), (16, 34)], 'leaf', second='moss')
+    for i in range(16):
+        a = tau * i / 16
+        x, y = 50 + cos(a) * 38, 50 + sin(a) * 36
+        s.line([(x, y), (x + cos(a) * 7 + 1, y + sin(a) * 7 + 1)], 1.6, 'moss'); s.dot(x + cos(a) * 8 + 1, y + sin(a) * 8 + 1, 1.6, 'moss')
+    s.eye(40, 44, 4.6); s.eye(62, 44, 4.6); s.line([(44, 58), (51, 63), (58, 58)], 1.3)
+    for x, y, r in ((28, 60, 4), (70, 62, 5), (52, 74, 3.4), (50, 27, 4), (74, 40, 2.6), (27, 38, 2.6)):
+        s.round(x, y, r, r * 0.86, 'pine', ink=0.6, over=True, shade=0, thick=0.5)
+
+
+@draws
+def plaster(s):
+    u, v = A([0.78, -0.62]), A([0.62, 0.78])
+    o = A([50, 50.0])
+    r = 14
+    s.fill(np.concatenate([A([o - u * 32 + (v * sin(t) + u * cos(t)) * r for t in np.linspace(pi / 2, 1.5 * pi, 24)]), A([o + u * 32 + (v * sin(t) + u * cos(t)) * r for t in np.linspace(-pi / 2, pi / 2, 24)])]), 'skin', second='gold')
+    s.fill([o - u * 14 - v * 13, o + u * 14 - v * 13, o + u * 14 + v * 13, o - u * 14 + v * 13], 'paper', sharp=True, ink=0.7)
+    for a in (-6, 0, 6):
+        for b in (-6, 0, 6):
+            s.dot(*(o + u * a + v * b), 0.9)
+    for a in (-34, -26, 26, 34):
+        for b in (-5, 5):
+            s.dot(*(o + u * a + v * b), 0.8, 'brown')
+
+
+# ——— From home ———
+@draws
+def fanous(s):
+    s.rim(50, 6.6, 5, 5, 1.8, 'gold'); s.fill([(50, 11), (56, 18), (62, 26), (38, 26), (44, 18)], 'gold', second='honey'); s.fill([(32, 34), (38, 26), (62, 26), (68, 34)], 'gold', sharp=True)
+    s.fill([(32, 34), (68, 34), (76, 54), (68, 76), (32, 76), (24, 54)], 'yellow', sharp=True, thick=0.6, shade=0)
+    for pts, c in (([(32, 34), (42, 34), (39, 54), (42, 76), (32, 76), (24, 54)], 'red'), ([(68, 34), (58, 34), (61, 54), (58, 76), (68, 76), (76, 54)], 'blue'), ([(42, 34), (58, 34), (61, 54), (58, 76), (42, 76), (39, 54)], 'yellow')):
+        s.fill(pts, c, sharp=True, thick=0.72, shade=0.08)
+    s.fill([(50, 46), (54.6, 55), (50, 63), (45.4, 55)], 'orange', second='yellow', ink=0.7, shade=0); s.line([(24, 54), (76, 54)], 1.0); s.fill([(32, 76), (68, 76), (72, 84), (28, 84)], 'gold', sharp=True); s.fill([(36, 84), (64, 84), (70, 93), (30, 93)], 'gold', sharp=True); star(s, 50, 30, 3.4, 'red', ink=0.5)
+
+
+@draws
+def coffee_pot(s):
+    s.fill([(32, 38), (18, 30), (5, 14), (3, 20), (8, 34), (18, 48), (32, 56)], 'gold', second='honey'); s.line([(74, 36), (94, 34), (92, 58), (76, 74)], 4.4, 'gold'); s.line([(74, 33), (97, 31), (95, 60), (78, 77)], 0.8); s.line([(74, 39), (90, 37.6), (89, 56), (74, 71)], 0.7)
+    s.fill([(28, 28), (66, 28), (62, 46), (76, 70), (72, 90), (24, 90), (20, 70), (32, 46)], 'gold', second='honey'); s.fill([(30, 28), (36, 16), (47, 12), (58, 16), (64, 28)], 'gold'); s.line([(47, 12), (47, 5)], 1.8, 'gold'); s.round(47, 4, 2.6, 2.6, 'red')
+    s.line([(25, 62), (48, 66), (71, 62)], 1.2); s.line([(21, 72), (48, 76), (75, 72)], 1.2)
+    for x in (28, 38, 48, 58, 68):
+        s.fill([(x - 4, 68), (x, 65), (x + 4, 68), (x, 71.6)], 'red', sharp=True, ink=0.5)
+    s.round(48, 92, 27, 4, 'gold'); s.glint([(36, 48), (29, 60)], 2.0)
+
+
+@draws
+def incense(s):
+    for x, d in ((42, -1), (56, 1)):
+        s.line([(x, 42), (x - 6 * d, 32), (x + 6 * d, 22), (x - 2 * d, 12), (x + 4 * d, 2)], 2.0, 'slate', 0.6)
+    s.fill([(16, 40), (84, 40), (72, 62), (28, 62)], 'gold', sharp=True, second='honey')
+    for x in (24, 36, 48, 60, 72):
+        s.fill([(x, 44), (x + 5, 44), (x + 4, 56), (x + 1.4, 56)], 'terra', sharp=True, ink=0.5)
+    for x, y in ((34, 40), (46, 38), (58, 38), (67, 41)):
+        s.round(x, y, 6, 4, 'black', ink=0.6); s.dot(x + 1, y - 1, 1.6, 'orange')
+    s.fill([(44, 62), (56, 62), (54, 74), (46, 74)], 'gold', sharp=True); s.fill([(26, 92), (36, 76), (64, 76), (74, 92)], 'gold', sharp=True, second='brown'); s.box(22, 91, 78, 96, 'gold', 1)
+    for x in (38, 50, 62):
+        s.round(x, 84, 2.6, 2.6, 'red', ink=0.6)
+
+
+@draws
+def mosque(s):
+    s.box(80, 30, 92, 92, 'paper', 0, second='honey'); s.box(77, 44, 95, 48, 'gold', 1); s.fill([(80, 30), (80, 24), (86, 10), (92, 24), (92, 30)], 'pine', sharp=True); s.line([(86, 10), (86, 3)], 1.2, 'gold')
+    s.fill([(22, 54), (18, 40), (28, 24), (42, 14), (56, 24), (66, 40), (62, 54)], 'pine', second='moss'); s.line([(42, 15), (42, 8)], 1.4, 'gold'); s.fill(np.concatenate([oval(43, 5, 4, 4, a=0.9, b=5.2, n=24), oval(44.6, 5, 2.8, 2.8, a=0.9, b=5.2, n=24)[::-1]]), 'gold', ink=0.4, shade=0)
+    s.box(8, 54, 76, 92, 'paper', 0, second='honey'); s.box(6, 50, 78, 56, 'gold', 1)
+    arch = lambda x, w, top, c: s.fill(np.concatenate([[(x - w, 92), (x - w, top + w)], oval(x, top + w, w, w * 1.15, a=pi, b=tau, n=36), [(x + w, 92)]]), c, sharp=False if w > 100 else True, ink=0, shade=0.1)
+    for x, w, top, c in ((42, 8, 66, 'brown'), (20, 5, 70, 'blue'), (64, 5, 70, 'blue')):
+        arch(x, w, top, c); s.line(np.concatenate([[(x - w, 92), (x - w, top + w)], oval(x, top + w, w, w * 1.15, a=pi, b=tau, n=20), [(x + w, 92)]]), 0.9, fade=False)
+    s.line([(2, 93), (50, 94), (98, 93)], 1.2); s.box(83, 58, 89, 68, 'blue', 0, ink=0.7)
+
+
+@draws
+def house(s):
+    s.box(64, 10, 74, 32, 'terra'); s.line([(69, 8), (66, 3), (72, 0)], 1.4, 'slate', 0.7); s.box(16, 44, 84, 92, 'paper', 0, second='honey'); s.fill([(50, 10), (94, 46), (88, 51), (50, 21), (12, 51), (6, 46)], 'terra', sharp=True, second='red'); s.fill([(50, 21), (84, 48), (16, 48)], 'paper', sharp=True, ink=0, shade=0, second='honey')
+    s.fill(np.concatenate([[(43, 92), (43, 70)], oval(51, 70, 8, 8, a=pi, b=tau, n=30), [(59, 92)]]), 'moss', sharp=True, ink=0); s.line(np.concatenate([[(43, 92), (43, 70)], oval(51, 70, 8, 8, a=pi, b=tau, n=20), [(59, 92)]]), 0.9, fade=False); s.dot(56, 80, 1.1, 'gold')
+    for x in (23, 67):
+        s.box(x, 60, x + 12, 74, 'yellow', 0, thick=0.7); s.line([(x + 6, 60), (x + 6, 74)], 0.8); s.line([(x, 67), (x + 12, 67)], 0.8); s.box(x - 1.4, 74, x + 13.4, 78, 'brown', 0)
+        for d in (1, 5, 9):
+            s.dot(x + d + 1, 73, 1.9, 'rose')
+    s.round(50, 38, 5, 5, 'sky'); paint.grass(s, 4, 96, 95, 8, 6, 0.3)
+
+
+@draws
+def candle(s):
+    s.glow(50, 24, 34, 24, 0.6)
+    s.fill([(50, 6), (59, 22), (57, 33), (50, 37), (43, 33), (41, 22)], 'orange', second='yellow', shade=0); s.fill([(50, 18), (54, 27), (50, 35), (46, 27)], 'yellow', ink=0, shade=0); s.line([(50, 32), (50, 43)], 1.3); s.box(37, 42, 63, 84, 'paper', 2, second='honey'); s.fill([(37, 42), (63, 42), (62, 54), (58, 50), (55, 60), (51, 48), (45, 52), (42, 47), (38, 56)], 'paper', ink=0.7)
+    s.round(50, 86, 30, 7, 'gold', second='honey'); s.line([(78, 84), (92, 80), (94, 90), (79, 90)], 2.6, 'gold')
+
+
+@draws
+def balloons(s):
+    for x, y, r, c in ((26, 28, 16, 'yellow'), (72, 24, 16, 'blue'), (49, 38, 18, 'red')):
+        s.line([(x, y + r * 1.2), ((x + 100) / 3 + 1, 76), (50, 98)], 0.8); s.fill([(x, y - r * 1.16), (x + r * 0.84, y - r * 0.7), (x + r, y), (x + r * 0.55, y + r * 0.86), (x, y + r * 1.16), (x - r * 0.55, y + r * 0.86), (x - r, y), (x - r * 0.84, y - r * 0.7)], c); s.fill([(x - 2.4, y + r * 1.3), (x, y + r * 1.12), (x + 2.4, y + r * 1.3)], c, sharp=True, ink=0.7); s.glint([(x - r * 0.55, y - r * 0.2), (x - r * 0.3, y - r * 0.66)], 2.0)
+
+
+@draws
+def bunting(s):
+    s.line([(3, 26), (28, 38), (52, 42), (76, 38), (97, 25)], 1.3)
+    for x, y, a, c in ((15, 32, 0.44, 'red'), (32, 39, 0.2, 'yellow'), (50, 42, 0, 'moss'), (69, 39.6, -0.2, 'blue'), (85, 33, -0.5, 'orange')):
+        u, v = A([cos(a), sin(a)]), A([-sin(a), cos(a)])
+        o = A([x, y], float)
+        s.fill([o - u * 8, o + u * 8, o + v * 30], c, sharp=True)
+        for d in (6, 13):
+            s.dot(*(o + v * d), 1.5, 'paper')
 
 
 

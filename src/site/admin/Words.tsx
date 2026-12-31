@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { books, garden } from '../../content/house';
+import { PaintingPicker } from './PaintingPicker';
 import { WritingHelp } from './WritingHelp';
 
 /**
@@ -24,6 +25,13 @@ export function Words({ label, hint, value, change, page = false, rich = false, 
     const start = from + (raw.length - raw.trimStart().length), before = `[${chosen || '*'}]{`;
     change(value.slice(0, start) + before + says + '}' + value.slice(start + chosen.length));
     requestAnimationFrame(() => { at.focus(); at.setSelectionRange(start + before.length, start + before.length + says.length); });
+  };
+  /** Puts a small painting where the writing is: in the line, or, on an empty one, large on a line of its own. */
+  const paint = (name: string) => {
+    const at = box.current!, { selectionStart: from, selectionEnd: to } = at, before = value.slice(0, from), after = value.slice(to), mark = `:${name}:`;
+    const text = (/[^\s(]$/.test(before) ? ' ' : '') + mark + (/^[\p{L}\p{N}:]/u.test(after) ? ' ' : '');
+    change(before + text + after);
+    requestAnimationFrame(() => { at.focus(); at.setSelectionRange(from + text.length, from + text.length); });
   };
   /** Puts a mark before every line that is chosen (or the one being written), or takes it away again. */
   const begin = (mark: string) => {
@@ -50,6 +58,7 @@ export function Words({ label, hint, value, change, page = false, rich = false, 
     const does = { b: () => around('**', '**', 'bold words'), i: () => around('*', '*', 'words with a lean'), k: () => setLinking('https://') }[event.key.toLowerCase()];
     if (does) { event.preventDefault(); does(); }
   };
+  const [painting, setPainting] = useState(false);
   const [helping, setHelping] = useState(false);
   const [linking, setLinking] = useState<string | null>(null);
   const link = () => {
@@ -73,6 +82,7 @@ export function Words({ label, hint, value, change, page = false, rich = false, 
           <button type="button" className="desk-plain" onClick={() => put('> [!By the way]\n> What stands on the slip.')}>Slip</button>
           <button type="button" className="desk-plain" onClick={() => { const { selectionStart, selectionEnd } = box.current!, chosen = value.slice(selectionStart, selectionEnd); if (chosen && !chosen.includes('\n')) around('`', '`', ''); else put('```c\nint main(void) { return 0; }\n```'); }}>Code</button>
           <button type="button" className="desk-plain" onClick={() => put('---')}>Break</button>
+          <button type="button" className="desk-plain" onClick={() => setPainting(true)}>Icon</button>
         </>}
         <button type="button" className="desk-plain" aria-expanded={linking !== null} onClick={() => setLinking(linking === null ? 'https://' : null)}>Link</button>
         <select className="desk-plain" aria-label="Link to a note or a book" value="" onChange={(event) => { if (event.target.value) around('[[', ']]', event.target.value); }}>
@@ -84,6 +94,7 @@ export function Words({ label, hint, value, change, page = false, rich = false, 
         {more?.(put)}
         <button type="button" className="desk-link" aria-expanded={helping} aria-controls={helping ? id + 'help' : undefined} onClick={() => setHelping(!helping)}>How to write it</button>
       </div>
+      {painting && <PaintingPicker onPick={paint} onClose={() => setPainting(false)} />}
       {helping && <WritingHelp id={id + 'help'} page={page} rich={rich} />}
       {linking !== null && (
         <div className="room-line">

@@ -178,6 +178,7 @@ async function checkGarden() {
   const { sources, covers, books, room } = await gardenFiles();
   const [wrong] = gardenFaults(room);
   if (wrong) throw new Error('content/garden.json: ' + wrong);
+  if (sources.paintbox !== undefined) throw new Error('content/garden/paintbox.md: "paintbox" is the Garden\'s own page: choose another file name');
   if (sources.follow !== undefined) throw new Error('content/garden/follow.md: "follow" is the Garden\'s own page (how to follow it): choose another file name');
   for (const name of Object.keys(sources)) if (!slugPattern.test(name)) throw new Error('content/garden/' + name + '.md: name the file in lowercase letters, numbers and hyphens (it is the note\'s web address)');
   const garden = buildGarden(sources, { covers, books, room });
