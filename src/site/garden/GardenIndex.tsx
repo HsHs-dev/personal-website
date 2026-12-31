@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { books as shelves, garden as here, type Book } from '../../content/house';
 import { fits, longDate, notesOf, usualIcon, type Fits, type Garden, type GardenNote, type Section } from '../../content/gardenModel';
 import { BackSign, Cover, Drawing, Plant, Pot, SearchButton, Titled } from './Plants';
+import { Painting } from './Painting';
 import { useGardenSearch } from './GardenSearch';
 import './garden.css';
 
@@ -96,8 +97,10 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
             <span><strong>{inTopic.length}</strong> {inTopic.length === 1 ? 'note' : 'notes'}</span>
             {!selected && seedlings > 0 && <span><strong>{seedlings}</strong> {(seedlings === 1 ? youngest.name : youngest.many).toLowerCase()} sprouting</span>}
             {garden.notes[0] && <span>last tended <strong>{longDate(garden.notes[0].tended).replace(/ \d{4}$/, '')}</strong></span>}
-            <a href="/garden/follow">Follow by RSS</a>
-            {!selected && <a href="/garden/paintbox">The Paintbox</a>}
+          </p>
+          <p className="garden-tags">
+            <a href="/garden/paintbox" data-press="hi75-soft"><Painting of="palette" /><span>The Paintbox</span></a>
+            <a href="/garden/follow" data-press="hi75-soft"><Painting of="letter" /><span>Follow by RSS</span></a>
           </p>
         </div>
         {!selected && (reading.length > 0 || now.items.length > 0) && (

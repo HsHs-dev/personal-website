@@ -36,6 +36,13 @@
 .garden-stats strong { color: var(--ink); }
 .garden-stats a { color: var(--muted); }
 
+/* Two ways on from here, as paper tags with a hole for the string. */
+.garden-tags { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 24px 0 0; }
+.garden-tags a { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 24px 0 36px; border-radius: 28px 6px 6px 28px; background: var(--g-paper); box-shadow: inset 0 0 0 1px var(--g-paper-edge), 0 12px 24px -16px var(--g-shadow); color: var(--ink); font: 700 1.55rem/1 'Caveat Variable', cursive; text-decoration: none; rotate: -1.2deg; transform-origin: 16px 50%; transition: rotate 320ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.garden-tags a + a { rotate: 0.9deg; }
+.garden-tags a::before { content: ''; position: absolute; left: 14px; top: 50%; box-sizing: border-box; width: 12px; height: 12px; translate: 0 -50%; border: 2px solid var(--g-terra); border-radius: 50%; background: var(--page); }
+.garden-tags .painting { width: 48px; height: 48px; margin: -4px 0; transition: transform 320ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.garden-tags a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .garden-now { position: relative; flex: 0 1 320px; padding: 24px 24px 20px; background: var(--g-paper); border-radius: 4px; box-shadow: 0 1px 0 var(--g-paper-edge), 0 14px 30px -18px var(--g-shadow); transform: rotate(1.2deg); }
 .garden-now::before { content: ''; position: absolute; top: -10px; left: 50%; width: 70px; height: 20px; margin-left: -35px; background: rgb(214 196 150 / 0.7); transform: rotate(-3deg); }
 .garden-now-title { margin: 0 0 12px; font-size: 1.9rem; }
@@ -296,7 +303,7 @@ p.garden-contents-title { display: none; }
   .garden-note-side { position: static; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .garden-sign, .garden-card, .garden-backlink-cards > a, .wiki-link, .garden-shelf .garden-pot, .garden .garden-slips li > a { transition: none; }
+  .garden-tags a, .garden-tags .painting, .garden-sign, .garden-card, .garden-backlink-cards > a, .wiki-link, .garden-shelf .garden-pot, .garden .garden-slips li > a { transition: none; }
   .garden-card:hover, .garden-backlink-cards > a:hover { transform: none; }
   .garden-peek { animation: none; }
 }
@@ -328,6 +335,7 @@ p.garden-contents-title { display: none; }
   .garden-list li > a:hover { background: var(--soft-accent); }
   .garden-shelf a:hover .garden-pot { translate: 0 -4px; }
   .garden .garden-slips li > a:hover { rotate: 0deg; background: var(--g-paper); }
+  .garden-tags a:hover { rotate: 1.4deg; } .garden-tags a + a:hover { rotate: -1.4deg; } .garden-tags a:hover .painting { transform: scale(1.14); }
   .garden-sign:hover { rotate: 0.6deg; translate: -5px 0; }
   .wiki-link:hover { background-size: 100% 100%; }
   .garden-backlink-cards > a:hover { transform: translateY(-2px); }
