@@ -9,6 +9,7 @@
  *   - a list / 1. a numbered list
  *   ```lang … ```        code, kept exactly as written (empty lines too)
  *   ![What it shows](drawing.png "A caption")   a picture on its own line
+ *   ![What to do with it](demo:latency)           a demo that works, one of those in src/demos
  *   ---                  a break
  *   anything else        a paragraph (single line breaks are kept)
  * Inline: **bold**, *italic* or _italic_, ==highlighted==, `code`, [a link](https://…), and [[Another note]] or

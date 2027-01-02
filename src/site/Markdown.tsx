@@ -2,6 +2,8 @@ import { Fragment } from 'react';
 import type { FocusEvent, PointerEvent, ReactNode } from 'react';
 import type { Block, Inline } from '../content/markdown';
 import type { LinkTarget } from '../content/gardenModel';
+import { Demo } from './Demo';
+import { demoOf } from './demos';
 import { Code } from './Code';
 import { Moving } from './Moving';
 import { usePicture } from './pictures';
@@ -94,7 +96,7 @@ function BlockView({ block, links, picture }: { block: Block; links?: Links; pic
     case 'code':
       return <pre className="md-code" data-lang={block.lang || undefined} dir="ltr" tabIndex={0}><Code text={block.text} lang={block.lang} /></pre>;
     case 'image':
-      return picture?.(block) ?? <PictureView block={block} />;
+      return picture?.(block) ?? (demoOf(block.src) ? <Demo name={demoOf(block.src)!} says={block.alt} /> : <PictureView block={block} />);
   }
 }
 function PictureView({ block }: { block: Extract<Block, { kind: 'image' }> }) {

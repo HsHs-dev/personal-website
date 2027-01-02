@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { existsSync } from 'node:fs';
 import { findPaintings, PAINTBOX, paintedAt } from '../src/content/paintbox.ts';
 import { MARKS } from '../src/content/writing.ts';
+import { journey } from '../src/demos/latency/journey.ts';
 import { written } from '../src/content/files.ts';
 import { buildGarden, gardenFaults, noteFaults, notesOf, picturesOfNote, plainRoom, readNote, writeNote } from '../src/content/gardenModel.ts';
 
@@ -172,4 +173,22 @@ test('"About this garden" shows everything a note can be made of', () => {
     look(block.content ?? []); (block.lines ?? block.items ?? []).forEach(look);
   }
   for (const kind of ['heading 2', 'heading 3', 'paragraph', 'quote', 'aside', 'list', 'numbered list', 'code', 'image', 'rule', 'text', 'strong', 'em', 'mark', 'link', 'wiki', 'painting', 'tip']) assert.ok(used.has(kind), kind);
+});
+
+test('the demo of latency: distance and pipe add up, and the pipe matters only for what is large', () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+  // 10 KB over 2,000 km at 8 Mbps (1 KB in a millisecond): three times there and back, and 10 ms of pouring.
+  const small = journey(2000, 8, 10);
+  near(small.total, 3 * 20 + 10); near(small.pouring, 10); near(small.waiting, 60);
+  for (const [km, mbps, kb] of [[9000, 20, 60], [9000, 20, 3000], [100, 1, 3000], [18000, 1000, 3000]]) {
+    const { legs, total, waiting, pouring } = journey(km, mbps, kb);
+    near(waiting + pouring, total); near(legs.at(-1).till, total);
+    legs.slice(1).forEach((leg, i) => assert.ok(leg.from >= legs[i].from && leg.till > leg.from));
+  }
+  const gain = (kb) => journey(9000, 20, kb).total / journey(9000, 200, kb).total;
+  assert.ok(gain(60) < 1.05); assert.ok(gain(3000) > 1.5);
+});
+
+test('a demo in a note is not taken for a picture of its', () => {
+  assert.deepEqual(picturesOfNote('---\ntitle: A\nplanted: 2027-01-02\n---\n\n![Play](demo:latency)\n\n![A snail](snail.webp)\n'), ['images/snail.webp']);
 });

@@ -123,6 +123,16 @@ int main(void) {
 }
 ```
 
+### Something to play with
+
+For when words and pictures aren't enough. I write the demo itself as code; in the note it's one line:
+
+```
+![Move the sliders, then ask for the page.](demo:latency)
+```
+
+![Move the sliders, then ask for the page.](demo:latency)
+
 ### The top of the file
 
 What stands around a note is said in a few lines before its first word. These are most of this one's:

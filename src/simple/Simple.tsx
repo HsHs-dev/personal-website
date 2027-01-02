@@ -8,7 +8,7 @@ import { metadata } from '../content/metadata';
 import { wayTo } from '../content/workModel';
 import { countryName, getPage, listPages, longDay, thumbUrl, type PageSummary } from '../guestbook/api';
 import { checkCard, MAX_EMAIL, MAX_MESSAGE, MAX_NAME, type Card } from '../site/contact/card';
-import { Markdown } from '../site/Markdown';
+import { Markdown, type Picture } from '../site/Markdown';
 import { toggleTheme, useTheme } from '../site/theme';
 import { personCheck } from '../site/turnstile';
 import { useRoute } from '../site/useRoute';
@@ -60,6 +60,7 @@ function Work() {
     </>
   );
 }
+const still: Picture = ({ src, alt }) => (/^(figure|demo):/.test(src) ? <>{src.startsWith('demo:') && alt && <p className="quiet">{alt} (On the full site.)</p>}</> : undefined);
 function Project({ project }: { project: ProjectItem }) {
   const { slug, title, description, tech, live, open, source, first, last } = project;
   return (
@@ -69,7 +70,7 @@ function Project({ project }: { project: ProjectItem }) {
       <p>{live && <a href={live}>{open ?? 'Open it'}</a>}{live && source && ', '}{source && <a href={source}>{live ? 'source' : 'Source'}</a>}</p>
       <p className="quiet">{tech.join(', ')}{first && last && <>. {span(first, last)}</>}</p>
       {/* (The working drawings stay with the full site; pictures are still pictures.) */}
-      {pages[slug] && <Markdown blocks={pages[slug]} links={{ resolve: garden.resolve }} picture={(block) => (block.src.startsWith('figure:') ? <></> : undefined)} />}
+      {pages[slug] && <Markdown blocks={pages[slug]} links={{ resolve: garden.resolve }} picture={still} />}
       <p><a href="/work">All work</a></p>
     </>
   );
@@ -146,7 +147,7 @@ function Note({ note }: { note: GardenNote }) {
     <>
       <Title of={note.title}>{note.title}</Title>
       <p className="quiet">{note.kind.name}, {note.stage.name.toLowerCase()}. Planted {longDate(note.planted)}{note.tended !== note.planted && <>, tended {longDate(note.tended)}</>}.</p>
-      <Markdown blocks={note.blocks} links={{ resolve: garden.resolve }} />
+      <Markdown blocks={note.blocks} links={{ resolve: garden.resolve }} picture={still} />
       {note.topics.length > 0 && <p>About {note.topics.map((t, i) => <Fragment key={t.id}>{i > 0 && ', '}<a href={'/garden/topics/' + t.id}>{t.name}</a></Fragment>)}</p>}
       {note.backlinks.length > 0 && <><h2>Linked from</h2><ul>{note.backlinks.map((from) => <li key={from.slug}><a href={'/garden/' + from.slug}>{from.title}</a></li>)}</ul></>}
       <p><a href="/garden">All notes</a></p>

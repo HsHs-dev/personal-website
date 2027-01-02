@@ -19,7 +19,7 @@ export function sourceFiles() {
   const listed = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--',
     'src', 'server', 'functions', 'scripts', 'tests', '.github/workflows', 'index.html', 'package.json', 'knip.json',
     'tsconfig*.json', '*.config.ts', '*.config.js', 'public/_headers', 'public/_redirects', 'docs/manual/map.html'], { encoding: 'utf8' });
-  return [...new Set(listed.split('\0'))].filter((path) => path && !/\.(woff2|png|webp|svg|jpg)$|(LICENSE|OFL)\.txt$|README\.md$|^src\/fonts\//.test(path)).sort();
+  return [...new Set(listed.split('\0'))].filter((path) => path && !/\.(woff2|png|webp|svg|jpg)$|(LICENSE|OFL)\.txt$|README\.md$|^src\/(fonts|demos)\//.test(path)).sort();
 }
 
 /** A heading's address, as GitHub makes it. */

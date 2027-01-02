@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { books, garden } from '../../content/house';
+import { DEMOS } from '../demos';
 import { PaintingPicker } from './PaintingPicker';
 import { WritingHelp } from './WritingHelp';
 
@@ -83,6 +84,10 @@ export function Words({ label, hint, value, change, page = false, rich = false, 
           <button type="button" className="desk-plain" onClick={() => { const { selectionStart, selectionEnd } = box.current!, chosen = value.slice(selectionStart, selectionEnd); if (chosen && !chosen.includes('\n')) around('`', '`', ''); else put('```c\nint main(void) { return 0; }\n```'); }}>Code</button>
           <button type="button" className="desk-plain" onClick={() => put('---')}>Break</button>
           <button type="button" className="desk-plain" onClick={() => setPainting(true)}>Icon</button>
+          <select className="desk-plain" aria-label="Put in a demo" value="" onChange={(event) => { if (event.target.value) put(`![What to do with it](demo:${event.target.value})`); }}>
+            <option value="">Demo…</option>
+            {DEMOS.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
         </>}
         <button type="button" className="desk-plain" aria-expanded={linking !== null} onClick={() => setLinking(linking === null ? 'https://' : null)}>Link</button>
         <select className="desk-plain" aria-label="Link to a note or a book" value="" onChange={(event) => { if (event.target.value) around('[[', ']]', event.target.value); }}>

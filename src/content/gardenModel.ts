@@ -291,7 +291,7 @@ export const notesOf = ({ notes, of, most }: Section, all: GardenNote[]) => (not
 export function picturesOfNote(source: string | null): string[] {
   if (source === null) return [];
   try {
-    const { draft } = readNote(source), inside = [...draft.body.matchAll(/^!\[[^\]\n]*\]\(([^()\s]+)/gm)].map(([, src]) => (src.startsWith('/') || /^https?:/.test(src) ? src : '/garden/images/' + src));
+    const { draft } = readNote(source), inside = [...draft.body.matchAll(/^!\[[^\]\n]*\]\(([^()\s]+)/gm)].map(([, src]) => (src.startsWith('/') || /^(https?|demo):/.test(src) ? src : '/garden/images/' + src));
     return [...new Set([draft.cover, draft.preview, ...inside].flatMap((path) => (path.startsWith('/garden/') ? [path.slice('/garden/'.length)] : [])))];
   } catch { return []; }
 }

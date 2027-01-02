@@ -25,6 +25,8 @@ You type an address and a page is there. This trail goes behind that, from the w
 
 **Look for:** the difference between *latency* and *bandwidth*.[*]{How long the first drop takes to arrive, and how wide the pipe is.} After that, "my internet is slow" is two different questions.
 
+![Ask for the page of words, then try a wider pipe. Then move the server closer.](demo:latency)
+
 ## 3. Turning a name into an address :letter:
 
 [Implement DNS in a Weekend](https://implement-dns.wizardzines.com), by Julia Evans.

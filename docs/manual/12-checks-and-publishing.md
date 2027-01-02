@@ -98,6 +98,7 @@ Builds the interactive version of this manual: reads these chapters and the real
 | `tests/share.test.mjs`, `tests/settings.test.mjs`, `tests/spacing.test.mjs`, `tests/workflows.test.mjs`, `tests/manual.test.mjs` | rules: link previews, caching, the grid, the workflows, this manual |
 | `tests/browser/website.spec.ts`, `tests/browser/links.spec.ts`, `tests/browser/loading.spec.ts`, `tests/browser/broken-load.spec.ts` | every page opens; going back; links; loading; what happens when it fails |
 | `tests/browser/sound.spec.ts` | what is silent stays silent (scrolling, a held key), and what is touched is heard once |
+| `tests/browser/demo.spec.ts` | a demo in a note: fetched only near it, a mouse, keys, a phone |
 | `tests/browser/watering.spec.ts` | the can beside a note: a tap, a hold, a key, what is remembered, how many people, and that it is always in sight |
 | `tests/browser/garden-water.spec.ts` | the Garden's sound: after a touch, from page to page without a break, silent when muted |
 | `tests/browser/doors.spec.ts`, `tests/browser/screen.spec.ts`, `tests/browser/hall-paper.spec.ts`, `tests/browser/apart.spec.ts` | the hall, its screen, its newspaper from the desk to the hand, and the hall taken apart |

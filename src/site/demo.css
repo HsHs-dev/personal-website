@@ -1,0 +1,20 @@
+/* The card a demo stands on (Demo.tsx), and how plain controls look on it: a <button>, a range with its <label>, an
+   <output>, a <select>. A demo that is written with those needs no CSS of its own. Its colours are the room's: --ink,
+   --muted, --line, --page, and --demo-1 to --demo-3 for what has to be told apart. */
+.demo { --card: var(--g-paper, var(--surface)); --demo-1: var(--g-terra, var(--focus)); --demo-2: var(--g-leaf, var(--accent)); --demo-3: #4b86a4; margin: 2em 0; }
+:root[data-theme="dark"] .demo { --demo-3: #7fb9d4; }
+.demo-card { padding: 24px; border-radius: 8px; background: color-mix(in oklab, var(--card) 88%, white); box-shadow: inset 0 0 0 1px var(--line), 0 18px 40px -28px var(--g-shadow, #0004); font: 400 1rem/1.5 'Inter Variable', system-ui, sans-serif; }
+:root[data-theme="dark"] .demo-card { background: color-mix(in oklab, var(--card) 90%, white); }
+.demo-wait { display: grid; place-content: center; justify-items: center; gap: 12px; min-height: 240px; margin: 0; color: var(--muted); text-align: center; }
+.demo figcaption { margin-top: 12px; text-align: center; font: 600 1.25rem/1.3 'Caveat Variable', cursive; color: var(--muted); }
+.demo .demo-card p { margin: 0; } .demo .demo-card > :not(:first-child) { margin-top: 12px; }
+
+.demo-card button, .demo-card select { min-height: 40px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--page); color: var(--ink); font: 600 0.9rem/1.2 'Inter Variable', system-ui, sans-serif; cursor: pointer; }
+.demo-card button[aria-pressed="true"], .demo-card button.is-main { border-color: transparent; background: var(--ink); color: var(--page); }
+.demo-card button:active { translate: 0 1px; } .demo-card button:disabled { opacity: 0.5; cursor: default; }
+.demo-card :is(button, select, input):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.demo-card label { display: grid; gap: 4px; font-weight: 600; } .demo-card label small { font-size: 0.85rem; font-weight: 400; color: var(--muted); }
+.demo-card output { font-variant-numeric: tabular-nums; }
+.demo-card input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--demo-2); cursor: pointer; }
+@media (max-width: 560px) { .demo-card { padding: 20px 16px; } }
+@media print { .demo-card { box-shadow: none; } }

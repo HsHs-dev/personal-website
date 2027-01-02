@@ -8,6 +8,8 @@ import { LiveFrame } from './figures/LiveFrame';
 import { Projection } from './figures/Projection';
 import { RequestTrace } from './figures/RequestTrace';
 import { Triangle } from './figures/Triangle';
+import { Demo } from '../Demo';
+import { demoOf } from '../demos';
 import { Moving } from '../Moving';
 import { usePicture } from '../pictures';
 
@@ -33,7 +35,8 @@ export function CardArt({ project: { card } }: { project: Project }) {
 }
 
 export function Figure({ block, project }: { block: Extract<Block, { kind: 'image' }>; project: Project }) {
-  const name = /^figure:(.+)$/.exec(block.src)?.[1], pictureAt = usePicture();
+  const name = /^figure:(.+)$/.exec(block.src)?.[1], pictureAt = usePicture(), demo = demoOf(block.src);
+  if (demo) return <Demo name={demo} says={block.alt} />;
   if (name) {
     const drawing = name === 'live' ? project.live && <LiveFrame still={project.still && pictureAt(project.still).src} title={project.title} url={project.live} /> : <Drawing name={name} />;
     return <figure className={'figure figure--' + name}>{drawing}{block.alt && <figcaption>{block.alt}</figcaption>}</figure>;

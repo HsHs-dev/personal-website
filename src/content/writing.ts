@@ -25,6 +25,7 @@ export const MARKS: Mark[] = [
   { what: 'Slip of paper', write: '> [!By the way]\n> What stands on it.', says: 'A quote whose first line is a heading in [! ].', where: 'note' },
   { what: 'Break', write: '---', says: 'Three dashes with an empty line around them: a small bed of plants.', where: 'note' },
   { what: 'Picture', write: '![What it shows](/garden/paint/snail.webp "A line under it")', says: 'Paste one, or drop it in, and this is written for you. What it shows is read to those who can’t see it.', where: 'note' },
+  { what: 'Demo', write: '![Move the sliders.](demo:latency)', says: 'Something to play with: one of those in src/demos, where you can add your own. The Demo button has them all.', where: 'note' },
   { what: 'Code in a line', write: 'Call `main` first.', where: 'note' },
   { what: 'Code', write: '```c\nint main(void) { return 0; }\n```', says: 'The language after the marks gives it colours: c, cpp, java, js, ts, python, sh, sql, lua, asm, css, html, json.', where: 'note' },
 ];

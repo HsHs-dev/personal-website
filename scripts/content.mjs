@@ -9,6 +9,7 @@ import {
   unlink,
   stat,
 } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline/promises';
@@ -145,6 +146,7 @@ async function checkWork(garden) {
     if (!slugs.includes(name.slice(0, -3))) say(file, ['a page for a project that has no record (no ' + name.slice(0, -3) + '.json)']);
     for (const [, src] of text.matchAll(/^!\[[^\]\n]*\]\(([^)\s]+)/gm)) {
       const figure = /^figure:(.*)$/.exec(src)?.[1];
+      if (src.startsWith('demo:')) { noDemo(file, src); continue; }
       if (figure !== undefined) { if (figure !== 'live' && !figures.includes(figure)) say(file, ['there is no drawing ' + figure + ' (there are ' + figures.join(', ') + ')']); }
       else if (src.startsWith('/')) await stat(join('public', src)).catch(() => say(file, ['there is no public' + src]));
       else if (!/^https:\/\//.test(src)) say(file, ['a picture is in public/work/<project>/, and written /work/<project>/its-name.webp: ' + src]);
@@ -152,6 +154,12 @@ async function checkWork(garden) {
     for (const { target } of wikiLinks(parseMarkdown(text))) if (!garden.resolve(target)) console.warn('Note: content/' + file + ': [[' + target + ']] is not planted yet');
   }
   say('work.json', workFaults(await read('work.json'), slugs));
+}
+
+/** Says so where a text asks for a demo that isn't in src/demos. (It doesn't stop the site: the page says it in its place.) */
+function noDemo(file, src) {
+  const name = src.slice('demo:'.length);
+  if (!['.tsx', '/index.tsx'].some((end) => existsSync(new URL('../src/demos/' + name + end, import.meta.url)))) console.warn('Note: content/' + file + ': there is no demo "' + name + '" in src/demos');
 }
 
 /** The hall's file (content/hall.json): what the newspaper says, and that its pictures are there. */
@@ -183,6 +191,7 @@ async function checkGarden() {
   for (const name of Object.keys(sources)) if (!slugPattern.test(name)) throw new Error('content/garden/' + name + '.md: name the file in lowercase letters, numbers and hyphens (it is the note\'s web address)');
   const garden = buildGarden(sources, { covers, books, room });
   for (const [name, source] of Object.entries(sources)) for (const picture of picturesOfNote(source)) await stat(join('public/garden', picture)).catch(() => garden.problems.push('content/garden/' + name + '.md: there is no public/garden/' + picture));
+  for (const [name, source] of Object.entries(sources)) for (const [, src] of source.matchAll(/^!\[[^\]\n]*\]\((demo:[^)\s]+)/gm)) noDemo('garden/' + name + '.md', src);
   for (const warning of garden.warnings) console.warn('Note: ' + warning);
   for (const folder of ['covers', 'images'])
     for (const name of await readdir('public/garden/' + folder, { recursive: true }).catch(() => [])) {

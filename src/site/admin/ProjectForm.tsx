@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Project } from '../../content/house';
 import { repositoryOf, type ProjectRecord, type Section } from '../../content/workModel';
 import { AppIcon, isDrawn } from '../work/AppIcon';
+import { DEMOS } from '../demos';
 import { FIGURES } from '../work/Figure';
 import type { Say } from './Admin';
 import { DrawingPad } from './DrawingPad';
@@ -96,6 +97,7 @@ export function ProjectForm({ project, record, page, sections, onCard, wrong, sa
               <option value="">Drawing…</option>
               {record.live && <option value="figure:live">The project itself, running</option>}
               {Object.entries(FIGURES).map(([name, what]) => <option key={name} value={'figure:' + name}>{what}</option>)}
+              <optgroup label="Demos">{DEMOS.map((name) => <option key={name} value={'demo:' + name}>{name}</option>)}</optgroup>
             </select>
           </>}
         />

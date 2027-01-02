@@ -1,0 +1,21 @@
+.latency { display: grid; gap: 20px; }
+.latency-world { position: relative; display: grid; align-items: center; height: 120px; padding: 0 92px; }
+.latency-world :is(.latency-you, .latency-server) { position: absolute; top: calc(50% - 44px); width: 88px; height: 88px; margin: 0; }
+.latency-you { left: 0; } .latency-world .latency-server { left: 100%; }
+.latency-between { position: relative; box-sizing: border-box; border: 2px solid var(--ink); border-inline: 0; background: color-mix(in oklab, var(--demo-3) 28%, transparent); transition: width 260ms ease, height 200ms ease; }
+.latency-post { position: absolute; top: 50%; translate: -50% -50%; opacity: 0; }
+.latency-post .painting { display: none; width: 44px; height: 44px; margin: 0; }
+.latency-post:not([data-page="true"]) .painting:first-child, .latency-post[data-page="true"] .painting:last-child { display: block; }
+.latency-post[data-to="you"]:not([data-page="true"]) .painting { transform: scaleX(-1); }
+.latency-says { min-height: 1.3em; text-align: center; font: 600 1.4rem/1.3 'Caveat Variable', cursive; }
+.latency-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; }
+.latency-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .latency-buttons > span { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-end: auto; }
+.latency-buttons output { min-width: 4.2em; text-align: end; font: 600 1.3rem/1 'Fraunces Variable', Georgia, serif; }
+.latency .latency-rows { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.latency-rows li { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin: 0; } .latency-rows strong { font-variant-numeric: tabular-nums; }
+.latency-rows i { grid-column: 1 / -1; display: flex; overflow: hidden; height: 14px; border-radius: 4px; transition: width 260ms ease; }
+.latency-rows b { flex: 0 1 0; transition: flex-grow 260ms ease; } .latency-rows b:first-child, .latency-key span:first-child::before { background: var(--demo-1); } .latency-rows b:last-child, .latency-key span:last-child::before { background: var(--demo-3); }
+.latency-key { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 0.875rem; color: var(--muted); }
+.latency-key span::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-inline-end: 8px; border-radius: 3px; vertical-align: -1px; }
+@media (max-width: 560px) { .latency-sliders { grid-template-columns: 1fr; } .latency-world { padding: 0 64px; } .latency-world :is(.latency-you, .latency-server) { top: calc(50% - 30px); width: 60px; height: 60px; } }
+@media (prefers-reduced-motion: reduce) { .latency * { transition: none !important; } }

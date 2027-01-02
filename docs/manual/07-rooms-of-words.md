@@ -101,6 +101,9 @@ Blocks to elements. A room can show pictures its own way through the `picture` p
 ### `src/site/Tip.tsx`, `src/site/tip.css`
 A tooltip: words with dots under them, or a star, and a card. The card is a *popover*: the browser puts it over everything, and closes it with Escape or a click elsewhere. What is left for us is where it stands (above the words, below them when there is no room, and never over the edge) and the mouse: it opens after 90 ms, so that passing over doesn't, and stays for 220 ms after you leave, so that you can reach a link on it. A tap, Enter and Space open it too. The words are a `<span role="button">`, because a real button can't go on over the end of a line.
 
+### `src/site/Demo.tsx`, `src/site/demos.ts`, `src/site/demo.css`
+Something to play with in the middle of a text: `![What to do with it](demo:name)`. `demos.ts` finds every file in `src/demos` by itself (`import.meta.glob`), and each becomes a piece of code of its own that is fetched only when the reading comes near. `Demo.tsx` is the card around it. If the demo breaks, only the card says so, and the note stays. The demos themselves are not described here: they belong to the notes they are in.
+
 ### `src/content/code.ts`, `src/site/Code.tsx`, `src/site/code.css`
 Colours for the code in a note. `tokens` cuts the code into comments, strings, numbers, keywords, types and functions, with one regular expression a language; it is not a parser, and doesn't need to be. The name after the three backticks chooses the language: c, cpp, java, js, ts, python, sh, sql, lua, asm, css, html, json. Any other is shown in one colour. The colours are in `code.css`, and only the Garden has them.
 
@@ -220,6 +223,32 @@ The 404. It compares the wrong address with every real one by *edit distance*, t
 How the keypad's photographs were made in Blender, and cut to size.
 
 ## Do it yourself
+
+### Write a demo of your own, and put it in a note
+1. Make `src/demos/my-idea.tsx`. The file's name is the demo's name. What it exports by default is a React component, and it can do whatever React can:
+
+```tsx
+import { useState } from 'react';
+
+export default function MyIdea() {
+  const [cups, setCups] = useState(3);
+  return (
+    <>
+      <p>After {cups} cups of coffee I sleep {Math.max(0, 8 - cups)} hours.</p>
+      <label>Coffee: {cups}<input type="range" min={0} max={8} value={cups} onChange={(event) => setCups(+event.target.value)} /></label>
+      <button type="button" onClick={() => setCups(0)}>Water, please</button>
+    </>
+  );
+}
+```
+
+2. Write `![Drink some.](demo:my-idea)` on a line of its own in the note. What is between the brackets stands under it.
+3. `npm run dev`, open the note, and change the code: the page follows while you save.
+4. Push it. From then on the desk has it too, under *Demo…*.
+
+That is all: there is no list to add it to. Plain buttons, sliders, labels and lists look right by themselves (`demo.css`), by day and by night; for more, import a CSS file next to it, and begin its class names with the demo's name. Use the room's colours (`var(--ink)`, `--muted`, `--line`, and `--demo-1` to `--demo-3` for what has to be told apart), then night comes for free. A demo that grows gets a folder: `src/demos/my-idea/index.tsx`, with its other files beside it. `src/demos/latency` is one of those, to look at or to start from: what it calculates is in a file without React, so that a test can check it.
+
+Three things to keep in mind. Somebody uses it with a keyboard, so use real buttons and inputs. Somebody gets sick of movement, so ask `matchMedia('(prefers-reduced-motion: reduce)')` before you move things. And what it starts (a timer, a frame, a listener), its effect stops again in the function it returns.
 
 ### See everything a note can be made of
 `content/garden/about-this-garden.md` uses all of it, its header too, and shows beside each thing what was typed. A test keeps it complete: teach the Markdown something new, and it asks for it there.
