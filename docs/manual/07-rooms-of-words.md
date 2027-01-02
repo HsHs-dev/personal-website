@@ -123,7 +123,7 @@ The page at `/now`: what I'm doing these days, from `now.letters` in `content/ga
 The search's wording and shortcut; the plants, the phases' labels, the rubber stamps, a note's cover and the small paintings beside the headings (`Drawing`, `Titled`); the look. The green over the top of the pages and the meadow under them are backgrounds of the room itself, `--paint-top` and `--paint-end` in `garden.css`, with other pictures at night. In a note, `---` is a small bed of plants.
 
 ### `src/site/garden/Contents.tsx`
-What is in a note. In the margin it rests as a stem with a twig for every heading; the green on it is how far you have read, and the leaf is where you are. Come near and the names unfold. On a phone, or a window without a margin, it is a slip over the text that opens with a tap. It is one list in the page: only `garden.css` knows of the two shapes.
+What is in a note. In the margin it rests as a stem with a twig for every heading; the green on it is how far you have read, and the leaf is where you are. Come near and the names unfold. On a phone, or a window without a margin, it is a slip over the text that opens with a tap. It is one list in the page: only `garden.css` knows of the two shapes. On a screen of 1840 pixels or more there is room for the names, so they are always there; the same place in `garden.css` makes a note wider and its letters larger as the screen grows, so a line stays about 80 letters long.
 
 ### `src/content/paintbox.ts`
 The Paintbox's list: every small painting there is, its name, its group, and the words it is found by. The page, the desk's picker, the Markdown and the checks of a note all read this one.

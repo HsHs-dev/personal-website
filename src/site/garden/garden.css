@@ -160,7 +160,7 @@
 
 /* What a note is written on. */
 .garden-note:is([data-paper="ruled"], [data-paper="squared"], [data-paper="dotted"]) .garden-prose { --rule: color-mix(in srgb, var(--g-leaf) 24%, transparent); padding: 32px clamp(20px, 5vw, 44px); border-radius: 4px; background-color: var(--g-paper); box-shadow: 0 1px 0 var(--g-paper-edge), 0 18px 40px -26px var(--g-shadow); }
-.garden-note[data-paper="ruled"] .garden-prose { background-image: linear-gradient(transparent calc(100% - 1px), var(--rule) 0); background-size: 100% 32px; }
+.garden-note[data-paper="ruled"] .garden-prose { background-image: linear-gradient(transparent calc(100% - 1px), var(--rule) 0); background-size: 100% 1.75em; }
 .garden-note[data-paper="squared"] .garden-prose { background-image: linear-gradient(var(--rule) 1px, transparent 0), linear-gradient(90deg, var(--rule) 1px, transparent 0); background-size: 24px 24px; }
 .garden-note[data-paper="dotted"] .garden-prose { background-image: radial-gradient(circle, color-mix(in srgb, var(--g-leaf) 26%, transparent) 1px, transparent 1.4px); background-size: 20px 20px; }
 
@@ -235,6 +235,21 @@ p.garden-contents-title { display: none; }
   .garden-contents:is(:hover, :focus-within) i { width: 14px; }
   .garden-contents:is(:hover, :focus-within) span { opacity: 1; filter: blur(0); pointer-events: auto; transition-delay: calc(var(--i) * var(--step)), calc(var(--i) * var(--step)), 0ms; }
   .garden-contents a:hover { color: var(--g-leaf); }
+}
+/* A note on a large screen: wider, and in larger letters, so that a line stays about as long to read. (The frame's padding is in --content.) */
+@media (min-width: 1280px) {
+  .site[data-room="garden"]:has(.garden-note) { --content: clamp(1040px, 100vw - 272px, 1288px); }
+  .site .garden-note-head { max-width: none; }
+  .site .garden-note-body { gap: clamp(48px, 5vw - 16px, 72px); }
+  .site .garden-note-text { max-width: 760px; } .site [data-paper]:not([data-paper="plain"]) .garden-note-text { max-width: 880px; }
+  .site .garden-prose { font-size: clamp(1.125rem, 0.6rem + 0.68vw, 1.3rem); }
+  .site .garden-note-side { font-size: clamp(0.875rem, 0.6rem + 0.3vw, 0.95rem); }
+}
+/* And where the margin has the room, what is in the note stands there with its names. */
+@media (min-width: 1840px) and (hover: hover) {
+  .garden-margin { left: max(50% - 50vw + 28px, -316px); width: 292px; }
+  .garden-contents, .garden-contents:is(:hover, :focus-within) { overflow: hidden auto; width: 292px; max-height: calc(100vh - 120px); background: transparent; box-shadow: none; }
+  .garden-contents li { height: 32px; } .garden-contents i { width: 14px; } .garden-contents span { opacity: 1; filter: none; pointer-events: auto; }
 }
 @media (scripting: none) { .garden-contents:not([data-open]) ol { display: block; } }
 @media (prefers-reduced-motion: reduce) { .garden-contents :is(li, i, span, svg), .garden-contents ol::after, .garden-contents i::after { transition-duration: 0s; transition-delay: 0s !important; } .garden-contents span { filter: none !important; } }
