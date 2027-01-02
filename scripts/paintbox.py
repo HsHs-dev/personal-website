@@ -16,7 +16,7 @@ from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 from scipy.ndimage import gaussian_filter
 
 paint = import_module('garden-paint')
@@ -2125,6 +2125,52 @@ def watering(night):
     strip.save(OUT.parent / 'paint' / f'growing{end}.webp', quality=66, alpha_quality=70, method=6)
 
 
+WEEKS, TALL = 53, 7
+
+
+def bed(night):
+    """The year's raised bed (Year.tsx): boards round dark soil, with a hollow for every day, and a strip with what comes up."""
+    from scipy.ndimage import binary_fill_holes
+    end = '-night' if night else ''
+    s = Card(night, 2, 2, 524, 142)
+    wood, dark = ('#5b4838', '#7a6048') if night else ('#d9b98c', '#c79a68')
+    s.fill([(2, 5), (522, 5), (522, 122), (2, 122)], wood, 1.2, sharp=True, second=dark, shade=0.2)
+    s.fill([(9, 12), (515, 12), (515, 119), (9, 119)], '#3a2a20' if night else '#6b4a35', 1, sharp=True, second='#2c1f18' if night else '#573a29', shade=0.3, thick=0.97)
+    s.fill([(0, 118), (524, 118), (524, 136), (0, 136)], wood, 1.2, sharp=True, second=dark, shade=0.16)
+    for y, x0, x1 in ((123, 20, 180), (130.5, 60, 300), (124.5, 260, 500), (131, 350, 505)):
+        s.line([(x0, y), ((x0 + x1) / 2, y + 0.7), (x1, y - 0.3)], 0.5, None, 0.26)
+    for x in (5, 519):
+        s.round(x, 127, 1.3, 1.3, 'dark', ink=0.4)
+    whole, hollows = Image.new('RGBA', (2096, 568)), Image.new('RGBA', (2096, 568))
+    paint.ImageDraw.Draw(whole).rectangle((44, 56, 2052, 480), '#1d140e' if night else '#4a3022')
+    painted = picture(s, (2096, 568))
+    earth = painted.crop((40, 52, 2056, 484)); earth.putalpha(earth.getchannel('A').point(lambda v: v * 0.55)); painted.paste(earth, (40, 52))
+    whole.alpha_composite(painted)
+    for week in range(WEEKS):
+        for day in range(TALL):
+            x, y = 4 * (12 + (week + 0.5) * 500 / WEEKS), 4 * (20 + (day + 0.5) * 98 / TALL)
+            paint.ImageDraw.Draw(hollows).ellipse((x - 9, y - 5, x + 9, y + 5), '#120b0799')
+    whole.alpha_composite(hollows.filter(ImageFilter.GaussianBlur(2)))
+    whole.resize((1572, 426), Image.LANCZOS).save(OUT.parent / 'paint' / f'year{end}.webp', quality=52, alpha_quality=60, method=6)
+    names = ['', '', '', '', 'daisy', 'poppy', 'tulip', 'lavender', 'sunflower', 'rose', 'bluebell', 'hibiscus', 'plant-label']
+    strip = Image.new('RGBA', (90 * len(names), 120))
+    for i, name in enumerate(names):
+        if name:
+            it = Image.open(OUT / f'{name}{end}.webp').convert('RGBA')
+        else:
+            g = Card(night, 4, 6, 100, 150); growing(g, (1, 2, 4, 5)[i])
+            it = picture(g, (600, 900)).crop((0, 0, 600, 572))
+        it = it.crop(it.getchannel('A').point(lambda v: 255 * (v > 20)).getbbox())
+        tall = (44, 54, 76, 84, 84, 92, 94, 96, 116, 110, 112, 112, 92)[i]
+        k = min(tall / it.height, 88 / it.width); it = it.resize((round(it.width * k), round(it.height * k)), Image.LANCZOS)
+        # On dark earth, so nothing may shine through: its own paper is behind it.
+        kept = Image.new('RGBA', it.size, '#9fb0a0' if night else '#f8f4e6'); solid = np.asarray(it.getchannel('A')) > 70
+        kept.putalpha(Image.fromarray(((solid if name == 'bluebell' else binary_fill_holes(solid)) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.5)))
+        kept.alpha_composite(it); it = kept
+        strip.alpha_composite(it, (90 * i + (90 - it.width) // 2, 120 - it.height))
+    strip.save(OUT.parent / 'paint' / f'year-plants{end}.webp', quality=82, method=6)
+
+
 def by_hand(sheet, words, x, y, size, colour='#8f4a2b', at='mm'):
     """Words in the Garden's handwriting: the site's own font, which comes packed for browsers."""
     from fontTools.ttLib import TTFont
@@ -2213,6 +2259,9 @@ def one(job):
 
 if __name__ == '__main__':
     asked = sys.argv[1:]
+    if 'year' in asked:
+        bed(False); bed(True)
+        sys.exit()
     if 'about' in asked:
         scene(); both_ways()
         sys.exit()

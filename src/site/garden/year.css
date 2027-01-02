@@ -1,0 +1,17 @@
+/* The year's bed (Year.tsx). The painting (scripts/paintbox.py, bed) is 524 by 142; its earth begins 12 in and 20 down, and is 500 by 98: 53 weeks by 7 days. */
+.year { min-height: 420px; }
+.year-view { margin-top: 8px; padding-top: 20px; overflow: auto hidden; scrollbar-width: thin; }
+.year-bed { position: relative; min-width: 860px; aspect-ratio: 524 / 142; background: url('/garden/paint/year.webp') 0 0 / 100% 100% no-repeat; } :root[data-theme="dark"] .year-bed { background-image: url('/garden/paint/year-night.webp'); }
+.year-days { position: absolute; left: 2.29%; top: 14.08%; width: 95.42%; height: 69.01%; cursor: crosshair; touch-action: pan-x pan-y; } .year-days:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 4px; }
+/* A day stands at the middle of its plot; what grows there stands on that point and reaches up over the days behind it. */
+.year-day { position: absolute; left: calc((var(--week) + 0.5) / 53 * 100%); top: calc((var(--day) + 0.5) / 7 * 100%); z-index: calc(var(--day) + 1); width: 0; height: 0; pointer-events: none; }
+.year-day i { position: absolute; left: -15px; bottom: -1px; width: 30px; height: 40px; background: url('/garden/paint/year-plants.webp') calc(var(--frame) * 100%) 0 / 1300% 100% no-repeat; transform-origin: 50% 100%; transform: scale(0.4, 0); transition: transform 560ms var(--bounce) calc(var(--week) * 22ms + var(--day) * 14ms); } :root[data-theme="dark"] .year-day i { background-image: url('/garden/paint/year-plants-night.webp'); }
+.year-bed.is-up .year-day i { transform: none; } .year-day .is-label { left: -28px; } .year-day .is-label:not(:only-child) { z-index: -1; }
+.year-bed.is-up .year-day.is-at i { transform: scale(1.5); transition: transform 180ms var(--bounce); } .year-day.is-at { z-index: 9; }
+.year-day.is-at::before { content: ''; position: absolute; left: -11px; top: -6px; width: 22px; height: 12px; border: 2px solid var(--honey); border-radius: 50%; box-sizing: border-box; }
+/* The months are written on the front board. */
+.year-months { position: absolute; left: 2.29%; top: 84%; width: 95.42%; height: 11%; margin: 0; font: 700 1.05rem/1 'Caveat Variable', cursive; color: #4b3320; } :root[data-theme="dark"] .year-months { color: #e6d3b4; }
+.year-months span { position: absolute; top: 50%; left: calc(var(--week) / 53 * 100% + 2px); translate: 0 -50%; }
+.year-says { min-height: 1.6em; margin: 12px 0 0; color: var(--muted); } .year-says strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .year-day i { transition: none !important; transform: none; } }
+@media print { .year-day i { transform: none; } }

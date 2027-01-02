@@ -3,6 +3,7 @@ import { books as shelves, garden as here, type Book } from '../../content/house
 import { fits, longDate, notesOf, usualIcon, type Fits, type Garden, type GardenNote, type Section } from '../../content/gardenModel';
 import { BackSign, Cover, Drawing, Plant, Pot, SearchButton, Titled } from './Plants';
 import { Painting } from './Painting';
+import { Year } from './Year';
 import { useGardenSearch } from './GardenSearch';
 import './garden.css';
 
@@ -145,6 +146,7 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
 
       {filtered ? all : room.sections.map((section, i) => {
         if (section.id === 'all') return all;
+        if (section.look === 'year') return <Year key={section.id} section={section} icon={usualIcon(section, i)} notes={garden.notes} />;
         const notes = notesOf(section, garden.notes);
         return notes.length > 0 && (
           <section key={section.id} className="garden-section" aria-label={section.quiet ? section.name : undefined} aria-labelledby={section.quiet ? undefined : 'garden-' + section.id}>

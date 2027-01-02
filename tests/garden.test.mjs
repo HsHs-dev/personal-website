@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { existsSync } from 'node:fs';
 import { findPaintings, PAINTBOX, paintedAt } from '../src/content/paintbox.ts';
 import { MARKS } from '../src/content/writing.ts';
+import { dayAfter, monthsOf, plantOf, readYear } from '../src/content/year.ts';
 import { journey } from '../src/demos/latency/journey.ts';
 import { written } from '../src/content/files.ts';
 import { buildGarden, gardenFaults, noteFaults, notesOf, picturesOfNote, plainRoom, readNote, writeNote } from '../src/content/gardenModel.ts';
@@ -191,4 +192,22 @@ test('the demo of latency: distance and pipe add up, and the pipe matters only f
 
 test('a demo in a note is not taken for a picture of its', () => {
   assert.deepEqual(picturesOfNote('---\ntitle: A\nplanted: 2027-01-02\n---\n\n![Play](demo:latency)\n\n![A snail](snail.webp)\n'), ['images/snail.webp']);
+});
+
+const gitHub = (from, counts) => { const days = counts.map((contributionCount, i) => ({ date: dayAfter(from, i), contributionCount })), weeks = []; for (let i = 0; i < days.length; i += 7) weeks.push({ contributionDays: days.slice(i, i + 7) }); return { data: { user: { contributionsCollection: { contributionCalendar: { weeks } } } } }; };
+test('the year’s bed reads what GitHub answers, and nothing that only looks like it', () => {
+  const counts = Array.from({ length: 371 }, (_, i) => i % 5), year = readYear(gitHub('2025-12-28', counts));
+  assert.deepEqual(year, { from: '2025-12-28', days: counts });
+  assert.equal(dayAfter(year.from, 370), '2027-01-02');
+  for (const wrong of [null, {}, { errors: [{}] }, gitHub('2025-12-29', counts), gitHub('2025-12-28', counts.slice(0, 20)), gitHub('2025-12-28', counts.map(() => '3'))]) assert.equal(readYear(wrong), null);
+  const months = monthsOf(year);
+  assert.deepEqual(months.map(({ name }) => name), ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
+  assert.ok(months.every(({ week }, i) => !i || week - months[i - 1].week >= 3));
+});
+test('the more there was on a day, the more comes up, and always the same', () => {
+  assert.equal(plantOf(0, 3), undefined);
+  for (let at = 0; at < 371; at++) {
+    const sizes = [1, 3, 7, 15, 400].map((count) => plantOf(count, at));
+    assert.deepEqual(sizes, [...sizes].sort((a, b) => a - b)); assert.ok(sizes[0] < 2 && sizes[1] < 4 && sizes[2] < 8 && sizes[3] < 12 && sizes[3] === sizes[4]);
+  }
 });

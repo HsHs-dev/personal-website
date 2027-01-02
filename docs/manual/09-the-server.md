@@ -104,6 +104,9 @@ What both services share: `Env` (every setting, explained), `guest` (step 4), `h
 ### `server/water.ts`
 The watering can's count: a row for every visitor and note, so the number of rows is the number of people. `INSERT … ON CONFLICT DO UPDATE` adds to a visitor's row and stops at ten in one statement, so two requests at once can't pour eleven. The visitor is a salted hash, as everywhere (step 4).
 
+### `server/year.ts`
+How much I did on GitHub each day, for the year's bed in the Garden. It asks GitHub's own API (GraphQL: one question that names exactly the fields wanted) and passes on a date and a row of numbers, never what the work was. The answer is kept at Cloudflare for an hour (`caches.default`), so a thousand visitors are one question. If GitHub fails, that is kept for a minute, and the Garden shows no bed.
+
 ### `server/contact.ts`
 Letters. [Chapter 10](10-letters-and-the-desk.md).
 

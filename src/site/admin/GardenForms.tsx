@@ -107,7 +107,7 @@ export function StampsForm({ room, garden, was, change, wrong, onClose }: Garden
   );
 }
 
-const LOOK_NAMES: Record<Look, string> = { cards: 'Large cards, with their drawings', list: 'Rows', shelf: 'Pots on a shelf', slips: 'Slips of paper' };
+const LOOK_NAMES: Record<Look, string> = { cards: 'Large cards, with their drawings', list: 'Rows', shelf: 'Pots on a shelf', slips: 'Slips of paper', year: 'The year’s bed: what I did on GitHub, day by day' };
 /** The sections of the front page: which notes, how they look, in which order. */
 export function GardenSections({ room, garden, was, change, wrong, onClose }: GardenForms) {
   const { sections, stages, kinds, stamps } = room, title = (slug: string) => garden.notes.find((note) => note.slug === slug)?.title;
@@ -119,7 +119,7 @@ export function GardenSections({ room, garden, was, change, wrong, onClose }: Ga
       <p className="desk-hint">The front page, from the top. One without notes isn’t shown. When somebody filters or searches, only the one with every note is there.</p>
       <Things<Section>
         all={sections} put={(next) => change({ sections: next })} name={({ name }) => name} add="Add a section" remove="Delete the section"
-        row={(one) => <><span dir="auto">{one.name || 'No name yet'}</span><small>{one.id === 'all' ? 'Every note' : LOOK_NAMES[one.look].split(',')[0]}</small></>}
+        row={(one) => <><span dir="auto">{one.name || 'No name yet'}</span><small>{one.id === 'all' ? 'Every note' : LOOK_NAMES[one.look].split(/[,:]/)[0]}</small></>}
         make={() => ({ id: newId(sections.map(({ id }) => id), '', 'section'), name: '', look: 'cards', notes: [] })}
         only={({ id }) => (id === 'all' ? 'Every note is in this one, so it stays.' : null)}
         form={(one, set) => <>
@@ -127,8 +127,8 @@ export function GardenSections({ room, garden, was, change, wrong, onClose }: Ga
           {one.id !== 'all' && <label className="room-tick"><input type="checkbox" checked={!one.quiet} onChange={(event) => set({ quiet: event.target.checked ? undefined : true })} />Write its name over it</label>}
           <label className="room-label">A line under its name<input value={one.line ?? ''} dir="auto" maxLength={160} onChange={(event) => set({ line: event.target.value || undefined })} /></label>
           <IconChoice label="Its icon" icon={one.icon} usual={usualIcon(one, sections.indexOf(one))} change={(icon) => set({ icon })} />
-          <label className="room-label">How its notes look<select value={one.look} onChange={(event) => set({ look: event.target.value as Look })}>{LOOKS.map((look) => <option key={look} value={look}>{LOOK_NAMES[look]}</option>)}</select></label>
-          {one.id !== 'all' && (
+          <label className="room-label">How its notes look<select value={one.look} onChange={(event) => set({ look: event.target.value as Look })}>{LOOKS.filter((look) => look !== 'year' || one.id !== 'all').map((look) => <option key={look} value={look}>{LOOK_NAMES[look]}</option>)}</select></label>
+          {one.id !== 'all' && one.look !== 'year' && (
             <fieldset className="room-kept">
               <legend>Which notes</legend>
               <div className="room-line note-chips" role="group" aria-label="Which notes"><button type="button" className="desk-plain" aria-pressed={!!one.notes} onClick={() => set({ notes: one.notes ?? [], of: undefined })}>I choose them</button><button type="button" className="desk-plain" aria-pressed={!one.notes} onClick={() => set({ notes: undefined, of: one.of ?? {} })}>All that fit</button></div>

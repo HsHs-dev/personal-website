@@ -263,3 +263,18 @@ test('a can is only for a note that there is, and nobody waters sixty new ones i
   assert.equal((await water('note-60')).status, 429);
   assert.equal((await water('note-5')).status, 200, 'one begun already goes on');
 });
+test('the year on GitHub: only how much on each day, and quietly nothing when it doesn’t answer', async (t) => {
+  const { env, call } = await book(), log = t.mock.method(console, 'error', () => {});
+  assert.deepEqual(await call('year'), { status: 200, body: { error: 'GitHub does not answer' } }, 'without a key');
+  env.GITHUB_KEY = 'a-key';
+  const day = (i) => new Date(Date.UTC(2025, 11, 28 + i)).toISOString().slice(0, 10);
+  let asked, answer = { data: { user: { contributionsCollection: { contributionCalendar: { weeks: [{ contributionDays: Array.from({ length: 371 }, (_, i) => ({ date: day(i), contributionCount: i % 4 })) }] } } } } };
+  t.mock.method(globalThis, 'fetch', async (url, init) => { asked = { url, init }; return new Response(JSON.stringify(answer)); });
+  const { body } = await call('year');
+  assert.deepEqual(Object.keys(body), ['from', 'days']); assert.equal(body.from, '2025-12-28'); assert.equal(body.days.length, 371);
+  assert.equal(asked.url, 'https://api.github.com/graphql'); assert.equal(asked.init.headers.authorization, 'Bearer a-key');
+  answer = { errors: [{ message: 'no' }] };
+  assert.deepEqual((await call('year')).body, { error: 'GitHub does not answer' });
+  assert.equal(log.mock.callCount(), 1);
+  assert.equal((await call('year', { body: {} })).status, 405);
+});

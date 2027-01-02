@@ -18,7 +18,8 @@ export interface Env {
   MAIL_FROM?: string;
   /**
    * GitHub's key (a secret; a fine-grained token that can write the contents of this one repository, and nothing
-   * else): what is written in the back office's rooms is published with it. Without it the rooms can only be tried.
+   * else): what is written in the back office's rooms is published with it. Without it the rooms can only be tried,
+   * and the Garden has no year's bed (year.ts asks for what anybody can see on my profile).
    */
   GITHUB_KEY?: string;
   /** Google Books' free key (optional): without it Google answers the desk's searches only now and then. */

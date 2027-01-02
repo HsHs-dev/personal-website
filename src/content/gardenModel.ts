@@ -40,7 +40,7 @@ export type Topic = { id: string; name: string; words?: string };
 export type Stamp = { id: string; words: string; /** What it means, for whoever points at it. */ means?: string; colour: string; shape: StampShape; /** An emoji over its words. */ mark?: string };
 export const STAMP_SHAPES = ['box', 'oval', 'round', 'seal', 'ticket'] as const;
 export type StampShape = (typeof STAMP_SHAPES)[number];
-export const LOOKS = ['cards', 'list', 'shelf', 'slips'] as const;
+export const LOOKS = ['cards', 'list', 'shelf', 'slips', /* no notes, but the year's bed: */ 'year'] as const;
 export type Look = (typeof LOOKS)[number];
 /** A section of the front page: notes chosen by hand, or all those that fit. The one called "all" is every note, and is always there. */
 export type Section = { id: string; name: string; line?: string; /** Its name is not written over it. */ quiet?: boolean; /** The small painting at its name; empty for none. */ icon?: string; look: Look; notes?: string[]; of?: Fits; most?: number };
@@ -189,9 +189,9 @@ export function gardenFaults(room: GardenRoom): string[] {
   for (const { name } of room.topics) if (/[,[\]]/.test(name)) faults.push(`The topic ${name}: no commas or brackets in it`);
   for (const { words, colour, shape } of room.stamps) if (!COLOUR.test(colour) || !STAMP_SHAPES.includes(shape)) faults.push(`The stamp ${words} needs its colour and its shape`);
   for (const icon of Object.values(room.icons ?? {})) if (icon && !paintingOf(icon)) faults.push(`There is no icon “${icon}” in the Paintbox`);
-  for (const { name, look, notes, of, most, icon } of room.sections) {
+  for (const { id, name, look, notes, of, most, icon } of room.sections) {
     if (icon && !paintingOf(icon)) faults.push(`The section ${name}: there is no icon “${icon}” in the Paintbox`);
-    if (!LOOKS.includes(look)) faults.push(`The section ${name} looks like nothing there is`);
+    if (!LOOKS.includes(look) || (id === 'all' && look === 'year')) faults.push(`The section ${name} looks like nothing there is`);
     if ((notes !== undefined && !Array.isArray(notes)) || (most !== undefined && !(Number.isInteger(most) && most > 0))) faults.push(`The section ${name}: its notes are a list, and how many a number`);
     for (const [key, from] of [['kind', room.kinds], ['stage', room.stages], ['stamp', room.stamps]] as const) if (of?.[key] && !from.some(({ id }) => id === of[key])) faults.push(`The section ${name} asks for a ${key} there isn’t`);
   }

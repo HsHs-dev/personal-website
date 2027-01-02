@@ -1,0 +1,13 @@
+/* The button on a piece of code (CopyCode.tsx). It waits out of the way until somebody points at the code or comes by with the keyboard; on a touch screen it is always there. */
+.md-code-box { position: relative; }
+.copy-code { position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 12px 4px 8px; border: 1px solid rgb(222 240 227 / 0.22); border-radius: 8px; background: #1b302c; color: #def0e3; font: 600 0.8rem/1 'Inter Variable', system-ui, sans-serif; cursor: pointer; transition: opacity 160ms ease, translate 160ms ease, background-color 160ms ease; }
+.copy-code svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.copy-tick { stroke-dasharray: 1; stroke-dashoffset: 1; stroke-width: 2.2; } .copy-sheets { transition: opacity 120ms ease; }
+.copy-code[data-done] { background: #2f6b46; } .copy-code[data-done] .copy-sheets { opacity: 0; } .copy-code[data-done] .copy-tick { stroke-dashoffset: 0; transition: stroke-dashoffset 260ms var(--settle) 60ms; }
+.copy-code:active { translate: 0 1px; } .copy-code:focus-visible { outline: 2px solid #ebc878; outline-offset: 2px; }
+@media (hover: hover) {
+  .copy-code:hover { background: #2a4741; } .copy-code[data-done]:hover { background: #2f6b46; }
+  .copy-code:not([data-done], :focus-visible) { opacity: 0; } .md-code-box:is(:hover, :focus-within) .copy-code { opacity: 1; }
+}
+.product-text .copy-code { top: 12px; right: 12px; border-color: rgb(255 255 255 / 0.18); background: #262629; color: #f5f5f7; }
+@media print { .copy-code { display: none; } }

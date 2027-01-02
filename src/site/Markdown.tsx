@@ -5,6 +5,7 @@ import type { LinkTarget } from '../content/gardenModel';
 import { Demo } from './Demo';
 import { demoOf } from './demos';
 import { Code } from './Code';
+import { CopyCode } from './CopyCode';
 import { Moving } from './Moving';
 import { usePicture } from './pictures';
 import { paintedAt, paintingOf } from '../content/paintbox';
@@ -94,7 +95,7 @@ function BlockView({ block, links, picture }: { block: Block; links?: Links; pic
       return <Tag dir="auto">{block.items.map((item, i) => <li key={i}><Pieces pieces={item} links={links} /></li>)}</Tag>;
     }
     case 'code':
-      return <pre className="md-code" data-lang={block.lang || undefined} dir="ltr" tabIndex={0}><Code text={block.text} lang={block.lang} /></pre>;
+      return <div className="md-code-box"><pre className="md-code" data-lang={block.lang || undefined} dir="ltr" tabIndex={0}><Code text={block.text} lang={block.lang} /></pre><CopyCode text={block.text} /></div>;
     case 'image':
       return picture?.(block) ?? (demoOf(block.src) ? <Demo name={demoOf(block.src)!} says={block.alt} /> : <PictureView block={block} />);
   }

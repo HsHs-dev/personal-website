@@ -104,6 +104,9 @@ A tooltip: words with dots under them, or a star, and a card. The card is a *pop
 ### `src/site/Demo.tsx`, `src/site/demos.ts`, `src/site/demo.css`
 Something to play with in the middle of a text: `![What to do with it](demo:name)`. `demos.ts` finds every file in `src/demos` by itself (`import.meta.glob`), and each becomes a piece of code of its own that is fetched only when the reading comes near. `Demo.tsx` is the card around it. If the demo breaks, only the card says so, and the note stays. The demos themselves are not described here: they belong to the notes they are in.
 
+### `src/site/CopyCode.tsx`, `src/site/copy.css`
+The button on every piece of code. If the browser won't copy (an old one, or a page that isn't https), it selects the code and says to press Ctrl C.
+
 ### `src/content/code.ts`, `src/site/Code.tsx`, `src/site/code.css`
 Colours for the code in a note. `tokens` cuts the code into comments, strings, numbers, keywords, types and functions, with one regular expression a language; it is not a parser, and doesn't need to be. The name after the three backticks chooses the language: c, cpp, java, js, ts, python, sh, sql, lua, asm, css, html, json. Any other is shown in one colour. The colours are in `code.css`, and only the Garden has them.
 
@@ -146,8 +149,11 @@ Beside every note, in the margin that comes along while you read; on a phone, un
 ### `src/site/garden/rose.ts`
 The water itself, on a canvas: every drop leaves with a speed of its own, falls faster and faster, and splashes on the earth or on a leaf. It says when drops land, and that is when the rain is heard.
 
+### `src/site/garden/Year.tsx`, `src/site/garden/year.css`, `src/content/year.ts`
+The year's bed: a section of the Garden's front page with a plot for every day of the last twelve months, a column for every week. What comes up depends on how much GitHub counted that day (`plantOf`): bare earth, a sprout, leaves, a flower, a large flower. The plants are one strip of thirteen pictures, and a label stands where a note was planted here. React makes an element only for the days with something in them. The whole bed is one slider for the keyboard and for screen readers: the arrow keys go from day to day, and the line under it says which. Where the numbers come from is in [the server's chapter](09-the-server.md).
+
 ### `scripts/paintbox.py`
-Paints them: a function for each, on a square of 100 by 100, by day and by night, 1000 pixels wide and small. The brushes are in `garden-paint.py`, but `Card.wash` is watercolour that can be looked at closely: a sharp wet edge where the pigment dries last, back-runs where the water stood, and the tooth of the paper. `--sheet out.png` puts all of them on one sheet. All of them take about a quarter of an hour. `python3 scripts/paintbox.py sign` paints the wooden board that leads back to the Garden (`BackSign` in `Plants.tsx`), and `watering` the can and the growing plant, `about` the drawing over “About this garden” and the one in it: a scene put together out of finished icons (`put` in `scene`), to start from for a cover of your own.
+Paints them: a function for each, on a square of 100 by 100, by day and by night, 1000 pixels wide and small. The brushes are in `garden-paint.py`, but `Card.wash` is watercolour that can be looked at closely: a sharp wet edge where the pigment dries last, back-runs where the water stood, and the tooth of the paper. `--sheet out.png` puts all of them on one sheet. All of them take about a quarter of an hour. `python3 scripts/paintbox.py sign` paints the wooden board that leads back to the Garden (`BackSign` in `Plants.tsx`), and `watering` the can and the growing plant, `year` the year's bed and its plants, `about` the drawing over “About this garden” and the one in it: a scene put together out of finished icons (`put` in `scene`), to start from for a cover of your own.
 
 ### `scripts/garden-paint.py`
 Paints all of it, into `public/garden/paint`, by day and by night: `python3 scripts/garden-paint.py` for everything, or with names (`meadow snail`) for some. No photograph or stock drawing is in it. A plant is a function with a few outlines, `Sheet.wash` fills an outline like watercolour does (thin in the middle, dark at the rim, grain from the paper), and a pen goes round it, a little beside the colour. The same seed gives the same hand, so the night is the same picture under other paints: `DAY` and `NIGHT`, at the top.
@@ -261,6 +267,9 @@ Write a function in `scripts/paintbox.py` with `@draws` over it: `s.fill` for a 
 
 ### Put an icon in a note
 `:carrot:` in a line, or alone on one to have it large. At the desk: the *Icon* button. A note's title and every section have one of their own there too.
+
+### Move the year's bed, or take it away
+It is a section like the others: at the desk, the Garden, *The sections*. Its name and its line are there too. What it takes for a larger plant is `PLANTS` in `src/content/year.ts`.
 
 ### Change the watering can, or take it away
 Its two lines are small words at the desk, under the Garden: with the first one empty there is no can. How long a can takes and how fast it is lifted are `CAN` and `LIFT` at the top of `Watering.tsx`; how much water comes, `PER_SECOND` in `rose.ts`. For more or fewer cans to a flower, change `CANS` in `src/content/water.ts` *and* `STEPS` in `scripts/paintbox.py` (one more than the cans), then paint again.
