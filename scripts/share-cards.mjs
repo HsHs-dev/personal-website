@@ -23,6 +23,8 @@ export const palettes = {
   work: { bg: '#21160f', deep: '#120c08', ink: '#f6e9da', muted: '#c8b19f', accent: '#eaaa5c', glow: '#ffb870' },
   library: { bg: '#1c2822', deep: '#111a15', ink: '#f1ead6', muted: '#a9b8a7', accent: '#9fd6a9', glow: '#ffd68c' },
   garden: { bg: '#10241f', deep: '#091512', ink: '#eef3e2', muted: '#a6bfb0', accent: '#d8f07a', glow: '#d8f07a' },
+  // The Contact page's front door: painted boards in the sky's blue.
+  contact: { bg: '#a9cce2', deep: '#7fb0d2', ink: '#15304a', muted: '#2f4f69', accent: '#a82f24', glow: '#fff6d8', behind: '#f8efdc' },
   plain: { bg: '#1b1d28', deep: '#101118', ink: '#f2ede2', muted: '#b2b5c2', accent: '#ffb39a', glow: '#ffcf8a' },
 };
 
@@ -50,10 +52,14 @@ async function loadFonts(cache) {
   return { files, faces };
 }
 
+// Handwriting, for the envelope: one file with every weight in it.
+const CAVEAT = 'node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2';
+
 const arabic = /[\u0600-\u06FF]/;
 
 export async function createRenderer({ cache = 'node_modules/.cache/share-fonts', publicDir = 'public' } = {}) {
   const { files, faces } = await loadFonts(cache);
+  faces['Caveat:600'] = [fontkit.create(Buffer.from(await decompress(await readFile(CAVEAT)))).getVariation({ wght: 600 })];
   // Text is shaped here (fontkit: kerning, Arabic joining) and drawn as outlines, so what is drawn is
   // exactly what was measured. Each letter comes from the first of the font's files that has it (the
   // Latin and Latin Extended halves Fontsource ships), Arabic from Aref Ruqaa.
@@ -171,8 +177,8 @@ export async function createRenderer({ cache = 'node_modules/.cache/share-fonts'
     parts.push(`<rect width="${W}" height="${H}" fill="${p.bg}"/>`);
     parts.push(texture(card, p));
     parts.push(`<rect width="${W}" height="${H}" fill="url(#glow)"/>`);
-    if (hasPicture) parts.push(await drawPicture(card.picture, p, extras));
-    parts.push(`<rect width="${W}" height="${H}" fill="url(#fade)"/>`);
+    const drawing = hasPicture ? await drawPicture(card.picture, p, extras) : '', fade = `<rect width="${W}" height="${H}" fill="url(#fade)"/>`;
+    parts.push(...(card.picture?.kind === 'envelope' ? [fade, drawing] : [drawing, fade]));
 
     // The words.
     parts.push(`<rect x="${M}" y="94" width="12" height="12" rx="3" fill="${p.accent}"/>`);
@@ -184,7 +190,7 @@ export async function createRenderer({ cache = 'node_modules/.cache/share-fonts'
 
     // Along the bottom: the portrait, the name, the address (and a note's dates).
     if (face) {
-      parts.push(`<rect x="${M}" y="532" width="48" height="48" rx="12" fill="${p.accent}" opacity="0.9"/>`);
+      parts.push(`<rect x="${M}" y="532" width="48" height="48" rx="12" fill="${p.behind ?? p.accent}" opacity="0.9"/>`);
       parts.push(`<image href="${face.href}" x="${M}" y="532" width="48" height="48" clip-path="url(#portrait)" preserveAspectRatio="xMidYMid slice"/>`);
     }
     parts.push(text('Hassan’s Digital Space', 'Bricolage Grotesque:600', 22, M + 64, 553, p.ink));
@@ -201,6 +207,8 @@ export async function createRenderer({ cache = 'node_modules/.cache/share-fonts'
     const out = [];
     if (card.palette === 'library') {
       for (let x = 0; x < W; x += 96) out.push(`<rect x="${x}" y="0" width="4" height="${H}" fill="#000" opacity="0.14"/>`);
+    } else if (card.palette === 'contact') {
+      for (let x = 30; x < W; x += 176) out.push(`<rect x="${x}" y="0" width="3" height="${H}" fill="#143a58" opacity="0.17"/><rect x="${x + 3}" y="0" width="3" height="${H}" fill="#fff" opacity="0.28"/>`);
     } else if (card.palette === 'garden') {
       for (let i = 0; i < 16; i++) {
         const x = random() * W, y = random() * 520, r = 2 + random() * 2;
@@ -229,6 +237,21 @@ export async function createRenderer({ cache = 'node_modules/.cache/share-fonts'
       return halo + `<g filter="url(#shadow)"><path d="${arch(0)}" fill="#4a2b1a"/><path d="${arch(16)}" fill="#efb85c"/><path d="${arch(40)}" fill="#ffd98f"/></g>` +
         (face ? `<image href="${face.href}" x="${cx - 130}" y="${ay + ah - 290}" width="260" height="260" preserveAspectRatio="xMidYMax meet"/>` : '') +
         `<rect x="${ax - 16}" y="${ay + ah - 8}" width="${aw + 32}" height="12" rx="2" fill="#4a2b1a"/>`;
+    }
+    if (pic.kind === 'envelope') {
+      // The Contact page's own envelope (contact.css): airmail, with a real stamp, waiting for a name. Wider than the pictures of other cards, as its words are few.
+      const w = 568, h = 376, edge = 16, x = W - M - w + 16, y = 112, pen = '#1d3a78', stamp = await picture(pic.stamp, 500), high = 104, wide = high * stamp.w / stamp.h;
+      const colours = ['#c23a2e', '#f8efdc', '#2a4f92', '#f8efdc'];
+      let edging = '';
+      for (let i = 0, at = -h; at < w + h; i++, at += 26) edging += `<path d="M${at} ${h} L${at + h} 0 H${at + h + 26.5} L${at + 26.5} ${h} Z" fill="${colours[i % 4]}"/>`;
+      const line = (words, top, length) => text(words, 'Caveat:600', 30, 48, top - 12, '#5a6f9d') + `<rect x="40" y="${top}" width="${length}" height="1.5" fill="#6b5a45" opacity="0.45"/>`;
+      return `<clipPath id="envelope"><rect width="${w}" height="${h}" rx="6"/></clipPath><linearGradient id="paper" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#fcf6e8"/><stop offset="1" stop-color="#f5ead3"/></linearGradient>
+        <filter id="lies" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="20" stdDeviation="16" flood-color="#0f1e32" flood-opacity="0.42"/></filter><filter id="stuck" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="#141e32" flood-opacity="0.45"/></filter>
+        <g transform="rotate(3 ${x + w / 2} ${y + h / 2}) translate(${x} ${y})"><rect width="${w}" height="${h}" rx="6" fill="#f8efdc" filter="url(#lies)"/><g clip-path="url(#envelope)">${edging}</g>
+        <rect x="${edge}" y="${edge}" width="${w - 2 * edge}" height="${h - 2 * edge}" fill="url(#paper)"/>
+        ${line('Your name', 88, 232)}${line('Email, for a reply', 144, 232)}
+        <image href="${stamp.href}" x="${w - 40 - wide}" y="40" width="${wide}" height="${high}" transform="rotate(1.5 ${w - 40 - wide / 2} 92)" filter="url(#stuck)"/>
+        ${pic.to.map((words, i) => text(words, 'Caveat:600', 42, 216, 228 + i * 48, pen)).join('')}</g>`;
     }
     if (pic.kind === 'cover') {
       const h = 420, w = Math.min(340, Math.round(h * pic.aspect)), x = cx - w / 2, y = ZONE.y + (ZONE.h - h) / 2 - 4;

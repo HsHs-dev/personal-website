@@ -150,7 +150,7 @@ The Accessibility page. Update its text when you change how something is reached
 `CopyButton`, used wherever something can be copied.
 
 ### `scripts/share-cards.mjs`, `scripts/hall-card.mjs`, `scripts/apart-card.mjs`
-They draw the link previews. The first draws all of them during the build as SVG, measuring the text itself so that long and Arabic titles fit. The other two photograph the real 3D hall, as it is and taken apart, and are run by hand, since the build machine has no graphics.
+They draw the link previews. The first draws all of them during the build as SVG, measuring the text itself so that long and Arabic titles fit. What is on a card is in `src/content/share.ts`: a picture is a door, a cover, a screenshot, a drawing, or the Contact page's envelope. The other two photograph the real 3D hall, as it is and taken apart, and are run by hand, since the build machine has no graphics.
 
 ### `public/_headers`, `public/_redirects`
 Cloudflare reads these. Headers: how long each kind of file is kept, and what other sites may do with ours. Redirects: addresses that moved. The second also holds the short addresses `/github`, `/linkedin` and `/x`, which a test compares with `src/content/me.ts`.

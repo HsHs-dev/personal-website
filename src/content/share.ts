@@ -12,14 +12,16 @@ import apartCard from './apart-card.json';
  * Link previews: the picture a page shows when its link is shared (WhatsApp, Telegram, iMessage, X…).
  * Every page has its own, drawn at build time by scripts/share-cards.mjs from what is listed here:
  * the room's colours, a line above the title, the title, a line or two under it, and a picture
- * (a book's cover, a project's screenshot, a note's drawing, a room's door).
+ * (a book's cover, a project's screenshot, a note's drawing, an envelope, a room's door).
  *
  * A note in the Garden can have one drawn whole instead: its `preview`, or public/garden/previews/<note>.png (1200x630).
  */
-export type Palette = 'home' | 'about' | 'work' | 'library' | 'garden' | 'plain';
+export type Palette = 'home' | 'about' | 'work' | 'library' | 'garden' | 'contact' | 'plain';
 export type Picture =
   | { kind: 'portrait' }
   | { kind: 'door'; door: 'about' | 'work' | 'library' | 'garden' | 'plain' }
+  /** The Contact page's: who it is to, line by line, and its stamp (src/site/contact/stamps.txt). */
+  | { kind: 'envelope'; to: string[]; stamp: string }
   | { kind: 'cover'; src?: string; aspect: number; spine: string; title: string }
   | { kind: 'shot'; src: string }
   | { kind: 'drawing'; src?: string; seed: string };
@@ -92,7 +94,8 @@ function build(): Card[] {
     alt: 'The hall of my website coming apart into its layers: a sketch of what is behind the wall, a photograph, the walls, a window, four doors, and the page’s own words in front.' }),
     image: '/brand/apart-card.jpg?v=' + apartCard.v, drawn: false });
   cards.push(card({ path: '/uses', palette: 'plain', eyebrow: 'My desk', title: 'What’s on my desk', text: 'The things I work with, drawn from the real ones.', picture: { kind: 'door', door: 'plain' } }));
-  cards.push(card({ path: '/contact', palette: 'plain', eyebrow: 'Contact', title: 'Say hello', text: 'Let’s connect like it’s 1995.', picture: { kind: 'door', door: 'plain' } }));
+  cards.push(card({ path: '/contact', palette: 'contact', eyebrow: 'Contact', title: 'Say hello', text: 'Let’s connect like it’s 1995.',
+    picture: { kind: 'envelope', to: ['Hassan Siddig', 'hshsdev.pages.dev', 'Saudi Arabia'], stamp: '/stamps/5e586833.webp' } }));
   cards.push(card({ path: '/cv', palette: 'work', eyebrow: 'CV', title: me.name, text: 'My CV, as a PDF to take with you, or awake.', picture: { kind: 'door', door: 'work' } }));
   cards.push(card({ path: '/accessibility', palette: 'plain', eyebrow: 'Accessibility', title: 'Accessibility', text: 'Keyboard navigation, motion and reading preferences.', picture: { kind: 'door', door: 'plain' } }));
   cards.push(card({ path: '/colophon', palette: 'plain', eyebrow: 'Colophon', title: 'How this home was made', text: 'The artwork, typefaces and sounds in it.', picture: { kind: 'door', door: 'plain' } }));
