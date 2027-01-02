@@ -263,18 +263,28 @@ test('a can is only for a note that there is, and nobody waters sixty new ones i
   assert.equal((await water('note-60')).status, 429);
   assert.equal((await water('note-5')).status, 200, 'one begun already goes on');
 });
-test('the year on GitHub: only how much on each day, and quietly nothing when it doesn’t answer', async (t) => {
+test('the year on GitHub: each day, its public projects and their commits, and quietly nothing when it doesn’t answer', async (t) => {
   const { env, call } = await book(), log = t.mock.method(console, 'error', () => {});
   assert.deepEqual(await call('year'), { status: 200, body: { error: 'GitHub does not answer' } }, 'without a key');
   env.GITHUB_KEY = 'a-key';
-  const day = (i) => new Date(Date.UTC(2025, 11, 28 + i)).toISOString().slice(0, 10);
-  let asked, answer = { data: { user: { contributionsCollection: { contributionCalendar: { weeks: [{ contributionDays: Array.from({ length: 371 }, (_, i) => ({ date: day(i), contributionCount: i % 4 })) }] } } } } };
-  t.mock.method(globalThis, 'fetch', async (url, init) => { asked = { url, init }; return new Response(JSON.stringify(answer)); });
+  const day = (i) => new Date(Date.UTC(2025, 11, 28 + i)).toISOString().slice(0, 10), asked = [];
+  const on = (nameWithOwner, isPrivate) => ({ repository: { nameWithOwner, isPrivate }, contributions: { nodes: [{ occurredAt: '2026-12-24T08:00:00Z', commitCount: 2 }] } });
+  let answer = { data: { user: { contributionsCollection: { contributionCalendar: { weeks: [{ contributionDays: Array.from({ length: 371 }, (_, i) => ({ date: day(i), contributionCount: 4 })) }] }, commitContributionsByRepository: [on('HsHs-dev/open', false), on('HsHs-dev/secret', true)] } } } };
+  const commit = (date, message) => ({ commit: { message, author: { date } } });
+  t.mock.method(globalThis, 'fetch', async (url, init) => { asked.push({ url, init }); return new Response(JSON.stringify(url.endsWith('/graphql') ? answer : [commit('2026-12-24T20:30:00Z', 'The second\n\nAt length'), commit('2026-12-24T12:00:00Z', 'Merge branch main'), commit('2026-12-23T21:05:00Z', 'The first')])); });
   const { body } = await call('year');
-  assert.deepEqual(Object.keys(body), ['from', 'days']); assert.equal(body.from, '2025-12-28'); assert.equal(body.days.length, 371);
-  assert.equal(asked.url, 'https://api.github.com/graphql'); assert.equal(asked.init.headers.authorization, 'Bearer a-key');
+  assert.deepEqual(Object.keys(body), ['from', 'days', 'repos', 'work']); assert.deepEqual([body.from, body.days.length, body.repos], ['2025-12-28', 371, ['HsHs-dev/open']]);
+  assert.equal(asked[0].url, 'https://api.github.com/graphql'); assert.equal(asked[0].init.headers.authorization, 'Bearer a-key');
+  const close = await call('year/2026-12-24');
+  assert.deepEqual(close.body, [{ name: 'open', url: 'https://github.com/HsHs-dev/open/commits?author=HsHs-dev&since=2026-12-24&until=2026-12-24', commits: 2, pushed: [{ at: '00:05', words: 'The first' }, { at: '23:30', words: 'The second' }] }]);
+  const { searchParams } = new URL(asked.at(-1).url);
+  assert.deepEqual([searchParams.get('since'), searchParams.get('until')], ['2026-12-23T21:00:00.000Z', '2026-12-24T20:59:59.000Z'], 'my day, not Greenwich’s');
+  assert.ok(!asked.some(({ url }) => url.includes('secret')));
+  assert.deepEqual((await call('year/2026-12-25')).body, []);
+  for (const no of ['year/2020-01-01', 'year/tomorrow']) assert.equal((await call(no)).status, 404, no);
   answer = { errors: [{ message: 'no' }] };
   assert.deepEqual((await call('year')).body, { error: 'GitHub does not answer' });
-  assert.equal(log.mock.callCount(), 1);
+  assert.equal((await call('year/2026-12-24')).status, 404);
+  assert.ok(log.mock.callCount() >= 2);
   assert.equal((await call('year', { body: {} })).status, 405);
 });

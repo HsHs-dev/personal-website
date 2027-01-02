@@ -6,7 +6,7 @@ const ME = 'HsHs-dev';
 export const isRepo = (name: string) => /^[\w.-]{1,40}\/[\w.-]{1,100}$/.test(name) && !name.includes('..');
 
 /** Asks GitHub. (The desk's key is for one project; if it does not open another, a public one opens without.) */
-async function ask(env: Env, path: string): Promise<Response> {
+export async function ask(env: Env, path: string): Promise<Response> {
   const headers = { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'hshsdev-back-office' };
   const go = (key?: string) => fetch('https://api.github.com/' + path, { headers: { ...headers, ...(key && { authorization: 'Bearer ' + key }) }, signal: AbortSignal.timeout(12_000) });
   const res = await go(env.GITHUB_KEY);

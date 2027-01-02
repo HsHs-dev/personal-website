@@ -101,6 +101,13 @@
   ],
   "sections": [
     {
+      "id": "year",
+      "name": "What a year grows",
+      "line": "A plot for every day. The more I did on GitHub that day, the more came up.",
+      "icon": "sunflower",
+      "look": "year"
+    },
+    {
       "id": "start",
       "name": "Start here",
       "quiet": true,
@@ -113,13 +120,6 @@
       "id": "all",
       "name": "Recently tended",
       "look": "list"
-    },
-    {
-      "id": "year",
-      "name": "What a year grows",
-      "line": "A plot for every day. The more I did on GitHub that day, the more came up.",
-      "icon": "sunflower",
-      "look": "year"
     }
   ],
   "words": {

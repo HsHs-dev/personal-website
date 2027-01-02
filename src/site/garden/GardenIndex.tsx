@@ -76,6 +76,8 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
   /** What the chosen phase, kind or stamp means. */
   const meaning = [room.kinds.find(({ id }) => id === chosen.kind)?.words, room.stages.find(({ id }) => id === chosen.stage)?.words, room.stamps.find(({ id }) => id === chosen.stamp)?.means].filter(Boolean).join(' · ');
 
+  /** The year's bed, when it comes first, is above the filters: it has no notes for them to choose from, and it stays when they are used. */
+  const first = room.sections[0], above = !selected && first.look === 'year';
   const every = room.sections.find(({ id }) => id === 'all')!;
   const all = (
     <section key="all" className="garden-list" aria-labelledby="garden-tended">
@@ -118,6 +120,7 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
         )}
       </header>
 
+      {above && <Year section={first} icon={usualIcon(first, 0)} notes={garden.notes} />}
       <nav className="garden-filters" aria-label="Filter notes">
         <i className="garden-bed" aria-hidden="true" />
         <SearchButton onOpen={search.open} />
@@ -146,7 +149,7 @@ export function GardenIndex({ topic, garden = here, books = shelves }: { topic?:
 
       {filtered ? all : room.sections.map((section, i) => {
         if (section.id === 'all') return all;
-        if (section.look === 'year') return <Year key={section.id} section={section} icon={usualIcon(section, i)} notes={garden.notes} />;
+        if (section.look === 'year') return !(above && i === 0) && <Year key={section.id} section={section} icon={usualIcon(section, i)} notes={garden.notes} />;
         const notes = notesOf(section, garden.notes);
         return notes.length > 0 && (
           <section key={section.id} className="garden-section" aria-label={section.quiet ? section.name : undefined} aria-labelledby={section.quiet ? undefined : 'garden-' + section.id}>

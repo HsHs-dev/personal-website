@@ -361,7 +361,7 @@ async function route(request: Request, env: Env, url: URL, [a, b, c, d, e]: stri
   if (a === 'bell' && !b && method === 'GET') return json({ count: await rings(env.GUESTBOOK) }, 200, 'public, max-age=60');
   if (a === 'bell' && !b && method === 'POST') return ring(request, env);
   if (a === 'water' && b && !c) return water(b, request, env);
-  if (a === 'year' && !b) return year(request, env);
+  if (a === 'year' && !c) return year(b, request, env);
   if (method === 'POST' && a === 'pages' && !b) return sign(request, env);
   if (method === 'POST' && a === 'pages' && b && c === 'stamp') return stamp(b, request, env);
   if (method === 'POST' && a === 'pages' && b && c === 'report') return report(b, request, env);

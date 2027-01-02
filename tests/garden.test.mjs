@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { existsSync } from 'node:fs';
 import { findPaintings, PAINTBOX, paintedAt } from '../src/content/paintbox.ts';
 import { MARKS } from '../src/content/writing.ts';
-import { dayAfter, monthsOf, plantOf, readYear } from '../src/content/year.ts';
+import { dayAfter, monthsOf, plantOf, readYear, workOn } from '../src/content/year.ts';
 import { journey } from '../src/demos/latency/journey.ts';
 import { written } from '../src/content/files.ts';
 import { buildGarden, gardenFaults, noteFaults, notesOf, picturesOfNote, plainRoom, readNote, writeNote } from '../src/content/gardenModel.ts';
@@ -197,7 +197,7 @@ test('a demo in a note is not taken for a picture of its', () => {
 const gitHub = (from, counts) => { const days = counts.map((contributionCount, i) => ({ date: dayAfter(from, i), contributionCount })), weeks = []; for (let i = 0; i < days.length; i += 7) weeks.push({ contributionDays: days.slice(i, i + 7) }); return { data: { user: { contributionsCollection: { contributionCalendar: { weeks } } } } }; };
 test('the year’s bed reads what GitHub answers, and nothing that only looks like it', () => {
   const counts = Array.from({ length: 371 }, (_, i) => i % 5), year = readYear(gitHub('2025-12-28', counts));
-  assert.deepEqual(year, { from: '2025-12-28', days: counts });
+  assert.deepEqual(year, { from: '2025-12-28', days: counts, repos: [], work: [] });
   assert.equal(dayAfter(year.from, 370), '2027-01-02');
   for (const wrong of [null, {}, { errors: [{}] }, gitHub('2025-12-29', counts), gitHub('2025-12-28', counts.slice(0, 20)), gitHub('2025-12-28', counts.map(() => '3'))]) assert.equal(readYear(wrong), null);
   const months = monthsOf(year);
@@ -210,4 +210,12 @@ test('the more there was on a day, the more comes up, and always the same', () =
     const sizes = [1, 3, 7, 15, 400].map((count) => plantOf(count, at));
     assert.deepEqual(sizes, [...sizes].sort((a, b) => a - b)); assert.ok(sizes[0] < 2 && sizes[1] < 4 && sizes[2] < 8 && sizes[3] < 12 && sizes[3] === sizes[4]);
   }
+});
+test('a day names the public projects there was work on, and never a private one', () => {
+  const answer = gitHub('2025-12-28', Array.from({ length: 371 }, () => 5)), on = (nameWithOwner, isPrivate, ...days) => ({ repository: { nameWithOwner, isPrivate }, contributions: { nodes: days.map(([date, commitCount]) => ({ occurredAt: date + 'T08:00:00Z', commitCount })) } });
+  answer.data.user.contributionsCollection.commitContributionsByRepository = [on('me/open', false, ['2025-12-29', 1], ['2027-01-02', 2], ['2020-01-01', 1]), on('me/secret', true, ['2027-01-02', 1]), on('me/unsaid', undefined, ['2027-01-02', 1]), on('me/other', false, ['2027-01-02', 3])];
+  const year = readYear(answer);
+  assert.deepEqual(year.repos, ['me/open', 'me/other']); assert.ok(!JSON.stringify(year).includes('secret'));
+  assert.deepEqual(workOn(year, 370), [{ repo: 'me/other', name: 'other', commits: 3 }, { repo: 'me/open', name: 'open', commits: 2 }]);
+  assert.deepEqual(workOn(year, 1), [{ repo: 'me/open', name: 'open', commits: 1 }]); assert.deepEqual(workOn(year, 2), []);
 });

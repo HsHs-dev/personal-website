@@ -1,8 +1,9 @@
 /* The year's bed (Year.tsx). The painting (scripts/paintbox.py, bed) is 524 by 142; its earth begins 12 in and 20 down, and is 500 by 98: 53 weeks by 7 days. */
-.year { min-height: 420px; }
-.year-view { margin-top: 8px; padding-top: 20px; overflow: auto hidden; scrollbar-width: thin; }
+.year { min-height: 420px; } .garden-head + .year { margin-top: 40px; }
+.year-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 20px; } .year-head h2 { margin: 0; font-size: 1.9rem; font-weight: 600; }
+.year-view { padding-top: 20px; overflow: auto hidden; scrollbar-width: thin; }
 .year-bed { position: relative; min-width: 860px; aspect-ratio: 524 / 142; background: url('/garden/paint/year.webp') 0 0 / 100% 100% no-repeat; } :root[data-theme="dark"] .year-bed { background-image: url('/garden/paint/year-night.webp'); }
-.year-days { position: absolute; left: 2.29%; top: 14.08%; width: 95.42%; height: 69.01%; cursor: crosshair; touch-action: pan-x pan-y; } .year-days:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 4px; }
+.year-days { position: absolute; left: 2.29%; top: 14.08%; width: 95.42%; height: 69.01%; touch-action: pan-x pan-y; } .year-days:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 4px; }
 /* A day stands at the middle of its plot; what grows there stands on that point and reaches up over the days behind it. */
 .year-day { position: absolute; left: calc((var(--week) + 0.5) / 53 * 100%); top: calc((var(--day) + 0.5) / 7 * 100%); z-index: calc(var(--day) + 1); width: 0; height: 0; pointer-events: none; }
 .year-day i { position: absolute; left: -15px; bottom: -1px; width: 30px; height: 40px; background: url('/garden/paint/year-plants.webp') calc(var(--frame) * 100%) 0 / 1300% 100% no-repeat; transform-origin: 50% 100%; transform: scale(0.4, 0); transition: transform 560ms var(--bounce) calc(var(--week) * 22ms + var(--day) * 14ms); } :root[data-theme="dark"] .year-day i { background-image: url('/garden/paint/year-plants-night.webp'); }
@@ -13,5 +14,14 @@
 .year-months { position: absolute; left: 2.29%; top: 84%; width: 95.42%; height: 11%; margin: 0; font: 700 1.05rem/1 'Caveat Variable', cursive; color: #4b3320; } :root[data-theme="dark"] .year-months { color: #e6d3b4; }
 .year-months span { position: absolute; top: 50%; left: calc(var(--week) / 53 * 100% + 2px); translate: 0 -50%; }
 .year-says { min-height: 1.6em; margin: 12px 0 0; color: var(--muted); } .year-says strong { color: var(--ink); font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { .year-day i { transition: none !important; transform: none; } }
+/* What a plant grew from: a slip of paper under the bed. */
+.year-slip { position: relative; display: grid; gap: 12px; max-height: 460px; margin-top: 16px; padding: 24px 28px; overflow: auto; border-radius: 4px; background: var(--g-paper); box-shadow: 0 1px 0 var(--g-paper-edge), 0 14px 30px -20px var(--g-shadow); animation: slip-comes 320ms var(--settle); }
+@keyframes slip-comes { from { opacity: 0; transform: translateY(-12px) rotate(-0.6deg); } }
+.year-slip :is(h3, h4, p, ol) { margin: 0; } .year-slip h3 { padding-right: 40px; font: 700 1.6rem/1.1 'Caveat Variable', cursive; color: var(--g-terra); } .year-slip > p { color: var(--muted); }
+.year-slip section { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); } .year-slip h4 { font: 600 1.1rem/1.3 'Fraunces Variable', Georgia, serif; } .year-slip h4 small { margin-inline-start: 8px; font: 400 0.875rem/1 'Inter Variable', system-ui, sans-serif; color: var(--muted); }
+.year-slip ol { display: grid; gap: 4px; padding: 0; list-style: none; border: 0; } .year-slip li { display: grid; grid-template-columns: 3.4em 1fr; border: 0; font-size: 0.95rem; line-height: 1.5; overflow-wrap: anywhere; } .year-slip time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.year-close { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--muted); font: 400 1.5rem/1 system-ui, sans-serif; cursor: pointer; } .year-close:hover { background: var(--page); color: var(--ink); } .year-close:focus-visible { outline: 2px solid var(--focus); }
+.year-days { cursor: pointer; }
+@media (max-width: 560px) { .year-slip { padding: 20px 16px; } }
+@media (prefers-reduced-motion: reduce) { .year-slip { animation: none; } .year-day i { transition: none !important; transform: none; } }
 @media print { .year-day i { transform: none; } }
