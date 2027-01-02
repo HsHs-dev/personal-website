@@ -163,3 +163,13 @@ test('highlights and slips of paper', () => {
     { kind: 'aside', title: 'By the way', lines: [[{ kind: 'text', text: 'First.' }], [{ kind: 'text', text: 'Second, with ' }, { kind: 'wiki', target: 'a link', text: 'a link' }, { kind: 'text', text: '.' }]] },
   ]);
 });
+
+test('"About this garden" shows everything a note can be made of', () => {
+  const source = readFileSync(new URL('../content/garden/about-this-garden.md', import.meta.url), 'utf8'), { body } = frontMatter(source), used = new Set();
+  const look = (pieces) => pieces.forEach((piece) => { used.add(piece.kind); if (piece.note) look(piece.note); });
+  for (const block of parseMarkdown(body)) {
+    used.add(block.kind === 'list' && block.ordered ? 'numbered list' : block.kind === 'heading' ? 'heading ' + block.level : block.kind);
+    look(block.content ?? []); (block.lines ?? block.items ?? []).forEach(look);
+  }
+  for (const kind of ['heading 2', 'heading 3', 'paragraph', 'quote', 'aside', 'list', 'numbered list', 'code', 'image', 'rule', 'text', 'strong', 'em', 'mark', 'link', 'wiki', 'painting', 'tip']) assert.ok(used.has(kind), kind);
+});

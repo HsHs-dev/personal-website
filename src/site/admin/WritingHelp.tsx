@@ -9,6 +9,7 @@ const links = { resolve: garden.resolve };
 export function WritingHelp({ id, page, rich }: { id: string; page: boolean; rich: boolean }) {
   // The example is a note there is, so that its link is one.
   const example = garden.notes[0]?.title ?? 'Another note';
+  const all = rich && garden.notes.find(({ slug }) => slug === 'about-this-garden');
   return (
     <dl id={id} className="writing-help">
       {MARKS.filter(({ where }) => where === 'all' || (where === 'page' ? page : rich)).map(({ what, write, says }) => {
@@ -22,6 +23,7 @@ export function WritingHelp({ id, page, rich }: { id: string; page: boolean; ric
           </div>
         );
       })}
+      {all && <div><dt>All of it, in one note</dt><dd><a href={'/garden/' + all.slug} target="_blank" rel="noopener">{all.title}</a></dd><dd className="writing-says">Open it here at the desk to see how it is written.</dd></div>}
     </dl>
   );
 }

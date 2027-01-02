@@ -73,7 +73,7 @@ class Card(paint.Sheet):
         if wobble:
             yy, xx = np.mgrid[0:h, 0:w].astype(float)
             push = lambda: (self.noise(h, w, 8 * z) * 0.42 + self.noise(h, w, 1.1 * z) * 0.1) * wobble * z * min(1, 0.3 + size / 14)
-            mask = paint.map_coordinates(mask, [yy + push(), xx + push()], order=1)
+            mask = paint.map_coordinates(mask, [yy + push(), xx + push()], order=1, mode='nearest')
         rim = np.clip(mask - gaussian_filter(mask, 0.32 * z), 0, 1) * 1.7
         pooled = np.clip(mask - gaussian_filter(mask, 2.1 * z), 0, 1) * 1.7
         drift = np.clip(self.cloud(h, w, 19, 7, 2.6), -1.3, 1.3)
@@ -2125,6 +2125,82 @@ def watering(night):
     strip.save(OUT.parent / 'paint' / f'growing{end}.webp', quality=66, alpha_quality=70, method=6)
 
 
+def by_hand(sheet, words, x, y, size, colour='#8f4a2b', at='mm'):
+    """Words in the Garden's handwriting: the site's own font, which comes packed for browsers."""
+    from fontTools.ttLib import TTFont
+    from io import BytesIO
+    font, file = TTFont(OUT.parents[2] / 'node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2'), BytesIO()
+    font.flavor = None; font.save(file); file.seek(0)
+    hand = paint.ImageFont.truetype(file, size); hand.set_variation_by_axes([650])
+    paint.ImageDraw.Draw(sheet).text((x, y), words, colour, hand, at)
+
+
+def both_ways():
+    """A link between two notes, and how the other one knows of it."""
+    s = Card(False, 12, 10, 150, 60)
+    for x, tilt in ((6, -1.1), (96, 1.3)):
+        s.fill([(x, 9 - tilt), (x + 48, 9 + tilt), (x + 48 - tilt, 49 + tilt), (x - tilt, 49 - tilt)], 'paper', 0.5, sharp=True, shade=0.1)
+        for i, long in enumerate((34, 37, 29, 35)):
+            s.line([(x + 6, 23 + i * 6), (x + 6 + long * 0.5, 23.5 + i * 6), (x + 6 + long, 23 + i * 6)], 0.35, dark=0.4)
+    s.wash([(26, 32.4), (44, 32.2), (44, 37), (26, 37.2)], s.p['yellow'], 0.8)
+    s.tube([(46, 34), (62, 22), (78, 15), (92, 20)], 1.5, 'terra', 0.4); s.fill([(95, 22.5), (91, 17), (88.6, 22.4)], 'terra', 0.5, sharp=True)
+    s.line([(95, 43), (82, 52), (66, 52), (57, 46)], 0.6); s.line([(61, 46.2), (56.6, 45.6), (57.6, 50)], 0.6)
+    sheet = Image.new('RGBA', (1500, 600), '#f8f4e6'); sheet.alpha_composite(picture(s, (1500, 600)))
+    for name, x, y in (('sprout', 120, 92), ('fir', 1016, 92)):
+        sheet.alpha_composite(Image.open(OUT / f'{name}.webp').convert('RGBA').resize((110, 110), Image.LANCZOS), (x - 30, y))
+    by_hand(sheet, 'this note', 330, 160, 72); by_hand(sheet, 'another note', 1250, 166, 72)
+    by_hand(sheet, 'a link', 690, 108, 62, '#1f3a37'); by_hand(sheet, 'and the way back', 760, 566, 54, '#1f3a37')
+    sheet.convert('RGB').save(OUT.parent / 'images' / 'a-link-goes-both-ways.webp', quality=80, method=6)
+
+
+def scene():
+    """The drawing over "About this garden": its three phases, in three beds, and a path that goes past all of them. A cover
+    is one picture for day and night, so it brings its own paper. What stands in it comes out of the Paintbox."""
+    from scipy.ndimage import binary_fill_holes
+    s = Card(False, 8, 10, 234, 99)
+    x = np.linspace(-10, 244, 50)
+    far, near = 47 + 4 * np.sin(x / 31 + 0.4) + 2 * np.sin(x / 13), 61 + 3 * np.sin(x / 40 + 2.4) + 1.4 * np.sin(x / 17)
+    for line, colour, thick in ((far, s.p['wash'][1], 0.34), (near, s.p['wash'][0], 0.42)):
+        s.wash(np.concatenate([np.stack([x, line], 1), [(244, 112), (-10, 112)]]), colour, thick, wobble=2)
+    path = [(97, 112), (90, 101), (83, 92), (84, 84), (97, 78), (120, 74), (143, 71), (148, 67), (138, 63.5), (124, 61), (118, 58), (119, 53)]
+    way, wide = paint.smooth(A(path, float), 90), 1.1 + 7 * np.linspace(1, 0, 90) ** 1.5
+    d = np.gradient(way, axis=0); side = np.stack([-d[:, 1], d[:, 0]], 1) / np.hypot(*d.T)[:, None] * wide[:, None]
+    s.fill(np.concatenate([way + side, (way - side)[::-1]]), 'paper', 0.7, 0.9, second='honey', shade=0)
+    for x0, x1, y in ((9, 70, 84), (106, 160, 84.5), (170, 228, 84)):
+        s.fill([(x0, y), (x0 + 8, y - 3.4), ((x0 + x1) / 2, y - 4.4), (x1 - 8, y - 3.4), (x1, y), (x1 - 9, y + 3), ((x0 + x1) / 2, y + 3.8), (x0 + 9, y + 3)], 'brown', 0.8, shade=0.2)
+    sheet = Image.new('RGBA', (2340, 990), '#f8f4e6'); sheet.alpha_composite(picture(s, (2340, 990)))
+
+    def put(name, at, foot, size, turned=False, tilt=0, drawing=None):
+        """A drawing, by the middle of its foot. Nothing shines through it: the paper is kept free for it, as everywhere."""
+        it = drawing or Image.open(OUT / f'{name}.webp').convert('RGBA')
+        it = it.crop(it.getchannel('A').point(lambda v: 255 * (v > 20)).getbbox())
+        k = size * 10 / max(it.size); it = it.resize((round(it.width * k), round(it.height * k)), Image.LANCZOS)
+        it = it.transpose(Image.FLIP_LEFT_RIGHT) if turned else it
+        it = it.rotate(tilt, Image.BICUBIC, True) if tilt else it
+        whole = binary_fill_holes(np.asarray(it.getchannel('A')) > 60)
+        kept = Image.new('RGBA', it.size, '#f8f4e6'); kept.putalpha(Image.fromarray((gaussian_filter(whole.astype(float), 0.8) * 255).astype(np.uint8)))
+        corner = (round(at * 10 - it.width / 2), round(foot * 10 - it.height))
+        for layer in (kept, it):
+            sheet.alpha_composite(layer, (max(0, corner[0]), max(0, corner[1])), (max(0, -corner[0]), max(0, -corner[1])))
+
+    def grown(step):
+        g = Card(False, 4, 6, 100, 150); growing(g, step)
+        return picture(g, (600, 900)).crop((0, 0, 600, 604))  # (without its pot)
+
+    put('cloud', 44, 20, 24); put('cloud', 162, 15, 17, True); put('sun', 207, 27, 20)
+    put('house', 119, 57, 15); put('greenhouse', 31, 64, 33); put('autumn-tree', 93, 57, 20); put('fir', 168, 59, 21); put('fir', 180, 61, 27); put('oak', 196, 63, 30); put('bench', 153, 66, 15)
+    put('beehive', 58, 68, 14); put('scarecrow', 77, 79, 23)
+    for at, size in ((18, 9), (30, 11), (43, 10), (55, 12)): put('sprout', at, 84.5, size)
+    put('seeds', 66, 88, 11, tilt=-6)
+    for at, step, size in ((114, 5, 14), (124, 7, 18), (134, 6, 16), (144, 8, 21), (153, 5, 13)): put('', at, 83, size, drawing=grown(step))
+    put('sunflower', 179, 83, 27); put('poppy', 189, 84, 17); put('fir', 206, 84, 34); put('lavender', 219, 84.5, 18); put('mushroom', 226, 86, 8)
+    put('watering-can', 92, 96, 15); put('hedgehog', 167, 95, 10, True); put('snail', 9, 95, 9); put('boots', 226, 97.5, 9); put('robin', 70, 97, 8)
+    put('bee', 107, 44, 7); put('butterfly', 138, 47, 8, tilt=14); put('butterfly', 9, 74, 7, tilt=-16)
+    for words, at in (('seedling', 38), ('budding', 131), ('evergreen', 198)):
+        by_hand(sheet, words, at * 10, 945, 74)
+    sheet.convert('RGB').resize((1560, 660), Image.LANCZOS).save(OUT.parent / 'covers' / 'about-this-garden.webp', quality=80, method=6)
+
+
 def one(job):
     name, night, save = job
     card = Card(night)
@@ -2137,6 +2213,9 @@ def one(job):
 
 if __name__ == '__main__':
     asked = sys.argv[1:]
+    if 'about' in asked:
+        scene(); both_ways()
+        sys.exit()
     if 'watering' in asked:
         with Pool() as pool:
             pool.map(watering, (False, True))

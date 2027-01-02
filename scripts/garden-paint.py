@@ -11,7 +11,7 @@ from math import cos, pi, sin, tau
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import gaussian_filter, map_coordinates, zoom
 
 OUT = Path(__file__).resolve().parent.parent / 'public/garden/paint'

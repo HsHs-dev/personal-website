@@ -90,7 +90,15 @@
       "name": "Making"
     }
   ],
-  "stamps": [],
+  "stamps": [
+    {
+      "id": "start-here",
+      "words": "Start here",
+      "means": "If you read only one note, read this one.",
+      "colour": "#a8432f",
+      "shape": "ticket"
+    }
+  ],
   "sections": [
     {
       "id": "start",

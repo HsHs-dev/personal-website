@@ -60,11 +60,11 @@ test('without the server the plant still grows, and no number is made up', async
   await expect(says).toBeEmpty();
 });
 
-test('the can is in sight from the beginning of a note to its end, where there is a margin', async ({ page }) => {
+test('the can is in sight from a note’s first words to its last, where there is a margin', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   const can = page.locator('.watering button');
-  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.locator('.garden-note-body').evaluate((it) => it.scrollIntoView({ block: 'start', behavior: 'instant' }));
   await expect(can).toBeInViewport({ ratio: 0.9 });
   await page.locator('.garden-prose > :last-child').evaluate((it) => it.scrollIntoView({ block: 'end', behavior: 'instant' }));
   await expect(can).toBeInViewport({ ratio: 0.9 });

@@ -144,7 +144,7 @@ Beside every note, in the margin that comes along while you read; on a phone, un
 The water itself, on a canvas: every drop leaves with a speed of its own, falls faster and faster, and splashes on the earth or on a leaf. It says when drops land, and that is when the rain is heard.
 
 ### `scripts/paintbox.py`
-Paints them: a function for each, on a square of 100 by 100, by day and by night, 1000 pixels wide and small. The brushes are in `garden-paint.py`, but `Card.wash` is watercolour that can be looked at closely: a sharp wet edge where the pigment dries last, back-runs where the water stood, and the tooth of the paper. `--sheet out.png` puts all of them on one sheet. All of them take about a quarter of an hour. `python3 scripts/paintbox.py sign` paints the wooden board that leads back to the Garden (`BackSign` in `Plants.tsx`), and `watering` the can and the growing plant.
+Paints them: a function for each, on a square of 100 by 100, by day and by night, 1000 pixels wide and small. The brushes are in `garden-paint.py`, but `Card.wash` is watercolour that can be looked at closely: a sharp wet edge where the pigment dries last, back-runs where the water stood, and the tooth of the paper. `--sheet out.png` puts all of them on one sheet. All of them take about a quarter of an hour. `python3 scripts/paintbox.py sign` paints the wooden board that leads back to the Garden (`BackSign` in `Plants.tsx`), and `watering` the can and the growing plant, `about` the drawing over “About this garden” and the one in it: a scene put together out of finished icons (`put` in `scene`), to start from for a cover of your own.
 
 ### `scripts/garden-paint.py`
 Paints all of it, into `public/garden/paint`, by day and by night: `python3 scripts/garden-paint.py` for everything, or with names (`meadow snail`) for some. No photograph or stock drawing is in it. A plant is a function with a few outlines, `Sheet.wash` fills an outline like watercolour does (thin in the middle, dark at the rim, grain from the paper), and a pen goes round it, a little beside the colour. The same seed gives the same hand, so the night is the same picture under other paints: `DAY` and `NIGHT`, at the top.
@@ -220,6 +220,9 @@ The 404. It compares the wrong address with every real one by *edit distance*, t
 How the keypad's photographs were made in Blender, and cut to size.
 
 ## Do it yourself
+
+### See everything a note can be made of
+`content/garden/about-this-garden.md` uses all of it, its header too, and shows beside each thing what was typed. A test keeps it complete: teach the Markdown something new, and it asks for it there.
 
 ### Put a tooltip in a note
 Write `[these words]{what pops up}`, or `[*]{a side note}` after a sentence for a star. **Bold**, links and `[[notes]]` work on the card. At the desk, choose the words and press *Tooltip*. It stays on one line, and there are no `{` or `}` on a card.
