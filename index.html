@@ -9,14 +9,16 @@
   <!-- Day or night, before the first paint: the visitor's last choice, else their system setting. -->
   <script>try{var t=localStorage.getItem('hds-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;if(t==='dark')document.querySelector('meta[name=theme-color]').setAttribute('content','#141a2c')}catch(e){}</script>
 
-  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <!-- My face, drawn for each size by scripts/icons.py. A browser keeps an icon for long: raise v when it changes, in site.webmanifest too. -->
+  <link rel="icon" href="/favicon.ico?v=2" sizes="16x16 20x20 24x24 32x32 40x40 48x48 64x64" />
   <!-- Plain PNGs too: link previews (WhatsApp, Telegram, iMessage) read these for the small site icon,
-       and skip .ico and SVG. -->
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+       and skip .ico. -->
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=2" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png?v=2" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
   <link rel="manifest" href="/site.webmanifest" />
   <!-- The website has been nuked (the red button in the hall): the simple site is asked for instead, and
        everything after this line is put in a <template>, so none of it is fetched or run (src/simple/mode.ts). -->

@@ -2,7 +2,7 @@
 
 | Surface | Asset | Dimensions |
 | --- | --- | --- |
-| Browser tab | `public/favicon.svg`, PNG and multi-size ICO fallbacks | 16, 32 and 48 px in the ICO |
+| Browser tab | `public/favicon.ico` and PNGs, made by `scripts/icons.py` | 16 to 64 px in the ICO, 16 to 192 as PNG |
 | Mobile | `public/apple-touch-icon.png` | 180 × 180 |
 | Profile photo | [avatar](assets/social/avatar.png) | 400 × 400 |
 | Profile banner | [banner](assets/social/profile-banner.png) | 1500 × 500 |

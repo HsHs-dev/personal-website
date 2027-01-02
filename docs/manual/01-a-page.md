@@ -155,6 +155,9 @@ They draw the link previews. The first draws all of them during the build as SVG
 ### `public/_headers`, `public/_redirects`
 Cloudflare reads these. Headers: how long each kind of file is kept, and what other sites may do with ours. Redirects: addresses that moved. The second also holds the short addresses `/github`, `/linkedin` and `/x`, which a test compares with `src/content/me.ts`.
 
+### `scripts/icons.py`
+Makes every icon of the site from `public/brand/mark.svg`: the browser's tab, a phone's home screen, the installed app. The portrait is drawn with squares, so large icons are those squares made larger by a whole number, which keeps every edge sharp. A tab's icon is smaller than the portrait, so the script gives the dark lines more weight there, and the eyes at 16 pixels are placed by hand. To change them, change the portrait or the script, run `python3 scripts/icons.py`, and raise `?v=` in `index.html` and `public/site.webmanifest`, or browsers keep the old ones. `python3 scripts/icons.py 4096 face.png` writes the face alone, 4096 pixels high.
+
 ### `scripts/fonts.py`
 Cuts every typeface in two. English letters, figures and common marks are one small file, which is all that most pages load; é and ø are in the whole file, which a browser fetches only for a page that has one (`unicode-range`). It writes `src/fonts` (**generated**, never edit it). The hall's clock has a typeface of its own there, with twelve numerals and الرياض. In the hall this took the letters from 435 KB to 226.
 
