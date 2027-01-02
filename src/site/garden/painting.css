@@ -2,5 +2,6 @@
 .painting { flex: none; display: inline-block; width: 1.7em; height: 1.7em; margin: -0.35em 0; background: var(--day) 50% 50% / contain no-repeat; vertical-align: -0.35em; }
 :root[data-theme="dark"] .painting { background-image: var(--night); }
 :is(h1, h2, h3) > .painting { width: 1.35em; height: 1.35em; margin: -0.2em 0.15em; vertical-align: -0.25em; }
+:is(.garden-card-title, .garden-shelf-title, .garden-slip-title, .garden-row-title) > .painting { margin-inline-start: 0.3em; }
 .md-paintings { display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 12px 24px; margin-block: 32px !important; }
 .md-paintings .painting { width: 104px; height: 104px; margin: 0; }
