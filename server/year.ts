@@ -12,11 +12,12 @@ const WHO = 'HsHs-dev', QUESTION = `{ user(login: "${WHO}") { contributionsColle
   commitContributionsByRepository(maxRepositories: 100) { repository { nameWithOwner isPrivate } contributions(first: 100) { nodes { occurredAt commitCount } } }
 } } }`;
 /** Where I am, for where a day begins (and which days there are: GitHub counts them by each commit's own clock). */
-const ZONE = '+03:00', HOURS = 3, MOST = 30;
+const ZONE = '+03:00', HOURS = 3, MOST = 100, LONGEST = 140;
+const short = (words: string) => (words.length > LONGEST ? words.slice(0, LONGEST).replace(/\s+\S*$/, '') + '…' : words);
 
 /** An answer that is kept at Cloudflare for as long as its own cache-control says. */
 async function keep(request: Request, name: string, make: () => Promise<Response>) {
-  const kept = (globalThis as { caches?: { default?: Cache } }).caches?.default, key = new URL('/api/guestbook/year/kept-2/' + name, request.url).href;
+  const kept = (globalThis as { caches?: { default?: Cache } }).caches?.default, key = new URL('/api/guestbook/year/kept-3/' + name, request.url).href;
   const before = await kept?.match(key);
   if (before) return before;
   const answer = await make();
@@ -48,7 +49,7 @@ export async function year(date: string | undefined, request: Request, env: Env)
       const found: DayOfWork = await Promise.all(workOn(known as YearOfWork, day).slice(0, 8).map(async ({ repo, name, commits }) => {
         const hours = new URLSearchParams({ author: WHO, since: new Date(date + 'T00:00:00' + ZONE).toISOString(), until: new Date(Date.parse(date + 'T00:00:00' + ZONE) + 86_399_000).toISOString(), per_page: String(MOST) });
         const res = await ask(env, `repos/${repo}/commits?${hours}`).catch(() => null), list = res?.ok ? ((await res.json()) as { commit: { message: string; author: { date: string } } }[]) : [];
-        const pushed = list.reverse().map(({ commit }) => ({ at: new Date(Date.parse(commit.author.date) + HOURS * 3_600_000).toISOString().slice(11, 16), words: commit.message.split('\n')[0].trim().slice(0, 140) })).filter(({ words }) => words && !/^Merge (branch|pull|remote)/.test(words));
+        const pushed = list.reverse().map(({ commit }) => ({ at: new Date(Date.parse(commit.author.date) + HOURS * 3_600_000).toISOString().slice(11, 16), words: short(commit.message.split('\n')[0].trim()) })).filter(({ words }) => words && !/^Merge (branch|pull|remote)/.test(words));
         return { name, url: `https://github.com/${repo}/commits?${new URLSearchParams({ author: WHO, since: date, until: date })}`, commits, pushed };
       }));
       // A day that is over stays as it was.

@@ -21,6 +21,7 @@ test('the year’s bed says which day it is, by mouse and by keys, and stays ins
   const slip = page.getByRole('region', { name: '26 December 2026' });
   await expect(slip.getByRole('link', { name: 'one' })).toBeVisible();
   await expect(slip).toContainText('09:10A first thing');
+  await expect(slip).toContainText('and 18 more');
   await expect(slip).toContainText('And 5 more with nothing public to show.');
   await slip.getByRole('button', { name: 'Put the slip away' }).click();
   await expect(slip).toHaveCount(0);

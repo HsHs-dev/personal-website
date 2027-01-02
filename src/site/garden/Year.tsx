@@ -17,7 +17,7 @@ export function Year({ section, icon, notes }: { section: Section; icon: string;
   const [year, setYear] = useState<YearOfWork | null | undefined>(undefined), [up, setUp] = useState(false), [at, setAt] = useState<number | null>(null), [open, setOpen] = useState<number | null>(null);
   const box = useRef<HTMLElement>(null), bed = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const ask = () => fetch('/api/guestbook/year').then(async (res) => { const answer: unknown = res.ok ? await res.json() : null; setYear(isYear(answer) ? answer : null); }).catch(() => setYear(null));
+    const ask = () => fetch('/api/guestbook/year', { cache: 'no-cache' }).then(async (res) => { const answer: unknown = res.ok ? await res.json() : null; setYear(isYear(answer) ? answer : null); }).catch(() => setYear(null));
     const near = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { near.disconnect(); void ask(); } }, { rootMargin: '900px' });
     near.observe(box.current!);
     return () => near.disconnect();
@@ -106,6 +106,7 @@ function Slip({ date, count, repos, planted, onClose }: { date: string; count: n
           <section key={repo}>
             <h4><a href={more?.url ?? 'https://github.com/' + repo} target="_blank" rel="noopener">{name}</a> <small>{commits === 1 ? '1 commit' : commits + ' commits'}</small></h4>
             {shown.length > 0 && <ol>{shown.map(({ at, words }, i) => <li key={i}><time>{at}</time><span dir="auto">{words}</span></li>)}</ol>}
+            {shown.length > 0 && commits > shown.length && <p>and {commits - shown.length} more</p>}
           </section>
         );
       })}
